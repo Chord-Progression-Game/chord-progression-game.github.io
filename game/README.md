@@ -181,6 +181,7 @@ python3 tools/host_tests/test_round11_ui.py         # 第11弾: 音量のメニ�
 python3 tools/host_tests/test_round12_ui.py         # 第12弾: シークバー（演奏の位置・巻き戻し）。本物のマウス・指。PC・スマホ縦・横
 python3 tools/host_tests/test_figures_ui.py         # 第14弾: 駒の上の3Dの人型（姿勢の割り当て・偽終止で考える人・分割・下のカードの絵・?figures=0）
 python3 tools/host_tests/test_telemetry.py          # 第14弾: 遊びの記録を受ける、ブリッジのサーバー側
+python3 tools/host_tests/test_round16_ui.py          # 第15弾 3回目: 入口の作り直し（▶ お手本を聴く・目標の文・理論の助け ON/OFF）
 python3 tools/host_tests/test_round15_ui.py          # 第15弾: 点が動いた理由の札・得点の横の増減・右の欄の足し算・演奏が通る技の光
 python3 tools/host_tests/test_recorder_ui.py        # 第14弾: 遊びの記録（?rec=...）を、本物の Chrome で。選ぶ画面・記録・質問・保存・分析
 python3 tools/host_tests/test_cloud_sync.py         # 全端末への共有: ブリッジが書く側（にせの Firebase）

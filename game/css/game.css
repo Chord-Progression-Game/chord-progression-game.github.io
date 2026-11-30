@@ -737,3 +737,18 @@ body.rec-wait #btn-start { display: none; }
 #trick-list li.extra { border-left-color: var(--line-2); }
 #trick-list li.extra .nm { color: var(--dim); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .fx-card { animation: none; transition: none; } }
+
+/* ---------- 先に聴く・理論の助け（2026-12-01 夜）---------- */
+/* 「▶ お手本を聴く」: チュートリアルの案内の、いちばん上。先に聴いてから、組み立てる */
+.chip.listen { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0.1rem 0 0.7rem; border-color: var(--accent); font-weight: 800; }
+.chip.listen b { color: var(--accent); font-size: 1rem; }
+.chip.listen.on { background: var(--accent); color: var(--bg); }
+.chip.listen.on b { color: var(--bg); }
+.td-btns { display: flex; gap: 0.5rem; align-items: flex-start; flex-shrink: 0; }
+/* 理論の助け ON / OFF（ガイドの欄の上）。OFF のとき、用語の説明（理由・オリジナル・フリープレイのガイドの文）を、かくす */
+.help-row { display: flex; align-items: center; gap: 0.6rem; margin: 0.45rem 0 0.2rem; }
+.help-row span { font-size: 0.72rem; color: var(--faint); }
+#guide.collapsed .help-row { display: none; }
+#btn-help.mini { width: auto; padding: 0.15rem 0.6rem; font-size: 0.74rem; font-weight: 800; color: var(--text); border-color: var(--accent); white-space: nowrap; }
+#btn-help.mini.off { color: var(--dim); border-color: var(--line-2); }
+body.help-off #why, body.help-off #orig, body.help-off #guide .ht { display: none; }

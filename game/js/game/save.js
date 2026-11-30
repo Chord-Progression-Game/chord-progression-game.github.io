@@ -16,7 +16,7 @@ export const VOLUME_SCALE = 2;          // 保存した音量の、目盛りの�
 // chordbook: 自作コード・編集したコード（フリープレイ）{ custom: [{ id, notes, rootPc, symbol, name, level, color, shape, at }], edits: { もとの駒の ID: 同じ形 }, nextId }。構成音（MIDI）・ルートだけを保存して、性質は読み込むたびに作る（core/chordbook.js）
 // cloudRaw: 公開ライブラリ（net/cloud.js）の、最後に受け取った内容（もとの JSON）。次に開いたとき、つながらなくても使えるように
 // userMelody: フリープレイの、自分でつくった（自動でつけた）メロディ { notes: [[開始, 長さ, 高さ], ...], at }（なければ null）/ userMelodyOn: そのメロディを鳴らすか
-function blank() { return { cleared: {}, trial: {}, library: { drums: [], backings: [], progressions: [], next: 1 }, discovered: [], best: { free: 0, challenge: 0 }, unlockAll: false, sound: { instrument: null, drum: null, backing: null, voicing: 'off' }, howtoSeen: false, melody: {}, presets: [], chordbook: { custom: [], edits: {}, nextId: 200 }, userMelody: null, userMelodyOn: true, cloudRaw: null, volume: DEFAULT_VOLUME, volumeSet: false, volumeScale: VOLUME_SCALE, mix: { drums: DEFAULT_MIX, backing: DEFAULT_MIX } }; }
+function blank() { return { cleared: {}, trial: {}, library: { drums: [], backings: [], progressions: [], next: 1 }, discovered: [], best: { free: 0, challenge: 0 }, unlockAll: false, sound: { instrument: null, drum: null, backing: null, voicing: 'off' }, howtoSeen: false, help: true, melody: {}, presets: [], chordbook: { custom: [], edits: {}, nextId: 200 }, userMelody: null, userMelodyOn: true, cloudRaw: null, volume: DEFAULT_VOLUME, volumeSet: false, volumeScale: VOLUME_SCALE, mix: { drums: DEFAULT_MIX, backing: DEFAULT_MIX } }; }
 function cleanMix(m) {
   const one = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : DEFAULT_MIX);
   const o = m && typeof m === 'object' ? m : {};

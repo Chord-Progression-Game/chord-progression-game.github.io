@@ -23,6 +23,13 @@ export async function run(t) {
   t.ok('最初の10個の技と、偽終止・丸サ進行が、チュートリアルにそろっている',
     ['dominant_motion', 'weak_motion', 'half_step_down', 'authentic_cadence', 'dominant_ending', 'picardy', 'iv_iii_vi', 'iv_v_vi', 'oudou', 'komuro', 'deceptive_cadence', 'maru_sa', 'confirmation'].every((k) => goalKinds.has(k)));
   t.ok('名前を「前半」「途中まで」とした、ステージ・文章がない', STAGES.every((s) => ![s.title, s.sub, s.goalText, ...s.intro, ...s.outro].some((x) => /前半|途中まで/.test(x || ''))));
+  // 入口の作り直し（2026-12-01 夜。先に聴かせて、あとで名前をつける）: 目標の文は、先に聴こえ方・あとに用語（『』。言いかえない）。決まったときの文で、名前が出る
+  for (const s of STAGES.filter((x) => x.id !== 't00' && /^t\d+$/.test(x.id))) {
+    const g = s.goalText || '', d = s.doneText || '';
+    t.ok(`${s.id}: 目標の文は、先に聴こえ方（6文字以上）・あとに用語（『』）`, /^[^『]{6,}『[^』]+』/.test(g), g);
+    t.ok(`${s.id}: 決まったときの文に、用語（『』）が出る（「決まった！」「着地！」で始まる）`, /^(決まった！|着地！).*『[^』]+』/.test(d), d);
+    t.ok(`${s.id}: お手本（solution）がある（「▶ お手本を聴く」で鳴らす）`, Array.isArray(s.solution) && s.solution.length >= 3);
+  }
   for (const s of STAGES) {
     t.ok(`${s.id}: 使う駒が、すべて表にある`, s.pieces.every((n) => !!table.byName(n)));
     t.ok(`${s.id}: お手本の駒が、使える駒の中にある`, s.solution.every(([, n]) => s.pieces.includes(n)));

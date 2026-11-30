@@ -64,6 +64,9 @@ async function main() {
   document.body.classList.toggle('figures', scene.figuresOn);                              // 駒の上の人型（?figures=0 で切る）
   enablePoseIcons(scene.figuresOn);                                                         // 下の駒のカードも、同じ姿勢の人型の絵に
   const hud = new HUD({ table, save });
+  // 理論の助け（2026-12-01 夜）: 用語の説明（理由・オリジナルの欄・フリープレイのガイドの文）を、出す・かくす。入口で、初心者モード・経験者モードに分けず、ここで、いつでも切りかえる。はじめは ON
+  const applyHelp = () => hud.setHelp(save.help !== false);
+  applyHelp();
   // 点が動いた理由（2026-12-01 夜）: 駒を置く・外す・動かしたとき、その駒の頭の上に、「+点数 理由」の札（core/scorediff.js が差を計算・ui/scorefx.js が出す）
   const scorefx = new ScoreFx({
     layer: $('#score-fx'), scene, maxLines: isPhone() && !isPortraitPhone() ? 2 : 3,                  // 横持ちのスマホは、盤が小さいので、札も、短く（2行 + 残り）
@@ -257,7 +260,7 @@ async function main() {
     if (app.recorder) app.recorder.log('fx', { slot: touched[touched.length - 1], n: touched.length, total: d.total, items: d.items.slice(0, 6).map((x) => [x.label, x.points]) });
   }
   game.on('stage', ({ stage }) => {
-    fxPrev = null; fxTouched = []; fxSkip = false; scorefx.clear();
+    fxPrev = null; fxTouched = []; fxSkip = false; scorefx.clear(); stopExample(false);
     for (let i = 0; i < 8; i++) { scene.setPiece(i, null); scene.setPiece2(i, null); }
     scene.setGhosts(null, []); scene.setGuide(null);
     app.marks = { primary: [], advanced: [], guide: null };
@@ -395,6 +398,7 @@ async function main() {
     if (howto.isOpen) howto.close();
     if (app.seekbar) app.seekbar.cancel();                      // シークバーをつかんでいたら、そこではなす（演奏が、止まったままにならないように）
     scorefx.clear();
+    if (app.example) stopExample(false);
     closeSheets();
   }
   function closeSheets() { document.body.classList.remove('side-open', 'guide-open'); syncSheetButtons(); }
@@ -853,8 +857,40 @@ async function main() {
     },
   });
   app.seekbar = seekbar; app.scrubStep = -1;
+  // お手本を聴く（チュートリアルの「▶ お手本を聴く」・技の詳細の「▶ 聴く」）: 演奏をいったん止めて、和音を、1つずつ、ふつうの大きさで鳴らす。終わったら、演奏をもとにもどす
+  //   ・和音は、1ステップ（2拍）ごと。もう一度押すと、止まる
+  let exampleTimer = 0, exampleResume = false;
+  function stopExample(resume = true) {
+    if (!app.example) return;
+    clearTimeout(exampleTimer); exampleTimer = 0; app.example = false;
+    if (app.engine) app.engine.stop();                                  // 鳴らしかけの和音を、すっと消す
+    hud.setListening(false);
+    if (resume && exampleResume && app.playing && (app.state === 'play' || app.state === 'trickdetail') && app.engine) app.engine.start();       // 技の詳細を開いたままでも、演奏はつづいていた（もとにもどす）
+    exampleResume = false;
+  }
+  function playExample(names, { bpm = 100 } = {}) {
+    if (!app.engine) return false;
+    if (app.example) { stopExample(); return false; }                  // 聴いている途中で、もういちど押すと、止める
+    if (app.muted) { hud.toast('音がミュートです。「音」から、音を出してね'); return false; }
+    const ids = (names || []).map((n) => table.byName(n)).filter((c) => c && !c.isRepeat).map((c) => c.id);
+    if (!ids.length) return false;
+    exampleResume = app.engine.playing;
+    if (app.engine.playing) app.engine.stop();
+    app.engine.stop();                                                  // 聴き比べの音も、ぜんぶ止めてから
+    const step = 60 / (bpm || 100) * 2;                                 // 1ステップ = 2拍
+    const t0 = app.engine.ctx.currentTime + 0.1;
+    ids.forEach((id, k) => app.engine.audition(id, t0 + k * step, step * 0.96));
+    app.example = true; hud.setListening(true);
+    exampleTimer = setTimeout(() => stopExample(), (ids.length * step + 0.5) * 1000);
+    return true;
+  }
+  app.playExample = playExample; app.stopExample = stopExample;
+  hud.onListen = (names, opts) => playExample(names, opts);
+  $('#btn-help').addEventListener('click', () => { save.help = save.help === false; writeSave(save); applyHelp(); });
+
   function togglePlay() {
     if (!app.engine) return;
+    if (app.example) stopExample(false);                                              // お手本を聴いている途中で、演奏ボタン・スペース: お手本を止めて、いつもどおり
     if (app.seekbar && app.seekbar.dragging) app.seekbar.cancel();                 // シークバーをつかんだまま、スペース・演奏ボタン: つかんだところで、はなしたことにしてから（止まっていたなら、そこから始まる）
     app.playing = !app.engine.playing;
     if (app.playing) app.engine.start(); else app.engine.stop();
@@ -1010,6 +1046,7 @@ async function main() {
   // ============================================================ 技の詳細（技の枠・「技」の一覧の行・「理由」の「くわしく」を押すと開く）
   const trickDetail = new TrickDetail({
     root: $('#trickdetail'),
+    onListen: (ins) => playExample(ins.chords, { bpm: app.engine ? app.engine.bpm : 100 }),
     onOpen: () => { if (app.input) app.input.cancel(); app.state = 'trickdetail'; hud.clearStamps(); screens.show('hud', 'trickdetail'); },
     onClose: () => { screens.hide('trickdetail'); returnToPlay(); },
   });

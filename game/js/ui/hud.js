@@ -54,6 +54,7 @@ export class HUD {
       orig: $('#orig'), why: $('#why'), whyName: $('#why-name'), whyText: $('#why-text'), whyMore: $('#why-more'), stepBar: $('#step-bar'),
     };
     this.onAddChord = null;                                   // 「＋」（トレイの、新しいコードをつくる）を押したとき（app.js が決める）
+    this.onListen = null;                                     // 「▶ お手本を聴く」を押したとき（app.js が決める。(和音の名前の並び, { bpm }) を渡す）
     this.onTrialDone = null;                                  // チャレンジステージの「提出する」を押したとき（app.js が決める）
     this.trialBox = null; this.trialNorm = null; this.trialBtn = null;
     this.onOpenDetail = null;                                // 技の詳細を開く（app.js が決める）。引数: 技（instance）か「？」
@@ -87,6 +88,7 @@ export class HUD {
   _buildGuideBody() {
     const s = this.stage, body = clear(this.el.guideBody);
     if (this.mode === 'tutorial') {
+      if (s.solution && s.solution.length) body.append(this._listenButton(s.solution.map((x) => x[1]), s.bpm));        // 先に聴いてから、組み立てる（先に聴かせて、あとで名前をつける）
       for (const p of s.intro) body.append(h('p', {}, p));
       this.stepBox = h('div', { class: 'steps' });
       body.append(this.stepBox);
@@ -111,10 +113,27 @@ export class HUD {
       body.append(h('div', { class: 'note' }, '得点 = コード進行の点（技・ジャッジ）+ メロディとの相性の点。和音を置くたびに帯の音の色と点が変わります。置き終わったら、帯の「できた！ 採点する」を押そう。'));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
     } else {
-      body.append(h('p', {}, '駒をドラッグして盤に置こう。1〜8の順番にループして演奏されます。'), h('p', {}, `技が決まると、その部分が光って名前が出ます。駒を置く・外すと、その駒の上に、点が動いた理由が出ます。${Object.keys(TRICKS).length}種類の技を全部見つけてみよう。`),
-        h('p', {}, '置いた駒はドラッグで動かせます。ダブルクリックではずせます。'), h('p', {}, '上の帯（シークバー）をつかんで動かすと、演奏を巻き戻したり、先へ進めたりできます。止めているときも動かせます。'), h('p', {}, '置いた駒の左がわ・右がわに、別の駒を重ねると、1つのマスを2つ（1拍ずつ）に分けられます。分けたマスの駒は、指した側だけ、はずせます。'), h('p', {}, '気に入った進行は上の「☆ プリセット」で保存できます。'), h('p', {}, 'できた進行には上の「♪ メロディ」でメロディをつけられます。自動でつけることも自分で書くこともできます。プリセットにはメロディもいっしょに保存できます。'));
+      const ht = (t) => h('p', { class: 'ht' }, t);                                  // ht: 理論の助けを OFF にすると、かくす文（操作・機能の説明）
+      body.append(ht('駒をドラッグして盤に置こう。1〜8の順番にループして演奏されます。'), ht(`技が決まると、その部分が光って名前が出ます。駒を置く・外すと、その駒の上に、点が動いた理由が出ます。${Object.keys(TRICKS).length}種類の技を全部見つけてみよう。`),
+        ht('置いた駒はドラッグで動かせます。ダブルクリックではずせます。'), ht('上の帯（シークバー）をつかんで動かすと、演奏を巻き戻したり、先へ進めたりできます。止めているときも動かせます。'), ht('置いた駒の左がわ・右がわに、別の駒を重ねると、1つのマスを2つ（1拍ずつ）に分けられます。分けたマスの駒は、指した側だけ、はずせます。'), ht('気に入った進行は上の「☆ プリセット」で保存できます。'), ht('できた進行には上の「♪ メロディ」でメロディをつけられます。自動でつけることも自分で書くこともできます。プリセットにはメロディもいっしょに保存できます。'));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
     }
+  }
+
+  // 「▶ お手本を聴く」: 先に聴いてから、組み立てる（2026-12-01 夜。ご指定: 初学者に、感覚的で楽しい学習体験を。先に聴かせて、あとで名前をつける）
+  _listenButton(names, bpm) {
+    return h('button', { class: 'chip listen', id: 'btn-listen', title: 'このステージのお手本（目標の和音の並び）を、先に聴いてみよう', onclick: () => { if (this.onListen) this.onListen(names, { bpm }); } },
+      h('b', {}, '▶'), ' お手本を聴く');
+  }
+
+  // 聴いているあいだ、「▶ お手本を聴く」の見た目を変える
+  setListening(on) { for (const b of document.querySelectorAll('.chip.listen, #td-listen')) b.classList.toggle('on', !!on); }
+
+  // 理論の助け（用語の説明を、出す・かくす）。ボタンの文字と、body の印
+  setHelp(on) {
+    document.body.classList.toggle('help-off', !on);
+    const b = document.getElementById('btn-help');
+    if (b) { b.textContent = on ? '理論の助け ON' : '理論の助け OFF'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.classList.toggle('off', !on); }
   }
 
   // スマホ: チュートリアル（・プリセットの案内）の、いま置くところを、上の細い帯に出す

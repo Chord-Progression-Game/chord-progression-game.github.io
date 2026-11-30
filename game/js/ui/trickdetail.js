@@ -8,8 +8,8 @@ import { SONGS } from '../core/songs.js';
 const signed = (n) => (n < 0 ? `−${-n}` : `+${n}`);
 
 export class TrickDetail {
-  constructor({ root, onOpen = () => {}, onClose = () => {}, audition = null }) {
-    Object.assign(this, { root, onOpen, onClose, audition });
+  constructor({ root, onOpen = () => {}, onClose = () => {}, audition = null, onListen = null }) {
+    Object.assign(this, { root, onOpen, onClose, audition, onListen });
     this.isOpen = false;
     this.current = null;
     root.addEventListener('click', (e) => { if (e.target === root) this.close(); });          // 外側（暗いところ）をクリックしても、閉じる
@@ -41,7 +41,9 @@ export class TrickDetail {
         h('span', { class: 'td-group' }, d.groupLabel),
         h('h3', { id: 'td-name' }, d.name, d.sub ? h('small', {}, d.sub) : null),
         h('div', { class: 'td-chords', id: 'td-chords' }, d.chordsLine, d.symbolsLine ? h('small', {}, d.symbolsLine) : null)),
-      h('button', { class: 'chip', id: 'td-close', onclick: () => this.close() }, '閉じる'));
+      h('div', { class: 'td-btns' },
+        !d.warn && this.onListen && this.current && this.current.chords && this.current.chords.length >= 2 ? h('button', { class: 'chip listen', id: 'td-listen', title: 'この技の和音の並びを、聴いてみる', onclick: () => this.onListen(this.current) }, h('b', {}, '▶'), ' 聴く') : null,
+        h('button', { class: 'chip', id: 'td-close', onclick: () => this.close() }, '閉じる')));
     const body = h('div', { class: 'td-body' });
 
     if (d.warn) {
