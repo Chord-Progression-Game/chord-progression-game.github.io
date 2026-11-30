@@ -10,6 +10,7 @@
   ⑤ 札は、3枚まで・同じ駒の札は置きかわる・3.8秒で消える・ステージが変わると消える・操作の邪魔をしない（pointer-events: none）
   ⑥ 演奏が技の範囲を通るあいだ、その技の行と、3D の囲みが、光る（hold）
   ⑦ スマホ（縦）: 札が、画面に収まる・上のバーにかからない
+  ⑧ 札の技の名前は、切られない（長い名前は折り返す。「（…）」はひとかたまり）・札は、下の道具の行（演奏 ON・全部消す…）にかからない。PC・スマホの縦・横
 実行:  python3 tools/host_tests/test_round15_ui.py
 Chrome（/Applications/Google Chrome.app）がなければ、省略する（終了コード 0）。
 """
@@ -166,6 +167,23 @@ def scenario(ch, port, label, phone=False):
     check(label + " ページのエラー（終わり）", ch.eval("JSON.stringify(window.__errors || [])"), "[]")
 
 
+def scenario_labels(ch, port, label):
+    """ ⑧ 札の技の名前は、切られない・かっこの部分は、ひとかたまり・札は、下の道具の行（演奏 ON・全部消す…）にかからない（2026-12-01 夜。最後の見た目の確認で見つけた） """
+    open_game(ch, port)
+    start_free(ch)
+    for slot, name in [(0, "Ⅱm7"), (1, "Ⅴ7"), (2, "ⅠM7")]:
+        put(ch, slot, name)
+    r = jeval(ch, "(() => { const c = document.querySelector('#score-fx .fx-card'); if (!c) return null; const nms = [...c.querySelectorAll('.fx-line .nm')].map((n) => ({ text: n.textContent, clipped: n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1, ellipsis: getComputedStyle(n).textOverflow === 'ellipsis', varText: n.querySelector('.nm-var') ? n.querySelector('.nm-var').textContent : null })); return { nms, bottom: c.getBoundingClientRect().bottom, wrapTop: document.getElementById('tray-wrap').getBoundingClientRect().top }; })()")
+    ok(label + " ⑧ 札の技の名前は、切られない（省略の「…」なし・はみ出してかくれることもない）", r is not None and all(not n["clipped"] and not n["ellipsis"] for n in r["nms"]), str(r))
+    ok(label + " ⑧ 「ドミナントモーション（ツーファイブワン）」が、全部、読める（かっこの部分は、ひとかたまり。文字は、そのまま）", r is not None and any(n["text"] == "ドミナントモーション（ツーファイブワン）" and n["varText"] == "（ツーファイブワン）" for n in r["nms"]), str(r))
+    ok(label + " ⑧ 札は、下の道具の行（演奏 ON・全部消す…）とトレイに、かからない", r is not None and r["bottom"] <= r["wrapTop"] - 3, str(r))
+    put(ch, 5, "Ⅳ")
+    put(ch, 6, "Ⅴ7")
+    r2 = jeval(ch, "(() => ({ cards: [...document.querySelectorAll('#score-fx .fx-card')].map((c) => c.getBoundingClientRect().bottom), wrapTop: document.getElementById('tray-wrap').getBoundingClientRect().top }))()")
+    ok(label + " ⑧ 下の段（6番・7番）に置いたときの札も、下の道具の行・トレイにかからない", len(r2["cards"]) >= 1 and all(b <= r2["wrapTop"] - 3 for b in r2["cards"]), str(r2))
+    check(label + " ページのエラー（⑧）", ch.eval("JSON.stringify(window.__errors || [])"), "[]")
+
+
 def scenario_play(ch, port):
     open_game(ch, port, audio=True)
     start_free(ch)
@@ -204,6 +222,11 @@ def main():
             scenario_play(ch, port)
         with ChromeSession(width=390, height=844, mobile=True, dpr=2, touch=True, ua=UA) as ch:
             scenario(ch, port, "スマホ縦", phone=True)
+            scenario_labels(ch, port, "スマホ縦")
+        with ChromeSession(width=1280, height=720) as ch:
+            scenario_labels(ch, port, "PC")
+        with ChromeSession(width=844, height=390, mobile=True, dpr=2, touch=True, ua=UA) as ch:
+            scenario_labels(ch, port, "スマホ横")
     finally:
         srv.shutdown()
     print("test_round15_ui: checks=%d fails=%d" % (checks, fails))

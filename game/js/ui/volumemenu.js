@@ -1,6 +1,7 @@
 // 音量のメニュー。上のバーの「音」のボタンを押すと開く。ミュート（M キーと同じ）と、音量のバー3本（全体・ドラム・バッキング。どれも 0〜100%）。
 //   画面の部品だけ。いまの値は、呼ぶ側（app.js）が getModel() で渡す。変えたら onVolume(%) / onMix(kind, %) / onMute() を呼ぶ。
 //   ドラム・バッキングのバーは、はじめの値が 50%（これまでと同じ大きさ）。100% で 2倍・0% で無音（engine.js の mixGainFor）
+//   スマホ（振動が使える端末）だけ、「振動」の ON / OFF の行が出る（m.haptics が null のときは、出さない）。押したら onHaptics()
 //   バーをつかんでいる間に作りなおすと、つかんだ手がはずれるので、開いたときに1回だけ作って、あとは refresh() で、文字だけ更新する。
 import { h, clear } from './dom.js';
 import { mountPopup } from './layout.js';
@@ -11,8 +12,8 @@ const MIXES = [
 ];
 
 export class VolumeMenu {
-  constructor({ root, button, getModel, onVolume, onMute, onMix = () => {}, onMixReset = () => {}, onRelease = () => {} }) {
-    Object.assign(this, { root, button, getModel, onVolume, onMute, onMix, onMixReset, onRelease });
+  constructor({ root, button, getModel, onVolume, onMute, onMix = () => {}, onMixReset = () => {}, onRelease = () => {}, onHaptics = () => {} }) {
+    Object.assign(this, { root, button, getModel, onVolume, onMute, onMix, onMixReset, onRelease, onHaptics });
     this.isOpen = false;
     this.home = root.parentElement;                      // スマホでは、開くときに、画面の直下へ移す（soundmenu.js と同じ理由）
     button.addEventListener('click', (e) => { e.stopPropagation(); this.toggle(); });
@@ -47,10 +48,13 @@ export class VolumeMenu {
       return h('div', { class: 'vm-row vm-mixrow', dataset: { kind } }, h('label', { class: 'vm-label', for: `vm-${kind}` }, label), slider, readout);
     });
     this.resetBtn = h('button', { class: 'vm-mute vm-mixreset', id: 'vm-mixreset', onclick: () => this.onMixReset() }, 'ドラム・バッキングを標準にもどす');
+    this.hapBtn = m.haptics ? h('button', { class: 'vm-mute vm-haptics-toggle', id: 'vm-haptics', onclick: () => this.onHaptics() }) : null;
+    const hapRow = this.hapBtn ? h('div', { class: 'vm-row vm-hapticsrow' }, h('span', { class: 'vm-label' }, '振動'), this.hapBtn, h('small', { class: 'vm-note' }, m.haptics.experimental ? '実験中: iPhone の触覚（非公式の方法）。震えたら、教えてください' : '駒を置く・技が決まる・「？」が出るとき、スマホが震えます')) : null;
     clear(this.root).append(
       h('div', { class: 'sm-head' }, h('b', {}, '音量'), h('span', {}, '全体・ドラム・バッキング'), h('button', { class: 'sm-close', 'aria-label': '閉じる', onclick: () => this.close() }, '閉じる')),
       h('div', { class: 'vm-row' }, h('label', { class: 'vm-label', for: 'vm-slider' }, '全体'), this.slider, this.readout),
       h('div', { class: 'vm-mixbox' }, ...rows),
+      ...(hapRow ? [hapRow] : []),
       h('div', { class: 'sm-foot' }, this.muteBtn, this.resetBtn, h('span', {}, 'ドラム・バッキングは、50% が標準の大きさです（100% で 2倍・0% で無音）。M キーでもミュートできます')));
     this.refresh();
   }
@@ -72,5 +76,6 @@ export class VolumeMenu {
       if (v !== m.mixDefault) allDefault = false;
     }
     this.resetBtn.disabled = allDefault;
+    if (this.hapBtn && m.haptics) { this.hapBtn.textContent = m.haptics.on ? 'ON' : 'OFF'; this.hapBtn.setAttribute('aria-pressed', String(!!m.haptics.on)); }
   }
 }

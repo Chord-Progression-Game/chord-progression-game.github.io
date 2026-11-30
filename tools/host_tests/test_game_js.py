@@ -23,7 +23,7 @@ sys.path.insert(0, HERE)
 from chrome_driver import ChromeSession, chrome_available  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(HERE))
 GAME = os.path.join(ROOT, "game")
-SUITES = ["logic", "audio", "game", "score"]
+SUITES = ["logic", "audio", "game", "score", "haptics"]
 
 
 class Quiet(SimpleHTTPRequestHandler):

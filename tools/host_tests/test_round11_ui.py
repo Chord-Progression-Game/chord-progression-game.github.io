@@ -59,7 +59,7 @@ def mix_scenario(ch, label, touch=False):
     ch.eval("document.querySelector('#btn-sound').click()"); time.sleep(0.3)
     sliders = json.loads(ch.eval("JSON.stringify([...document.querySelectorAll('#volmenu .vm-slider')].map((e) => [e.id, e.value]))"))
     check("%s: バーは3本（全体・ドラム・バッキング）。ドラム・バッキングは、はじめ 50%%" % label, sliders, [["vm-slider", "50"], ["vm-drums", "50"], ["vm-backing", "50"]])
-    check("%s: 見出しの文字（ドラム・バッキング・全体）" % label, ch.eval("[...document.querySelectorAll('#volmenu .vm-label')].map((e) => e.textContent)"), ["全体", "ドラム", "バッキング"])
+    check("%s: 見出しの文字（ドラム・バッキング・全体）" % label, ch.eval("[...document.querySelectorAll('#volmenu .vm-row:not(.vm-hapticsrow) .vm-label')].map((e) => e.textContent)"), ["全体", "ドラム", "バッキング"])       # 振動の行（指で遊ぶ端末で、vibrate があるときだけ出る。test_round17_ui.py）は、数えない
     check("%s: 「標準にもどす」は、すでに標準なので、押せない" % label, ch.eval("document.querySelector('#vm-mixreset').disabled"), True)
     g = gains(ch)
     check("%s: エンジンの通り道は、標準（ドラム・バッキングとも 倍率 1。試聴・メロディ・効果音は別）" % label, [near(g["drums"], 1, 0.01), near(g["backing"], 1, 0.01)], [True, True])

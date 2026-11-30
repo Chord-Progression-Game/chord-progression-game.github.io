@@ -303,6 +303,10 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 .vm-mixbox .vm-readout { font-size: 0.84rem; color: var(--dim); }
 .volmenu.is-muted #vm-slider { opacity: 0.45; }
 .volmenu.is-muted #vm-readout { color: var(--danger); font-family: var(--font); font-size: 0.8rem; }
+.vm-hapticsrow { border-top: 1px solid var(--line); margin-top: 0.1rem; padding-top: 0.45rem; }
+.vm-hapticsrow .vm-note { flex: 1; min-width: 0; font-size: 0.74rem; line-height: 1.45; color: var(--dim); }
+.vm-haptics-toggle { min-width: 3.6rem; }
+.vm-haptics-toggle[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .vm-mute { border: 1px solid var(--line); background: var(--panel-2); border-radius: 3px; padding: 0.4rem 0.7rem; font-size: 0.8rem; font-weight: 700; }
 .vm-mute:hover { border-color: var(--text); }
 .vm-mute:disabled { opacity: 0.45; cursor: default; }
@@ -721,7 +725,8 @@ body.rec-wait #btn-start { display: none; }
 .fx-line { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.5rem; line-height: 1.55; }
 .fx-line .pt { font-family: var(--num); font-weight: 800; font-size: 1.05rem; min-width: 3.2rem; text-align: right; color: var(--accent); }
 .fx-line.neg .pt { color: var(--danger); }
-.fx-line .nm { flex: 1 1 7rem; min-width: 7rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #ddd6c6; }
+.fx-line .nm { flex: 1 1 7rem; min-width: 7rem; white-space: normal; overflow-wrap: anywhere; line-height: 1.4; font-weight: 600; color: #ddd6c6; }       /* 技の名前は、長くても、かくさない（「ドミナントモーション（ツー…」と、切ると、「−100 …なくなった」が、何か分からない）。入りきらなければ、2行に折り返す */
+.fx-line .nm-var { display: inline-block; }
 .fx-line.main .nm { font-weight: 800; color: var(--text); border-left: 3px solid var(--c, var(--line-2)); padding-left: 0.35rem; }
 .fx-line.rest .nm { color: var(--dim); }
 .fx-line .nt { flex: 0 0 auto; margin-left: auto; color: var(--dim); font-size: 0.7rem; white-space: nowrap; }       /* 添え書き（コンボ ×1.3 など）: 横にならべる。入りきらないときは、下の行の右へ */

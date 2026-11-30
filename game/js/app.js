@@ -33,12 +33,13 @@ import { TrickDetail } from './ui/trickdetail.js';
 import { ChordStore } from './game/chordstore.js';
 import { ChordLab } from './ui/chordlab.js';
 import { ChordMenu } from './ui/chordmenu.js';
-import { watchLayout, isPhone, isPortraitPhone } from './ui/layout.js';
+import { watchLayout, isPhone, isPortraitPhone, isTouchDevice } from './ui/layout.js';
 import { MELODY_STAGES } from './game/melodies.js';
 import { VERDICT } from './core/melody.js';
 import { INSTRUMENTS, instrumentName } from './audio/instruments.js';
 import { setCustomProgressions, instanceKey } from './core/tricks.js';
 import { ScoreFx } from './ui/scorefx.js';
+import { Haptics, makeIosTicker } from './ui/haptics.js';
 import { scoreDelta } from './core/scorediff.js';
 import { $, $$, h } from './ui/dom.js';
 
@@ -71,7 +72,7 @@ async function main() {
   const scorefx = new ScoreFx({
     layer: $('#score-fx'), scene, maxLines: isPhone() && !isPortraitPhone() ? 2 : 3,                  // 横持ちのスマホは、盤が小さいので、札も、短く（2行 + 残り）
     minTop: () => { const bar = document.getElementById('seekbar') || document.getElementById('topbar'); return bar ? bar.getBoundingClientRect().bottom + 4 : 0; },
-    maxBottom: () => { const tray = document.getElementById('tray'); return tray ? tray.getBoundingClientRect().top : window.innerHeight; },       // 下の駒のトレイには、かけない
+    maxBottom: () => { const tray = document.getElementById('tray-wrap') || document.getElementById('tray'); return tray ? tray.getBoundingClientRect().top : window.innerHeight; },       // 下の駒のトレイには、かけない（上の「演奏 ON・全部消す…」の道具の行も、ふくめて）
     avoid: () => {                                                                      // かぶせたくない場所: 技のスタンプ・3D の技の名前の枠
       const out = [];
       const st = document.querySelector('#stamp-layer .stamp');
@@ -89,6 +90,12 @@ async function main() {
   const app = { clearDelayOverride: null, table, presets, save, scene, game, hud, screens, engine: null, sfx: null, muted: false, hintsPref: false, state: 'splash', paused: false, playing: true, demoToken: 0, challengeDone: false, formedAt: new Map(), device: null, marks: { primary: [], advanced: [], guide: null }, melodyView, melodyDoc, chordStore, editPick: false };
   window.__app = app;
   app.scorefx = scorefx;
+  // 振動（2026-12-01 夜）: スマホ（Android の Chrome など）で、駒を置く・技が決まる・「？」が出る・クリアしたときの手ごたえ（ui/haptics.js）。iPhone は、この仕組みがないので、何も起きない（設定の行も出ない）
+  const iosTry = new URLSearchParams(location.search).get('haptics') === 'ios';                // iPhone の触覚の実験（非公式。?haptics=ios を付けたときだけ。docs/haptics.md）
+  const haptics = new Haptics({ touch: isTouchDevice, enabled: save.haptics !== false, ios: iosTry ? makeIosTicker(document) : null });
+  app.haptics = haptics;
+  let lastPlayerAt = -1e9;                                                         // プレイヤー（指・マウス）が、最後に、盤の駒を動かした時刻。技・「？」・クリアの震えは、その直後（同じ操作の結果）だけ
+  const playerRecently = () => performance.now() - lastPlayerAt < 250;
   app.recorder = createRecorder(app);                                                      // 遊びの記録（開発用）: URL に ?rec=... を付けたときだけ。ふだんは null（docs/play_recording.md）
 
   const audioOn = () => !!app.engine && app.engine.ctx.state !== 'closed';
@@ -280,6 +287,7 @@ async function main() {
   }
   game.on('board', (e) => {
     fxNote(e);
+    if (e.source === 'player' && !game.demoMode) { lastPlayerAt = performance.now(); haptics.play(e.id !== null ? 'place' : 'remove'); }       // 指で置く・はずす: 軽い「コツ」
     scene.setPiece(e.slot, e.id !== null ? table.byId(e.id) : null, { animate: e.id !== null && e.source !== 'restore' && !e.slid, half: game.isSplit(e.slot) });
     if (app.sfx && !app.muted && e.source !== 'demo-silent' && e.source !== 'device-sync' && e.source !== 'preset' && e.source !== 'chordbook') { if (e.id !== null) app.sfx.place(); else app.sfx.remove(); }       // プリセットの呼び出しは、まとめて1回だけ鳴らす（applyPreset）
     if (presetMenu.isOpen) presetMenu.refresh();
@@ -293,6 +301,7 @@ async function main() {
   // 分割したマス（前半・後半）の、後半の駒が変わった。前半の駒の大きさ（半分）を、そろえて、後半の駒を出す・取りのぞく
   game.on('split', (e) => {
     fxNote(e);
+    if (e.source === 'player' && !game.demoMode) { lastPlayerAt = performance.now(); haptics.play(e.id !== null ? 'place' : 'remove'); }
     const first = game.board[e.slot];
     if (!e.firstChanged && first !== null && first !== undefined) scene.setPiece(e.slot, table.byId(first), { animate: false, half: e.id !== null });
     scene.setPiece2(e.slot, e.id !== null ? table.byId(e.id) : null, { animate: e.id !== null && e.source !== 'restore' && !e.slid });
@@ -309,9 +318,10 @@ async function main() {
     fxAfter(result);
   });
   let lastTrickAt = 0;                                                              // 技が決まった時刻。同じ瞬間に出たジャッジの講評が、技の「理由」を押しのけないように
-  game.on('trick', ({ instance, first }) => { lastTrickAt = performance.now(); celebrate(instance, first); });
+  game.on('trick', ({ instance, first }) => { lastTrickAt = performance.now(); celebrate(instance, first); if (playerRecently() && !game.demoMode) haptics.play(first ? 'first' : 'trick'); });       // 技が決まった: 「着地」（初めての技は、余韻つき）
   game.on('oddity', ({ oddity }) => {                                              // 小節の頭の Ⅴ: 技にならず、減点。地味に「？」と知らせる
     if (game.demoMode) return;
+    if (playerRecently()) haptics.play('warn');                                      // 「？」: にぶい2回
     scene.glowPiece(oddity.startPos, 0.7); scene.flashScreen('#9aa7c4', 0.12);
     hud.showOddity(oddity);
     if (app.sfx && !app.muted) app.sfx.huh();
@@ -341,6 +351,7 @@ async function main() {
   });
   game.on('stageClear', ({ stage }) => {
     hud.setGoalDone(true);
+    if (playerRecently()) haptics.play('clear');
     if (app.sfx && !app.muted) app.sfx.clear(app.engine.nextBeatTime(0.1));
     scene.kickBloom(1.4); scene.flashScreen('#66ffcc', 0.3);
     app.clearPending = stage;                    // 結果の画面は、盤面を見てもらってから出す（出す時刻 = clearDueAt）。そのあいだに、メニュー・技の詳細・編集画面などを開いても、閉じて遊ぶ画面にもどったときに、まだ出ていなければ出す（returnToPlay）
@@ -719,7 +730,7 @@ async function main() {
     $('#btn-howto-title').addEventListener('click', () => howto.open());
     $('#btn-howto').addEventListener('click', () => howto.open());
     $('#btn-unlock').addEventListener('click', () => { save.unlockAll = !save.unlockAll; writeSave(save); hud.toast(save.unlockAll ? '全ステージを開きました（デモ用）' : '元に戻しました'); });
-    $('#btn-reset').addEventListener('click', () => { if (confirm('進み具合（クリア・図鑑・ベスト・メロディの記録）をすべてリセットしますか？\n（保存したプリセットと、つくったメロディ・自作コード・取り込んだリズムは残ります）')) { const keep = { presets: save.presets, library: save.library, chordbook: save.chordbook, userMelody: save.userMelody, userMelodyOn: save.userMelodyOn, volume: save.volume, volumeSet: save.volumeSet, mix: save.mix }; Object.assign(save, resetSave(), keep); writeSave(save); hud.toast('リセットしました（プリセット・メロディ・自作コード・取り込んだリズムは残してあります）'); showTitle(); } });
+    $('#btn-reset').addEventListener('click', () => { if (confirm('進み具合（クリア・図鑑・ベスト・メロディの記録）をすべてリセットしますか？\n（保存したプリセットと、つくったメロディ・自作コード・取り込んだリズムは残ります）')) { const keep = { presets: save.presets, library: save.library, chordbook: save.chordbook, userMelody: save.userMelody, userMelodyOn: save.userMelodyOn, volume: save.volume, volumeSet: save.volumeSet, mix: save.mix, help: save.help, haptics: save.haptics }; Object.assign(save, resetSave(), keep); writeSave(save); hud.toast('リセットしました（プリセット・メロディ・自作コード・取り込んだリズムは残してあります）'); showTitle(); } });
     $('#btn-menu').addEventListener('click', openPause);
     $$('#pause [data-act]').forEach((b) => b.addEventListener('click', () => {
       if (app.state !== 'pause') return;                         // メニューが開いているときだけ（見えていないボタンが、押されても、何も起きない）
@@ -812,9 +823,15 @@ async function main() {
     applyVolume(); writeSave(save);
   }
   function resetMix() { save.mix = { drums: DEFAULT_MIX, backing: DEFAULT_MIX }; applyVolume(); writeSave(save); }
+  // 振動の ON / OFF。使えない端末（iPhone など）では、設定の行そのものが出ない。ON にしたとき、1回、震わせて、確かめる
+  function toggleHaptics() {
+    save.haptics = !haptics.enabled; haptics.setEnabled(save.haptics); writeSave(save);
+    if (save.haptics) haptics.play('test');
+    volumeMenu.refresh();
+  }
   const volumeMenu = new VolumeMenu({
-    root: $('#volmenu'), button: $('#btn-sound'), getModel: () => ({ percent: save.volume, muted: app.muted, mix: save.mix, mixDefault: DEFAULT_MIX }),
-    onVolume: setVolume, onMute: toggleSound, onMix: setMix, onMixReset: resetMix,
+    root: $('#volmenu'), button: $('#btn-sound'), getModel: () => ({ percent: save.volume, muted: app.muted, mix: save.mix, mixDefault: DEFAULT_MIX, haptics: haptics.supported ? { on: haptics.enabled, experimental: haptics.mode === 'ios' } : null }),
+    onVolume: setVolume, onMute: toggleSound, onMix: setMix, onMixReset: resetMix, onHaptics: toggleHaptics,
     onRelease: (kind) => {                                                                                                // バーをはなしたら、聴いて大きさが分かるように、音を鳴らす
       if (!app.engine || app.muted || save.volume <= 0) return;
       if (kind === 'drums' || kind === 'backing') app.engine.previewMix(kind);                                               // 演奏中は、ほんとうの演奏で聴けるので、鳴らさない

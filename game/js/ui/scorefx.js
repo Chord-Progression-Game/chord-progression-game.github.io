@@ -8,6 +8,8 @@ import { h } from './dom.js';
 import { pickLines, changeText } from '../core/scorediff.js';
 
 const signed = (n) => (n < 0 ? `−${-n}` : n > 0 ? `+${n}` : '±0');
+// 技の名前「ドミナントモーション（ツーファイブワン）」は、長いので、折り返すとき、かっこの途中で切らず、「（…）」を、ひとかたまりで、次の行へ送る（文字は、そのまま）
+const nameParts = (label) => { const m = /^(.*?)(（[^（）]+）)$/.exec(label || ''); return m && m[1] ? [m[1], h('span', { class: 'nm-var' }, m[2])] : [label || '']; };
 const ANCHOR_Y = 1.85;        // 札を置く高さ（駒の板からの高さ。人型の頭より上）
 const TOUCH = 2;               // 札どうしが、この px より近いとき（重なっている・ふれそう）は、重なっているとみなす（offsetWidth の丸めと、ふちの線のぶん）
 
@@ -25,7 +27,7 @@ export class ScoreFx {
     const note = changeText(it);
     return h('div', { class: `fx-line ${it.points < 0 ? 'neg' : 'pos'}${it.kind === 'trick' || it.kind === 'odd' ? ' main' : ''}`, style: it.color ? { '--c': it.color } : null },
       h('span', { class: 'pt' }, signed(it.points)),
-      h('span', { class: 'nm' }, it.label),
+      h('span', { class: 'nm' }, ...nameParts(it.label)),
       note ? h('small', { class: 'nt' }, note) : null);
   }
 
