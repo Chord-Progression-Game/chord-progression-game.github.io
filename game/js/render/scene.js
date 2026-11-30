@@ -1,6 +1,7 @@
 // 3D の画面（three.js）: 盤・駒・再生位置・技の囲み・演出。
 //   ・盤は 4×2 の8スロット（位置1〜4 が奥の段、5〜8 が手前の段。実機と同じ並び）
-//   ・駒は、土台のタイル（働きの色）+ 天面の文字 + 働きを表す形（トニック=球 / サブドミナント=立方体 / ドミナント=三角錐 / 色づけ=八面体）
+//   ・駒は、土台のタイル（働きの色）+ 天面の文字 + 駒の上に立つ3Dの人型（render/figure.js。コードの性格を姿勢で見せる）
+//     人型を切ると（?figures=0）、働きを表す形（トニック=球 / サブドミナント=立方体 / ドミナント=三角錐 / 色づけ=八面体）。自作コードで形を選んだときは、その形
 //     ※ 形と色の割り当ては、画面のための仮のもの（実物の駒のデザインは、あなたが決める）
 //   ・ゲームの状態（盤の中身・判定）は、ここでは持たない。呼ばれた通りに、描くだけ
 import * as THREE from 'three';
@@ -13,9 +14,12 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { pieceLabelTexture, numberTexture, labelTexture, glowTexture, floorTexture } from './textures.js';
 import { instanceKey } from '../core/tricks.js';
+import { Figure } from './figure.js';
+import { poseForChord, TRICK_POSES } from '../core/figuremap.js';
 
 export const PITCH = 1.78;                        // スロットの間隔
 export const ZONE_C = 0.25;                       // マスの中心から、この幅の内側（まん中の細い帯）に置くと、置きかえ。外側（左・右）に置くと、マスを2つに分ける
+export const FIGURE_SCALE = 1.0;                  // 駒の上の人型の大きさ（立った姿の高さ）
 export const HALF_DX = 0.36;                      // 分割したマスの、前半・後半の駒の、中心からのずれ（左 = -、右 = +）。半分の駒の幅は 0.62
 export const FN_COLORS = { T: '#e9b93f', SD: '#4d88dc', D: '#e2573c', X: '#9b72d4', R: '#8e8a80' };
 export const FN_NAMES = { T: 'トニック系（安定）', SD: 'サブドミナント系（広がり）', D: 'ドミナント系（緊張）', X: '色づけ・借用', R: 'くり返し' };
@@ -86,6 +90,7 @@ export class SceneManager {
     this.flash = new THREE.Vector3(0, 0, 0);
     this.beat = 0;
     this._labelCache = new Map();
+    this.figuresOn = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('figures') === '0');       // 駒の上の人型（?figures=0 で切る）
     this._initRenderer();
     this._initScene();
     this._initBoard();
@@ -399,6 +404,15 @@ export class SceneManager {
     const label = new THREE.Mesh(half ? new THREE.PlaneGeometry(0.9, 0.45) : new THREE.PlaneGeometry(1.2, 0.6), new THREE.MeshBasicMaterial({ map: pieceLabelTexture(chord.name, chord.isRepeat ? '' : chord.symbol), transparent: true, toneMapped: false }));
     label.rotation.x = -Math.PI / 2; label.position.set(0, 0.225, 0.3);
     g.add(label);
+    if (this.figuresOn && !chord.isRepeat && !chord.shape) {                         // 駒の上の人型（自分で形を選んだ駒と「→」は、これまでどおりの形）
+      const fig = new Figure({ seed: Math.random() * 6, detail: this.light ? 'low' : 'high' });
+      fig.setPose(poseForChord(chord), { snap: true });
+      fig.group.scale.setScalar(half ? FIGURE_SCALE * 0.55 : FIGURE_SCALE);
+      fig.group.position.set(0, 0.22, half ? -0.3 : -0.27);
+      g.add(fig.group);
+      g.userData = { tile, shape: fig.group, figure: fig, shapeBaseY: 0.22, label, spin: 0 };
+      return g;
+    }
     const shapeMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, metalness: 0, emissive: col, emissiveIntensity: 0 });
     const key = chord.shape || ({ T: 'sphere', SD: 'cube', D: 'cone', R: 'arrow' }[chord.fn] || 'octa');       // 形: 自分で選んだ形があれば、それ。なければ、働きの形
     let shape, h, spin = 1;
@@ -504,6 +518,38 @@ export class SceneManager {
       }
     }
     this._layoutLabels();
+    this._applyFigurePoses(instances);
+  }
+
+  // 技が決まったとき、その最後の駒の人型は、技の姿勢になる（偽終止 = 考える人 / ピカルディ終止 = 手を合わせる）。決まっていないあいだは、駒そのものの姿勢
+  _applyFigurePoses(instances = this._lastInstances || []) {
+    this._lastInstances = instances;
+    const over = new Map();
+    for (const ins of instances) { const pose = TRICK_POSES[ins.kind]; if (pose && !ins.warn) over.set(ins.endFirst, pose); }
+    for (let i = 0; i < 8; i++) {
+      const pc = this.pieces2[i] || this.pieces[i];                                      // 分割したマスは、あとの駒（その技の、最後の和音）
+      for (const q of [this.pieces[i], this.pieces2[i]]) {
+        if (!q || !q.group.userData.figure) continue;
+        const want = q === pc && over.has(i) ? over.get(i) : poseForChord(q.chord);
+        if (q.pose !== want) { q.pose = want; q.group.userData.figure.setPose(want); }                // q.pose = いまの姿勢の名前（駒の記録に持つ）
+      }
+    }
+  }
+
+  // 駒の上の人型を、入れる・切る（盤の駒を、そのままの並びで作り直す）
+  setFigures(on) {
+    on = !!on;
+    if (on === this.figuresOn) return;
+    this.figuresOn = on;
+    for (let i = 0; i < 8; i++) {
+      for (const half of [0, 1]) {
+        const pc = half ? this.pieces2[i] : this.pieces[i];
+        if (!pc) continue;
+        const chord = pc.chord, wasHalf = pc.half;
+        if (half) this.setPiece2(i, chord, { animate: false }); else this.setPiece(i, chord, { animate: false, half: wasHalf });
+      }
+    }
+    this._applyFigurePoses();
   }
 
   _buildEnclosure(ins) {
@@ -582,7 +628,7 @@ export class SceneManager {
       let level = 0;
       while (group.some((l) => l.level === level && Math.abs(l.x - midX) < (l.w + w) / 2 + 0.12)) level++;
       group.push({ x: midX, w, level });
-      e.target = top ? new THREE.Vector3(midX, 0.7 + level * (h + 0.12), -2.4 - level * 0.3) : new THREE.Vector3(midX, 0.3 - level * (h + 0.12), 1.95 + level * 0.35);
+      e.target = top ? new THREE.Vector3(midX, 0.7 + (this.figuresOn ? 0.32 : 0) + level * (h + 0.12), -2.4 - level * 0.3) : new THREE.Vector3(midX, 0.3 - level * (h + 0.12), 1.95 + level * 0.35);
       e.label.visible = level < 2;
       if (!e.placed) { e.label.position.copy(e.target); e.placed = true; }
     }
@@ -776,9 +822,12 @@ export class SceneManager {
       }
       pc.glow = Math.max(0, pc.glow - dt * 2.2);
       const mat = ud.tile.material; mat.emissiveIntensity = pc.glow * 0.32 + (this.hover === slotNo ? 0.1 : 0);
-      ud.shape.material.emissiveIntensity = pc.glow * 0.4;
-      ud.shape.position.y = ud.shapeBaseY + Math.sin(t * 1.6 + pc.seed) * 0.025 + pc.glow * 0.1;
-      ud.shape.rotation.y += dt * (0.25 + pc.glow * 1.2) * ud.spin;
+      if (ud.figure) ud.figure.update(dt, t, pc.glow);                                   // 駒の上の人型: 姿勢の切りかえ・ゆれ・鳴っているあいだのはずみ
+      else {
+        ud.shape.material.emissiveIntensity = pc.glow * 0.4;
+        ud.shape.position.y = ud.shapeBaseY + Math.sin(t * 1.6 + pc.seed) * 0.025 + pc.glow * 0.1;
+        ud.shape.rotation.y += dt * (0.25 + pc.glow * 1.2) * ud.spin;
+      }
       if (pc.landed) g.scale.setScalar(1 + pc.glow * 0.045);
     }
     if (this.preview) { this.preview.group.position.y = 0.5 + Math.sin(t * 3) * 0.06; this.preview.group.rotation.y = Math.sin(t) * 0.1; }

@@ -191,6 +191,68 @@ def default_library_path():
     return os.environ.get("CHORDTOY_LIBRARY") or os.path.join(os.path.expanduser("~"), "Library", "Application Support", "ChordToy", "library.json")
 
 
+def default_sessions_dir():
+    return os.environ.get("CHORDTOY_SESSIONS") or os.path.join(os.path.dirname(default_library_path()), "sessions")
+
+
+class SessionLog(object):
+    """ 遊びの記録（開発用。ゲームの URL に ?rec=novice などを付けたときだけ、ゲームが送ってくる）。
+        1回の遊び = 1ファイル（JSONL。1行 = 1つの出来事）。リポジトリの外（~/Library/Application Support/ChordToy/sessions/）に書く。
+        参加者の名前は取らない（呼び名 pid は、観察する人が付ける。英数字・_・- だけ）。分析は tools/game_lab/analyze_sessions.py """
+    COHORTS = ("novice", "expert", "dev")
+    MAX_LINES = 3000            # 1回の送りで受ける行の数
+    MAX_LINE = 6000             # 1行の大きさ（バイト）。これをこえる行は、捨てる
+    MAX_FILE = 30 * 1024 * 1024
+    MAX_FILES = 400
+
+    def __init__(self, directory):
+        self.dir = directory
+        self.lock = threading.Lock()
+        self.files = {}         # セッション番号 → ファイル名（最初の送りで決める）
+
+    @staticmethod
+    def _clean(value, n):
+        return re.sub(r"[^A-Za-z0-9_-]", "", str(value or ""))[:n]
+
+    def append(self, sid, cohort, pid, lines):
+        sid = self._clean(sid, 32)
+        if len(sid) < 6:
+            raise ValueError("セッション番号が正しくありません")
+        if cohort not in self.COHORTS:
+            raise ValueError("参加者の種類が正しくありません")
+        if not isinstance(lines, list) or not lines or len(lines) > self.MAX_LINES:
+            raise ValueError("記録の行が正しくありません")
+        out = []
+        for ln in lines:
+            if not isinstance(ln, dict):
+                raise ValueError("記録の行が正しくありません")
+            text = json.dumps(ln, ensure_ascii=False, separators=(",", ":"))
+            if len(text.encode("utf-8")) <= self.MAX_LINE:
+                out.append(text)
+        with self.lock:
+            os.makedirs(self.dir, mode=0o700, exist_ok=True)
+            name = self.files.get(sid)
+            if name is None:
+                if len([f for f in os.listdir(self.dir) if f.endswith(".jsonl")]) >= self.MAX_FILES:
+                    raise ValueError("記録のファイルが多すぎます")
+                name = "%s_%s_%s_%s.jsonl" % (time.strftime("%Y%m%d-%H%M%S"), cohort, self._clean(pid, 12) or "p", sid)
+                self.files[sid] = name
+            path = os.path.join(self.dir, name)
+            if os.path.exists(path) and os.path.getsize(path) > self.MAX_FILE:
+                raise ValueError("この記録は、大きくなりすぎました")
+            if out:
+                with open(path, "a", encoding="utf-8") as f:
+                    f.write("\n".join(out) + "\n")
+        return {"written": len(out), "file": name}
+
+    def status(self):
+        try:
+            n = len([f for f in os.listdir(self.dir) if f.endswith(".jsonl")])
+        except OSError:
+            n = 0
+        return {"dir": self.dir, "files": n}
+
+
 
 def _check_name(req):
     name = req.get("name", "")
@@ -546,12 +608,13 @@ def load_page():
     return html.replace("__PRESETS__", presets)
 
 
-def make_server(port, send_lines, status=None, control=None, get_state=None, refresh=None, live=None, events=None, game_dir=GAME_DIR, bridge=None, library=None, cloud=None):
+def make_server(port, send_lines, status=None, control=None, get_state=None, refresh=None, live=None, events=None, game_dir=GAME_DIR, bridge=None, library=None, cloud=None, telemetry=None):
     """ send_lines(lines): パターンの保存など、時間のかかるコマンドを ESP32 に送る関数。
         control(lines): BPM・キーなど、すぐ送りたいコマンドを送る関数。get_state(): 画面に見せる ESP32 の状態（辞書）。
         refresh(): 自分のパターンの一覧を、ESP32 から読み直す。status(): 接続状態の文字（省略可）。
         events: EventHub。あれば /api/events で、ESP32 の出来事（ステップの進み）を画面に即時に流す。
         game_dir: あれば、その中身を /game/ で配る（読み取り専用。外に出る道は通さない）。
+        telemetry: SessionLog。あれば、/api/telemetry で、ゲームの遊びの記録（開発用）を受けて、ファイルに書く。
         port=0 なら、空いている番号を自動で選ぶ。127.0.0.1 だけで待つ """
     page = load_page().encode("utf-8")
 
@@ -592,6 +655,10 @@ def make_server(port, send_lines, status=None, control=None, get_state=None, ref
                 if cloud is None:
                     return self._send(404, json.dumps({"ok": False, "error": "この機能は、使えません"}, ensure_ascii=False).encode("utf-8"))
                 return self._send(200, json.dumps({"ok": True, "cloud": cloud.status()}, ensure_ascii=False).encode("utf-8"))
+            if self.path == "/api/telemetry":                    # 遊びの記録（開発用）を受けられるか・保存先
+                if telemetry is None:
+                    return self._send(404, json.dumps({"ok": False, "error": "この機能は、使えません"}, ensure_ascii=False).encode("utf-8"))
+                return self._send(200, json.dumps(dict(ok=True, **telemetry.status()), ensure_ascii=False).encode("utf-8"))
             if self.path == "/api/state":
                 state = get_state() if get_state else {"connected": False}
                 return self._send(200, json.dumps(state, ensure_ascii=False).encode("utf-8"))
@@ -651,14 +718,14 @@ def make_server(port, send_lines, status=None, control=None, get_state=None, ref
         def do_POST(self):
             if not self._host_ok():
                 return self._send(403, b"{}")
-            if self.path not in ("/api/save", "/api/live", "/api/control", "/api/refresh", "/api/bridge", "/api/library", "/api/cloud"):
+            if self.path not in ("/api/save", "/api/live", "/api/control", "/api/refresh", "/api/bridge", "/api/library", "/api/cloud", "/api/telemetry"):
                 return self._send(404, b"{}")
             # JSON 以外(text/plain など)は受けない。他のサイトの画面から、勝手に送られるのを防ぐ
             if not (self.headers.get("Content-Type") or "").lower().startswith("application/json"):
                 return self._send(415, json.dumps({"ok": False, "error": "JSON ではありません"}, ensure_ascii=False).encode("utf-8"))
             try:
                 size = int(self.headers.get("Content-Length") or 0)
-                if size < 0 or size > 20000 or (size == 0 and self.path != "/api/refresh"):
+                if size < 0 or size > (400000 if self.path == "/api/telemetry" else 20000) or (size == 0 and self.path != "/api/refresh"):
                     raise ValueError("送られた内容の大きさが正しくありません")
                 req = json.loads(self.rfile.read(size).decode("utf-8") or "{}")
                 if self.path == "/api/refresh":
@@ -666,6 +733,11 @@ def make_server(port, send_lines, status=None, control=None, get_state=None, ref
                 elif self.path == "/api/bridge":
                     if not isinstance(req, dict) or req.get("action") not in ("connect", "release"):
                         raise ValueError("その操作は使えません")
+                    lines = []
+                elif self.path == "/api/telemetry":
+                    if telemetry is None or not isinstance(req, dict):
+                        raise ValueError("この機能は、使えません")
+                    tele_result = telemetry.append(req.get("sid"), req.get("cohort"), req.get("pid"), req.get("lines"))
                     lines = []
                 elif self.path == "/api/cloud":
                     if cloud is None:
@@ -697,6 +769,8 @@ def make_server(port, send_lines, status=None, control=None, get_state=None, ref
                     lines = build_commands(req)
             except (ValueError, UnicodeDecodeError) as e:
                 return self._send(400, json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False).encode("utf-8"))
+            if self.path == "/api/telemetry":
+                return self._send(200, json.dumps(dict(ok=True, **tele_result), ensure_ascii=False).encode("utf-8"))
             if self.path == "/api/cloud":
                 return self._send(200, json.dumps({"ok": True, "cloud": cloud_result}, ensure_ascii=False).encode("utf-8"))
             if self.path == "/api/bridge":

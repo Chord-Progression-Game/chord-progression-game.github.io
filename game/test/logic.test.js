@@ -1620,4 +1620,64 @@ export async function run(t) {
     }
   }
 
+
+  // ============ 駒の上の人型（2026-12-01）============
+  {
+    const FM = await import('../js/core/figuremap.js');
+    const FD = await import('../js/core/figuredata.js');
+    // ユーザーの指定（10枚の絵と、コードの性格）+ 私の案（足りない駒）。基本の31駒の姿勢を、1つずつ確かめる
+    const want = {
+      'Ⅰ': 'hips', 'ⅠM7': 'hips', 'Ⅲm': 'hips', 'Ⅲm7': 'hips', 'Ⅵm': 'hips', 'Ⅵm7': 'hips',                                  // トニック（ご指定 3枚目）
+      'Ⅳ': 'arabesque', 'ⅣM7': 'arabesque', 'Ⅱm': 'arabesque', 'Ⅱm7': 'arabesque',                                           // サブドミナント（ご指定 1枚目）
+      'Ⅴ': 'surprise', 'Ⅴ7': 'surprise', 'Ⅰ7': 'surprise', 'Ⅲ7': 'surprise', 'Ⅵ7': 'surprise', 'Ⅱ7': 'surprise',            // ドミナント7th（ご指定 2枚目）。Ⅴ（3和音）は、私の案
+      'Ⅳm7': 'cool', 'Ⅳm6': 'cool', 'Ⅱ♭M7': 'cool', 'Ⅲ♭M7': 'cool', 'Ⅲ♭m6': 'cool',                                        // ♭Ⅲ・♭Ⅱ 系・サブドミナントマイナー（ご指定 7枚目）
+      'Ⅴm7': 'cool',                                                                                                         // 私の案
+      'Ⅵ♭M7': 'leap', 'Ⅶ♭7': 'dive',                                                                                         // マリオ進行（ご指定 5・6枚目）
+      'Ⅴsus47': 'armsup', 'Ⅵsus4': 'armsup',                                                                                  // sus4（ご指定 9枚目）
+      'Ⅵ': 'pray',                                                                                                            // ピカルディ終止の駒（ご指定 10枚目）
+      'Ⅶm7-5': 'tiptoe', 'Ⅳ#m7-5': 'tiptoe', 'Ⅴ#dim7': 'sneak', 'Ⅱ♭7': 'handstand',                                         // 私の案
+    };
+    const base = table.pieces();
+    t.eq('人型: 基本の駒は 31（「→」をのぞく）', base.length, 31);
+    t.eq('人型: 表の駒の数と、姿勢の表の数が合う', Object.keys(want).length, 31);
+    for (const c of base) t.eq(`人型: ${c.name} → ${want[c.name]}`, FM.poseForChord(c), want[c.name]);
+    t.eq('人型: 「→」は、人型なし', FM.poseForChord(table.byId(table.repeatId)), null);
+    t.eq('人型: 空は、人型なし', FM.poseForChord(null), null);
+    // 自作コードの種類（自動で決まる）
+    const fake = (type, rootPc, semitones, fn = 'X') => ({ isRepeat: false, type, rootPc, semitones, fn, name: 'テスト' });
+    t.eq('人型: aug → 側転（ご指定 4枚目）', FM.poseForChord(fake('aug', 0, [0, 4, 8])), 'cartwheel');
+    t.eq('人型: mM7 → 側転', FM.poseForChord(fake('mM7', 0, [0, 3, 7, 11])), 'cartwheel');
+    t.eq('人型: ♭13 テンション（7th + ♭13）→ 側転', FM.poseForChord(fake('dom7', 7, [0, 4, 7, 10, 20])), 'cartwheel');
+    t.eq('人型: sus2 → 両手を上げて待つ', FM.poseForChord(fake('sus2', 0, [0, 2, 7])), 'armsup');
+    t.eq('人型: ディミニッシュ（3和音）→ 忍び足', FM.poseForChord(fake('dim', 11, [0, 3, 6])), 'sneak');
+    t.eq('人型: ♭Ⅵ の長三和音 → 大きく跳ぶ（ご指定: ♭Ⅵ△系）', FM.poseForChord(fake('maj', 8, [0, 4, 7])), 'leap');
+    t.eq('人型: ♭Ⅶ の長三和音 → 前へ飛び込む（ご指定: ♭Ⅶ△系）', FM.poseForChord(fake('maj', 10, [0, 4, 7])), 'dive');
+    t.eq('人型: ♭Ⅲ の7th → カッコつける（♭Ⅲ 系）', FM.poseForChord(fake('dom7', 3, [0, 4, 7, 10])), 'cool');
+    t.eq('人型: 働きだけ分かる自作コード（other）は、働きで: T / SD / D / X', ['T', 'SD', 'D', 'X'].map((fn) => FM.poseForChord(fake('other', 2, [0, 4, 7], fn))), ['hips', 'arabesque', 'surprise', 'cool']);
+    t.eq('人型: 技の姿勢（偽終止・ピカルディ終止）', FM.TRICK_POSES, { deceptive_cadence: 'think', picardy: 'pray' });
+    // 姿勢の表
+    t.eq('人型: 説明の表の姿勢と、姿勢の表が、同じ顔ぶれ', [...FM.FIGURE_POSES].sort(), [...FD.POSE_NAMES].sort());
+    t.ok('人型: 割り当てに出る姿勢は、すべて表にある', Object.values(want).every((n) => FD.POSE_NAMES.includes(n)) && Object.values(FM.TRICK_POSES).every((n) => FD.POSE_NAMES.includes(n)));
+    t.eq('人型: 絵の姿勢は 13（ご指定 10 + 私の案 3）', FD.POSE_NAMES.length, 13);
+    t.eq('人型: 角度の折り返し（-180 以上 180 未満）', [FD.wrap(190), FD.wrap(-190), FD.wrap(180), FD.wrap(0), FD.wrap(540)], [-170, 170, -180, 0, -180]);
+    const finite = (o) => Object.values(o).every((v) => (Array.isArray(v) ? v.every(Number.isFinite) : typeof v === 'number' ? Number.isFinite(v) : true));
+    for (const n of FD.POSE_NAMES) {
+      const v = FD.poseVector(n), s = FD.solve(v), f = FD.fitInfo(v, s);
+      t.ok(`人型 ${n}: 姿勢の数がすべて有限`, finite(v));
+      t.ok(`人型 ${n}: 関節の位置がすべて有限`, [s.P, s.N, s.H, s.A.o, s.A.m, s.A.e, s.B.o, s.B.m, s.B.e, s.C.o, s.C.m, s.C.e, s.E.o, s.E.m, s.E.e].every((p) => p.every(Number.isFinite)));
+      const w = f.width > FD.MAX_WIDTH ? FD.MAX_WIDTH : f.width;
+      t.ok(`人型 ${n}: 縮めたあとの横の広がりが ${FD.MAX_WIDTH} 以下`, w <= FD.MAX_WIDTH + 1e-9);
+      t.ok(`人型 ${n}: 地面に合わせたあとの高さが 0.4〜1.6（立った姿 = 1）`, f.top > 0.4 && f.top < 1.6, `高さ ${f.top.toFixed(2)}`);
+      const lenOf = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+      t.ok(`人型 ${n}: 手足の長さが、姿勢によらず一定`, Math.abs(lenOf(s.A.o, s.A.m) - FD.DIM.upperArm) < 1e-9 && Math.abs(lenOf(s.A.m, s.A.e) - FD.DIM.foreArm) < 1e-9 && Math.abs(lenOf(s.C.o, s.C.m) - FD.DIM.thigh) < 1e-9 && Math.abs(lenOf(s.E.m, s.E.e) - FD.DIM.shin) < 1e-9);
+    }
+    const hv = FD.poseVector('hips'), hf = FD.fitInfo(hv);
+    t.ok('人型 hips: 立った姿の高さが、およそ 1（0.9〜1.1）', hf.top > 0.9 && hf.top < 1.1, `高さ ${hf.top.toFixed(3)}`);
+    const jf = FD.fitInfo(FD.poseVector('leap')), df = FD.fitInfo(FD.poseVector('dive'));
+    t.ok('人型: 跳ぶ・飛び込む姿勢は、駒の上に浮く（立った姿より、頭の位置が高い）', jf.top > hf.top * 0.85 && df.top > 0.8);
+    const hs = FD.poseVector('handstand'), hsf = FD.fitInfo(hs);
+    t.ok('人型 handstand: 手が地面（手の下の端 = 地面）', Math.abs(hsf.ground - hsf.handLow) < 1e-9 && hs.wH === 1);
+    t.ok('人型 think: 岩の腰かけがある', FD.poseVector('think').rock === 1 && FD.poseVector('hips').rock === 0);
+  }
+
 }

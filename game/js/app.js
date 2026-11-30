@@ -10,7 +10,9 @@ import { Game } from './game/game.js';
 import { STAGES, FREE_STAGE, CHALLENGE_STAGE } from './game/stages.js';
 import { TRIAL_STAGES, nextTrialAfter } from './game/trials.js';
 import { loadSave, writeSave, resetSave, DEFAULT_MIX } from './game/save.js';
-import { HUD } from './ui/hud.js';
+import { HUD, enablePoseIcons } from './ui/hud.js';
+import { renderPoseIcons, injectPoseIconCss } from './render/figureicons.js';
+import { createRecorder } from './net/recorder.js';
 import { Screens } from './ui/screens.js';
 import { Input } from './ui/input.js';
 import { DeviceLink, bridgeAvailable } from './net/device.js';
@@ -57,11 +59,15 @@ async function main() {
   watchLayout(({ phone, portrait, region, inset }) => { scene.setPhoneMode(phone, portrait); scene.setBoardRegion(region); scene.setTopInset(inset); });          // スマホ（縦持ち・横持ち）: 盤の位置・大きさを、見える場所（上のバー・得点・メロディの帯の下〜トレイの上）のまん中に
   const chordStore = new ChordStore(save, table);                                          // 自作コード・編集したコード（フリープレイだけで見える。table.setMode）
   const game = new Game({ table, presets, save });
+  document.body.classList.toggle('figures', scene.figuresOn);                              // 駒の上の人型（?figures=0 で切る）
+  enablePoseIcons(scene.figuresOn);                                                         // 下の駒のカードも、同じ姿勢の人型の絵に
   const hud = new HUD({ table, save });
+  if (scene.figuresOn) setTimeout(() => { injectPoseIconCss(renderPoseIcons()); }, 30);     // 小さな絵は、別の小さな WebGL で、一度だけ作る（最初の表示を待たせない）
   const screens = new Screens();
   const melodyView = new MelodyView({ root: $('#melody-roll'), table, onPick: (k) => { if (game.analysis && game.analysis.melody) hud.showMelodyStep(game.analysis.melody.steps[k]); }, onDone: () => finishMelody() });
   const app = { clearDelayOverride: null, table, presets, save, scene, game, hud, screens, engine: null, sfx: null, muted: false, hintsPref: false, state: 'splash', paused: false, playing: true, demoToken: 0, challengeDone: false, formedAt: new Map(), device: null, marks: { primary: [], advanced: [], guide: null }, melodyView, melodyDoc, chordStore, editPick: false };
   window.__app = app;
+  app.recorder = createRecorder(app);                                                      // 遊びの記録（開発用）: URL に ?rec=... を付けたときだけ。ふだんは null（docs/play_recording.md）
 
   const audioOn = () => !!app.engine && app.engine.ctx.state !== 'closed';
 
@@ -992,6 +998,7 @@ async function main() {
   // ============================================================ 起動
   async function begin(withAudio) {
     if (app.state !== 'splash') return;
+    if (app.recorder && !app.recorder.ready) return;                                      // 記録つき: 初心者か経験者かを選ぶまで、始めない
     if (withAudio) {
       $('#btn-start').classList.add('hidden');
       try { await startAudio(); } catch (e) { console.error(e); hud.toast('音を読み込めませんでした。音なしで続けます'); }

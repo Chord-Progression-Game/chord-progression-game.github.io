@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>人型の姿勢シート</title>
+<!-- 駒の上に立つ人型（render/figure.js）の、全姿勢を、1枚に並べて見る確認ページ（公開しない: test/ は Pages に出ない）。
+     ?view=front（正面から。絵と見比べる）/ game（ゲームのカメラの高さ）  &tilt=0（後ろへ倒す角度。省略 = ゲームと同じ）  &cols=5  &only=hips,pray  -->
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js","three/addons/":"../vendor/three/addons/"}}</script>
+<style>
+  html, body { margin: 0; background: #131210; color: #e8e2d3; font: 13px/1.35 -apple-system, 'Hiragino Sans', sans-serif; overflow: hidden; }
+  #gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .cell { position: fixed; text-align: center; pointer-events: none; }
+  .cell b { display: block; font-size: 15px; letter-spacing: 0.02em; }
+  .cell span { display: block; color: #a39c8d; font-size: 11px; }
+  .cell i { display: block; color: #6f695d; font-style: normal; font-size: 10.5px; }
+</style></head>
+<body><canvas id="gl"></canvas><div id="labels"></div>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Figure, POSE_NAMES, TILT } from '../js/render/figure.js';
+import { FIGURE_INFO } from '../js/core/figuremap.js';
+
+const q = new URLSearchParams(location.search);
+const view = q.get('view') || 'front';
+const tilt = q.has('tilt') ? parseFloat(q.get('tilt')) : (view === 'front' ? 0 : TILT);
+const cols = parseInt(q.get('cols') || '5', 10);
+const names = q.get('only') ? q.get('only').split(',').filter((n) => POSE_NAMES.includes(n)) : POSE_NAMES;
+const rows = Math.ceil(names.length / cols);
+
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.setClearColor(0x131210, 1);
+
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xfff1de, 0x1b1813, 0.7));
+const key = new THREE.DirectionalLight(0xfff3e2, 2.2); key.position.set(-5, 10, 6.5); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 30 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 4;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xffe9d0, 0.35); rim.position.set(6, 5, -7); scene.add(rim);
+
+const tile = new THREE.Mesh(new RoundedBoxGeometry(1.34, 0.22, 1.34, 4, 0.09), new THREE.MeshStandardMaterial({ color: new THREE.Color('#e9b93f').multiplyScalar(0.8), roughness: 0.6 }));
+tile.position.y = -0.11; tile.receiveShadow = true; scene.add(tile);
+
+const figs = names.map((n, i) => { const f = new Figure({ seed: i }); f.setPose(n, { snap: true }); f.tilt.rotation.x = -tilt * Math.PI / 180; f.group.scale.setScalar(0.95); f.group.visible = false; f.group.position.z = -0.27; scene.add(f.group); return f; });
+
+const cam = new THREE.PerspectiveCamera(view === 'front' ? 22 : 30, 1, 0.1, 50);
+const labels = document.getElementById('labels');
+const W = innerWidth, H = innerHeight, cw = W / cols, ch = H / rows;
+names.forEach((n, i) => {
+  const c = document.createElement('div'); c.className = 'cell';
+  const col = i % cols, row = Math.floor(i / cols);
+  Object.assign(c.style, { left: col * cw + 'px', top: (row * ch + ch - 76) + 'px', width: cw + 'px' });
+  const info = FIGURE_INFO[n] || {};
+  c.innerHTML = `<b>${n}（${info.name || ''}）</b><span>${info.role || ''}</span><i>${info.from || ''}</i>`;
+  labels.appendChild(c);
+});
+
+function renderAll() {
+  renderer.setScissorTest(true);
+  renderer.clear();
+  names.forEach((n, i) => {
+    const col = i % cols, row = Math.floor(i / cols);
+    const x = col * cw, y = H - (row + 1) * ch;                     // WebGL の座標は、下から
+    renderer.setViewport(x, y + 76, cw, ch - 76); renderer.setScissor(x, y + 76, cw, ch - 76);
+    cam.aspect = cw / (ch - 76); cam.updateProjectionMatrix();
+    if (view === 'front') { cam.position.set(0, 0.62, 5.0); cam.lookAt(0, 0.56, 0); }
+    else { const d = 5.2; cam.position.set(0, 0.35 + d * 0.74, -0.27 + d * 0.62); cam.lookAt(0, 0.35, -0.27); }
+    figs.forEach((f, j) => { f.group.visible = j === i; });
+    renderer.render(scene, cam);
+  });
+  renderer.setScissorTest(false);
+}
+window.__renderAll = renderAll;
+renderAll();
+window.__ready = true; window.__frames = 99;
+</script></body></html>

@@ -684,3 +684,29 @@ body.web-only .web-only-show { display: inline-flex; }
 /* 分割したマス（前半・後半）: プリセットの、小さな表示 */
 .pm-half { font-style: normal; font-weight: 700; font-size: 0.82em; color: var(--dim); margin-left: 0.1em; }
 .pm-cell .pm-half { display: block; margin: 0; font-size: 0.66rem; line-height: 1.1; }
+
+/* 駒の上の人型（3D）に合わせて、下の駒のカードの絵も、同じ姿勢の人型（render/figureicons.js が作った絵を、--fig で受ける）。働きの色は、絵の下地 */
+.pc[data-pose] .ic { width: 2.4rem; height: 2.4rem; margin-top: 0.02rem; border-radius: 0.5rem; clip-path: none; background: var(--fig, none) center / 92% no-repeat, var(--c); }
+body.figures .legend .lg { border-radius: 2px; clip-path: none; }
+
+/* 遊びの記録（開発用。?rec=... のときだけ出る）: 始める前の選び・画面の隅の印・終わりの質問 */
+body.rec-wait #btn-start { display: none; }
+#rec-gate { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; max-width: 30rem; margin: 0 auto 1.2rem; padding: 1rem 1.2rem; border: 1px solid var(--line-2); border-radius: 4px; background: var(--panel); text-align: center; }
+#rec-gate b { color: #e0674d; letter-spacing: 0.08em; }
+#rec-gate .rec-note { margin: 0; font-size: 0.85rem; line-height: 1.5; color: var(--dim); }
+#rec-gate .rec-pid { width: 100%; box-sizing: border-box; padding: 0.55rem 0.7rem; border: 1px solid var(--line-2); border-radius: 3px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.9rem; }
+#rec-gate .rec-pick { display: flex; gap: 0.6rem; width: 100%; }
+#rec-gate .rec-pick button, #rec-gate .rec-pend button, #rec-survey button { flex: 1; padding: 0.7rem 0.8rem; border: 1px solid var(--line-2); border-radius: 3px; background: var(--panel-2); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
+#rec-gate .rec-pick button:hover, #rec-survey button:hover { border-color: var(--accent); }
+#rec-gate .rec-pend { font-size: 0.78rem; color: var(--dim); display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; justify-content: center; }
+#rec-gate .rec-pend button { flex: none; padding: 0.3rem 0.6rem; font-size: 0.78rem; }
+#rec-badge { position: fixed; left: 6px; bottom: 6px; z-index: 50; display: flex; align-items: center; gap: 0.45rem; padding: 0.22rem 0.5rem; border: 1px solid var(--line-2); border-radius: 3px; background: rgba(19, 18, 16, 0.86); font-size: 0.68rem; color: var(--dim); }
+#rec-badge .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #e0674d; animation: blink 1s infinite alternate; }
+#rec-badge.mem .sv { color: #f2c14e; }
+#rec-badge button { padding: 0.12rem 0.45rem; border: 1px solid var(--line-2); border-radius: 2px; background: var(--panel-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+#rec-survey { position: fixed; inset: 0; z-index: 60; margin: auto; width: min(30rem, calc(100vw - 2rem)); height: fit-content; max-height: calc(100dvh - 2rem); overflow: auto; box-sizing: border-box; padding: 1.1rem 1.2rem; border: 1px solid var(--line-2); border-radius: 4px; background: var(--panel); color: var(--text); display: flex; flex-direction: column; gap: 0.8rem; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6); }
+#rec-survey .rs-q p { margin: 0 0 0.3rem; font-size: 0.9rem; }
+#rec-survey .rs-scale { display: flex; align-items: center; gap: 0.7rem; font-size: 0.85rem; }
+#rec-survey .rs-scale small { color: var(--faint); font-size: 0.7rem; }
+#rec-survey textarea { width: 100%; box-sizing: border-box; padding: 0.5rem; border: 1px solid var(--line-2); border-radius: 3px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.88rem; resize: vertical; }
+#rec-survey .rs-act { display: flex; gap: 0.6rem; }

@@ -6,6 +6,7 @@ import { TRICKS, instanceKey } from '../core/tricks.js';
 import { VERDICT } from '../core/melody.js';
 import { legendEl } from './melodyview.js';
 import { isPhone } from './layout.js';
+import { poseForChord } from '../core/figuremap.js';
 
 // 技の表示名: 「王道進行」のように、よく知られた名前があれば、それを大きく。「？」（小節の頭の Ⅴ）は、「？ 小節頭のⅤ」
 export function trickTitle(ins) { return ins.warn ? `？ ${ins.title}` : (ins.sub && !ins.variant ? ins.sub : ins.name); }
@@ -21,12 +22,17 @@ function melodyStepWhy(st) {
     name: `メロディ ${st.step + 1}番`, title: `メロディ ${st.step + 1}番`, color, reason: `${head}${st.text}` };
 }
 
+// 駒のカードの絵を、盤の上の人型（3D）と同じ姿勢の絵にするか（app.js が、人型を使うときに入れる。形を選んだ自作コードと「→」は、これまでどおりの形）
+let POSE_ICONS = false;
+export function enablePoseIcons(on) { POSE_ICONS = !!on; }
+
 // 駒のカード1枚（トレイ・ドラッグ中の影・編集画面の見本）。自作コード・編集したコードは、選んだ色・形で出す
 export function cardEl(c) {
   const len = [...c.name].length;
   const sym = c.isRepeat ? '前と同じ' : c.symbol;
   const style = c.color ? { '--c': c.color } : null;
-  return h('div', { class: `pc${c.custom ? ' custom' : ''}${c.edited ? ' edited' : ''}`, dataset: c.shape ? { id: String(c.id), fn: c.fn, shape: c.shape } : { id: String(c.id), fn: c.fn }, style,
+  const pose = POSE_ICONS && !c.shape && !c.isRepeat ? poseForChord(c) : null;
+  return h('div', { class: `pc${c.custom ? ' custom' : ''}${c.edited ? ' edited' : ''}`, dataset: c.shape ? { id: String(c.id), fn: c.fn, shape: c.shape } : (pose ? { id: String(c.id), fn: c.fn, pose } : { id: String(c.id), fn: c.fn }), style,
     title: `${c.symbol}（${FN_NAMES[c.fn] || ''}）${c.custom ? ' 自作' : c.edited ? ' 編集ずみ' : ''}` },
     h('div', { class: 'ic' }),
     h('div', { class: `nm${len >= 9 ? ' xxlong' : len >= 7 ? ' xlong' : len >= 4 ? ' long' : ''}` }, c.name),

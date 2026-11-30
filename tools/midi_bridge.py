@@ -476,6 +476,7 @@ def run_bridge(args):
             import rhythm_server
             ui_hub = rhythm_server.EventHub()
             ui_library = rhythm_server.Library(rhythm_server.default_library_path())   # 名前をつけたドラム・バッキング・固有進行（ゲームが、リアルタイムで受け取る）
+            ui_sessions = rhythm_server.SessionLog(rhythm_server.default_sessions_dir())      # 遊びの記録（開発用。ゲームの ?rec=... が送る。リポジトリの外に書く）
             import cloud_sync
             ui_cloud = cloud_sync.CloudSync(ui_library)                                # 公開ページ（GitHub Pages）のゲームへも、リアルタイムで送る（設定したときだけ。docs/cloud_setup.md）
             ui_library.listeners.append(ui_cloud.notify)
@@ -487,7 +488,7 @@ def run_bridge(args):
                 control=lambda lines: ui_hooks["control"](lines),
                 get_state=lambda: ui_hooks["get_state"](),
                 refresh=lambda: ui_hooks["refresh"](),
-                bridge=lambda action: ui_hooks["bridge"](action), library=ui_library, cloud=ui_cloud)
+                bridge=lambda action: ui_hooks["bridge"](action), library=ui_library, cloud=ui_cloud, telemetry=ui_sessions)
             print("リズム・コード編集（ブラウザで開くと、マス目をクリックして、ドラム／バッキングのパターンを作れます）:")
             print("  http://127.0.0.1:%d/" % ui_server.server_address[1])
             if os.path.isdir(rhythm_server.GAME_DIR):

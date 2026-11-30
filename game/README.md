@@ -138,8 +138,11 @@ game/
     save.js             進み具合の保存（ブラウザの localStorage。クリア・図鑑・ベスト・メロディの記録・プリセット）
   js/audio/             engine.js ピアノ + ドラム + メロディ（先読みの予約。**演奏の位置・シーク**）/ **scrub.js 巻き戻しの音（シークバー）** / instruments.js ピアノ以外の音色（合成）とメロディの音色（lead）/ sfx.js 効果音（その和音の音から合成）
   js/render/            scene.js 3D の盤・駒・囲み・演出 / textures.js 文字や床の絵
+                        figure.js ★ 駒の上に立つ3Dの人型（ピクトグラム。カプセルと球で作る自作）/ figureicons.js 人型の小さな絵（下の駒のカード用）
+                        ※ 姿勢の表・関節の計算は js/core/figuredata.js（three.js なし）、どのコードがどの姿勢かは js/core/figuremap.js。くわしくは docs/figure_poses.md
   js/ui/                hud.js 得点・技の一覧・スタンプ・理由・駒のカード / **chordlab.js コードの編集画面（ピアノロール）/ chordmenu.js 右クリック（長押し）のメニュー / trickdetail.js 技の詳細 / **howto.js 使い方（動く図で、操作と機能を説明）** / **seekbar.js シークバー（演奏の位置・巻き戻し）** / layout.js スマホの判定** / screens.js / input.js ドラッグ・ダブルクリック・長押し / soundmenu.js 音のメニュー / melodyview.js メロディの帯 / **melodystudio.js メロディの画面（ピアノロール）** / presetmenu.js プリセットの画面 / dom.js
   js/net/device.js      実機の盤（ブリッジの /api/events）につなぐ / library.js リズム・コード編集の画面から届く、名前つきの内容
+  js/net/recorder.js    遊びの記録（開発用。URL に ?rec=... を付けたときだけ。初心者・経験者の操作を、時刻つきで残す。docs/play_recording.md）
   audio/                ピアノ（21個）・ドラム（8個）の音。出どころは audio/CREDITS.md
   vendor/three/         three.js r168（MIT）を、そのまま置いてある（オフラインで動くように）
   test/                 ブラウザの中で動くテスト（下の「テスト」）
@@ -157,6 +160,8 @@ tools/game_lab/         gen_game_data.sh（ファーム → JSON）/ play.py（�
 - **音・ドラムの型** → ファーム側（`src/rhythm.cpp`）が正。`gen_game_data.sh` で `presets.json` を作り直す。
 - **メロディを足す・直す** → `js/game/melodies.js` の `SOURCES`（メロディは `E5:4 G5:4 | …` の文字。音名:長さ（マス。1ステップ = 8マス）。お手本 `answer` と説明も）。点数・判定の決まりは `js/core/melody.js`。`id` は保存に使うので、変えない。足したら、`docs/melody_mode.md` の表も更新する（自動テストが、データの長さ・音域・お手本の相性を確かめる）。
 - **自動メロディのルール・作風** → `js/core/automelody.js`（`CELLS` = リズムの型 / `STYLES` = 作風 / `AUTO` = 音域・9th の上限・何通りから選ぶか / `tasteScore` = できばえの式 / `checkRules` = 決まりの検査）。`docs/melody_studio.md` も更新する。
+- **駒の上の人型の姿勢・大きさ・割り当て** → 姿勢の表は `js/core/figuredata.js` の `POSES`（関節の角度。`python3 tools/game_lab/figure_sheet.py 出力.png view=front` で、全姿勢を1枚に撮って見る）/ 割り当ては `js/core/figuremap.js`（`poseForChord`・`TRICK_POSES`）/ 大きさ・倒す角度は `js/render/scene.js` の `FIGURE_SCALE`・`js/render/figure.js` の `TILT`。`docs/figure_poses.md` も更新する。URL に `?figures=0` で、これまでの形（球・立方体・三角錐・ひし形）。
+- **遊びの記録（開発用）を使う・直す** → URL に `?rec=1`（始める前に、初心者か経験者かを選ぶ）/ `?rec=novice&pid=B01`。記録の中身・保存先・分析のしかたは `docs/play_recording.md`。分析は `python3 tools/game_lab/analyze_sessions.py`。
 - **ドライブシンセの立ち上がり・歪み** → `js/audio/instruments.js` の `PUMP_ONSET` / `PUMP_POWER`（立ち上がり）、`DRIVE_K` / `DRIVE_BIAS`（歪み）。
 
 ## テスト
@@ -172,6 +177,9 @@ python3 tools/host_tests/test_round8_ui.py          # 第8弾: スタンプ・�
 python3 tools/host_tests/test_round10_ui.py         # 第10弾: 使い方の画面（動く図）
 python3 tools/host_tests/test_round11_ui.py         # 第11弾: 音量のメニュー（ドラム・バッキングを別々に）・もとの駒をもとにしたコードは「自作」の段
 python3 tools/host_tests/test_round12_ui.py         # 第12弾: シークバー（演奏の位置・巻き戻し）。本物のマウス・指。PC・スマホ縦・横
+python3 tools/host_tests/test_figures_ui.py         # 第14弾: 駒の上の3Dの人型（姿勢の割り当て・偽終止で考える人・分割・下のカードの絵・?figures=0）
+python3 tools/host_tests/test_telemetry.py          # 第14弾: 遊びの記録を受ける、ブリッジのサーバー側
+python3 tools/host_tests/test_recorder_ui.py        # 第14弾: 遊びの記録（?rec=...）を、本物の Chrome で。選ぶ画面・記録・質問・保存・分析
 python3 tools/host_tests/test_cloud_sync.py         # 全端末への共有: ブリッジが書く側（にせの Firebase）
 python3 tools/host_tests/test_cloud_game.py         # 全端末への共有: ゲームが読む側（にせの Firebase。本物の Chrome）
 python3 tools/host_tests/test_game_server.py        # サーバーと、ブリッジへの中継
