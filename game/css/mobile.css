@@ -358,3 +358,9 @@ body.is-phone.guide-open #stamp-layer, body.is-phone.guide-open #toasts { visibi
   .sk-thumb { width: 3px; margin-left: -1.5px; }
   #seekbar::before { content: ""; position: absolute; left: 0; right: 0; top: -0.35rem; bottom: -0.35rem; }       /* 指でつかめる範囲を、見える帯より、上下に広く（高さ 約 35px）*/
 }
+
+/* ---------- 点が動いた理由の札（スマホ。2026-12-01 夜）---------- */
+body.is-phone .fx-card { max-width: 15.5rem; min-width: 8.6rem; font-size: 0.8rem; }
+@media (orientation: landscape) { body.is-phone .fx-card { font-size: 0.7rem; padding: 0.2rem 0.45rem 0.25rem; } body.is-phone .fx-line .pt { font-size: 0.92rem; min-width: 2.8rem; } }
+body.is-phone .score-delta { font-size: 1.2rem; }
+body.is-phone.side-open #score-fx, body.is-phone.guide-open #score-fx { visibility: hidden; }

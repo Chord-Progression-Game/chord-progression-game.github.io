@@ -698,6 +698,11 @@ export class SceneManager {
     }
   }
 
+  // 演奏の位置が、いま通っている技（instanceKey の集合）。その技の囲みは、通っているあいだ、ずっと明るい（以前は、最後の駒の1拍だけ）。null で、すべて消す
+  setPlayingInstances(keys) {
+    for (const [key, enc] of this.enclosures) enc.hold = !!(keys && keys.has(key));
+  }
+
   // 再生位置が、その技を通っているあいだ、光を強める
   highlightInstance(ins, amount = 1) {
     const enc = this.enclosures.get(SceneManager.instanceKey(ins));
@@ -825,8 +830,8 @@ export class SceneManager {
   }
 
   // スロットの、画面の上の位置（ラベルや案内を、DOM で重ねるとき用）
-  slotToScreen(slot, y = 0.4) {
-    const p = slotPosition(slot); p.y = y;
+  slotToScreen(slot, y = 0.4, dz = 0) {                                                // dz: 駒の板の、手前（+）・奥（−）へのずれ（盤の単位）
+    const p = slotPosition(slot); p.y = y; p.z += dz;
     p.project(this.camera);
     const rect = this.canvas.getBoundingClientRect();
     return { x: rect.left + (p.x * 0.5 + 0.5) * rect.width, y: rect.top + (-p.y * 0.5 + 0.5) * rect.height };
@@ -936,7 +941,7 @@ export class SceneManager {
       const born = Math.min(1, enc.age / 0.35);
       const s = 0.92 + 0.08 * easeOutBack(born);
       enc.group.scale.setScalar(s);
-      enc.glow = Math.max(0, enc.glow - dt * 1.6);
+      enc.glow = Math.max(enc.hold ? 0.5 : 0, enc.glow - dt * 1.6);                      // hold: 演奏の位置が、この技を通っているあいだは、ずっと明るい
       const base = 0.62 + 0.18 * Math.sin(t * 3 + enc.age);
       enc.frames.forEach((f) => { f.material.opacity = (base + enc.glow * 0.5) * born; });
       if (enc.ribbon) { enc.ribbon.material.uniforms.uTime.value = t; enc.ribbon.material.uniforms.uGlow.value = enc.glow; }

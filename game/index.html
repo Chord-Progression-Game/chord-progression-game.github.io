@@ -114,7 +114,7 @@
     <aside id="side">
       <div class="score-card">
         <div class="score-label">いまの得点</div>
-        <div class="score-num"><b id="score-num">0</b></div>
+        <div class="score-num"><b id="score-num">0</b><span id="score-delta" class="score-delta" aria-live="polite"></span></div>
         <div class="score-meta"><span id="combo-chip" class="pill">COMBO ×1</span><span id="variety-chip" class="pill">種類 0</span><span id="sense-chip" class="pill hidden" title="ジャッジ（講評）: 名前のついた技にならなくても、耳に馴染む並びは加点、進行感のない並びは減点"></span><span id="melody-chip" class="pill hidden" title="メロディとの相性: メロディの音が、和音の構成音・テンションになっているか。アヴォイドノートとぶつかっていないか"></span></div>
         <div class="score-best" id="score-best"></div>
         <button id="btn-side-toggle" class="chip phone-only" title="技の一覧・理由・図鑑を開く・とじる">技 ▾</button>
@@ -186,6 +186,7 @@
   </section>
 
   <div id="stamp-layer"></div>
+  <div id="score-fx"></div>
   <div id="chordmenu" class="chordmenu hidden" role="menu"></div>
   <div id="drag-ghost" class="hidden"></div>
   <div id="toasts"></div>

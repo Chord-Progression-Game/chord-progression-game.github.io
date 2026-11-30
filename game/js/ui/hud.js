@@ -7,6 +7,7 @@ import { VERDICT } from '../core/melody.js';
 import { legendEl } from './melodyview.js';
 import { isPhone } from './layout.js';
 import { poseForChord } from '../core/figuremap.js';
+import { listExtras } from '../core/scorediff.js';
 
 // 技の表示名: 「王道進行」のように、よく知られた名前があれば、それを大きく。「？」（小節の頭の Ⅴ）は、「？ 小節頭のⅤ」
 export function trickTitle(ins) { return ins.warn ? `？ ${ins.title}` : (ins.sub && !ins.variant ? ins.sub : ins.name); }
@@ -46,7 +47,7 @@ export class HUD {
     this.table = table;
     this.save = save;
     this.el = {
-      tray: $('#tray'), trickList: $('#trick-list'), scoreNum: $('#score-num'), combo: $('#combo-chip'), variety: $('#variety-chip'), best: $('#score-best'),
+      tray: $('#tray'), trickList: $('#trick-list'), scoreNum: $('#score-num'), scoreDelta: $('#score-delta'), combo: $('#combo-chip'), variety: $('#variety-chip'), best: $('#score-best'),
       guideBody: $('#guide-body'), guideTitle: $('#guide-title'), guide: $('#guide'), stamp: $('#stamp-layer'), toasts: $('#toasts'),
       stageNo: $('#stage-no'), stageTitle: $('#stage-title'), goalChip: $('#goal-chip'), goalText: $('#goal-text'),
       bpm: $('#bpm-num'), timer: $('#timer'), timerNum: $('#timer-num'), collection: $('#collection'), collectionCount: $('#collection-count'),
@@ -110,7 +111,7 @@ export class HUD {
       body.append(h('div', { class: 'note' }, '得点 = コード進行の点（技・ジャッジ）+ メロディとの相性の点。和音を置くたびに帯の音の色と点が変わります。置き終わったら、帯の「できた！ 採点する」を押そう。'));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
     } else {
-      body.append(h('p', {}, '駒をドラッグして盤に置こう。1〜8の順番にループして演奏されます。'), h('p', {}, `技が決まると、その部分が光って名前が出ます。${Object.keys(TRICKS).length}種類の技を全部見つけてみよう。`),
+      body.append(h('p', {}, '駒をドラッグして盤に置こう。1〜8の順番にループして演奏されます。'), h('p', {}, `技が決まると、その部分が光って名前が出ます。駒を置く・外すと、その駒の上に、点が動いた理由が出ます。${Object.keys(TRICKS).length}種類の技を全部見つけてみよう。`),
         h('p', {}, '置いた駒はドラッグで動かせます。ダブルクリックではずせます。'), h('p', {}, '上の帯（シークバー）をつかんで動かすと、演奏を巻き戻したり、先へ進めたりできます。止めているときも動かせます。'), h('p', {}, '置いた駒の左がわ・右がわに、別の駒を重ねると、1つのマスを2つ（1拍ずつ）に分けられます。分けたマスの駒は、指した側だけ、はずせます。'), h('p', {}, '気に入った進行は上の「☆ プリセット」で保存できます。'), h('p', {}, 'できた進行には上の「♪ メロディ」でメロディをつけられます。自動でつけることも自分で書くこともできます。プリセットにはメロディもいっしょに保存できます。'));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
     }
@@ -246,6 +247,22 @@ export class HUD {
     setTimeout(() => this.el.scoreNum.classList.remove('bump'), 160);
   }
 
+  // 大きな得点の横に、今回の増減（+260 など）を、少しのあいだ出す。駒の頭の上の札（ui/scorefx.js）と、合計（得点）を、目で結べるように
+  showDelta(total) {
+    const el = this.el.scoreDelta;
+    if (!el || !total) return;
+    el.textContent = total < 0 ? `−${-total}` : `+${total}`;
+    el.classList.toggle('neg', total < 0);
+    el.classList.add('show');
+    clearTimeout(this._deltaT);
+    this._deltaT = setTimeout(() => el.classList.remove('show'), 1700);
+  }
+
+  // 演奏の位置が、いま通っている技（instanceKey の集合）の行を、光らせる。null で、すべて消す
+  setPlaying(keys) {
+    for (const li of this.el.trickList.children) li.classList.toggle('playing', !!(keys && li.dataset.key && keys.has(li.dataset.key)));
+  }
+
   setAnalysis(result) {
     const e = this.el;
     this.setScore(result.score.total);
@@ -272,21 +289,28 @@ export class HUD {
     }
     for (const ins of result.instances) {
       const sub = trickSub(ins);
-      list.append(h('li', { class: 'clickable', style: { '--c': ins.color }, title: 'クリックで、この技の詳しい説明（使われている曲など）', onclick: () => this.openDetail(ins) },
+      list.append(h('li', { class: 'clickable', dataset: { key: instanceKey(ins) }, style: { '--c': ins.color }, title: 'クリックで、この技の詳しい説明（使われている曲など）', onclick: () => this.openDetail(ins) },
         h('div', { class: 'nm' }, trickTitle(ins), sub ? h('small', {}, sub) : null, h('small', { style: { color: 'var(--faint)' } }, `${ins.seam ? 'ループ ' : ''}${ins.chords.join(' → ')}`)),
         h('div', { class: 'pt' }, `+${ins.total}`)));
     }
     // 「？」: 冒頭（1番）のドミナント系の駒（Ⅴ・Ⅲ7・Ⅰ7 など）。技にならず、100点の減点
     for (const o of oddities) {
-      list.append(h('li', { class: 'warn clickable', style: { '--c': o.color }, title: 'クリックで、「？」の説明', onclick: () => this.openDetail(o) },
+      list.append(h('li', { class: 'warn clickable', dataset: { key: instanceKey(o) }, style: { '--c': o.color }, title: 'クリックで、「？」の説明', onclick: () => this.openDetail(o) },
         h('div', { class: 'nm' }, trickTitle(o), h('small', { style: { color: 'var(--faint)' } }, `${o.chords[0]}（${o.startPos + 1}番）`)),
         h('div', { class: 'pt' }, signed(o.total))));
     }
     // ジャッジの講評: 名前のついた技にならなくても、耳に馴染む並びは加点・進行感のない並びは減点（理由は、行にマウスを置くか、「理由」の欄に出る）
     for (const c of critiques) {
-      list.append(h('li', { class: `sense ${c.kind}${c.group ? ` ${c.group}` : ''}`, style: { '--c': c.color }, title: c.reason, onclick: () => { this.setWhy(c); this.revealWhy(); } },
+      list.append(h('li', { class: `sense ${c.kind}${c.group ? ` ${c.group}` : ''}`, dataset: { key: c.id }, style: { '--c': c.color }, title: c.reason, onclick: () => { this.setWhy(c); this.revealWhy(); } },
         h('div', { class: 'nm' }, c.name, h('small', { style: { color: 'var(--faint)' } }, c.chords.join(' → '))),
         h('div', { class: 'pt' }, c.points === 0 ? '—' : signed(c.points))));
+    }
+    // 足し算の、足りない行（2026-12-01 夜）: 種類ボーナス・高度なコード・ジャッジの上限。以前は、一覧の合計と、得点が合わなかった（例: 一覧 661・得点 742）
+    const EXTRA_TITLE = { variety: '技の種類が1つ増えるごとに、技の点が 5% 増えます', level: '技に使われた、難しい駒（Lv.2〜5）のボーナス', sensecap: 'ジャッジの加点は +320・減点は −160 までです' };
+    for (const x of listExtras(result)) {
+      list.append(h('li', { class: 'extra', dataset: { key: x.key }, title: EXTRA_TITLE[x.key] || (x.key === 'variety' ? '' : '') },
+        h('div', { class: 'nm' }, x.label),
+        h('div', { class: 'pt' }, signed(x.points))));
     }
     // 技にならなかったつながり（オリジナルの動き）
     const un = result.unclaimed.slice(0, 3);

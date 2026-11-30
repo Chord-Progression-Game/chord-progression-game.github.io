@@ -142,6 +142,8 @@ game/
                         ※ 姿勢の表・関節の計算は js/core/figuredata.js（three.js なし）、どのコードがどの姿勢かは js/core/figuremap.js。くわしくは docs/figure_poses.md
   js/ui/                hud.js 得点・技の一覧・スタンプ・理由・駒のカード / **chordlab.js コードの編集画面（ピアノロール）/ chordmenu.js 右クリック（長押し）のメニュー / trickdetail.js 技の詳細 / **howto.js 使い方（動く図で、操作と機能を説明）** / **seekbar.js シークバー（演奏の位置・巻き戻し）** / layout.js スマホの判定** / screens.js / input.js ドラッグ・ダブルクリック・長押し / soundmenu.js 音のメニュー / melodyview.js メロディの帯 / **melodystudio.js メロディの画面（ピアノロール）** / presetmenu.js プリセットの画面 / dom.js
   js/net/device.js      実機の盤（ブリッジの /api/events）につなぐ / library.js リズム・コード編集の画面から届く、名前つきの内容
+  js/core/scorediff.js  点が動いた理由（前の判定と、いまの判定の差。内訳の行・合計との一致。DOM なし。docs/score_reasons.md）
+  js/ui/scorefx.js      駒の頭の上の「+点数 理由」の札（置き場所の選び方・重なり消し）
   js/net/recorder.js    遊びの記録（開発用。URL に ?rec=... を付けたときだけ。初心者・経験者の操作を、時刻つきで残す。docs/play_recording.md）
   audio/                ピアノ（21個）・ドラム（8個）の音。出どころは audio/CREDITS.md
   vendor/three/         three.js r168（MIT）を、そのまま置いてある（オフラインで動くように）
@@ -168,7 +170,7 @@ tools/game_lab/         gen_game_data.sh（ファーム → JSON）/ play.py（�
 
 ```sh
 sh tools/host_tests/run_all.sh                      # すべて（ファームの部品 + ゲーム）
-python3 tools/host_tests/test_game_js.py [logic|audio|game]   # ゲームの部品（本物の Chrome をヘッドレスで動かす）
+python3 tools/host_tests/test_game_js.py [logic|audio|game|score]   # ゲームの部品（本物の Chrome をヘッドレスで動かす）
 python3 tools/host_tests/test_game_ui.py            # マウス・キーボードの操作どおりに遊ぶ
 python3 tools/host_tests/test_melody_studio_ui.py   # メロディの画面（ピアノロール・自動・プリセット）を、マウス・キーボードの操作どおりに
 python3 tools/host_tests/test_chordbook_ui.py       # 自作コード・コードの編集・ダブルクリックで置く・技の詳細（曲の例）を、マウス・キーボードの操作どおりに
@@ -179,6 +181,7 @@ python3 tools/host_tests/test_round11_ui.py         # 第11弾: 音量のメニ�
 python3 tools/host_tests/test_round12_ui.py         # 第12弾: シークバー（演奏の位置・巻き戻し）。本物のマウス・指。PC・スマホ縦・横
 python3 tools/host_tests/test_figures_ui.py         # 第14弾: 駒の上の3Dの人型（姿勢の割り当て・偽終止で考える人・分割・下のカードの絵・?figures=0）
 python3 tools/host_tests/test_telemetry.py          # 第14弾: 遊びの記録を受ける、ブリッジのサーバー側
+python3 tools/host_tests/test_round15_ui.py          # 第15弾: 点が動いた理由の札・得点の横の増減・右の欄の足し算・演奏が通る技の光
 python3 tools/host_tests/test_recorder_ui.py        # 第14弾: 遊びの記録（?rec=...）を、本物の Chrome で。選ぶ画面・記録・質問・保存・分析
 python3 tools/host_tests/test_cloud_sync.py         # 全端末への共有: ブリッジが書く側（にせの Firebase）
 python3 tools/host_tests/test_cloud_game.py         # 全端末への共有: ゲームが読む側（にせの Firebase。本物の Chrome）

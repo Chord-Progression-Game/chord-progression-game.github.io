@@ -37,7 +37,9 @@ import { watchLayout, isPhone, isPortraitPhone } from './ui/layout.js';
 import { MELODY_STAGES } from './game/melodies.js';
 import { VERDICT } from './core/melody.js';
 import { INSTRUMENTS, instrumentName } from './audio/instruments.js';
-import { setCustomProgressions } from './core/tricks.js';
+import { setCustomProgressions, instanceKey } from './core/tricks.js';
+import { ScoreFx } from './ui/scorefx.js';
+import { scoreDelta } from './core/scorediff.js';
 import { $, $$, h } from './ui/dom.js';
 
 // 固有進行は 1番から始める。Ⅴ・Ⅲ7・Ⅰ7 などを 1番（冒頭）に置くと「？」になるので、デモでは避ける
@@ -62,11 +64,28 @@ async function main() {
   document.body.classList.toggle('figures', scene.figuresOn);                              // 駒の上の人型（?figures=0 で切る）
   enablePoseIcons(scene.figuresOn);                                                         // 下の駒のカードも、同じ姿勢の人型の絵に
   const hud = new HUD({ table, save });
+  // 点が動いた理由（2026-12-01 夜）: 駒を置く・外す・動かしたとき、その駒の頭の上に、「+点数 理由」の札（core/scorediff.js が差を計算・ui/scorefx.js が出す）
+  const scorefx = new ScoreFx({
+    layer: $('#score-fx'), scene, maxLines: isPhone() && !isPortraitPhone() ? 2 : 3,                  // 横持ちのスマホは、盤が小さいので、札も、短く（2行 + 残り）
+    minTop: () => { const bar = document.getElementById('seekbar') || document.getElementById('topbar'); return bar ? bar.getBoundingClientRect().bottom + 4 : 0; },
+    maxBottom: () => { const tray = document.getElementById('tray'); return tray ? tray.getBoundingClientRect().top : window.innerHeight; },       // 下の駒のトレイには、かけない
+    avoid: () => {                                                                      // かぶせたくない場所: 技のスタンプ・3D の技の名前の枠
+      const out = [];
+      const st = document.querySelector('#stamp-layer .stamp');
+      if (st) { const r = st.getBoundingClientRect(); out.push([r.left, r.top, r.right, r.bottom]); }
+      for (const ins of [...game.analysis.instances, ...(game.analysis.oddities || [])]) {
+        const r = scene.labelScreenRect(ins);
+        if (r) out.push([r.x - r.w / 2, r.y - r.h / 2, r.x + r.w / 2, r.y + r.h / 2]);
+      }
+      return out;
+    },
+  });
   if (scene.figuresOn) setTimeout(() => { const icons = renderPoseIcons(); injectPoseIconCss(icons); scene.setPoseIcons(icons); }, 30);       // 小さな絵（下のカード・「→」の駒のうすい影・ヒントの札）は、別の小さな WebGL で、一度だけ作る（最初の表示を待たせない）
   const screens = new Screens();
   const melodyView = new MelodyView({ root: $('#melody-roll'), table, onPick: (k) => { if (game.analysis && game.analysis.melody) hud.showMelodyStep(game.analysis.melody.steps[k]); }, onDone: () => finishMelody() });
   const app = { clearDelayOverride: null, table, presets, save, scene, game, hud, screens, engine: null, sfx: null, muted: false, hintsPref: false, state: 'splash', paused: false, playing: true, demoToken: 0, challengeDone: false, formedAt: new Map(), device: null, marks: { primary: [], advanced: [], guide: null }, melodyView, melodyDoc, chordStore, editPick: false };
   window.__app = app;
+  app.scorefx = scorefx;
   app.recorder = createRecorder(app);                                                      // 遊びの記録（開発用）: URL に ?rec=... を付けたときだけ。ふだんは null（docs/play_recording.md）
 
   const audioOn = () => !!app.engine && app.engine.ctx.state !== 'closed';
@@ -211,14 +230,34 @@ async function main() {
     if (e.type === 'step') {
       scene.setPlayhead(e.step);
       scene.glowPiece(e.step, 1);
-      for (const ins of game.analysis.instances) if (!ins.generic && ins.endFirst === e.step) scene.highlightInstance(ins, 1);
+      const inside = new Set();                                                       // いま、演奏の位置が通っている技（囲みと、右の欄の行を、通っているあいだ、光らせる）
+      for (const ins of game.analysis.instances) {
+        if (!ins.positions.includes(e.step)) continue;
+        inside.add(instanceKey(ins));
+        if (!ins.generic && ins.endFirst === e.step) scene.highlightInstance(ins, 1);
+      }
+      scene.setPlayingInstances(inside); hud.setPlaying(inside);
     } else if (e.type === 'half') scene.glowPiece(e.step, 1, 1);                     // 分割したマスの、2拍目（後半の駒）
     else if (e.type === 'beat') scene.beatPulse(e.beat === 0 ? 1 : 0.55);
-    else if (e.type === 'stop') scene.setPlayhead(-1);
+    else if (e.type === 'stop') { scene.setPlayhead(-1); scene.setPlayingInstances(null); hud.setPlaying(null); }
   }
 
   // ============================================================ ゲームのイベント → 画面・音
+  // 点が動いた理由を出すための記録: 前の判定・このあいだに動かした駒の位置・プレイヤーの操作でない変化（プリセット・復元・デモなど）があったか
+  let fxPrev = null, fxTouched = [], fxSkip = false;
+  const fxNote = (e) => { if (e.source === 'player' || e.source === 'device') fxTouched.push(e.slot); else fxSkip = true; };
+  function fxAfter(result) {
+    const prev = fxPrev; fxPrev = result;
+    const touched = fxTouched, skip = fxSkip; fxTouched = []; fxSkip = false;
+    if (!prev || skip || !touched.length || game.demoMode || app.state !== 'play') return;     // ステージの始まり・プリセット・デモ・実機の初回の読み込みなど、プレイヤーの操作でない変化は、出さない
+    const d = scoreDelta(prev, result);
+    if (!d.items.length) return;
+    hud.showDelta(d.total);
+    if (touched.length <= 2) { const slot = touched[touched.length - 1]; setTimeout(() => { if (app.state === 'play') scorefx.show(d, slot); }, 0); }       // 3つ以上いっぺんに動いたとき（全部消す・まとめて置くなど）は、札は出さず、得点の横の増減だけ。技のスタンプ（このあと、同じ判定の中で出る）を避けて置くために、少しあとに出す
+    if (app.recorder) app.recorder.log('fx', { slot: touched[touched.length - 1], n: touched.length, total: d.total, items: d.items.slice(0, 6).map((x) => [x.label, x.points]) });
+  }
   game.on('stage', ({ stage }) => {
+    fxPrev = null; fxTouched = []; fxSkip = false; scorefx.clear();
     for (let i = 0; i < 8; i++) { scene.setPiece(i, null); scene.setPiece2(i, null); }
     scene.setGhosts(null, []); scene.setGuide(null);
     app.marks = { primary: [], advanced: [], guide: null };
@@ -237,6 +276,7 @@ async function main() {
     scene.refreshFigures();                                                         // 「→」の駒の、うすい影も、作りなおす
   }
   game.on('board', (e) => {
+    fxNote(e);
     scene.setPiece(e.slot, e.id !== null ? table.byId(e.id) : null, { animate: e.id !== null && e.source !== 'restore' && !e.slid, half: game.isSplit(e.slot) });
     if (app.sfx && !app.muted && e.source !== 'demo-silent' && e.source !== 'device-sync' && e.source !== 'preset' && e.source !== 'chordbook') { if (e.id !== null) app.sfx.place(); else app.sfx.remove(); }       // プリセットの呼び出しは、まとめて1回だけ鳴らす（applyPreset）
     if (presetMenu.isOpen) presetMenu.refresh();
@@ -249,6 +289,7 @@ async function main() {
   });
   // 分割したマス（前半・後半）の、後半の駒が変わった。前半の駒の大きさ（半分）を、そろえて、後半の駒を出す・取りのぞく
   game.on('split', (e) => {
+    fxNote(e);
     const first = game.board[e.slot];
     if (!e.firstChanged && first !== null && first !== undefined) scene.setPiece(e.slot, table.byId(first), { animate: false, half: e.id !== null });
     scene.setPiece2(e.slot, e.id !== null ? table.byId(e.id) : null, { animate: e.id !== null && e.source !== 'restore' && !e.slid });
@@ -262,6 +303,7 @@ async function main() {
     if (game.mode === 'melody' && result.melody) { melodyView.update(result.melody); melodyView.setDoneEnabled(game.board.some((x) => x !== null)); }
     if (game.mode === 'free' && app.state === 'play') { const prevBest = save.best.free || 0; if (result.score.total > prevBest) { save.best.free = result.score.total; writeSave(save); hud.el.best.textContent = `ベスト ${save.best.free}`; } }
     if (game.mode === 'tutorial') hud.setGoalDone(game.cleared || game.goalMet());
+    fxAfter(result);
   });
   let lastTrickAt = 0;                                                              // 技が決まった時刻。同じ瞬間に出たジャッジの講評が、技の「理由」を押しのけないように
   game.on('trick', ({ instance, first }) => { lastTrickAt = performance.now(); celebrate(instance, first); });
@@ -274,7 +316,8 @@ async function main() {
   game.on('critique', ({ critique }) => {                                           // ジャッジ（講評）: 新しく出た加点・減点・指摘。知らせて、理由を残す
     if (game.demoMode || app.state !== 'play' || critique.quiet) return;           // quiet: 役に立っていない駒など、通知しない講評（右の「技」の一覧には出る）
     const pts = critique.points === 0 ? '' : ` ${critique.points > 0 ? '+' : '−'}${Math.abs(critique.points)}`;
-    hud.toast(`${critique.group === 'melody' ? 'メロディ' : 'ジャッジ'}: ${critique.name}${pts}`);
+    // 点が動いた講評は、駒の頭の上の札（ui/scorefx.js）に出る。同じ内容の通知（下の「ジャッジ: …」）は、重なって、盤をかくすので、出さない（2026-12-01 夜）。点のない講評（メロディとぶつかる、など）は、これまでどおり、通知で知らせる
+    if (critique.points === 0) hud.toast(`${critique.group === 'melody' ? 'メロディ' : 'ジャッジ'}: ${critique.name}${pts}`);
     if (performance.now() - lastTrickAt > 400) hud.setWhy(critique);               // 技（Ⅴ-Ⅰ終止など）が決まった瞬間は、技の理由を残す
     if (critique.kind === 'bad' && app.sfx && !app.muted) app.sfx.huh();
   });
@@ -351,6 +394,7 @@ async function main() {
     if (libImport.isOpen) libImport.close();
     if (howto.isOpen) howto.close();
     if (app.seekbar) app.seekbar.cancel();                      // シークバーをつかんでいたら、そこではなす（演奏が、止まったままにならないように）
+    scorefx.clear();
     closeSheets();
   }
   function closeSheets() { document.body.classList.remove('side-open', 'guide-open'); syncSheetButtons(); }

@@ -72,6 +72,8 @@ echo "== 第13弾: 止めているときのシークバー（指）・メロデ�
 python3 tools/host_tests/test_round13_ui.py
 echo "== 第14弾: 駒の上の3Dの人型（姿勢の割り当て・偽終止で考える人・分割・下のカードの絵・?figures=0）=="
 python3 tools/host_tests/test_figures_ui.py
+echo "== 第15弾: 点が動いた理由の見せ方（駒の上の札・得点の横の増減・右の欄の足し算・演奏が通る技の光）。PC・スマホ縦 =="
+python3 tools/host_tests/test_round15_ui.py
 echo "== 第14弾: 遊びの記録（開発用 ?rec=...）。ブリッジの受け口・本物の Chrome での記録・質問・保存・分析 =="
 python3 tools/host_tests/test_telemetry.py
 python3 tools/host_tests/test_recorder_ui.py
