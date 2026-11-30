@@ -58,7 +58,7 @@ def main():
             ch.eval("__app.clearDelayOverride = 500")                     # テストでは、短くする
             check("タイトル: メニューは7つ（学ぶ・選ぶ・合わせる・挑む・遊ぶ・競う。対戦は準備中で押せない）", ch.eval("[document.querySelectorAll('#title .menu button').length, document.querySelector('#title .menu button[data-act=versus]').disabled, !!document.querySelector('#title .menu button[data-act=melody]')]"), [7, True, True])
             check("タイトル: メニューの順番と名前（チュートリアル・チュートリアルを選ぶ・メロディーにコードをつける・チャレンジステージ・フリープレイ・タイムアタック・対戦）", ch.eval("[...document.querySelectorAll('#title .menu button')].map(b => b.querySelector('span').firstChild.textContent)"), ["チュートリアル", "チュートリアルを選ぶ", "メロディーにコードをつける", "チャレンジステージ", "フリープレイ", "タイムアタック", "対戦"])
-            check("タイトル: 図鑑は26個（つながり4・終止6・固有進行13・借用和音2・内声1）", ch.eval("document.querySelectorAll('#collection-title .col-dot').length"), 26)
+            check("タイトル: 図鑑は27個（つながり4・終止7・固有進行13・借用和音2・内声1）", ch.eval("document.querySelectorAll('#collection-title .col-dot').length"), 27)
             check("タイトル: 実機は未接続（画面の盤で遊ぶ）", ch.eval("document.querySelector('#device-state').textContent.includes('未接続')"), True)
             click(ch, *center(ch, '#title .menu button[data-act=tutorial]'))
             ch.wait_for("__app.state === 'play'", timeout=10)
@@ -102,7 +102,7 @@ def main():
             check("ステージ1: スタンプは小さい（説明は、スタンプに入れない = 3Dのラベルと重ならない）", ch.eval("document.querySelector('.stamp .why') === null"), True)
             check("ステージ1: 右の列に WHY（技の説明）が残る", ch.eval("JSON.stringify([!document.querySelector('#why').classList.contains('hidden'), document.querySelector('#why-name').textContent, document.querySelector('#why-text').textContent.includes('正格終止')])"), '[true,"Ⅴ-Ⅰ終止",true]')
             check("ステージ1: 目標のチップが「決まった」になる", ch.eval("document.querySelector('#goal-chip').classList.contains('done')"), True)
-            check("ステージ1: 図鑑に、2つ見つかった（Ⅴ-Ⅰ終止と、途中で Ⅴ7 が最後の駒だったときのドミナント終止。ステージ0 は、技なしで進める）", ch.eval("document.querySelector('#collection-count').textContent"), "2 / 26")
+            check("ステージ1: 図鑑に、2つ見つかった（Ⅴ-Ⅰ終止と、途中で Ⅴ7 が最後の駒だったときのドミナント終止。ステージ0 は、技なしで進める）", ch.eval("document.querySelector('#collection-count').textContent"), "2 / 27")
             ch.wait_for("!document.querySelector('#result').classList.contains('hidden')", timeout=8)
             check("ステージ1: クリアの画面に、技の説明が出る", ch.eval("document.querySelectorAll('#result-tricks .rt').length"), 1)
 
@@ -358,7 +358,7 @@ def main():
             ch.eval("__app.game.clear(); __app.library.apply({seq: 6, drums: [], backings: [], progressions: []})")          # 最初の読み込み（知らせは出ない）
             ch.eval("__app.library.apply(%s)" % json.dumps(lib, ensure_ascii=False)); time.sleep(0.4)
             check("ライブラリ: ドラム・バッキングが選べる一覧に入る（番号は 1000 以上）", ch.eval("JSON.stringify([__app.presets.drums.filter(d => d.user).map(d => [d.id, d.name]), __app.presets.backings.filter(d => d.user).map(d => [d.id, d.name])])"), '[[[1001,"テストビート"]],[[1002,"テストバッキング"]]]')
-            check("ライブラリ: 進行が、図鑑に増える（27個）", ch.eval("[document.querySelectorAll('#collection .col-dot').length, document.querySelector('#collection-count').textContent.endsWith(' / 27')]"), [27, True])
+            check("ライブラリ: 進行が、図鑑に増える（28個 = 27 + 1）", ch.eval("[document.querySelectorAll('#collection .col-dot').length, document.querySelector('#collection-count').textContent.endsWith(' / 28')]"), [28, True])
             check("ライブラリ: 「受け取りました」の知らせが、3つ出る（ドラム・バッキング・進行）", ch.eval("[...document.querySelectorAll('.toast')].map(t => t.textContent).filter(t => t.includes('受け取りました')).length"), 3)
             for i, n in enumerate(["Ⅱm7", "Ⅴ7", "ⅠM7"]):
                 drag_piece_to_slot(ch, n, i); time.sleep(0.2)
@@ -373,7 +373,7 @@ def main():
             check("ライブラリ: メニューに、ユーザーのビート（「あなたが作った」の印）", ch.eval("[__app.save.sound.drum, document.querySelector('#soundmenu .sm-row[data-kind=drum] .sm-name b').textContent, !!document.querySelector('#soundmenu .sm-row[data-kind=drum] .sm-name i')]"), [1001, "テストビート", True])
             check("ライブラリ: エンジンの設定と、選んだビートが一致（音を出さない試験では省略）", ch.eval("__app.engine ? __app.engine.drumId : 1001"), 1001)
             ch.eval("__app.library.apply({seq: 8, drums: [], backings: [], progressions: []})"); time.sleep(0.4)
-            check("ライブラリ: 消されたら、図鑑も一覧も元に戻る（26個）。選んでいたビートは、標準に戻る", ch.eval("JSON.stringify([document.querySelectorAll('#collection .col-dot').length, __app.presets.drums.filter(d => d.user).length, document.querySelector('#soundmenu .sm-row[data-kind=drum]').classList.contains('is-default') || document.querySelector('#soundmenu .sm-row[data-kind=drum] .sm-name b').textContent])"), '[26,0,"8ビート"]')
+            check("ライブラリ: 消されたら、図鑑も一覧も元に戻る（27個）。選んでいたビートは、標準に戻る", ch.eval("JSON.stringify([document.querySelectorAll('#collection .col-dot').length, __app.presets.drums.filter(d => d.user).length, document.querySelector('#soundmenu .sm-row[data-kind=drum]').classList.contains('is-default') || document.querySelector('#soundmenu .sm-row[data-kind=drum] .sm-name b').textContent])"), '[27,0,"8ビート"]')
             ch.eval("document.querySelector('#soundmenu .sm-reset').click()")
             click(ch, 5, 5); time.sleep(0.2)
 

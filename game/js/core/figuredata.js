@@ -10,6 +10,10 @@ export const DIM = {
   upperArm: 0.165, foreArm: 0.165, armR: 0.044, handR: 0.054,
   thigh: 0.215, shin: 0.20, thighR: 0.064, shinR: 0.050,
   footR: 0.050,
+  // 手足の、つけ根・関節・先の太さ（2026-12-01）。関節の前後で、半径をそろえる（もも → ひざ → すね）。太さを変えると、ひざに段ができて見える。
+  //   手足は、つけ根から先へ、なめらかに細くなる（render/figure.js の taperedCapsule）。thighR・shinR・armR は、地面に合わせる計算（fitInfo）と、岩の高さに使う、おおよその太さ
+  hipR: 0.066, kneeR: 0.054, ankleR: 0.043,
+  shoulderR: 0.047, elbowR: 0.041, wristR: 0.036,
 };
 export const MAX_WIDTH = 0.98;                  // 人型の、横の広がりの上限（立った姿の高さを 1 として）。これをこえる姿勢は、全体を縮める
 
@@ -86,7 +90,7 @@ export function fitInfo(v, s = solve(v)) {
   const low = (pts) => Math.min(...pts);
   const footLow = low([s.C.e[1] - D.footR, s.E.e[1] - D.footR, s.C.e[1] + s.footA[1] * s.fAl - D.footR, s.E.e[1] + s.footB[1] * s.fBl - D.footR]);
   const handLow = low([s.A.e[1] - D.handR, s.B.e[1] - D.handR]);
-  const all = low([footLow, handLow, s.H[1] - D.head, s.C.m[1] - D.thighR, s.E.m[1] - D.thighR, s.A.m[1] - D.armR, s.B.m[1] - D.armR, s.P[1] - D.torsoR]);
+  const all = low([footLow, handLow, s.H[1] - D.head, s.C.m[1] - D.kneeR, s.E.m[1] - D.kneeR, s.A.m[1] - D.elbowR, s.B.m[1] - D.elbowR, s.P[1] - D.torsoR]);
   const ground = v.wF * footLow + v.wH * handLow + v.wA * all;
   const xs = [s.H[0] - D.head, s.H[0] + D.head, s.A.e[0] - D.handR, s.A.e[0] + D.handR, s.B.e[0] - D.handR, s.B.e[0] + D.handR, s.C.e[0] - 0.08, s.C.e[0] + 0.08, s.E.e[0] - 0.08, s.E.e[0] + 0.08, s.P[0] - D.torsoR, s.P[0] + D.torsoR];
   const minX = Math.min(...xs), maxX = Math.max(...xs);

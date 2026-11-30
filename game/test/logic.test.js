@@ -301,6 +301,20 @@ export async function run(t) {
   t.eq('バックドア進行: Ⅰ が4番（フレーズの終わり）なら、前に駒があってもよい（Ⅱm Ⅳm7 Ⅶ♭7 Ⅰ）', kinds(analyze(board('Ⅱm Ⅳm7 Ⅶ♭7 Ⅰ'), table)).includes('backdoor'), true);
   t.eq('バックドア進行: Ⅰ のあとに駒が続く（フレーズの終わりでない）なら、成立しない', kinds(analyze(board('Ⅳm7 Ⅶ♭7 ⅠM7 Ⅳ'), table)).includes('backdoor'), false);
   t.eq('バックドア進行: 途中（Ⅳm7 Ⅶ♭7 まで）では成立しない', kinds(analyze(board('Ⅳm7 Ⅶ♭7'), table)).includes('backdoor'), false);
+  // マリオ進行（2026-12-01。ご指定）: ♭Ⅵ → ♭Ⅶ → Ⅰ。バックドア進行と同じ、終止の仲間（フレーズの終わりで成立）。前に Ⅳ があれば、三段ジャンプの完全な形
+  r = analyze(board('Ⅵ♭M7 Ⅶ♭7 ⅠM7'), table);
+  t.eq('マリオ進行（終止）: 1〜3番（最後の駒）= 成立。300・終止の仲間', [kinds(r), r.instances[0].points, TRICKS.mario.group], [['mario'], 300, 'cadence']);
+  t.eq('マリオ進行: どこからでも成立する（2番から・3番から・5番から）', ['- Ⅵ♭M7 Ⅶ♭7 ⅠM7', '- - Ⅵ♭M7 Ⅶ♭7 ⅠM7', '- - - - Ⅵ♭M7 Ⅶ♭7 ⅠM7'].map((b) => kinds(analyze(board(b), table))), [['mario'], ['mario'], ['mario']]);
+  t.eq('マリオ進行: Ⅰ が4番（フレーズの終わり）なら、前に駒があってもよい（Ⅱm7 Ⅵ♭M7 Ⅶ♭7 Ⅰ）', kinds(analyze(board('Ⅱm7 Ⅵ♭M7 Ⅶ♭7 Ⅰ'), table)).includes('mario'), true);
+  t.eq('マリオ進行: Ⅰ のあとに駒が続く（フレーズの終わりでない）なら、成立しない', kinds(analyze(board('Ⅵ♭M7 Ⅶ♭7 ⅠM7 Ⅳ'), table)).includes('mario'), false);
+  t.eq('マリオ進行: 途中（Ⅵ♭M7 Ⅶ♭7 まで）では成立しない', kinds(analyze(board('Ⅵ♭M7 Ⅶ♭7'), table)).includes('mario'), false);
+  t.eq('マリオ進行: Ⅰ ではなく Ⅴ に着くなら、成立しない（Ⅵ♭M7 Ⅶ♭7 Ⅴ）', kinds(analyze(board('Ⅵ♭M7 Ⅶ♭7 Ⅴ'), table)).includes('mario'), false);
+  t.eq('マリオ進行: ♭Ⅶ は、Ⅶ♭7 でも（自作の）♭Ⅶ の長三和音でもよい。♭Ⅵ も、長三和音でよい', (() => { const mk = (rootPc, type, semitones, id) => ({ id, isRepeat: false, rootPc, type, semitones, pcs: [...new Set(semitones.map((x) => (x + rootPc) % 12))], fn: 'X', name: 'テスト', level: null, custom: true }); return PATTERNS.find((p) => p.id === 'mario').steps.map((m, i) => m([mk(8, 'maj', [0, 4, 7], 1), mk(10, 'maj', [0, 4, 7], 2), mk(0, 'maj', [0, 4, 7], 3)][i])); })(), [true, true, true]);
+  r = analyze(board('ⅣM7 Ⅵ♭M7 Ⅶ♭7 ⅠM7'), table);
+  t.eq('マリオ進行: 前に Ⅳ（ⅣM7）があると、三段ジャンプの完全な形（420）。1つの技', [kinds(r), r.instances[0].points, r.instances[0].variant], [['mario|三段ジャンプ（完全な形）'], 420, '三段ジャンプ（完全な形）']);
+  r = analyze(board('Ⅰ Ⅵ♭M7 Ⅶ♭7 ⅠM7'), table);
+  t.eq('マリオ進行: 前が Ⅳ でなければ、ふつうのマリオ進行（300）', [kinds(r).includes('mario'), r.instances.find((i) => i.kind === 'mario').points], [true, 300]);
+  t.ok('マリオ進行: 名前のついた進行は、分けた部分（借用和音の技の合計）より高い（300 > 70 + 70）', PATTERNS.find((p) => p.id === 'mario').points > 140 && PATTERNS.find((p) => p.id === 'mario_full').points > PATTERNS.find((p) => p.id === 'mario').points);
   // コンファーメーション: ⅠM7→Ⅶm7♭5→Ⅲ7→Ⅵm7（「→」を含んでもよい）。続けて Ⅴm7→Ⅰ7 で完全な形
   r = analyze(board('ⅠM7 Ⅶm7-5 Ⅲ7 Ⅵm7'), table);
   t.eq('コンファーメーション（4つ）: 1番から', [kinds(r), r.instances[0].points], [['confirmation'], 400]);
@@ -368,8 +382,8 @@ export async function run(t) {
   t.eq('技にならない → 描写（Ⅰ→Ⅱm7: 全音上）', [r.instances.length, r.unclaimed.length, r.unclaimed[0].tags[0]], [0, 1, '全音上']);
 
   // ============ 7. 技の種類が、データにそろっている ============
-  t.eq('技の種類は26個（つながり4・終止6・固有進行13・借用和音2・内声1。バックドア進行は、2026-11-18 から終止。2026-11-24 に、プラガル終止・クリシェ・パッシング・ディミニッシュを追加）', [Object.keys(TRICKS).length, ['motion', 'cadence', 'named', 'borrowed', 'inner'].map((g) => Object.values(TRICKS).filter((k) => k.group === g).length)], [26, [4, 6, 13, 2, 1]]);
-  t.eq('技の番号は 1〜26', Object.values(TRICKS).map((k) => k.no).sort((x, y) => x - y), Array.from({ length: 26 }, (_, i) => i + 1));
+  t.eq('技の種類は27個（つながり4・終止7・固有進行13・借用和音2・内声1。バックドア進行は、2026-11-18 から終止。2026-11-24 に、プラガル終止・クリシェ・パッシング・ディミニッシュを追加。2026-12-01 に、マリオ進行（終止）を追加）', [Object.keys(TRICKS).length, ['motion', 'cadence', 'named', 'borrowed', 'inner'].map((g) => Object.values(TRICKS).filter((k) => k.group === g).length)], [27, [4, 7, 13, 2, 1]]);
+  t.eq('技の番号は 1〜27', Object.values(TRICKS).map((k) => k.no).sort((x, y) => x - y), Array.from({ length: 27 }, (_, i) => i + 1));
   t.ok('どのパターンも、技の種類に結びついている', PATTERNS.every((p) => TRICKS[p.kind]));
   t.ok('名前のついた進行（固有進行）のパターンは、すべて「1番か5番から」の条件を持つ', PATTERNS.filter((p) => TRICKS[p.kind].group === 'named').every((p) => Array.isArray(p.startAt) && p.startAt.every((x) => x === 0 || x === 4)));
   t.ok('終止のパターンは、すべて「フレーズの終わり」の条件を持つ', PATTERNS.filter((p) => TRICKS[p.kind].group === 'cadence').every((p) => p.end === 'phrase'));
@@ -441,7 +455,8 @@ export async function run(t) {
   t.eq('Ⅱ♭M7（ネアポリタン）→ Ⅴ → Ⅰ: ネアポリタン進行（300）1つの技。Ⅴ-Ⅰ終止より先に取る（名前のついた進行は、ふつうの終止に分けたときより、いつも高い）', [kinds(r), r.instances.map((i) => i.total)], [['sdm_sub|ネアポリタン進行'], [300]]);
   r = analyze(board('Ⅱ♭M7 Ⅴ Ⅰ Ⅳ'), table);
   t.eq('Ⅱ♭M7 → Ⅴ → Ⅰ のあとに駒が続く（Ⅴ-Ⅰ が終止にならない位置）: ネアポリタン進行（300）が、1つの技として決まる', [kinds(r), r.instances[0].points], [['sdm_sub|ネアポリタン進行', 'dominant_motion|強進行'], 300]);
-  t.eq('Ⅵ♭M7 → Ⅶ♭7 → Ⅰ: ♭Ⅵ の借用和音 + ♭Ⅶ の借用和音（Ⅰ へ着地）', kinds(analyze(board('Ⅵ♭M7 Ⅶ♭7 Ⅰ'), table)), ['sdm_sub|♭Ⅵ', 'sdm_sub|♭Ⅶ']);
+  t.eq('Ⅵ♭M7 → Ⅶ♭7 → Ⅰ（最後の駒）: マリオ進行（終止）が、借用和音の技（サブドミナントマイナーの代理）より先に取る（2026-12-01）', kinds(analyze(board('Ⅵ♭M7 Ⅶ♭7 Ⅰ'), table)), ['mario']);
+  t.eq('Ⅵ♭M7 → Ⅶ♭7 → Ⅰ のあとに駒が続く（フレーズの終わりでない）: マリオ進行にならず、これまでどおり、♭Ⅵ・♭Ⅶ の借用和音（Ⅰ へ着地）', kinds(analyze(board('Ⅵ♭M7 Ⅶ♭7 Ⅰ Ⅳ'), table)).filter((k) => k.startsWith('sdm_sub')), ['sdm_sub|♭Ⅵ', 'sdm_sub|♭Ⅶ']);
   t.eq('Ⅰ → Ⅲ♭M7 → Ⅳ（♭Ⅲ）', kinds(analyze(board('Ⅰ Ⅲ♭M7 Ⅳ'), table)), ['sdm_sub|♭Ⅲ']);
   t.eq('Ⅰ → Ⅲ♭m6 → Ⅱm7（♭Ⅲm6）', kinds(analyze(board('Ⅰ Ⅲ♭m6 Ⅱm7'), table)), ['sdm_sub|♭Ⅲm6']);
   r = analyze(board('Ⅰ Ⅵ♭M7 Ⅲ7'), table);
@@ -1134,6 +1149,7 @@ export async function run(t) {
     t.ok('曲の例: Pretender は、王道進行ではなく、カノン進行（変形）に入れた（資料で、そう紹介されていた）', !SONGS.oudou.some((s) => s.t === 'Pretender') && SONGS['weak_motion|カノン進行'].some((s) => s.t === 'Pretender'));
     t.eq('曲の例: 日本の曲が確認できなかった進行は、画面に「確認できていません」（noJapanese）。ほかは、日本の曲がある', (() => { const keys = [...named, 'backdoor', 'cliche']; return keys.filter((k) => songsFor({ kind: k, variant: null }).noJapanese).sort(); })(), [...NO_JAPANESE].sort());
     t.ok('曲の例: Ⅳ-Ⅲ-Ⅵ進行は、丸サ進行の曲（ⅣM7→Ⅲ7→Ⅵm7 の形）を出す（viaMaruSa）', (() => { const s = songsFor({ kind: 'iv_iii_vi', variant: null }); return s.viaMaruSa && s.list.some((x) => x.t === '丸の内サディスティック'); })());
+    t.ok('曲の例: マリオ進行（終止）には、曲の一覧がある（スーパーマリオ・ファイナルファンタジー。日本の曲。完全な形も同じ）。曲名・アーティストだけ', (() => { const a = songsFor({ kind: 'mario', variant: null }), b = songsFor({ kind: 'mario', variant: '三段ジャンプ（完全な形）' }); return !!a && a.list.length === 2 && !a.noJapanese && !!b && b.list.length === 2 && a.list.every((x) => x.t && x.a && SOURCES[x.src] && !x.en); })());
     t.ok('曲の例: ふつうのつながり・終止・借用和音には、曲の一覧はない（null）', ['dominant_motion', 'weak_motion', 'half_step_down', 'authentic_cadence', 'picardy', 'sdm'].every((k) => songsFor({ kind: k, variant: null }) === null));
     t.ok('曲の例: カノン進行の変種（完全な形）も、カノン進行の曲', songsFor({ kind: 'weak_motion', variant: 'カノン進行（完全な形）' }).list.some((s) => s.t === '負けないで'));
     let ins = inst('ⅣM7 Ⅴ7 Ⅲm7 Ⅵm7', 'oudou');
@@ -1627,7 +1643,8 @@ export async function run(t) {
     const FD = await import('../js/core/figuredata.js');
     // ユーザーの指定（10枚の絵と、コードの性格）+ 私の案（足りない駒）。基本の31駒の姿勢を、1つずつ確かめる
     const want = {
-      'Ⅰ': 'hips', 'ⅠM7': 'hips', 'Ⅲm': 'hips', 'Ⅲm7': 'hips', 'Ⅵm': 'hips', 'Ⅵm7': 'hips',                                  // トニック（ご指定 3枚目）
+      'Ⅰ': 'hips', 'ⅠM7': 'hips', 'Ⅲm': 'hips', 'Ⅲm7': 'hips',                                                              // トニック（ご指定 3枚目）
+      'Ⅵm': 'think', 'Ⅵm7': 'think',                                                                                          // Ⅵm 系は、一律で考える人（2026-12-01 のご指定。偽終止の最後の駒も Ⅵm 系）
       'Ⅳ': 'arabesque', 'ⅣM7': 'arabesque', 'Ⅱm': 'arabesque', 'Ⅱm7': 'arabesque',                                           // サブドミナント（ご指定 1枚目）
       'Ⅴ': 'surprise', 'Ⅴ7': 'surprise', 'Ⅰ7': 'surprise', 'Ⅲ7': 'surprise', 'Ⅵ7': 'surprise', 'Ⅱ7': 'surprise',            // ドミナント7th（ご指定 2枚目）。Ⅴ（3和音）は、私の案
       'Ⅳm7': 'cool', 'Ⅳm6': 'cool', 'Ⅱ♭M7': 'cool', 'Ⅲ♭M7': 'cool', 'Ⅲ♭m6': 'cool',                                        // ♭Ⅲ・♭Ⅱ 系・サブドミナントマイナー（ご指定 7枚目）
@@ -1653,6 +1670,8 @@ export async function run(t) {
     t.eq('人型: ♭Ⅵ の長三和音 → 大きく跳ぶ（ご指定: ♭Ⅵ△系）', FM.poseForChord(fake('maj', 8, [0, 4, 7])), 'leap');
     t.eq('人型: ♭Ⅶ の長三和音 → 前へ飛び込む（ご指定: ♭Ⅶ△系）', FM.poseForChord(fake('maj', 10, [0, 4, 7])), 'dive');
     t.eq('人型: ♭Ⅲ の7th → カッコつける（♭Ⅲ 系）', FM.poseForChord(fake('dom7', 3, [0, 4, 7, 10])), 'cool');
+    t.eq('人型: 自作の Ⅵm 系（ルート A の min・min7・min6）も、考える人。Ⅵm7♭5 は、つま先立ち（Ⅵm 系ではなく、ハーフディミニッシュ）', [fake('min', 9, [0, 3, 7]), fake('min7', 9, [0, 3, 7, 10]), fake('min6', 9, [0, 3, 7, 9]), fake('min7b5', 9, [0, 3, 6, 10])].map((c) => FM.poseForChord(c)), ['think', 'think', 'think', 'tiptoe']);
+    t.eq('人型: Ⅵm 系でない短三和音（Ⅲm・Ⅱm）は、これまでどおり（トニック系 = 腰に手・サブドミナント系 = 片足）', [FM.poseForChord(fake('min', 4, [0, 3, 7], 'T')), FM.poseForChord(fake('min', 2, [0, 3, 7], 'SD'))], ['hips', 'arabesque']);
     t.eq('人型: 働きだけ分かる自作コード（other）は、働きで: T / SD / D / X', ['T', 'SD', 'D', 'X'].map((fn) => FM.poseForChord(fake('other', 2, [0, 4, 7], fn))), ['hips', 'arabesque', 'surprise', 'cool']);
     t.eq('人型: 技の姿勢（偽終止・ピカルディ終止）', FM.TRICK_POSES, { deceptive_cadence: 'think', picardy: 'pray' });
     // 姿勢の表

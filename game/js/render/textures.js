@@ -51,7 +51,8 @@ export function numberTexture(text, color = '#948d7d') {
 }
 
 // 3D の空間に浮かぶラベル（技の名前など）。lines: [{ text, size, color, weight }]。戻り値は、{ texture, aspect }
-export function labelTexture(lines, { pad = 36, bg = 'rgba(8,10,16,0.78)', border = null, radius = 28, width = 1024, corner = null } = {}) {
+//   icon: 左に置く、小さな絵（読み込みずみの Image。ヒントの札に、候補の和音の人型を添える）
+export function labelTexture(lines, { pad = 36, bg = 'rgba(8,10,16,0.78)', border = null, radius = 28, width = 1024, corner = null, icon = null } = {}) {
   const measure = makeCanvas(8, 8).getContext('2d');
   let h = pad * 2;
   const metrics = lines.map((ln) => {
@@ -60,7 +61,9 @@ export function labelTexture(lines, { pad = 36, bg = 'rgba(8,10,16,0.78)', borde
     h += lh;
     return { lh, w: measure.measureText(ln.text).width };
   });
-  const maxW = Math.max(...metrics.map((m) => m.w)) + pad * 2.4;
+  const iconS = icon ? Math.round(h * 0.86) : 0;                                        // 左の絵（正方形）の1辺
+  const iconArea = icon ? iconS + Math.round(pad * 0.5) : 0;
+  const maxW = Math.max(...metrics.map((m) => m.w)) + pad * 2.4 + iconArea;
   const w = Math.min(width, Math.max(260, Math.ceil(maxW)));
   const c = makeCanvas(w, Math.ceil(h));
   const g = c.getContext('2d');
@@ -69,11 +72,13 @@ export function labelTexture(lines, { pad = 36, bg = 'rgba(8,10,16,0.78)', borde
   g.fillStyle = bg; g.fill();
   if (border) { g.lineWidth = 5; g.strokeStyle = border; g.stroke(); }
   g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (icon) { g.globalAlpha = 0.92; g.drawImage(icon, Math.round(pad * 0.55), Math.round((c.height - iconS) / 2), iconS, iconS); g.globalAlpha = 1; }
+  const textX = iconArea ? iconArea + (w - iconArea) / 2 : w / 2;
   let y = pad;
   lines.forEach((ln, i) => {
     g.font = `${ln.weight || 700} ${ln.size}px ${FONT_STACK}`;
     g.fillStyle = ln.color || '#fff';
-    g.fillText(ln.text, w / 2, y + metrics[i].lh / 2 + 2);
+    g.fillText(ln.text, textX, y + metrics[i].lh / 2 + 2);
     y += metrics[i].lh;
   });
   if (corner) {                                                  // 右上の小さな印（「ⓘ」: 押すと詳しく読める）

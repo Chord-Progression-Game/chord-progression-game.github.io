@@ -188,6 +188,13 @@ bool readersSetGainDb(uint8_t db) {
   return true;
 }
 uint8_t readersGainDb() { return g_gain; }
+void readersVersionTest(int rounds, bool, int* okCount, int* errCount) { for (int i = 0; i < NUM_READERS; i++) { okCount[i] = rounds; errCount[i] = 0; } }   // 診断コマンド BUSTEST 用（偽のボードは、いつも正常）
+static uint8_t g_settleMs = 8, g_timeoutMs = 10, g_rfPower = 0x20;   // 診断コマンド TIMING / RFPOWER 用（保存しない）
+void readersSetTiming(uint8_t settleMs, uint8_t timeoutMs) { g_settleMs = settleMs; g_timeoutMs = timeoutMs; }
+uint8_t readersSettleMs() { return g_settleMs; }
+uint8_t readersTimeoutMs() { return g_timeoutMs; }
+bool readersSetRfPower(uint8_t v) { if (v < 0x01 || v > 0x3F) return false; g_rfPower = v; return true; }
+uint8_t readersRfPower() { return g_rfPower; }
 int readersAliveCount() { return simAliveCount; }
 bool readerIsAlive(int i) { return i >= 0 && i < simAliveCount; }   // 先頭から simAliveCount 台が応答する
 bool readerHasTag(int i) { return g_present[i]; }

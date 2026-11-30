@@ -37,6 +37,9 @@ void ArrayTracker::reset() {
   memset(clean_, 0, sizeof(clean_));
   memset(burst_, 0, sizeof(burst_));
   memset(quickTurn_, 0, sizeof(quickTurn_));
+  memset(flakyUntil_, 0, sizeof(flakyUntil_));
+  memset(flickerWindowAt_, 0, sizeof(flickerWindowAt_));
+  memset(flickerCount_, 0, sizeof(flickerCount_));
   memset(stats_, 0, sizeof(stats_));
   memset(&rescue_, 0, sizeof(rescue_));
   memset(recent_, 0, sizeof(recent_));
@@ -45,6 +48,13 @@ void ArrayTracker::reset() {
   rescued_ = 0;
   lastRfMs_ = 0;
   haveRf_ = false;
+}
+
+// 持ち主の駒が、読めなくなってから、「外れた」と決める前に戻ってきた。短い間にくり返すリーダーは、結びつきが弱い（FLAKY_* の説明）
+void ArrayTracker::noteRecovered(int reader, uint32_t now) {
+  if (flickerCount_[reader] == 0 || (uint32_t)(now - flickerWindowAt_[reader]) > FLAKY_WINDOW_MS) { flickerWindowAt_[reader] = now; flickerCount_[reader] = 0; }
+  if (flickerCount_[reader] < 255) flickerCount_[reader]++;
+  if (flickerCount_[reader] >= FLAKY_EVENTS) flakyUntil_[reader] = now + FLAKY_HOLD_MS;
 }
 
 void ArrayTracker::forgetMisses() {
@@ -311,6 +321,7 @@ void ArrayTracker::scanNext() {
           stats_[q].absorbed++;
           if (ms > stats_[q].longestMs) stats_[q].longestMs = ms;
           if (o.miss >= RESCUE_AT_MISS) pushNote(READER_EVENT_CHANGED, q, o.uid, CAUSE_ABSORBED, o.miss, ms);
+          noteRecovered(q, now);
         }
       }
       // 持ち主の駒が、2回以上続けて読めなくなったあとで戻ってきた: 持ち上げて、置き直したのかもしれない。
@@ -318,7 +329,7 @@ void ArrayTracker::scanNext() {
       if (o.role == ROLE_OWNER && o.miss >= 2) o.suspect = true;
       // 持ち主が決まっていない駒が、いったん読めなくなってから、また見えた: 新しく見えたのと同じなので、確認の周回をやり直す
       // （前の周回の記録のまま決めると、本当の持ち主のリーダーが、まだこの駒を読み直していないのに、隣のリーダーに決めてしまう）
-      if (o.role == ROLE_NEW && o.miss > 0) o.born = seq_;
+      if (o.role == ROLE_NEW && o.miss > 0 && !(o.miss <= 3 && readerFlaky(q, now))) o.born = seq_;   // 結びつきの弱いリーダーの、短いちらつき（3回まで）では、やり直さない（置いても、なかなか決まらなくなるため）
       o.miss = 0;
     } else {
       if (o.role == ROLE_OWNER) stats_[q].misses++;
@@ -349,12 +360,18 @@ void ArrayTracker::scanNext() {
     Obs& o = obs_[q][k];
     if (!o.used || o.miss == 0) continue;
     if (o.role == ROLE_OWNER) {
-      if (o.miss >= MISS_LIMIT && (uint32_t)(now - o.missSince) >= MISS_MIN_MS) {
+      // 結びつきの弱いリーダー: 「外れた」と決めるまでに、その場で、続けて読み直す（FLAKY_* の説明）。置いた直後は、もう少し待つ
+      const bool flaky = readerFlaky(q, now);
+      const uint8_t limit = flaky ? FLAKY_MISS_LIMIT : MISS_LIMIT;
+      uint32_t minMs = MISS_MIN_MS;
+      if (flaky) minMs = (uint32_t)(now - o.ownedAt) < FLAKY_SETTLE_MS ? FLAKY_SETTLE_MISS_MIN_MS : FLAKY_MISS_MIN_MS;
+      if (o.miss >= limit && (uint32_t)(now - o.missSince) >= minMs) {
         // 外れたと決める前の、最後の確かめ: 高い感度で読み直して、読めなければ「外れた」にする（stepRescue の中で）
         if (!rescue_.active) startRescue(q, o, true);
       } else {
         if (o.miss == RESCUE_AT_MISS && !rescue_.active) startRescue(q, o, false);   // 早めの救済
-        if (o.miss < QUICK_RETRY) quickRetry = true;
+        // ふつうは、続けて読み直すのは QUICK_RETRY 回まで。弱いリーダーは、「外れた」と決まる回数まで、その場で読み直す（高い感度でも読めないことが多い: リーダー3 の実測で、43 dB は 4〜6/12・48 dB は 0/12）
+        if (o.miss < (flaky ? limit : QUICK_RETRY)) { quickRetry = true; if (flaky) stats_[q].burstReads++; }
       }
     } else if (o.miss >= SHADOW_MISS_LIMIT) {
       dropObs(q, k, 0, 0);
@@ -454,6 +471,7 @@ void ArrayTracker::stepRescue() {
     stats_[reader].rescued++;
     rescued_++;
     pushNote(READER_EVENT_CHANGED, reader, o.uid, CAUSE_RESCUED, o.miss, ms);
+    noteRecovered(reader, now);
     if (o.miss >= 2) o.suspect = true;
     o.miss = 0;
     o.missSince = 0;
@@ -744,6 +762,7 @@ bool ArrayTracker::tryBump(int reader, int occ) {
     ob.role = ROLE_SHADOW;
     ax->role = ROLE_OWNER;
     ax->checkedAt = rf_->nowMs();
+    ax->ownedAt = ax->checkedAt;
     enqueue(READER_EVENT_PLACED, x, v, CAUSE_BUMP_IN);
     return true;
   }
@@ -861,8 +880,10 @@ void ArrayTracker::applyVerdict() {
       vo.role = ROLE_SHADOW;
       uAtBlocked->role = ROLE_OWNER;
       uAtBlocked->checkedAt = now;
+      uAtBlocked->ownedAt = now;
       vWait->role = ROLE_OWNER;
       vWait->checkedAt = now;
+      vWait->ownedAt = now;
       enqueue(READER_EVENT_PLACED, blockedReader, u, CAUSE_SWAP_IN);
       enqueue(READER_EVENT_PLACED, winner, v, CAUSE_SWAP_IN);
       for (int i = 0; i < a.n; i++) {   // u のほかの候補は、影にする
@@ -895,6 +916,7 @@ void ArrayTracker::applyVerdict() {
     if (stale) releaseOwner(winner, staleIdx, false, 0, 0);   // 古い駒を片づける（「外れた」は出さず、「交換された」で知らせる）
     w->role = ROLE_OWNER;
     w->checkedAt = now;
+    w->ownedAt = now;
     enqueue(stale ? READER_EVENT_CHANGED : READER_EVENT_PLACED, winner, u, stale ? CAUSE_STALE : (a.n >= 2 ? CAUSE_WON : CAUSE_NEW));
   }
 }

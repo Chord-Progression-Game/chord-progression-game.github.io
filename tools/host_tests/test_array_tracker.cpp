@@ -919,6 +919,109 @@ static void testMarginalRescued() {
   check("救済: 盤面が本当と同じ・矛盾なし", g.matchesTruth() && g.consistentOk && g.opsOk);
 }
 
+// ------------------------------------------------------------
+// 結びつきの弱いリーダー（2026-12-01）: 動かしていない駒が、4割ほどの確率で読めないリーダー（実機のリーダー3 = 位置2。
+//   9分間に「外れた」の誤判定が 22 回。受信感度・待ち時間・出力を変えても直らず、通信（SPI）は正常 = 電波・駒の結びつきの問題）。
+//   ユーザーの「置いている途中で、認識が外れたり戻ったりする」。どの感度でも、読める確率が変わらない（高い感度でも、救えない）駒として、偽のリーダーで再現する
+// ------------------------------------------------------------
+static void makeFlaky(Rig& g, int reader, double p) {
+  for (int L = 0; L < FakeRf::LEVELS; L++) g.rf.prob[reader][reader][L] = (L >= 1) ? p : 0.0;   // どの感度でも、同じ確率でしか読めない
+}
+static void testFlakyReader() {
+  // ① 30分、動かさなくても、「外れた」と誤判定しない。弱いリーダーとして扱っている・続けて読み直している
+  {
+    Rig g(8);
+    g.rf.rowCoupling(1, 99, 0.0);
+    g.run(500);
+    for (int t = 0; t < 8; t++) g.rf.pos[t] = t;                  // 8枚とも載せる（1周が、ふつうの長さになる）
+    g.run(4000);
+    makeFlaky(g, 2, 0.55);
+    size_t m = g.mark();
+    g.run(30 * 60 * 1000);
+    int removed = g.count(m, READER_EVENT_REMOVED, 2, 2);
+    check("弱いリーダー: 読める確率 55% の駒を、30分動かさなくても、「外れた」と誤判定しない", removed == 0 && g.total(m) == 0);
+    if (g.total(m) != 0) why(g, m, "弱い");
+    ArrayTracker::ReaderStats s = g.tr.stats(2);
+    printf("  [測定] 読める確率 55%% の駒を30分: 読めた %u・読めなかった %u・吸収 %u（最長 %u ms）・続けて読み直した %u・外れの知らせ %u\n", (unsigned)s.hits, (unsigned)s.misses, (unsigned)s.absorbed, (unsigned)s.longestMs, (unsigned)s.burstReads, (unsigned)s.removedByMiss);
+    check("弱いリーダー: 弱いリーダーとして扱っている・続けて読み直した回数が数えられている", g.tr.readerFlaky(2, g.rf.now) && s.burstReads > 0);
+    check("弱いリーダー: ほかの（ふつうの）リーダーは、弱いものとして扱わない", !g.tr.readerFlaky(0, g.rf.now) && !g.tr.readerFlaky(5, g.rf.now));
+    check("弱いリーダー: 盤面が本当と同じ・矛盾なし・RF の読み取りは1回以内", g.matchesTruth() && g.consistentOk && g.opsOk);
+
+    // ② 本当に外したときは、知らせる（弱いリーダーの猶予: 600 ms〜1秒ほど）。ほかのリーダーの駒は、そのまま
+    m = g.mark();
+    g.rf.pos[2] = -1;
+    uint32_t t0 = g.rf.now;
+    g.run(4000);
+    check("弱いリーダー: 本当に外すと、REMOVED が1回（ほかのリーダーは、変わらない）", g.count(m, READER_EVENT_REMOVED, 2, 2) == 1 && g.total(m) == 1);
+    uint32_t lat = g.log.empty() ? 99999 : g.log.back().t - t0;
+    printf("  [測定] 弱いリーダーの駒を外してから REMOVED まで: %u ms\n", (unsigned)lat);
+    check("弱いリーダー: 外してから、0.6秒〜1.5秒のあいだに知らせる（短いちらつきでは知らせない・長くは待たせない）", lat >= ArrayTracker::FLAKY_MISS_MIN_MS && lat <= 1500);
+    // ③ また置く: 置かれたと1回だけ知らせる。置いた直後に外すと、置きなおしている途中として、少し長く待つ
+    m = g.mark();
+    g.rf.pos[2] = 2;
+    g.run(6000);
+    check("弱いリーダー: また置くと、PLACED が1回だけ（そのあとの60秒、外れたとも知らせない）", g.count(m, READER_EVENT_PLACED, 2, 2) == 1 && g.total(m) == 1);
+    g.run(60000);
+    check("弱いリーダー: 置いたあと、60秒、何も知らせない", g.count(m, READER_EVENT_PLACED, 2, 2) == 1 && g.total(m) == 1);
+    check("弱いリーダー: 置いたあとも、盤面が本当と同じ", g.matchesTruth() && g.consistentOk && g.opsOk);
+  }
+  // ④ 置いている途中: 載せる → 少し浮かせる（読めなくなる）→ また載せる、をくり返しても、外れた・置かれたの往復にならない
+  {
+    Rig g(8);
+    g.rf.rowCoupling(1, 99, 0.0);
+    g.run(500);
+    for (int t = 0; t < 8; t++) if (t != 2) g.rf.pos[t] = t;
+    makeFlaky(g, 2, 0.55);
+    g.run(3000);
+    // 弱いリーダーとして扱われるように、先に、ちらつきを見せておく（ふだんの遊びで、何度も置いているうちに、そうなる）
+    g.rf.pos[2] = 2;
+    g.run(15000);
+    size_t m = g.mark();
+    for (int i = 0; i < 6; i++) {   // 駒を、浮かせて（300 ms）→ 載せる（1.2秒）
+      g.rf.pos[2] = -1;
+      g.run(300);
+      g.rf.pos[2] = 2;
+      g.run(1200);
+    }
+    g.run(3000);
+    check("置いている途中: 300 ms 浮かせて載せなおすのを6回くり返しても、外れた・置かれたと知らせない", g.total(m) == 0);
+    if (g.total(m) != 0) why(g, m, "置いている途中");
+    check("置いている途中: 盤面が本当と同じ", g.matchesTruth());
+  }
+  // ⑤ 弱い、とみなす条件: ちらつきが 3回では、ふつうのまま・4回で、弱い・30秒たつと、もどる
+  {
+    Rig g(8);
+    g.rf.rowCoupling(1, 99, 0.0);
+    g.run(500);
+    g.rf.pos[0] = 2;
+    g.run(2500);
+    for (int i = 0; i < 3; i++) { g.rf.blackoutUntil[2] = g.rf.now + 150; g.run(1500); }
+    check("弱いリーダーの条件: 10秒のあいだに3回の途切れでは、ふつうのまま", !g.tr.readerFlaky(2, g.rf.now));
+    g.rf.blackoutUntil[2] = g.rf.now + 150; g.run(1500);
+    check("弱いリーダーの条件: 10秒のあいだに4回の途切れで、弱いリーダーとして扱う", g.tr.readerFlaky(2, g.rf.now));
+    g.run(ArrayTracker::FLAKY_HOLD_MS + 2000);
+    check("弱いリーダーの条件: ちらつきが止まって30秒たつと、ふつうに戻る", !g.tr.readerFlaky(2, g.rf.now));
+    check("弱いリーダーの条件: 途切れの間、外れたとも置かれたとも知らせない・盤面は本当と同じ", g.matchesTruth() && g.consistentOk);
+  }
+  // ⑥ 弱いリーダーに、新しく置いた駒は、なかなか決まらない、ということがない（3秒以内に PLACED。1回だけ）
+  {
+    Rig g(8);
+    g.rf.rowCoupling(1, 99, 0.0);
+    g.run(500);
+    for (int t = 0; t < 8; t++) if (t != 2) g.rf.pos[t] = t;
+    makeFlaky(g, 2, 0.55);
+    g.run(3000);
+    size_t m = g.mark();
+    uint32_t t0 = g.rf.now;
+    g.rf.pos[2] = 2;
+    g.run(5000);
+    check("弱いリーダーに置く: PLACED が1回だけ", g.count(m, READER_EVENT_PLACED, 2, 2) == 1 && g.total(m) == 1);
+    uint32_t lat = g.log.empty() ? 99999 : g.log.back().t - t0;
+    printf("  [測定] 読める確率 55%% のリーダーに置いてから PLACED まで: %u ms\n", (unsigned)lat);
+    check("弱いリーダーに置く: 3秒以内に PLACED", lat < 3000);
+  }
+}
+
 // 高い感度で、隣の駒が読めても、持ち主の駒の救済にはならない（UID が違う）
 static void testRescueIgnoresNeighbor() {
   Rig g(8);
@@ -1029,6 +1132,7 @@ int main() {
   testGapForgetsMisses();
   testDropoutAbsorbed();
   testMarginalRescued();
+  testFlakyReader();
   testRescueIgnoresNeighbor();
   testReaderStats();
   testHintOwnerUid();

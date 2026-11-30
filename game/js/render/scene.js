@@ -14,12 +14,14 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { pieceLabelTexture, numberTexture, labelTexture, glowTexture, floorTexture } from './textures.js';
 import { instanceKey } from '../core/tricks.js';
-import { Figure } from './figure.js';
+import { Figure, TILT } from './figure.js';
 import { poseForChord, TRICK_POSES } from '../core/figuremap.js';
 
 export const PITCH = 1.78;                        // スロットの間隔
 export const ZONE_C = 0.25;                       // マスの中心から、この幅の内側（まん中の細い帯）に置くと、置きかえ。外側（左・右）に置くと、マスを2つに分ける
-export const FIGURE_SCALE = 1.0;                  // 駒の上の人型の大きさ（立った姿の高さ）
+export const FIGURE_SCALE = 1.16;                 // 駒の上の人型の大きさ（立った姿の高さ）。2026-12-01: 1.0 → 1.16（「少しだけ大きく」のご指定。形を見分けやすく）
+const FIGURE_LIFT = 0.19;                         // 人型が大きくなったぶん、駒の上に出すヒントの候補の札を、高くする量
+const LABEL_LIFT = 0;                             // 奥の段の、技の名前の枠は、人型が大きくなっても、高くしない（頭より上に、すでに余裕がある）。高くすると、画面の上の「技のスタンプ」に隠れて、クリックできなくなる（2026-12-01 夜。+0.19 でも +0.05 でも、PC の 1280×720 で、スタンプの下にもぐった）
 export const HALF_DX = 0.36;                      // 分割したマスの、前半・後半の駒の、中心からのずれ（左 = -、右 = +）。半分の駒の幅は 0.62
 export const FN_COLORS = { T: '#e9b93f', SD: '#4d88dc', D: '#e2573c', X: '#9b72d4', R: '#8e8a80' };
 export const FN_NAMES = { T: 'トニック系（安定）', SD: 'サブドミナント系（広がり）', D: 'ドミナント系（緊張）', X: '色づけ・借用', R: 'くり返し' };
@@ -90,6 +92,7 @@ export class SceneManager {
     this.flash = new THREE.Vector3(0, 0, 0);
     this.beat = 0;
     this._labelCache = new Map();
+    this.poseIcons = {};                            // 人型の姿勢ごとの、小さな絵（setPoseIcons）。「→」の駒の、うすい影と、ヒントの札の絵に使う
     this.figuresOn = !(typeof location !== 'undefined' && new URLSearchParams(location.search).get('figures') === '0');       // 駒の上の人型（?figures=0 で切る）
     this._initRenderer();
     this._initScene();
@@ -475,7 +478,7 @@ export class SceneManager {
   _disposeGroup(g) {
     g.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
-      if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+      if (o.material) { if (o.material.map && !o.material.userData.keepMap) o.material.map.dispose(); o.material.dispose(); }      // keepMap: 姿勢ごとの絵（みんなで使いまわす）は、手放さない
     });
   }
 
@@ -529,11 +532,72 @@ export class SceneManager {
     for (let i = 0; i < 8; i++) {
       const pc = this.pieces2[i] || this.pieces[i];                                      // 分割したマスは、あとの駒（その技の、最後の和音）
       for (const q of [this.pieces[i], this.pieces2[i]]) {
-        if (!q || !q.group.userData.figure) continue;
+        if (!q) continue;
+        if (q.chord.isRepeat) { this._setRepeatGhost(q, this._repeatSource(i)); continue; }          // 「→」: 前のコマの人型の、うすい影
+        if (!q.group.userData.figure) continue;
         const want = q === pc && over.has(i) ? over.get(i) : poseForChord(q.chord);
         if (q.pose !== want) { q.pose = want; q.group.userData.figure.setPose(want); }                // q.pose = いまの姿勢の名前（駒の記録に持つ）
       }
     }
+  }
+
+  // 盤の駒を作りなおしたあと（自作コードの編集など）に、人型の姿勢と「→」の影を、いまの盤の並びにそろえる
+  refreshFigures() { this._applyFigurePoses(); }
+
+  // 人型の姿勢ごとの小さな絵（render/figureicons.js の renderPoseIcons の戻り値）を、受け取る。「→」の駒の、うすい影と、ヒントの札に使う
+  setPoseIcons(icons) {
+    this.poseIcons = {};
+    if (!icons) return;
+    const meta = icons.meta || {};
+    for (const [name, url] of Object.entries(icons)) {
+      const img = new Image();
+      const entry = { img, meta: meta[name] || null, tex: null };
+      img.onload = () => {
+        entry.tex = new THREE.Texture(img); entry.tex.colorSpace = THREE.SRGBColorSpace; entry.tex.anisotropy = 4; entry.tex.needsUpdate = true;
+        this._applyFigurePoses();
+      };
+      img.src = url;
+      this.poseIcons[name] = entry;
+    }
+  }
+
+  // 「→」の駒が、くり返している和音（前へたどって、最初に見つかる、「→」でない駒の、最後に鳴るコード）。なければ null（前が空きなら、休み）
+  //   音の側（core/voicing.js の resolveChordAtStep）と同じ規則。分割したマスは、後半のコード
+  _repeatSource(i) {
+    for (let j = 1; j < 8; j++) {
+      const p = (((i - j) % 8) + 8) % 8;
+      const pc = this.pieces2[p] || this.pieces[p];
+      if (!pc) return null;
+      if (!pc.chord.isRepeat) return pc.chord;
+    }
+    return null;
+  }
+
+  // 「→」の駒の上に、前のコマの人型の、うすい影（半透明の絵）を立たせる。chord が null なら、消す
+  _setRepeatGhost(q, chord) {
+    const ud = q.group.userData;
+    const pose = this.figuresOn && chord && !chord.shape ? poseForChord(chord) : null;           // 形を自分で選んだ自作コードは、人型ではなく、選んだ形で出す。その「→」にも、人型の影は、出さない
+    const icon = pose ? this.poseIcons[pose] : null;
+    if (!icon || !icon.tex || !icon.meta) { if (ud.ghost) ud.ghost.visible = false; ud.ghostPose = null; return; }
+    if (!ud.ghost) {
+      const grp = new THREE.Group();
+      grp.position.set(0, 0.22, -0.27); grp.scale.setScalar(FIGURE_SCALE);
+      const tilt = new THREE.Group(); tilt.rotation.x = -TILT * Math.PI / 180;               // 本物の人型と同じに、盤を見下ろすカメラに合わせて、後ろへ倒す
+      const mat = new THREE.MeshBasicMaterial({ map: icon.tex, transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false });
+      mat.userData.keepMap = true;
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+      plane.renderOrder = 3;
+      tilt.add(plane); grp.add(tilt); q.group.add(grp);
+      ud.ghost = grp; ud.ghostPlane = plane;
+    }
+    if (ud.ghostPose !== pose) {
+      ud.ghostPose = pose;
+      const m = icon.meta, plane = ud.ghostPlane;
+      plane.material.map = icon.tex; plane.material.needsUpdate = true;
+      plane.scale.set(m.half * 2, m.half * 2, 1);
+      plane.position.set(m.cx, m.cy, 0);
+    }
+    ud.ghost.visible = true;
   }
 
   // 駒の上の人型を、入れる・切る（盤の駒を、そのままの並びで作り直す）
@@ -628,7 +692,7 @@ export class SceneManager {
       let level = 0;
       while (group.some((l) => l.level === level && Math.abs(l.x - midX) < (l.w + w) / 2 + 0.12)) level++;
       group.push({ x: midX, w, level });
-      e.target = top ? new THREE.Vector3(midX, 0.7 + (this.figuresOn ? 0.32 : 0) + level * (h + 0.12), -2.4 - level * 0.3) : new THREE.Vector3(midX, 0.3 - level * (h + 0.12), 1.95 + level * 0.35);
+      e.target = top ? new THREE.Vector3(midX, 0.7 + (this.figuresOn ? 0.32 + LABEL_LIFT : 0) + level * (h + 0.12), -2.4 - level * 0.3) : new THREE.Vector3(midX, 0.3 - level * (h + 0.12), 1.95 + level * 0.35);
       e.label.visible = level < 2;
       if (!e.placed) { e.label.position.copy(e.target); e.placed = true; }
     }
@@ -650,8 +714,10 @@ export class SceneManager {
     const rows = [items.filter((it) => it.tier === 1), items.filter((it) => it.tier !== 1)];
     rows.forEach((row, r) => {
       const sprites = row.map((it) => {
+        const pose = this.figuresOn && !it.shape ? poseForChord(it) : null;                              // 候補の和音の姿勢の、小さな絵（札の左に）。絵がまだ読めていなければ、文字だけ
+        const ic = pose && this.poseIcons[pose] && this.poseIcons[pose].img && this.poseIcons[pose].img.complete && this.poseIcons[pose].img.naturalWidth ? this.poseIcons[pose].img : null;
         const { texture, aspect } = labelTexture([{ text: it.name, size: 62, color: it.tier === 1 ? '#ffffff' : '#cdd6ea', weight: 800 }, { text: it.symbol, size: 36, color: it.tier === 1 ? '#9fffd8' : '#9aa7c4', weight: 600 }],
-          { border: it.tier === 1 ? '#66ffcc' : '#7d8db0', bg: 'rgba(10,14,22,0.55)', pad: 26 });
+          { border: it.tier === 1 ? '#66ffcc' : '#7d8db0', bg: 'rgba(10,14,22,0.55)', pad: 26, icon: ic });
         const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, opacity: it.tier === 1 ? 0.7 : 0.4, depthTest: false, depthWrite: false, toneMapped: false }));
         const h = r === 0 ? 0.62 : 0.5;
         sprite.scale.set(h * aspect, h, 1);
@@ -664,7 +730,7 @@ export class SceneManager {
       sprites.forEach((sp, i) => {
         // 奥の段（1〜4番）の候補は、上に。手前の段（5〜8番）の候補は、空いている（置く）場所の上に重ねる（下は、操作の欄に隠れるため）
         if (slot >= 4) sp.position.set(x + sp.scale.x / 2, (r === 0 ? 0.62 : 0.28), p.z + (r === 0 ? -0.1 : 0.5));
-        else sp.position.set(x + sp.scale.x / 2, (r === 0 ? 2.0 : 1.36), p.z + 0.2);          // 候補が増えて、横に広がる（4+5）ので、置いてある駒の頭より上に出す
+        else sp.position.set(x + sp.scale.x / 2, (r === 0 ? 2.0 : 1.36) + (this.figuresOn ? FIGURE_LIFT : 0), p.z + 0.2);          // 候補が増えて、横に広がる（4+5）ので、置いてある駒の頭より上に出す（人型が大きいぶん、さらに上）
         x += sp.scale.x + gap;
         this.board.add(sp);
         this.ghosts.push({ sprite: sp, base: sp.position.clone(), phase: i * 1.3 + r, tier: row[i].tier, id: row[i].id });

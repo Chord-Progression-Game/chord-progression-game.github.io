@@ -62,7 +62,7 @@ async function main() {
   document.body.classList.toggle('figures', scene.figuresOn);                              // 駒の上の人型（?figures=0 で切る）
   enablePoseIcons(scene.figuresOn);                                                         // 下の駒のカードも、同じ姿勢の人型の絵に
   const hud = new HUD({ table, save });
-  if (scene.figuresOn) setTimeout(() => { injectPoseIconCss(renderPoseIcons()); }, 30);     // 小さな絵は、別の小さな WebGL で、一度だけ作る（最初の表示を待たせない）
+  if (scene.figuresOn) setTimeout(() => { const icons = renderPoseIcons(); injectPoseIconCss(icons); scene.setPoseIcons(icons); }, 30);       // 小さな絵（下のカード・「→」の駒のうすい影・ヒントの札）は、別の小さな WebGL で、一度だけ作る（最初の表示を待たせない）
   const screens = new Screens();
   const melodyView = new MelodyView({ root: $('#melody-roll'), table, onPick: (k) => { if (game.analysis && game.analysis.melody) hud.showMelodyStep(game.analysis.melody.steps[k]); }, onDone: () => finishMelody() });
   const app = { clearDelayOverride: null, table, presets, save, scene, game, hud, screens, engine: null, sfx: null, muted: false, hintsPref: false, state: 'splash', paused: false, playing: true, demoToken: 0, challengeDone: false, formedAt: new Map(), device: null, marks: { primary: [], advanced: [], guide: null }, melodyView, melodyDoc, chordStore, editPick: false };
@@ -234,6 +234,7 @@ async function main() {
       scene.setPiece(i, first, { animate: false, half: !!second });
       scene.setPiece2(i, second, { animate: false });
     }
+    scene.refreshFigures();                                                         // 「→」の駒の、うすい影も、作りなおす
   }
   game.on('board', (e) => {
     scene.setPiece(e.slot, e.id !== null ? table.byId(e.id) : null, { animate: e.id !== null && e.source !== 'restore' && !e.slid, half: game.isSplit(e.slot) });

@@ -78,7 +78,7 @@ export async function run(t) {
     g.place(3, id('Ⅰ'));
     t.eq('もう一度置くと、また決まる（初めてではない）', tricks[tricks.length - 1], ['authentic_cadence', false]);
     t.eq('図鑑: 見つけた技', g.save.discovered.sort(), ['authentic_cadence', 'komuro']);
-    t.eq('図鑑の一覧は26個。見つけたのは2つ', [g.collection().length, g.collection().filter((c) => c.found).length], [26, 2]);
+    t.eq('図鑑の一覧は27個。見つけたのは2つ', [g.collection().length, g.collection().filter((c) => c.found).length], [27, 2]);
     g.clear();
     t.eq('全部消すと、盤は空・技なし', [g.board.every((x) => x === null), g.analysis.instances.length], [true, 0]);
     g.place(0, id('Ⅰ')); t.eq('空きへ動かす', [g.move(0, 3), g.board[0], g.board[3] === id('Ⅰ')], [true, null, true]); t.eq('埋まっているところへは動かせない（入れ替えを使う）', [g.place(5, id('Ⅴ')), g.move(3, 5)], [true, false]); g.clear();

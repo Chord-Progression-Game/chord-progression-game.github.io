@@ -593,6 +593,24 @@ def build_control_commands(req):
         if req.get("value") is None:
             return ["MARGIN"]
         return ["MARGIN %d" % _int_in(req, 1, 8, "リーダー番号")]
+    if action == "timing":   # 診断（2026-12-01）: 読み取りの待ち時間（ms）を、一時的に変える。value: [待ち 1〜60, 返事 3〜60]。なければ、いまの値を出す
+        v = req.get("value")
+        if v is None:
+            return ["TIMING"]
+        if (not isinstance(v, list) or len(v) != 2 or any(isinstance(x, bool) or not isinstance(x, int) for x in v)
+                or not 1 <= v[0] <= 60 or not 3 <= v[1] <= 60):
+            raise ValueError("待ち時間は、[待ち（1〜60）, 返事（3〜60）] の2つの整数です")
+        return ["TIMING %d %d" % (v[0], v[1])]
+    if action == "rfpower":   # 診断（2026-12-01）: アンテナの駆動の強さ（1〜63。標準 32）を、一時的に変える。なければ、いまの値を出す
+        if req.get("value") is None:
+            return ["RFPOWER"]
+        return ["RFPOWER %d" % _int_in(req, 1, 63, "アンテナの強さ")]
+    if action == "bustest":   # 診断（2026-12-01）: 駒がなくても、リーダーとの通信（SPI）が正しくできるか（全リーダーを 300 回ずつ。結果は、ブリッジのログ）
+        return ["BUSTEST"]
+    if action == "idle":   # 診断（2026-12-01）: 使っていないリーダーの止め方。value: "reset"（標準。チップごと止める）か "off"（電波だけ止める）。本体に保存される
+        if req.get("value") not in ("reset", "off"):
+            raise ValueError("止め方は、reset か off です")
+        return ["IDLE %s" % req["value"].upper()]
     if action == "rstat":   # 診断: リーダーごとの読み取りの統計を、ブリッジのログに出す（value: "reset" なら、数え直す）
         if req.get("value") not in (None, "reset"):
             raise ValueError("統計は、表示（value なし）か、数え直し（value: reset）です")

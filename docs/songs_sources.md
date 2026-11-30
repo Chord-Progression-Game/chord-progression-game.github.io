@@ -18,6 +18,7 @@
 | `jazz` | antonjazz.com「Backdoor ii-V」 | バックドア進行の例（Lady Bird） |
 | `tjps` | The Jazz Piano Site「Line Clichés」（www.thejazzpianosite.com/jazz-piano-lessons/jazz-chord-progressions/line-cliches/）。2026-11-24 に追加 | クリシェ（ライン・クリシェ）の曲の例（My Funny Valentine など）と、定義 |
 | `gctb` | Guitar Composer's ToolBox「Descending Minor Cliché」（www.guitarcomposerstoolbox.com/chord-progressions/descending-minor-cliche-in-f/ ほか）。2026-11-24 に追加 | マイナーのクリシェを使う曲の例（Michelle・Time in a Bottle・Stairway to Heaven）。資料によって、長調のクリシェに入れるものもある |
+| `gctbm` | Guitar Composer's ToolBox「Mario Cadence (♭VI–♭VII–I)」（guitarcomposerstoolbox.com/chord-progressions/mario-cadence/）。2026-12-01 に追加。ページを全文読んだ（要約でなく、本文を確認） | マリオ進行の定義（♭Ⅵ・♭Ⅶ は同主短調から借りた長三和音）・例（スーパーマリオブラザーズのステージクリアのファンファーレ = 近藤浩治 / ファイナルファンタジーの勝利のファンファーレ = 植松伸夫。曲名の記載なし / ゼルダの伝説・映画のトレーニングシーン = 曲名の記載なしなので入れていない）・別名（エオリアン・ケーデンス）。Ⅳ が前に来る、という記述は、**なかった** |
 
 ## 進行ごとの、入れた曲
 
@@ -34,6 +35,7 @@
 | アンダルシア進行 `andalusian` | Hit the Road Jack・Sultans of Swing・Smooth Criminal（サビ）・California Dreamin'・Stray Cat Strut・月光第1楽章 | **確認できず** |
 | ラグタイム進行 `ragtime` | Sweet Georgia Brown・Five Foot Two, Eyes of Blue・Charleston・Ja-Da・Doxy・Liebesträume | **確認できず** |
 | バックドア進行 `backdoor` | Lady Bird（3〜5小節目） | **確認できず** |
+| マリオ進行（終止）`mario`（三段ジャンプの完全な形も、同じ曲） | スーパーマリオブラザーズ（ステージクリアのファンファーレ。近藤浩治）・ファイナルファンタジー シリーズの勝利のファンファーレ（植松伸夫。曲名は資料になし）。**曲名・作曲者だけ。耳では未確認** | あり（日本のゲーム音楽） |
 | Ⅰ-Ⅳ-Ⅴ-Ⅰ進行（カデンツ）`full_cadence` | 平均律クラヴィーア曲集 第2巻のハ長調プレリュード（バッハ）・ソナタ ニ短調 K.517（スカルラッティ）| **確認できず** |
 | ブルース進行（8小節）`blues8` | Key to the Highway・Slow Down・Worried Life Blues（別の形） | **確認できず** |
 | コンファーメーション `confirmation` | Confirmation（チャーリー・パーカー）。**並びは、あなたの指定で、資料での裏づけは取っていません**（`progression_catalog.md`）| **確認できず** |
@@ -52,4 +54,5 @@
 ## 調べた日・調べ方
 
 - 2026-11-23。ウェブ検索と、ページの取得（要約つき）で確認した。**ページの要約は、機械が作ったもの**なので、原文の細かい言い回しまでは、確認していない。
+- 2026-12-01（夜）: マリオ進行の出典を追加（上の `gctbm`）。検索の要約には、「Legend of Zelda: A Link to the Past」「Rocky IV のトレーニングシーン」の名前もあったが、ページの本文には、曲名の記載がなかったので、**入れていない**（確認できないものは入れない）。
 - 検索で見つからなかったもの: アンダルシア進行・ラグタイム進行・バックドア進行・循環コードの、日本の曲の例（2026-11-23 時点の、この調査では、確認できなかった）。

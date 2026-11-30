@@ -60,7 +60,8 @@ def open_free(ch, port, query=""):
 
 
 def put(ch, names):
-    ch.eval("(() => { const G = __app.game, t = __app.table; G.clear(); %s })()" % " ".join("G.place(%d, t.byName(%r).id);" % (i, n) for i, n in enumerate(names) if n))
+    # 「→」は、t.byName では引けないので、くり返しの駒の ID（t.repeatId）で置く
+    ch.eval("(() => { const G = __app.game, t = __app.table; G.clear(); %s })()" % " ".join(("G.place(%d, t.repeatId);" % i) if n == "→" else ("G.place(%d, t.byName(%r).id);" % (i, n)) for i, n in enumerate(names) if n))
     time.sleep(0.4)
 
 
@@ -68,7 +69,7 @@ def poses(ch):
     return jeval(ch, "__app.scene.pieces.map((p) => p && p.group.userData.figure ? p.group.userData.figure.name : (p ? '(形)' : null))")
 
 
-EXPECT = {"Ⅰ": "hips", "Ⅱm7": "arabesque", "Ⅴ7": "surprise", "Ⅵm7": "hips", "ⅣM7": "arabesque", "Ⅲ7": "surprise", "Ⅵm": "hips", "Ⅴsus47": "armsup",
+EXPECT = {"Ⅰ": "hips", "Ⅱm7": "arabesque", "Ⅴ7": "surprise", "Ⅵm7": "think", "ⅣM7": "arabesque", "Ⅲ7": "surprise", "Ⅵm": "think", "Ⅴsus47": "armsup",
           "Ⅵ♭M7": "leap", "Ⅶ♭7": "dive", "Ⅳm7": "cool", "Ⅵ": "pray", "Ⅶm7-5": "tiptoe", "Ⅴ#dim7": "sneak", "Ⅱ♭7": "handstand"}
 
 
@@ -82,7 +83,7 @@ def scenario_pc(ch, port, label):
     second = ["Ⅳm7", "Ⅶm7-5", "Ⅴ#dim7", "Ⅰ", "Ⅱm7", "Ⅴ7", "Ⅵm", "Ⅴsus47"]
     put(ch, second)
     check(label + " ① 盤の人型の姿勢（2組目）", poses(ch), [EXPECT[n] for n in second])
-    ok(label + " ① 人型は、駒の上（板の天面）に立つ。大きさは、立った姿の高さ 1", jeval(ch, "__app.scene.pieces.every((p) => { const f = p.group.userData.figure; return f.group.position.y > 0.2 && f.group.position.y < 0.24 && Math.abs(f.group.scale.x - 1) < 1e-9; })"))
+    ok(label + " ① 人型は、駒の上（板の天面）に立つ。大きさは、立った姿の高さの 1.16 倍（2026-12-01: 少しだけ大きく）", jeval(ch, "__app.scene.pieces.every((p) => { const f = p.group.userData.figure; return f.group.position.y > 0.2 && f.group.position.y < 0.24 && Math.abs(f.group.scale.x - 1.16) < 1e-9; })"))
     ok(label + " ① 人型の位置（板のうしろ寄り）: 文字（手前）にかぶらない", jeval(ch, "__app.scene.pieces.every((p) => p.group.userData.figure.group.position.z < 0)"))
     # ② 偽終止（Ⅴ7 → Ⅵm7 をフレーズの終わりに）: 最後の駒が「考える人」
     put(ch, ["Ⅰ", "Ⅱm7", "Ⅴ7", "Ⅵm7"])
@@ -91,7 +92,7 @@ def scenario_pc(ch, port, label):
     check(label + " ② 偽終止の最後の駒（4番）が、考える人。ほかは、駒の姿勢", poses(ch)[:4], ["hips", "arabesque", "surprise", "think"])
     ch.eval("__app.game.remove(2)")
     time.sleep(0.4)
-    check(label + " ② Ⅴ7 を外すと、偽終止が消え、4番の人型は、駒の姿勢（Ⅵm7 = 腰に手）にもどる", poses(ch)[:4], ["hips", "arabesque", None, "hips"])
+    check(label + " ② Ⅴ7 を外して、偽終止が消えても、4番の人型は、考える人のまま（Ⅵm 系は、一律で考える人。2026-12-01 のご指定）", poses(ch)[:4], ["hips", "arabesque", None, "think"])
     # ピカルディ終止（…Ⅴ7 → Ⅵ）は、駒そのものが「手を合わせる」
     put(ch, ["Ⅰ", "Ⅱm7", "Ⅴ7", "Ⅵ"])
     check(label + " ② ピカルディ終止の最後の駒（Ⅵ）は、手を合わせる", poses(ch)[3], "pray")
@@ -100,7 +101,7 @@ def scenario_pc(ch, port, label):
     ch.eval("(() => { const G = __app.game, t = __app.table; G.placeAt(1, 'R', t.byName('Ⅳm7').id); })()")
     time.sleep(0.5)
     sc = jeval(ch, "(() => { const a = __app.scene.pieces[1], b = __app.scene.pieces2[1]; return [a && a.group.userData.figure && +a.group.userData.figure.group.scale.x.toFixed(2), b && b.group.userData.figure && +b.group.userData.figure.group.scale.x.toFixed(2), a && a.group.userData.figure && a.group.userData.figure.name, b && b.group.userData.figure && b.group.userData.figure.name]; })()")
-    check(label + " ③ 分割したマス: 前半・後半の人型は、半分の大きさ（0.55）・それぞれの駒の姿勢", sc, [0.55, 0.55, "surprise", "cool"])
+    check(label + " ③ 分割したマス: 前半・後半の人型は、半分の大きさ（0.55 × 1.16 = 0.64）・それぞれの駒の姿勢", sc, [0.64, 0.64, "surprise", "cool"])
     # ④ 姿勢の切りかえ
     put(ch, ["Ⅰ"])
     r = jeval(ch, """(() => { const f = __app.scene.pieces[0].group.userData.figure; f.setPose('handstand'); let n = 0; while (n < 400) { f.update(1 / 60, n / 60, 0); n++; const c = f.cur, g = f.target; if (Object.keys(c).every((k) => Math.abs(c[k] - g[k]) < 1e-3)) break; }
@@ -119,12 +120,55 @@ def scenario_pc(ch, port, label):
     check(label + " ⑤ 小さな絵の CSS が、13 姿勢ぶん入る", css, 13)
     ok(label + " ⑤ 小さな絵が、実際に使われている（--fig の値）", jeval(ch, "(() => { const e = document.querySelector('#tray .pc[data-pose=\"hips\"] .ic'); return !!e && getComputedStyle(e).getPropertyValue('--fig').includes('data:image/png'); })()"))
     check(label + " ⑤ 凡例の、形（丸・四角・三角・ひし形）は、色だけの四角に", jeval(ch, "[...document.querySelectorAll('.legend .lg')].map((e) => [getComputedStyle(e).clipPath, getComputedStyle(e).borderRadius])"), [["none", "2px"]] * 4)
+    # ⑤b 手足は、つけ根から先へ細くなる（ひざに段がない。2026-12-01）: もものひざ側の半径 = すねのひざ側の半径（2つの球が、ぴったり重なる）
+    r = jeval(ch, """(() => { const f = __app.scene.pieces[0].group.userData.figure, g = (m) => { m.geometry.computeBoundingBox(); return m.geometry.boundingBox; };
+      const t = g(f.m.tA), s = g(f.m.sA), len = (m) => m.geometry.parameters ? m.geometry.parameters.length : null;
+      // ローカルの y: もも = 中心の間の長さ L の、+y 側（ひざ）の球の半径 = t.max.y - L/2 / すね = −y 側（ひざ）の球の半径 = −(s.min.y + L/2)
+      const Lt = 0.215, Ls = 0.20;
+      return [+(t.max.y - Lt / 2).toFixed(4), +(-(s.min.y + Ls / 2)).toFixed(4), +(-(t.min.y + Lt / 2)).toFixed(4), +(s.max.y - Ls / 2).toFixed(4)]; })()""")
+    check(label + " ⑤b ひざ: もものひざ側の半径 = すねのひざ側の半径（0.054）。つけ根（0.066）より細く、足首（0.043）へ、さらに細く", r, [0.054, 0.054, 0.066, 0.043])
+    # ⑤c 「→」の駒に、前のコマの人型の、うすい影（半透明の絵）。前が空きなら出ない・前の駒が変わると、影の姿勢も変わる
+    put(ch, ["Ⅰ", "→", "Ⅱm7", "→", "→", None, "Ⅴ7", "→"])
+    time.sleep(1.0)
+    gh = jeval(ch, "__app.scene.pieces.map((p) => p && p.group.userData.ghost ? [p.group.userData.ghostPose, p.group.userData.ghost.visible] : null)")
+    check(label + " ⑤c 「→」の影: 1番（Ⅰ）→ 腰に手 / 3番（Ⅱm7）→ 片足 / 4・5番は、そのまた前をたどる / 8番（Ⅴ7 のあと）→ 手を上げて片ひざ。空きの先（6番）・駒のない所は、なし", [gh[1], gh[3], gh[4], gh[7], gh[0], gh[2], gh[5], gh[6]], [["hips", True], ["arabesque", True], ["arabesque", True], ["surprise", True], None, None, None, None])
+    ok(label + " ⑤c 影は、半透明の絵の板（人型のメッシュではない）・材質の絵は、みんなで使いまわす", jeval(ch, "(() => { const a = __app.scene.pieces[1].group.userData.ghostPlane, b = __app.scene.pieces[3].group.userData.ghostPlane; return a.material.transparent === true && a.material.opacity < 0.6 && a.material.depthWrite === false && a.material.userData.keepMap === true && a.material.map !== b.material.map; })()"))
+    put(ch, ["Ⅱm7", "→"])
+    time.sleep(0.5)
+    check(label + " ⑤c 前の駒を変えると、影の姿勢も変わる（Ⅱm7 のあとの → は、片足）", jeval(ch, "__app.scene.pieces[1].group.userData.ghostPose"), "arabesque")
+    ch.eval("(() => { const G = __app.game, t = __app.table; G.place(0, t.byName('Ⅴ7').id); })()")
+    time.sleep(0.6)
+    check(label + " ⑤c Ⅴ7 に置きかえると、影は、手を上げて片ひざ", jeval(ch, "__app.scene.pieces[1].group.userData.ghostPose"), "surprise")
+    ch.eval("__app.game.remove(0)")
+    time.sleep(0.6)
+    check(label + " ⑤c 前の駒を外す（先頭の → の前は、空き）と、影が消える（休み）", jeval(ch, "__app.scene.pieces[1].group.userData.ghost.visible"), False)
+    # ⑤d ヒントの札に、人型の小さな絵（左に）。絵を入れた札は、文字だけの札より、横に広い
+    ch.eval("(() => { const G = __app.game, t = __app.table; G.clear(); G.place(0, t.byName('ⅣM7').id); G.setHints(true); })()")
+    time.sleep(1.0)
+    n = jeval(ch, "__app.scene.ghosts.length")
+    ok(label + " ⑤d ヒントの札が出る", n >= 3, str(n))
+    wide = jeval(ch, "(() => { const g = __app.scene.ghosts[0]; return g.sprite.scale.x / g.sprite.scale.y; })()")
+    ch.eval("__app.scene.figuresOn = false; __app.game.setHints(false); __app.game.setHints(true);")
+    time.sleep(0.8)
+    plain = jeval(ch, "(() => { const g = __app.scene.ghosts[0]; return g.sprite.scale.x / g.sprite.scale.y; })()")
+    ch.eval("__app.scene.figuresOn = true; __app.game.setHints(false); __app.game.setHints(true);")
+    time.sleep(0.8)
+    ok(label + " ⑤d ヒントの札: 人型の絵が入ると、同じ文字の札より、横に広い（%.2f > %.2f）" % (wide, plain), wide > plain + 0.15)
+    ch.eval("__app.game.setHints(false)")
     # ⑥ 形を選んだ自作コード・「→」は、人型なし
     r = jeval(ch, """(() => { const sc = __app.scene, t = __app.table;
       const fake = { id: 9999, name: 'テスト', symbol: 'X', fn: 'T', shape: 'star', type: 'maj', rootPc: 0, semitones: [0, 4, 7], isRepeat: false, color: '#e9b93f' };
       sc.setPiece(5, fake, { animate: false }); sc.setPiece(6, t.byId(t.repeatId), { animate: false });
       const a = sc.pieces[5].group.userData, b = sc.pieces[6].group.userData; return [!!a.figure, !!b.figure, a.shape.type, b.shape.type]; })()""")
-    check(label + " ⑥ 形を選んだ自作コード・「→」は、人型なし（星・矢印の形）", r[:2], [False, False])
+    check(label + " ⑥ 形を選んだ自作コード・「→」は、人型の駒ではない（星・矢印の形。「→」には、影の板だけ）", r[:2], [False, False])
+    # ⑥b 形を自分で選んだ自作コードの次の「→」には、人型の影を出さない（その駒は、人型でなく、選んだ形で出ているので）。作りなおし（refreshFigures）のあとも、影が出る
+    r = jeval(ch, """(() => { const sc = __app.scene, t = __app.table;
+      const fake = { id: 9999, name: 'テスト', symbol: 'X', fn: 'T', shape: 'star', type: 'maj', rootPc: 0, semitones: [0, 4, 7], isRepeat: false, color: '#e9b93f' };
+      sc.setPiece(5, fake, { animate: false }); sc.setPiece(6, t.byId(t.repeatId), { animate: false }); sc.refreshFigures();
+      const a = sc.pieces[6].group.userData; const shapeGhost = !!(a.ghost && a.ghost.visible);
+      sc.setPiece(5, t.byName('ⅣM7'), { animate: false }); sc.refreshFigures();
+      const b = sc.pieces[6].group.userData; return [shapeGhost, !!(b.ghost && b.ghost.visible), b.ghostPose]; })()""")
+    check(label + " ⑥b 形を選んだ自作コードの「→」: 影なし / ふつうの駒（ⅣM7）に置きかえて作りなおすと、影が出る（片足）", r, [False, True, "arabesque"])
     # ⑦ setFigures で切りかえ
     put(ch, ["Ⅰ", "Ⅲ7", "ⅣM7"])
     ch.eval("__app.scene.setFigures(false)")

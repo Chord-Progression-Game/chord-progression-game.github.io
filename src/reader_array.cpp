@@ -612,6 +612,8 @@ bool readersStatsGet(int reader, ReaderStatsInfo* out) {
   out->directFail = directFailCount[reader];
   out->guesses = tracker.stats(reader).guesses;
   out->guessHits = tracker.stats(reader).guessHits;
+  out->burstReads = tracker.stats(reader).burstReads;
+  out->flaky = tracker.readerFlaky(reader, millis());
   return true;
 }
 void readersStatsReset() {

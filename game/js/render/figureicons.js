@@ -5,8 +5,12 @@ import * as THREE from 'three';
 import { Figure, POSE_NAMES } from './figure.js';
 
 // 戻り値: { 姿勢の名前: 'data:image/png;base64,...' }。WebGL が使えないときは、空のまま（呼ぶ側は、気にしなくてよい）
+//   out.meta（数えられない付属の値）: { 姿勢の名前: { cx, cy, half } } … 絵の中心（人型の足もとを原点とした、人型の座標）と、絵の半分の大きさ。
+//   盤の「→」の駒に、前の人型の、うすい影を立たせるとき（render/scene.js）、絵の板を、人型と同じ大きさ・同じ場所に置くのに使う
 export function renderPoseIcons({ size = 160 } = {}) {
   const out = {};
+  const meta = {};
+  Object.defineProperty(out, 'meta', { value: meta, enumerable: false });
   let renderer = null;
   try {
     const canvas = document.createElement('canvas');
@@ -29,6 +33,7 @@ export function renderPoseIcons({ size = 160 } = {}) {
       const half = Math.max(sz.x, sz.y) / 2 * 1.1;
       cam.left = -half; cam.right = half; cam.top = half; cam.bottom = -half; cam.updateProjectionMatrix();
       cam.position.set(c.x, c.y, 6); cam.lookAt(c.x, c.y, 0);
+      meta[name] = { cx: c.x, cy: c.y, half };
       renderer.render(scene, cam);
       out[name] = canvas.toDataURL('image/png');
     }

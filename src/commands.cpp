@@ -38,6 +38,9 @@ void commandsPrintHelp() {
   Serial.println("  MARGIN / MARGIN 3  診断: 駒が載っているリーダーの、受信感度ごとの「読めた回数」（余裕の測定。数秒かかる）。弱い電波でも読めるリーダー・駒は、余裕がある");
   Serial.println("  RETEST 3        診断: リーダー3 の駒を、載せたまま「新しく置かれた駒」として見つけ直すまでの時間を測る（結果は [再検出] の行。盤面は変わらない）");
   Serial.println("  RSTAT           リーダーごとの読み取りの統計（駒が載っているリーダーの、読めた・読めなかった回数、ちらつきを吸収した回数など）。RSTAT RESET で、数え直す");
+  Serial.println("  TIMING 16 10    診断: 電波を出してから呼びかけるまでの待ち（ms）と、タグの返事の待ち（ms）を、一時的に変える（保存しない）。TIMING だけで、いまの値");
+  Serial.println("  BUSTEST         診断: 駒がなくても、リーダーとの通信（SPI）が正しくできるかを、全リーダー 300 回ずつ試す（配線・接触の不調を探す）");
+  Serial.println("  RFPOWER 48      診断: アンテナの駆動の強さ（1〜63。標準 32）を、一時的に変える（保存しない）。RFPOWER だけで、いまの値");
   Serial.println("【すぐに変えられる（再生中でも、すぐに反映）】");
   Serial.println("  BPM 120         BPM を設定する（30〜240）。BPM +5 / BPM -5 で、いまの値から変える");
   Serial.println("  KEY D           キーを変える（C D E F G A B と、Eb F# などの # b）。KEY +1 / KEY -1 で、半音ずつ");
@@ -315,10 +318,10 @@ void doRstat(const char* arg) {
       continue;
     }
     uint32_t permille = total ? (s.misses * 1000u + total / 2) / total : 0;
-    Serial.printf("  リーダー%d: 読めた %lu・読めなかった %lu（%lu.%lu%%）・乱れ %lu・直接確認 %lu/%lu・候補の呼びかけ %lu/%lu・高感度で救った %lu/%lu・ちらつき吸収 %lu（最長 %lu ms）・外れの知らせ %lu\n",
+    Serial.printf("  リーダー%d: 読めた %lu・読めなかった %lu（%lu.%lu%%）・乱れ %lu・直接確認 %lu/%lu・候補の呼びかけ %lu/%lu・高感度で救った %lu/%lu・ちらつき吸収 %lu（最長 %lu ms）・外れの知らせ %lu・連続読み直し %lu%s\n",
                   i + 1, (unsigned long)s.hits, (unsigned long)s.misses, (unsigned long)(permille / 10), (unsigned long)(permille % 10),
                   (unsigned long)s.garbled, (unsigned long)s.directOk, (unsigned long)(s.directOk + s.directFail), (unsigned long)s.guessHits, (unsigned long)s.guesses, (unsigned long)s.rescued, (unsigned long)s.rescueTries,
-                  (unsigned long)s.absorbed, (unsigned long)s.longestMs, (unsigned long)s.removedByMiss);
+                  (unsigned long)s.absorbed, (unsigned long)s.longestMs, (unsigned long)s.removedByMiss, (unsigned long)s.burstReads, s.flaky ? "（結びつきが弱いリーダーとして扱い中）" : "");
   }
   Serial.println("  ※ 「直接確認」= 載っているはずの駒を、UID を指定して呼びかけて確かめられた回数/試した回数。「候補の呼びかけ」= 新しく載った駒を、衝突回避で読めなかったので、候補の UID を1つずつ呼びかけて、見つかった回数/試した回数。「ちらつき吸収」= 読めなくなったが、「外れた」と決める前に、また読めた回数。");
   Serial.println("  ※ 「外れの知らせ」が増えるのは、本当に外したとき（動かしていないのに増えるなら、不調）。「乱れ」が多いリーダーは、配線・駒の位置・リーダー本体を疑う。");
@@ -356,6 +359,58 @@ void doRetest(const char* arg) {
     return;
   }
   Serial.printf("RETEST: リーダー%d の持ち主を忘れさせました。見つけ直すまでの時間を測ります（結果は [再検出] の行。盤面は変わりません）\n", r);
+}
+
+// TIMING [待ち 返事]: 診断（2026-12-01）。電波を出してから最初の呼びかけまで待つ時間と、タグの返事を待つ時間（ms）を、一時的に変える。
+//   保存しない（電源を入れ直すと、標準 = config.h の RC522_SETTLE_MS / RC522_TIMEOUT_MS に戻る）。
+//   結びつきの弱い駒は、電波で目を覚ますのが遅いかもしれない → 待ちを長くして、RSTAT で、読めなかった割合が減るかを見る
+void doTiming(const char* arg) {
+  if (*arg == '\0') {
+    Serial.printf("読み取りの待ち時間: 電波を出してから呼びかけるまで %d ms・タグの返事を待つ %d ms（標準は %d ms・%d ms）\n",
+                  (int)readersSettleMs(), (int)readersTimeoutMs(), (int)RC522_SETTLE_MS, (int)RC522_TIMEOUT_MS);
+    Serial.println("  変えるには: TIMING 16 10（診断用。保存しません）。RSTAT RESET → 数十秒待つ → RSTAT で、読めなかった割合を比べる。");
+    return;
+  }
+  long a = 0, b = 0;
+  if (sscanf(arg, "%ld %ld", &a, &b) != 2 || a < 1 || a > 60 || b < 3 || b > 60) {
+    Serial.println("TIMING の使い方: TIMING 待ち 返事（ms。待ちは 1〜60・返事は 3〜60。例: TIMING 16 10）");
+    return;
+  }
+  readersSetTiming((uint8_t)a, (uint8_t)b);
+  Serial.printf("読み取りの待ち時間を、電波のあと %d ms・返事 %d ms にしました（診断用。保存しません。電源を入れ直すと標準に戻ります）\n", (int)a, (int)b);
+}
+
+// RFPOWER [値]: 診断（2026-12-01）。アンテナの駆動の強さ（CWGsPReg。標準 0x20 = 32。大きいほど強い。1〜63）を、一時的に変える。保存しない
+void doRfPower(const char* arg) {
+  if (*arg == '\0') {
+    Serial.printf("アンテナの駆動の強さ: %d（標準は 32。大きいほど、電波が強い）。変えるには: RFPOWER 48（診断用。保存しません）\n", (int)readersRfPower());
+    return;
+  }
+  long v = 0;
+  bool relative = false;
+  if (!cmdParseInt(arg, &v, &relative) || relative || v < 1 || v > 63 || !readersSetRfPower((uint8_t)v)) {
+    Serial.println("RFPOWER の使い方: RFPOWER 1〜63（標準は 32）");
+    return;
+  }
+  Serial.printf("アンテナの駆動の強さを %d にしました（診断用。保存しません。電源を入れ直すと標準に戻ります）\n", (int)v);
+}
+
+// BUSTEST: 診断（2026-12-01）。駒がなくても、リーダーとの通信（SPI）が、正しくできるか。全リーダーのバージョン値を、300 回ずつ読んで、食い違った数（エラー）を出す。
+//   配線・接触の不調（ジャンパー線のゆるみ・ブレッドボードの穴の接触）を探す。電波の強さ・駒の結びつきは、見ない（それは MARGIN・RSTAT）。再生中は、できない
+void doBusTest(const char*) {
+  if (playerIsPlaying()) {
+    Serial.println("BUSTEST: 再生中はできません。STOP してから、もう一度。");
+    return;
+  }
+  const int ROUNDS = 300;
+  int ok[NUM_READERS], err[NUM_READERS];
+  Serial.printf("=== 通信テスト（各リーダーを %d 回ずつ。駒は、ふつうに載せたままでよい）===\n", ROUNDS);
+  readersVersionTest(ROUNDS, false, ok, err);
+  for (int i = 0; i < NUM_READERS; i++) {
+    if (!readerIsAlive(i)) { Serial.printf("  リーダー%d: 応答なし\n", i + 1); continue; }
+    Serial.printf("  リーダー%d: 正常 %d・エラー %d\n", i + 1, ok[i], err[i]);
+  }
+  Serial.println("  ※ エラーが 0 でないリーダーは、配線（SDA・RST・MISO・MOSI・SCK）の接触を疑う。0 なら、通信は正常で、電波（アンテナ・駒の位置）の問題。");
 }
 
 // BUZZER: 基板のブザーを鳴らすか（2026-11-18）。夜中の作業・駒が載ったままの書き込みで、鳴らしたくないとき
@@ -1090,7 +1145,7 @@ bool commandsHandle(const char* line) {
   const char* arg = cmdSplitName(line, name, sizeof(name));
   if (arg == nullptr) return false;  // 英字で始まらない・長すぎる: コマンドではない
 
-  enum { C_NONE, C_BPM, C_START, C_STOP, C_STATUS, C_MIDI, C_VOICING, C_LEAD, C_KEY, C_DRUM, C_BACKING, C_GROOVE, C_IDLE, C_GAIN, C_STATE, C_OCTAVE, C_MAP, C_AUTOSTART, C_BUZZER, C_SHADOWLOG, C_RSTAT, C_RETEST, C_MARGIN, C_PING, C_HELP } cmd = C_NONE;
+  enum { C_NONE, C_BPM, C_START, C_STOP, C_STATUS, C_MIDI, C_VOICING, C_LEAD, C_KEY, C_DRUM, C_BACKING, C_GROOVE, C_IDLE, C_GAIN, C_STATE, C_OCTAVE, C_MAP, C_AUTOSTART, C_BUZZER, C_SHADOWLOG, C_RSTAT, C_RETEST, C_MARGIN, C_TIMING, C_RFPOWER, C_BUSTEST, C_PING, C_HELP } cmd = C_NONE;
   if (strcmp(name, "BPM") == 0) cmd = C_BPM;
   else if (strcmp(name, "START") == 0) cmd = C_START;
   else if (strcmp(name, "STOP") == 0) cmd = C_STOP;
@@ -1113,6 +1168,9 @@ bool commandsHandle(const char* line) {
   else if (strcmp(name, "RSTAT") == 0) cmd = C_RSTAT;
   else if (strcmp(name, "RETEST") == 0) cmd = C_RETEST;
   else if (strcmp(name, "MARGIN") == 0) cmd = C_MARGIN;
+  else if (strcmp(name, "TIMING") == 0) cmd = C_TIMING;
+  else if (strcmp(name, "RFPOWER") == 0) cmd = C_RFPOWER;
+  else if (strcmp(name, "BUSTEST") == 0) cmd = C_BUSTEST;
   else if (strcmp(name, "PING") == 0) cmd = C_PING;
   else if (strcmp(name, "HELP") == 0) cmd = C_HELP;
   if (cmd == C_NONE) return false;
@@ -1169,6 +1227,9 @@ bool commandsHandle(const char* line) {
     case C_RSTAT: doRstat(arg); break;
     case C_RETEST: doRetest(arg); break;
     case C_MARGIN: doMargin(arg); break;
+    case C_TIMING: doTiming(arg); break;
+    case C_RFPOWER: doRfPower(arg); break;
+    case C_BUSTEST: doBusTest(arg); break;
     case C_LEAD:    doLead(arg); break;
     case C_DRUM:    doDrum(arg); break;
     case C_BACKING: doBacking(arg); break;

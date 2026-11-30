@@ -102,6 +102,21 @@ class ArrayTracker {
   //   ただし、これだけ続いたら、読めなかったものとして数える（いつまでも、外れたかどうかを決められなくならないように）
   static const uint8_t GARBLED_LIMIT = 30;
 
+  // 結びつきの弱いリーダー（2026-12-01）。動かしていない駒が、読めたり読めなかったりを、短い間隔でくり返すリーダーがある
+  //   （実機のリーダー3 = 位置2。40秒間の統計で、読めなかった 30〜45%・「外れた」の誤判定が、9分間に22回。受信感度・待ち時間・出力を変えても直らず、
+  //    通信（SPI）は 300/300 正常 = 配線ではなく、電波・駒の結びつきの問題）。ユーザーの「置いている途中で、認識が外れたり戻ったりする」の正体。
+  //   読めなかった回数の割合ではなく、「読めなくなってから、戻ってきた」回数（ちらつきを吸収した回数。本当に外したときは、戻らないので増えない）で見分ける:
+  //   FLAKY_WINDOW_MS のあいだに FLAKY_EVENTS 回以上あったら、そのリーダーは、FLAKY_HOLD_MS のあいだ「弱い」ものとして扱う。
+  //   弱いリーダーの持ち主の駒は、読めなくなったら、次の周回を待たず、その場で続けて読み直す（FLAKY_MISS_LIMIT 回まで。読めなかった割合が4割なら、16回続けて外れる確率は 0.4 の16乗 = 100万分の4）。
+  //   それでも読めなければ、本当に外された。持ち主に決まってから FLAKY_SETTLE_MS のあいだは、置きなおしている途中かもしれないので、もう少し待つ
+  static const uint32_t FLAKY_WINDOW_MS = 10000;
+  static const uint8_t FLAKY_EVENTS = 4;
+  static const uint32_t FLAKY_HOLD_MS = 30000;
+  static const uint8_t FLAKY_MISS_LIMIT = 16;
+  static const uint32_t FLAKY_MISS_MIN_MS = 600;       // 16回続けて読めなくても、最初に読めなかってから、この時間（ms）たつまでは、外れとしない（短い時間の、まとまった途切れを、吸収する。実機で、370 ms の途切れの記録がある）
+  static const uint32_t FLAKY_SETTLE_MS = 1500;
+  static const uint32_t FLAKY_SETTLE_MISS_MIN_MS = 1000;
+
   // 直近の「持ち主の判定」の記録（診断用。比べ読みをしたものだけ）
   struct VerdictInfo {
     TagUid uid;
@@ -155,8 +170,11 @@ class ArrayTracker {
     uint32_t removedByMiss;  // 「続けて読めなくなった」ことで、外れたと知らせた回数
     uint32_t guesses;        // 持ち主のいないリーダーで、候補の UID を呼びかけてみた回数
     uint32_t guessHits;      // そのうち、その駒が見つかった回数
+    uint32_t burstReads;     // 結びつきの弱いリーダーで、読めなかった駒を、続けて読み直した回数
   };
   const ReaderStats& stats(int reader) const { return stats_[reader]; }
+  // そのリーダーは、いま「結びつきが弱い」ものとして扱っているか（診断用。RSTAT で表示する）
+  bool readerFlaky(int reader, uint32_t now) const { return (int32_t)(flakyUntil_[reader] - now) > 0; }
   // 診断用（RETEST）: そのリーダーの持ち主の記録を、イベントを出さずに忘れさせる（駒は、載ったまま）。そのあと、新しく置かれた駒として、見つけ直す。持ち主がいなければ false
   bool forgetOwner(int reader, TagUid* uidOut);
   void resetStats() { memset(stats_, 0, sizeof(stats_)); }
@@ -209,6 +227,7 @@ class ArrayTracker {
     uint32_t missSince;   // 最初に読めなかった時刻（ms）
     uint32_t born;        // 最初に読んだ読み取りの通し番号（「全員が1回ずつ読まれた」かを調べる基準）
     uint32_t checkedAt;   // 持ち主を最後に確かめた時刻（ms）。持ち主の記録だけで使う
+    uint32_t ownedAt;     // 持ち主に決まった時刻（ms）。置いた直後（置きなおしている途中）かを見るのに使う
     bool suspect;         // 持ち主の駒が、2回以上続けて読めなくなったあとで戻ってきた（動かされたかもしれない）。すぐ確かめ直す
     bool tied;            // 直前の持ち主の判定で、一番有力な候補と同点だった（決め手がなかった）
   };
@@ -274,6 +293,10 @@ class ArrayTracker {
   uint8_t clean_[MAX_READERS];     // そのリーダーの、「読めない」のではない読み取り（何も答えない・駒が読めた）が、いま何回続いているか
   uint8_t quickTurn_[MAX_READERS]; // そのリーダーの、持ち主の確認の回数（FULL_SCAN_EVERY 回に1回、ふつうに読む）
   bool burst_[MAX_READERS];        // いまの「読めない」の続きは、置かれたばかりらしい（続けて読んで、候補を次々に試す）か
+  uint32_t flakyUntil_[MAX_READERS];     // 結びつきが弱いリーダーとして扱う期限（ms の時刻）
+  uint32_t flickerWindowAt_[MAX_READERS]; // 「戻ってきた」回数を数え始めた時刻
+  uint8_t flickerCount_[MAX_READERS];     // その間に、読めなくなってから戻ってきた回数
+  void noteRecovered(int reader, uint32_t now);   // 持ち主の駒が、読めなくなってから、「外れた」と決める前に、戻ってきた
   ReaderStats stats_[MAX_READERS];
 
   // 救済（高い感度での読み直し）の途中の記録。poll() 1回につき、RF の読み取り1回

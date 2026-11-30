@@ -138,6 +138,13 @@ export const TRICKS = {
     explain: 'Ⅳm7→Ⅶ♭7→ⅠM7。ふつうの「Ⅱm7→Ⅴ7→Ⅰ」を表玄関とすると、こちらは「裏口」から入る終止。Ⅶ♭7 は同主短調から借りてきたドミナントです。ジャズで使われます。フレーズの終わり（4番・8番、または最後の駒）で決まります。',
     variants: {},
   },
+  mario: {
+    no: 27, group: 'cadence', name: 'マリオ進行', color: '#e04848',
+    explain: '♭Ⅵ→♭Ⅶ→Ⅰ（Key=C なら A♭→B♭→C。A♭M7→B♭7→C でもよい）。「スーパーマリオブラザーズ」のステージクリアのファンファーレ（近藤浩治）の終わり方で、「マリオケーデンス」とも呼ばれます。♭Ⅵ と ♭Ⅶ は、同主短調から借りてきた和音で、ルートが全音ずつ上がって、勢いよく Ⅰ に着きます。♭Ⅵ を三段ジャンプの2回目・♭Ⅶ を3回目・Ⅰ を着地に見立てると、駒の上の人型も「跳ぶ → 飛び込む → 立つ」と動きます。フレーズの終わり（4番・8番、または最後の駒）で決まります。',
+    variants: {
+      '三段ジャンプ（完全な形）': 'Ⅳ→♭Ⅵ→♭Ⅶ→Ⅰ。♭Ⅵ→♭Ⅶ→Ⅰ（マリオ進行。スーパーマリオブラザーズのステージクリアのファンファーレの終わり方）の前に、Ⅳ（ⅣM7）があると、1回目のジャンプから、三段ジャンプがそろいます（人型は、片足で立つ → 跳ぶ → 飛び込む → 立つ）。',
+    },
+  },
   full_cadence: {
     no: 19, group: 'named', name: 'Ⅰ-Ⅳ-Ⅴ-Ⅰ進行', sub: 'カデンツ', color: '#7e9adc',
     explain: 'Ⅰ→Ⅳ→Ⅴ→Ⅰ。安定（T）→広がり（S）→緊張（D）→安定（T）と動く、和声の基本の終止の形「カデンツ」です。1番か5番から並べると決まります。',
@@ -254,6 +261,8 @@ const II7 = on([2], DOM);
 const V7 = on([7], DOM);
 const IVm7 = on([5], ['min7']);
 const VII_FLAT7 = on([10], DOM);
+const VI_FLAT = on([8], MAJ);                              // ♭Ⅵ（Ⅵ♭・Ⅵ♭M7。マリオ進行の、三段ジャンプの2回目）
+const VII_FLAT = on([10], [...MAJ, ...DOM]);               // ♭Ⅶ（Ⅶ♭・Ⅶ♭M7・Ⅶ♭7。同、3回目）
 const BLUES_I = on([0], [...MAJ, ...DOM]);                // ブルースの Ⅰ（Ⅰ・ⅠM7・Ⅰ7）
 const BLUES_V = V;                                        // ブルースの Ⅴ（Ⅴ・Ⅴ7）
 const VI_MINOR = (c) => !c.isRepeat && c.rootPc === 9 && ['min', 'min7'].includes(c.type);        // Ⅵm・Ⅵm7（偽終止の行き先）
@@ -416,6 +425,13 @@ export const PATTERNS = [
   { id: 'iv_v_vi', kind: 'iv_v_vi', tier: 90, startAt: HEAD, steps: [IV, V, VIm], points: 380, prefer: [['ⅣM7', 'Ⅳ'], ['Ⅴ7', 'Ⅴ'], ['Ⅵm7', 'Ⅵm']] },
   // バックドア進行: Ⅳm7→Ⅶ♭7→Ⅰ。終止の形（2026-11-18）なので、フレーズの終わりで成立する（1番か5番から、ではない）
   { id: 'backdoor', kind: 'backdoor', tier: 90, end: 'phrase', steps: [IVm7, VII_FLAT7, I], points: 280, prefer: [['Ⅳm7'], ['Ⅶ♭7'], ['ⅠM7', 'Ⅰ']] },
+  // マリオ進行（2026-12-01。ご指定）: ♭Ⅵ → ♭Ⅶ → Ⅰ。スーパーマリオブラザーズの、ステージクリアのファンファーレの終わり方（出典: docs/songs_sources.md。別名 マリオケーデンス・エオリアン・ケーデンス）。
+  //   バックドア進行と同じく、終止の仲間（フレーズの終わりで成立）。前に Ⅳ があれば、三段ジャンプの完全な形（私の解釈。♭Ⅵ = 2回目・♭Ⅶ = 3回目、のご指定から、1回目を Ⅳ とした）。
+  //   借用和音の技（サブドミナントマイナーの代理。tier 75〜83）より先に取る。ヒントでは、借用和音なので「発展」。最初の駒としては、勧めない
+  { id: 'mario_full', kind: 'mario', variant: '三段ジャンプ（完全な形）', tier: 91, end: 'phrase', steps: [IV, VI_FLAT, VII_FLAT, I], points: 420,
+    prefer: [['ⅣM7', 'Ⅳ'], ['Ⅵ♭M7'], ['Ⅶ♭7'], ['ⅠM7', 'Ⅰ']], advancedHint: true, hintAdvanced: true, noStartHint: true },
+  { id: 'mario', kind: 'mario', tier: 90, end: 'phrase', steps: [VI_FLAT, VII_FLAT, I], points: 300,
+    prefer: [['Ⅵ♭M7'], ['Ⅶ♭7'], ['ⅠM7', 'Ⅰ']], advancedHint: true, hintAdvanced: true, noStartHint: true },
   // ---- tier 88〜86: 内声・経過の技（2026-11-24）----
   // クリシェ: 同じルートの和音が3つ以上続いて、内側の声が、半音ずつ動き続ける。4つなら +100・5つなら +150
   { id: 'cliche', kind: 'cliche', tier: 88, steps: [ANY_PIECE, ANY_PIECE, ANY_PIECE], check: (evs) => isLineCliche(evs), points: 150,

@@ -9,6 +9,8 @@ import { DIM, MAX_WIDTH, POSES, POSE_NAMES, ANGLE_KEYS, RAD, wrap, poseVector, s
 export { DIM, POSES, POSE_NAMES };
 
 export const TILT = 12;                          // 盤を見下ろすカメラ（約50°）に合わせて、人型を後ろへ倒す角度（°）。0 だと、縦に縮んで見える
+export const RIM = 0.5;                         // 向きが、見る方向とずれるほど（ふちほど）暗くする強さ（0〜1）。白い人型の、手足と胴の重なり・輪郭を、見分けやすくする（2026-12-01）
+export const EMISSIVE_BASE = 0.0;              // 自分で光る分（影の側が、白くつぶれないように、ごくわずか）
 
 
 const _y = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3(), _q = new THREE.Quaternion();
@@ -20,28 +22,60 @@ function place(mesh, a, za, b, zb) {
   mesh.quaternion.setFromUnitVectors(_y, _d.multiplyScalar(1 / len));
 }
 
+// 太さが変わるカプセル（2026-12-01）。つけ根の球（半径 rA。ローカルの −y 側）と、先の球（半径 rB。+y 側）を、両方に接する側面でなめらかにつなぐ。
+//   もも（太い）→ すね（細い）を、別々の太さのカプセルにすると、ひざに段が見える。そこで、手足は、つけ根から先へ、なめらかに細くして、
+//   関節の前後で、半径をそろえる（もものひざ側 = すねのひざ側。2つの球が、ぴったり重なる）。len: 2つの球の中心の間
+export function taperedCapsuleGeometry(rA, rB, len, lo = false) {
+  const phi = Math.asin(Math.max(-0.95, Math.min(0.95, (rA - rB) / len)));        // 側面の向き（球の接点の角度）。細くなる側へ、わずかに傾く
+  const cap = lo ? 3 : 6;
+  const pts = [];
+  for (let i = 0; i <= cap; i++) {                                                  // つけ根の球: 真下の点 → 接点
+    const th = -Math.PI / 2 + (phi + Math.PI / 2) * (i / cap);
+    pts.push(new THREE.Vector2(Math.max(rA * Math.cos(th), 1e-5), -len / 2 + rA * Math.sin(th)));
+  }
+  for (let i = 0; i <= cap; i++) {                                                  // 先の球: 接点 → 真上の点
+    const th = phi + (Math.PI / 2 - phi) * (i / cap);
+    pts.push(new THREE.Vector2(Math.max(rB * Math.cos(th), 1e-5), len / 2 + rB * Math.sin(th)));
+  }
+  return new THREE.LatheGeometry(pts, lo ? 8 : 14);
+}
+
+// 人型の材質。白（つや消し）+ ふちを暗くする（RIM）。ライトのあたり方の差を強めるため、自分で光る分は、ごくわずか
+export function makeFigureMaterial(color = 0xe8e4d9) {
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0, emissive: 0xffffff, emissiveIntensity: EMISSIVE_BASE });
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>',
+      `float figRim = pow(1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0), 2.0);
+       outgoingLight *= 1.0 - ${RIM.toFixed(3)} * figRim;
+       #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => `figure-rim-${RIM}`;
+  return mat;
+}
+
 export class Figure {
   // color: 人型の色（白）/ seed: ゆれのずれ / detail: 'low' = 面を粗く（指で遊ぶ端末）
-  constructor({ color = 0xf4f1ea, seed = Math.random() * 6, detail = 'high' } = {}) {
+  constructor({ color = 0xe8e4d9, seed = Math.random() * 6, detail = 'high' } = {}) {
     this.seed = seed;
-    this.mat = new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.1 });
+    this.mat = makeFigureMaterial(color);
     this.group = new THREE.Group();                         // 外側: 足もと（地面）が原点。使う側が、駒の上に置く
     this.tilt = new THREE.Group(); this.tilt.rotation.x = -TILT * RAD;
     this.sway = new THREE.Group();                          // ゆれ（Y 軸まわり）・はずみ
     this.body = new THREE.Group();                          // 姿勢ごとの、地面・左右のまん中への合わせ
     this.group.add(this.tilt); this.tilt.add(this.sway); this.sway.add(this.body);
     const D = DIM;
-    const mk = (geo) => { const m = new THREE.Mesh(geo, this.mat); m.castShadow = true; this.body.add(m); return m; };
+    const mk = (geo) => { const m = new THREE.Mesh(geo, this.mat); m.castShadow = true; m.receiveShadow = true; this.body.add(m); return m; };
     const lo = detail === 'low';
     const sph = (r) => new THREE.SphereGeometry(r, lo ? 14 : 22, lo ? 10 : 16);
     const cap = (r, len) => new THREE.CapsuleGeometry(r, len, lo ? 3 : 6, lo ? 8 : 14);
+    const tp = (rA, rB, len) => taperedCapsuleGeometry(rA, rB, len, lo);                  // つけ根 → 先へ、なめらかに細くなる手足
     this.torsoLen = D.torso - 0.099;
     this.m = {
       head: mk(sph(D.head)), torso: mk(cap(D.torsoR, this.torsoLen)),
-      uA: mk(cap(D.armR, D.upperArm)), fA: mk(cap(D.armR * 0.92, D.foreArm)), hA: mk(sph(D.handR)),
-      uB: mk(cap(D.armR, D.upperArm)), fB: mk(cap(D.armR * 0.92, D.foreArm)), hB: mk(sph(D.handR)),
-      tA: mk(cap(D.thighR, D.thigh)), sA: mk(cap(D.shinR, D.shin)), ftA: mk(sph(1)),
-      tB: mk(cap(D.thighR, D.thigh)), sB: mk(cap(D.shinR, D.shin)), ftB: mk(sph(1)),
+      uA: mk(tp(D.shoulderR, D.elbowR, D.upperArm)), fA: mk(tp(D.elbowR, D.wristR, D.foreArm)), hA: mk(sph(D.handR)),
+      uB: mk(tp(D.shoulderR, D.elbowR, D.upperArm)), fB: mk(tp(D.elbowR, D.wristR, D.foreArm)), hB: mk(sph(D.handR)),
+      tA: mk(tp(D.hipR, D.kneeR, D.thigh)), sA: mk(tp(D.kneeR, D.ankleR, D.shin)), ftA: mk(sph(1)),
+      tB: mk(tp(D.hipR, D.kneeR, D.thigh)), sB: mk(tp(D.kneeR, D.ankleR, D.shin)), ftB: mk(sph(1)),
       rock: mk(new RoundedBoxGeometry(1, 1, 1, 3, 0.2)),
     };
     this.cur = poseVector('hips'); this.target = this.cur; this.name = 'hips';
@@ -73,7 +107,7 @@ export class Figure {
     if (changed) this._apply(c);
     this.sway.rotation.y = Math.sin(t * 0.9 + this.seed) * 0.13 * this.idleAmp;
     this.sway.position.y = (Math.sin(t * 1.6 + this.seed) * 0.012 + glow * 0.07) * this.idleAmp;
-    this.mat.emissiveIntensity = 0.1 + glow * 0.16;
+    this.mat.emissiveIntensity = EMISSIVE_BASE + glow * 0.16;
   }
 
   _apply(v) {
@@ -107,7 +141,7 @@ export class Figure {
     const rk = m.rock;
     rk.visible = v.rock > 0.02;
     if (rk.visible) {
-      const top = s.P[1] - D.thighR - 0.002, bottom = f.footLow;
+      const top = s.P[1] - D.hipR - 0.002, bottom = f.footLow;
       rk.scale.set(0.34 * v.rock, Math.max(0.02, top - bottom) * v.rock + 0.0001, 0.28 * v.rock);
       rk.position.set(s.P[0] + 0.05, (top + bottom) / 2 + (1 - v.rock) * 0.1, 0);
     }
