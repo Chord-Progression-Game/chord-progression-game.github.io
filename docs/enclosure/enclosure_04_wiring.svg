@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1060" viewBox="0 0 1500 1060" font-family="Hiragino Sans, Hiragino Kaku Gothic ProN, Noto Sans JP, Arial, sans-serif">
+<rect width="100%" height="100%" fill="#fbf9f4"/>
+<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#c0392b" stroke-width="1.2" opacity="0.5"/></pattern><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d1a16"/></marker><marker id="arrw" markerWidth="8" markerHeight="8" refX="2" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#1d1a16"/></marker></defs>
+<text x="24.0" y="38.0" font-size="26" text-anchor="start" font-weight="bold" fill="#1d1a16" >図4  配線の系統図: 電源・信号・追加の機能</text>
+<text x="24.0" y="66.0" font-size="15" text-anchor="start" font-weight="normal" fill="#6b645a" >太い赤 = 5V、緑 = 3.3V、黒 = 信号。ピン番号は README 3-7 と同じ（リーダー n = 位置 n）。追加の機能（LED・音・ツマミ）は、2枚目の ESP32 に分ける案が安全。</text>
+<rect x="24.0" y="110.0" width="230.0" height="130.0" rx="8" fill="#fff4d6" stroke="#1d1a16" stroke-width="1.6" />
+<text x="139.0" y="135.0" font-size="16" text-anchor="middle" font-weight="bold" fill="#1d1a16" >電源</text>
+<text x="36.0" y="162.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >5V 3A のアダプタ</text>
+<text x="36.0" y="182.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >または USB-C（PD の 5V）</text>
+<text x="36.0" y="202.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >筐体の奥のパネルの口</text>
+<rect x="24.0" y="280.0" width="230.0" height="96.0" rx="8" fill="#fff4d6" stroke="#1d1a16" stroke-width="1.6" />
+<text x="139.0" y="305.0" font-size="16" text-anchor="middle" font-weight="bold" fill="#1d1a16" >ヒューズ + スイッチ</text>
+<text x="36.0" y="332.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >ポリヒューズ 2A</text>
+<text x="36.0" y="352.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >ロッカースイッチ・電源 LED</text>
+<line x1="139.0" y1="240.0" x2="139.0" y2="280.0" stroke="#c0392b" stroke-width="5" />
+<line x1="254.0" y1="330.0" x2="300.0" y2="330.0" stroke="#c0392b" stroke-width="5" />
+<rect x="24.0" y="430.0" width="230.0" height="110.0" rx="8" fill="#eef7ec" stroke="#1d1a16" stroke-width="1.6" />
+<text x="139.0" y="455.0" font-size="16" text-anchor="middle" font-weight="bold" fill="#1d1a16" >3.3V（読み取り用）</text>
+<text x="36.0" y="482.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >降圧モジュール（バック）</text>
+<text x="36.0" y="502.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >または LDO 1A 以上</text>
+<text x="36.0" y="522.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >リーダー専用。ESP32 と別</text>
+<line x1="300.0" y1="330.0" x2="300.0" y2="860.0" stroke="#c0392b" stroke-width="5" />
+<line x1="254.0" y1="470.0" x2="300.0" y2="470.0" stroke="#c0392b" stroke-width="5" />
+<text x="292.0" y="462.0" font-size="13" text-anchor="end" font-weight="bold" fill="#c0392b" >5V</text>
+<rect x="360.0" y="110.0" width="330.0" height="400.0" rx="8" fill="#fbe9e7" stroke="#c0392b" stroke-width="1.6" />
+<text x="525.0" y="135.0" font-size="16" text-anchor="middle" font-weight="bold" fill="#1d1a16" >ESP32-S3（1枚目）</text>
+<text x="372.0" y="162.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >SCK 12 / MOSI 11 / MISO 13   ← 共通の3本</text>
+<text x="372.0" y="182.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >SS（SDA）: 7 6 4 10 15 16 17 18</text>
+<text x="372.0" y="202.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >　　　　　　 位置 1〜8 の順</text>
+<text x="372.0" y="222.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >RST: 1 9 8 5 42 41 47 21</text>
+<text x="372.0" y="242.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >　　　　　 位置 1〜8 の順</text>
+<text x="372.0" y="262.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >ブザー 14（任意）</text>
+<text x="372.0" y="282.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >USB-C（UART）→ パソコン</text>
+<text x="372.0" y="302.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >USB-C（OTG）→ MIDI（予備）</text>
+<text x="372.0" y="322.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" ></text>
+<text x="372.0" y="342.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >空き: GPIO 2・38・39・40</text>
+<text x="372.0" y="362.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >（追加の機能には足りない）</text>
+<line x1="300.0" y1="470.0" x2="360.0" y2="470.0" stroke="#c0392b" stroke-width="5" />
+<rect x="800.0" y="110.0" width="300.0" height="400.0" rx="8" fill="#e8f0fb" stroke="#2f6db5" stroke-width="1.6" />
+<text x="950.0" y="135.0" font-size="16" text-anchor="middle" font-weight="bold" fill="#1d1a16" >ハブ基板（奥のベイ）</text>
+<text x="812.0" y="162.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >8 つの 1×8 ソケット（リーダー用）</text>
+<text x="812.0" y="182.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >共通の 5 本をバスにまとめる:</text>
+<text x="812.0" y="202.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >　3.3V・GND・SCK・MOSI・MISO</text>
+<text x="812.0" y="222.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >個別の 2 本: SDA・RST（×8）</text>
+<text x="812.0" y="242.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >3.3V に π フィルタ:</text>
+<text x="812.0" y="262.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >　フェライトビーズ + 10µF + 100nF</text>
+<text x="812.0" y="282.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >SCK・MOSI に 直列 47〜100Ω（任意）</text>
+<text x="812.0" y="302.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >テストポイント（3.3V・GND・SCK）</text>
+<text x="812.0" y="322.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" ></text>
+<text x="812.0" y="342.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >ユニバーサル基板でも作れる</text>
+<line x1="690.0" y1="250.0" x2="800.0" y2="250.0" stroke="#1d1a16" stroke-width="2" />
+<text x="745.0" y="244.0" font-size="13" text-anchor="middle" font-weight="normal" fill="#1d1a16" >SPI ×3</text>
+<line x1="690.0" y1="300.0" x2="800.0" y2="300.0" stroke="#1d1a16" stroke-width="2" />
+<text x="745.0" y="294.0" font-size="13" text-anchor="middle" font-weight="normal" fill="#1d1a16" >SS×8・RST×8</text>
+<line x1="139.0" y1="540.0" x2="139.0" y2="575.0" stroke="#3a8f5c" stroke-width="5" />
+<line x1="139.0" y1="575.0" x2="950.0" y2="575.0" stroke="#3a8f5c" stroke-width="5" />
+<line x1="950.0" y1="575.0" x2="950.0" y2="510.0" stroke="#3a8f5c" stroke-width="5" />
+<text x="560.0" y="566.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#3a8f5c" >3.3V（リーダー専用）</text>
+<text x="1290.0" y="106.0" font-size="15" text-anchor="middle" font-weight="bold" fill="#1d1a16" >RC522 ×8（天板の裏）</text>
+<rect x="1160.0" y="120.0" width="70.0" height="84.0" rx="5" fill="#e8f0fb" stroke="#2f6db5" stroke-width="1.4" />
+<text x="1195.0" y="154.0" font-size="20" text-anchor="middle" font-weight="bold" fill="#1d1a16" >#1</text>
+<text x="1195.0" y="178.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b645a" >位置 1</text>
+<rect x="1242.0" y="120.0" width="70.0" height="84.0" rx="5" fill="#e8f0fb" stroke="#2f6db5" stroke-width="1.4" />
+<text x="1277.0" y="154.0" font-size="20" text-anchor="middle" font-weight="bold" fill="#1d1a16" >#2</text>
+<text x="1277.0" y="178.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b645a" >位置 2</text>
+<rect x="1324.0" y="120.0" width="70.0" height="84.0" rx="5" fill="#e8f0fb" stroke="#2f6db5" stroke-width="1.4" />
+<text x="1359.0" y="154.0" font-size="20" text-anchor="middle" font-weight="bold" fill="#1d1a16" >#3</text>
+<text x="1359.0" y="178.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b645a" >位置 3</text>
+<rect x="1406.0" y="120.0" width="70.0" height="84.0" rx="5" fill="#e8f0fb" stroke="#2f6db5" stroke-width="1.4" />
+<text x="1441.0" y="154.0" font-size="20" text-anchor="middle" font-weight="bold" fill="#1d1a16" >#4</text>
+<text x="1441.0" y="178.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b645a" >位置 4</text>
+<rect x="1160.0" y="220.0" width="70.0" height="84.0" rx="5" fill="#e8f0fb" stroke="#2f6db5" stroke-width="1.4" />
+<text x="1195.0" y="254.0" font-size="20" text-anchor="middle" font-weight="bold" fill="#1d1a16" >#5</text>
+<text x="1195.0" y="278.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b645a" >位置 5</text>
+<rect x="1242.0" y="220.0" width="70.0" height="84.0" rx="5" fill="#e8f0fb" stroke="#2f6db5" stroke-width="1.4" />
+<text x="1277.0" y="254.0" font-size="20" text-anchor="middle" font-weight="bold" fill="#1d1a16" >#6</text>
+<text x="1277.0" y="278.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b645a" >位置 6</text>
+<rect x="1324.0" y="220.0" width="70.0" height="84.0" rx="5" fill="#e8f0fb" stroke="#2f6db5" stroke-width="1.4" />
+<text x="1359.0" y="254.0" font-size="20" text-anchor="middle" font-weight="bold" fill="#1d1a16" >#7</text>
+<text x="1359.0" y="278.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b645a" >位置 7</text>
+<rect x="1406.0" y="220.0" width="70.0" height="84.0" rx="5" fill="#e8f0fb" stroke="#2f6db5" stroke-width="1.4" />
+<text x="1441.0" y="254.0" font-size="20" text-anchor="middle" font-weight="bold" fill="#1d1a16" >#8</text>
+<text x="1441.0" y="278.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#6b645a" >位置 8</text>
+<line x1="1100.0" y1="250.0" x2="1160.0" y2="250.0" stroke="#1d1a16" stroke-width="2" />
+<text x="1130.0" y="244.0" font-size="12" text-anchor="middle" font-weight="normal" fill="#1d1a16" >ハーネス</text>
+<text x="1160.0" y="332.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >各リーダーへ 7 本（8 ピンのコネクタ）:</text>
+<text x="1160.0" y="351.5" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >3.3V・GND・SCK・MOSI・MISO・SDA・RST</text>
+<text x="1160.0" y="371.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >長さ 15〜25cm。ねじって束ねる</text>
+<text x="1160.0" y="390.5" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >IRQ は つながない</text>
+<rect x="360.0" y="620.0" width="330.0" height="190.0" rx="8" fill="#fff4d6" stroke="#d6951e" stroke-width="1.6" />
+<text x="525.0" y="645.0" font-size="16" text-anchor="middle" font-weight="bold" fill="#1d1a16" >ESP32-S3（2枚目）— 追加の機能</text>
+<text x="372.0" y="672.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >LED 鎖（WS2812 のデータ 1 本）</text>
+<text x="372.0" y="692.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >ロータリーエンコーダ ×3（テンポ・音色・キー）</text>
+<text x="372.0" y="712.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >ボタン ×3（再生・停止・リセット）</text>
+<text x="372.0" y="732.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >I2S 音（MAX98357A）</text>
+<text x="372.0" y="752.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >USB でパソコンに（ハブ経由）</text>
+<rect x="800.0" y="620.0" width="300.0" height="190.0" rx="8" fill="#fff4d6" stroke="#d6951e" stroke-width="1.6" />
+<text x="950.0" y="645.0" font-size="16" text-anchor="middle" font-weight="bold" fill="#1d1a16" >LED の鎖</text>
+<text x="812.0" y="672.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >セルの縁 + 再生位置（約 20〜32 個）</text>
+<text x="812.0" y="692.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >5V 直結（太い線）</text>
+<text x="812.0" y="712.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >データは 74AHCT125 で 5V に</text>
+<text x="812.0" y="732.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >最大 1.2A（明るさ 30% で 0.4A）</text>
+<text x="812.0" y="752.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >リーダーの配線から離す</text>
+<rect x="1160.0" y="620.0" width="300.0" height="190.0" rx="8" fill="#fff4d6" stroke="#d6951e" stroke-width="1.6" />
+<text x="1310.0" y="645.0" font-size="16" text-anchor="middle" font-weight="bold" fill="#1d1a16" >音（任意）</text>
+<text x="1172.0" y="672.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >MAX98357A + 50mm スピーカー</text>
+<text x="1172.0" y="692.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >最大 約 0.5〜1A（5V）</text>
+<text x="1172.0" y="712.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >磁石つき: コイルから 80mm 以上</text>
+<text x="1172.0" y="732.0" font-size="13" text-anchor="start" font-weight="normal" fill="#6b645a" >またはパソコンの音を使う（現状）</text>
+<line x1="690.0" y1="715.0" x2="800.0" y2="715.0" stroke="#1d1a16" stroke-width="2" />
+<line x1="1100.0" y1="715.0" x2="1160.0" y2="715.0" stroke="#1d1a16" stroke-width="2" />
+<line x1="300.0" y1="715.0" x2="360.0" y2="715.0" stroke="#c0392b" stroke-width="5" />
+<line x1="300.0" y1="860.0" x2="1310.0" y2="860.0" stroke="#c0392b" stroke-width="5" />
+<line x1="525.0" y1="860.0" x2="525.0" y2="810.0" stroke="#c0392b" stroke-width="5" />
+<line x1="950.0" y1="860.0" x2="950.0" y2="810.0" stroke="#c0392b" stroke-width="5" />
+<line x1="1310.0" y1="860.0" x2="1310.0" y2="810.0" stroke="#c0392b" stroke-width="5" />
+<text x="308.0" y="852.0" font-size="13" text-anchor="start" font-weight="bold" fill="#c0392b" >5V の幹線（太く・短く）</text>
+<rect x="24.0" y="890.0" width="1452.0" height="150.0" rx="8" fill="#ffffff" stroke="#cfc8ba" stroke-width="1.2" />
+<text x="40.0" y="918.0" font-size="17" text-anchor="start" font-weight="bold" fill="#1d1a16" >配線の決まり</text>
+<text x="40.0" y="946.0" font-size="13" text-anchor="start" font-weight="normal" fill="#1d1a16" >① リーダーの 3.3V は、ESP32 の 3.3V と別の降圧モジュールから（ESP32 基板の 1117 は、定格が未確認）。3.3V 専用。5V をつなぐと壊れる。</text>
+<text x="40.0" y="965.5" font-size="13" text-anchor="start" font-weight="normal" fill="#1d1a16" >② 読むリーダーは 1 台だけ電波を出す（ほかは RST で止める）。8 台の合計は 約 75〜125mA（README 4-3）。電源の余裕は、LED と音のぶん。</text>
+<text x="40.0" y="985.0" font-size="13" text-anchor="start" font-weight="normal" fill="#1d1a16" >③ LED・音・降圧モジュールのスイッチングノイズは、読み取りを失敗させる（ブザーで実測ずみ）。リーダーの配線と別の束・直角に交わる・50mm 以上離す。</text>
+<text x="40.0" y="1004.5" font-size="13" text-anchor="start" font-weight="normal" fill="#1d1a16" >④ GND は 1 点（ハブ基板）に集める。LED・アンプの大電流の GND は、リーダーの GND の線を通らない。</text>
+<text x="40.0" y="1024.0" font-size="13" text-anchor="start" font-weight="normal" fill="#1d1a16" >⑤ 線の端は、ホットメルトで固定（展示で、振動・抜けるのを防ぐ）。コネクタに、番号と色のラベル。</text>
+</svg>
