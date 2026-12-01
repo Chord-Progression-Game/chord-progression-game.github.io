@@ -81,7 +81,7 @@ export const GLOSSARY = {
     short: 'ルートが半音下がる進行。なめらかに「沈む」ように動きます。' },
   ura: { term: '裏コード', read: 'うらコード', match: ['裏コード'],
     short: 'Ⅴ7 のかわりに、半音下の ♭Ⅱ7 を使うジャズの技。「ファ」と「シ」の音が共通なので、Ⅴ7 と同じように、Ⅰ へ解決します。' },
-  borrowed: { term: '借用和音', match: ['借用和音', '借りてきた和音'],
+  borrowed: { term: '借用和音', match: ['借用和音', '借りてきた和音', '同主短調'],
     short: '同じ主音の短調（ここでは C マイナー）から、借りてきた和音。明るい曲に、ふっと切ない影を落とします。' },
   // ---- 終止・区切り ----
   cadence: { term: '終止（カデンツ）', match: ['カデンツ', '終止'],
@@ -105,6 +105,42 @@ export const GLOSSARY = {
   named: { term: '固有進行', read: 'こゆうしんこう', match: ['固有進行'],
     short: '名前のついた、決まった並びの進行（王道進行・小室進行など）。このゲームでは、1番か5番から始まっていないと、決まりません。',
     note: '固有進行: 名前のついた、決まった並びの進行。' },
+  // ---- メロディ・内声・音の動き（メロディのモード・技の詳細・ジャッジの理由に出る言葉。2026-12-02 に追加）----
+  tension: { term: 'テンション', match: ['テンション', '9th', '11th', '13th'],
+    short: '和音の基本の音（ルート・3度・5度・7度）に、さらに重ねる、色づけの音（9th・11th・13th）。和音が、おしゃれに、ふくらんで聞こえます。たとえば C の上なら、9th = レ・11th = ファ・13th = ラ。',
+    note: 'テンション: 和音に重ねる、色づけの音（9th・11th・13th）。おしゃれにふくらむ。' },
+  avoid: { term: 'アヴォイド（アヴォイドノート）', match: ['アヴォイドノート', 'アヴォイド'],
+    short: '和音の音の、すぐ半音上にある音。その和音とぶつかって、濁って聞こえます。メロディでは、長くのばしたり、強い拍に置いたりするのを、避けたい音です。' },
+  passingtone: { term: '経過音', read: 'けいかおん', match: ['経過音'],
+    short: 'その和音の音ではない音で、前後の音を、なめらかにつなぐ、短い音。短くて弱い拍なら、ぶつかって聞こえません。' },
+  chordnote: { term: 'コードの音', match: ['コードの音'],
+    short: 'その和音を作っている音（構成音）。メロディが、長くのびるときや、強い拍に、コードの音を使うと、よく合って聞こえます。' },
+  innervoice: { term: '内声', read: 'ないせい', match: ['内声'],
+    short: '和音の中の、いちばん上でも、いちばん下（ベース）でもない、まん中の声。内声が、半音ずつ、なめらかに動くと、表情のある響きになります。' },
+  guidetone: { term: 'ガイドトーン', match: ['ガイドトーン'],
+    short: '和音の性格を決める、3度と 7度の音。ガイドトーンが、半音で、次の和音の 3度・7度へ動くと、なめらかに解決します（例: Ⅱm7 → Ⅴ7 の「ド → シ」）。' },
+  cliche: { term: 'クリシェ（ライン・クリシェ）', match: ['ライン・クリシェ', 'クリシェ'],
+    short: '同じルートの和音が続くあいだ、内側の声が、半音ずつ、同じ向きに動き続ける技。ルートと 3度は、動かしません（例: Ⅰ → ⅠM7 → Ⅰ7 の「ド → シ → シ♭」）。' },
+  passingdim: { term: 'パッシング・ディミニッシュ', match: ['パッシング・ディミニッシュ', 'パッシングディミニッシュ'],
+    short: '前か後ろの和音の、半音上か半音下にある dim7 を、経過の和音として使うこと。次の和音へ、強く解決します（例: Ⅴ♯dim7 → Ⅵm7）。進行そのものは、ディミニッシュを飛ばして数えます。' },
+  sdm: { term: 'サブドミナントマイナー', match: ['サブドミナントマイナー'],
+    short: 'Ⅳ（ファ・ラ・ド）の「ラ」を「ラ♭」に変えた、Ⅳm のこと。短調から借りてきた和音で、明るい曲に、ふっと切ない影を落とします。' },
+  neapolitan: { term: 'ネアポリタン', match: ['ネアポリタン進行', 'ネアポリタン'],
+    short: 'Ⅱ♭M7。Ⅱ（レ）を半音下げた、ほの暗い和音。サブドミナントの働きをして、Ⅴ や Ⅰ へ着地すると、ドラマチックに聞こえます。' },
+  voiceleading: { term: 'ボイスリーディング', match: ['ボイスリーディング'],
+    short: '前の和音から次の和音へ、それぞれの声（音）が、なるべく小さく動くようにつなぐこと。つなぎ方が、なめらかになります。このゲームでは、「♪」のメニューの「和音のつなぎ方」で選べます。' },
+  majorkey: { term: '長調', read: 'ちょうちょう', match: ['長調'],
+    short: '明るい響きを中心にした調（ド・レ・ミ・ファ・ソ・ラ・シ の音階）。このゲームの度数は、長調を基準に書いています。' },
+  minorkey: { term: '短調', read: 'たんちょう', match: ['短調'],
+    short: '暗い・切ない響きを中心にした調（ラ・シ・ド・レ・ミ・ファ・ソ の音階）。長調と対になります。' },
+  tonicnote: { term: '主音', read: 'しゅおん', match: ['主音'],
+    short: '調の中心になる音。ドの調なら「ド」。ここに帰ってくると、落ち着いた感じがします。' },
+  scale: { term: '音階', read: 'おんかい', match: ['音階'],
+    short: 'ドレミファソラシドのように、音を、高さの順に、並べたもの。長調・短調などの、種類があります。' },
+  progression: { term: 'コード進行', match: ['コード進行'],
+    short: 'コードを、順番に並べたもの。このゲームでは、盤の 1〜8番に並べた駒です。' },
+  bpm: { term: 'BPM', match: ['BPM'],
+    short: '1分間に、何拍かを表す、速さの単位。数字が大きいほど、速くなります。' },
   // ---- 名前のついた進行 ----
   komuro: { term: '小室進行', match: ['小室進行'],
     short: 'Ⅵm → Ⅳ → Ⅴ の並び。小室哲哉さんの曲によく使われたので、こう呼ばれます。哀愁があって、力強い響きです。' },
@@ -143,7 +179,8 @@ function boundaryOk(text, start, end, s) {
 // 文を、「ふつうの文字」と「用語」に分ける。seen: すでに青くした用語の id の集合（同じ文・同じスライドの中では、最初の1回だけ青くする）。
 //   戻り値: [{ type: 'text', text } | { type: 'term', id, text, bracket: boolean }]
 //   bracket: 『…』の中の用語のとき true（画面は、『』も、そのまま出す）
-export function splitRich(text, seen = new Set()) {
+export function splitRich(text, seen = null) {
+  const first = seen instanceof Set;                                         // Set を渡したときだけ、1つの用語は、最初の1回だけ。null（既定）なら、全部の出現
   const out = [];
   const src = String(text == null ? '' : text);
   let i = 0, buf = '';
@@ -154,7 +191,7 @@ export function splitRich(text, seen = new Set()) {
       if (close > i) {
         const inner = src.slice(i + 1, close).trim();
         const hit = MATCHES.find((m) => m.s === inner);
-        if (hit && !seen.has(hit.id)) { flush(); out.push({ type: 'term', id: hit.id, text: src.slice(i + 1, close), bracket: true }); seen.add(hit.id); i = close + 1; continue; }
+        if (hit && !(first && seen.has(hit.id))) { flush(); out.push({ type: 'term', id: hit.id, text: src.slice(i + 1, close), bracket: true }); if (first) seen.add(hit.id); i = close + 1; continue; }
         buf += src.slice(i, close + 1); i = close + 1; continue;              // 用語でない『…』は、そのまま
       }
     }
@@ -162,7 +199,7 @@ export function splitRich(text, seen = new Set()) {
     for (const m of MATCHES) {
       if (src.startsWith(m.s, i) && boundaryOk(src, i, i + m.s.length, m.s)) { matched = m; break; }
     }
-    if (matched && !seen.has(matched.id)) { flush(); out.push({ type: 'term', id: matched.id, text: matched.s, bracket: false }); seen.add(matched.id); i += matched.s.length; continue; }
+    if (matched && !(first && seen.has(matched.id))) { flush(); out.push({ type: 'term', id: matched.id, text: matched.s, bracket: false }); if (first) seen.add(matched.id); i += matched.s.length; continue; }
     if (matched) { buf += matched.s; i += matched.s.length; continue; }      // すでに青くした用語は、ふつうの文字で
     buf += src[i]; i++;
   }

@@ -77,7 +77,7 @@ export async function run(t) {
   // ============ 用語集（青い下線の用語 + ※の説明。2026-12-01 夜のご指定）============
   {
     const ids = glossaryIds();
-    t.ok('用語集: 用語が30以上・どれも、見出し・説明・探す言葉がある', ids.length >= 30 && ids.every((id) => GLOSSARY[id].term && GLOSSARY[id].short && GLOSSARY[id].short.length >= 20 && GLOSSARY[id].match.length >= 1));
+    t.ok('用語集: 用語が50以上・どれも、見出し・説明・探す言葉がある', ids.length >= 50 && ids.every((id) => GLOSSARY[id].term && GLOSSARY[id].short && GLOSSARY[id].short.length >= 20 && GLOSSARY[id].match.length >= 1));
     const all = ids.flatMap((id) => GLOSSARY[id].match.map((m) => [m, id]));
     t.ok('用語集: 探す言葉が、2つの用語にまたがらない（同じ言葉は、1つの用語だけ）', new Set(all.map((x) => x[0])).size === all.length);
     t.ok('用語集: ※の1行（note）は、短い（60字まで）', ids.every((id) => !GLOSSARY[id].note || GLOSSARY[id].note.length <= 60));
@@ -87,7 +87,9 @@ export async function run(t) {
     const tk = (txt, seen) => splitRich(txt, seen).filter((x) => x.type === 'term').map((x) => x.id + (x.bracket ? '[]' : ''));
     t.eq('文の中の用語: ルート・完全4度・完全5度が、青くなる', tk('ルートが完全4度下がる（＝完全5度上がる）動きが『弱進行』です。'), ['root', 'p4', 'p5', 'weak[]']);
     t.eq('文の中の用語: 『』の中の用語は、『』つき。用語でない『』は、そのまま', [tk('これが『Ⅴ-Ⅰ終止』。'), splitRich('これが『ほっ』です', new Set()).every((x) => x.type === 'text')], [['authentic[]'], true]);
-    t.eq('文の中の用語: 同じ用語は、最初の1回だけ', tk('ドミナントは、ドミナントです。'), ['dominant']);
+    t.eq('文の中の用語: 同じ用語は、全部の出現が、青くなる（2026-12-02 のご回答。最初の1回だけ、ではない）', tk('ドミナントは、ドミナントです。'), ['dominant', 'dominant']);
+    t.eq('文の中の用語: Set を渡すと、最初の1回だけ（richtext.js の LINK_ALL を false にしたときの動き）', tk('ドミナントは、ドミナントです。', new Set()), ['dominant']);
+    t.eq('文の中の用語: メロディ・内声の言葉（テンション・アヴォイド・経過音・ガイドトーン・クリシェ・サブドミナントマイナー・同主短調）', [tk('9th はテンション'), tk('アヴォイドノートと経過音'), tk('ガイドトーンのクリシェ'), tk('サブドミナントマイナー'), tk('同主短調から'), tk('短調の曲')], [['tension', 'tension'], ['avoid', 'passingtone'], ['guidetone', 'cliche'], ['sdm'], ['borrowed'], ['minorkey']]);
     t.eq('文の中の用語: 長い言葉が先（ドミナントモーション・セカンダリードミナント・ドミナント終止は、ドミナントではなく、その言葉）', [tk('ドミナントモーション'), tk('セカンダリードミナント'), tk('ドミナント終止')], [['dommotion'], ['secdom'], ['domending']]);
     t.eq('文の中の用語: コードの名前の中（ⅣM7・Ⅴsus47）の M7・sus4 は、用語にしない。単独の sus4 は、用語', [tk('ⅣM7 → Ⅴ7 → Ⅰ'), tk('Ⅴsus47 と Ⅵsus4'), tk('sus4 = 宙ぶらりん')], [[], [], ['sus4']]);
     t.eq('文の中の用語: ふつうの文は、そのまま全部つながる（文字が増えたり、消えたりしない）', splitRich('ルートが完全4度下がる（＝完全5度上がる）動きが『弱進行』です。', new Set()).map(whole).join(''), 'ルートが完全4度下がる（＝完全5度上がる）動きが『弱進行』です。');

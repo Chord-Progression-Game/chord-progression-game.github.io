@@ -96,15 +96,15 @@ def main():
             drag_piece_to_slot(ch, "Ⅰ", 3)
             ch.wait_for("__app.game.cleared", timeout=5)
             time.sleep(0.4)
-            check("ステージ1: Ⅴ-Ⅰ終止が決まる（囲みは Ⅴ7 → Ⅰ の1つ。技の一覧は、終止 + ジャッジの「機能のながれ」「ガイドトーンの半音進行」+ 足し算の行「高度なコード」）", ch.eval("JSON.stringify([__app.game.analysis.instances.map(i => i.kind), __app.game.analysis.instances[0].positions, __app.scene.enclosures.size, document.querySelectorAll('#trick-list li:not(.empty)').length])"), '[["authentic_cadence"],[2,3],1,4]')
+            check("ステージ1: Ⅴ-Ⅰ終止が決まる（囲みは Ⅴ7 → Ⅰ の1つ。技の一覧は、終止 + ジャッジの「機能のながれ」「ガイドトーンの半音進行」+ 足し算の行「高度なコード」）", ch.eval("JSON.stringify([__app.game.analysis.instances.map(i => i.kind), __app.game.analysis.instances[0].positions, __app.scene.enclosures.size, document.querySelectorAll('#trick-list li:not(.empty)').length])"), '[["authentic_cadence","dominant_motion"],[2,3],2,5]')          # Ⅴ-Ⅰ終止 + 重ねた強進行（2026-12-02）。囲みは、同じ2つの駒に、2つ
             check("ステージ1: スタンプが出る（技の名前）", ch.eval("(document.querySelector('.stamp .name') || {}).textContent"), "Ⅴ-Ⅰ終止")
             ch.wait_for("document.querySelector('#score-num').textContent === '295'", timeout=5)          # 200 点 + ジャッジ（機能のながれ）50 + 内声の半音の動き（ガイドトーン 30 + 声がもう1つ動く 10）+ Ⅴ7（技に使われた Lv2）の加点 5
             check("ステージ1: スタンプは小さい（説明は、スタンプに入れない = 3Dのラベルと重ならない）", ch.eval("document.querySelector('.stamp .why') === null"), True)
             check("ステージ1: 右の列に WHY（技の説明）が残る", ch.eval("JSON.stringify([!document.querySelector('#why').classList.contains('hidden'), document.querySelector('#why-name').textContent, document.querySelector('#why-text').textContent.includes('正格終止')])"), '[true,"Ⅴ-Ⅰ終止",true]')
             check("ステージ1: 目標のチップが「決まった」になる", ch.eval("document.querySelector('#goal-chip').classList.contains('done')"), True)
-            check("ステージ1: 図鑑に、2つ見つかった（Ⅴ-Ⅰ終止と、途中で Ⅴ7 が最後の駒だったときのドミナント終止。ステージ0 は、技なしで進める）", ch.eval("document.querySelector('#collection-count').textContent"), "2 / 27")
+            check("ステージ1: 図鑑に、2つ見つかった（Ⅴ-Ⅰ終止と、途中で Ⅴ7 が最後の駒だったときのドミナント終止。ステージ0 は、技なしで進める）", ch.eval("document.querySelector('#collection-count').textContent"), "3 / 27")          # Ⅴ-Ⅰ終止・ドミナント終止・重ねた強進行（ドミナントモーション）
             ch.wait_for("!document.querySelector('#result').classList.contains('hidden')", timeout=8)
-            check("ステージ1: クリアの画面に、技の説明が出る", ch.eval("document.querySelectorAll('#result-tricks .rt').length"), 1)
+            check("ステージ1: クリアの画面に、技の説明が出る", ch.eval("document.querySelectorAll('#result-tricks .rt').length"), 2)          # Ⅴ-Ⅰ終止 + 重ねた強進行
 
             # ============ フリープレイ: 移動・入れ替え・はずす・選んで置く ============
             ch.eval("__app.startStage(__free(), 'free')")
@@ -142,7 +142,7 @@ def main():
                 drag_piece_to_slot(ch, n, i); time.sleep(0.2)
             ch.wait_for("document.querySelector('#score-num').textContent === '531'", timeout=5)
             check("小室進行 + Ⅴ-Ⅰ終止 = コンボ ×1.15 → 506、種類2つで ×1.05 → 531 点", ch.eval("[document.querySelector('#combo-chip').textContent, document.querySelector('#variety-chip').textContent]"), ["COMBO ×1.15", "種類 2"])
-            check("囲みは2つ（3Dのラベルも）", ch.eval("__app.scene.enclosures.size"), 2)
+            check("囲みは3つ（3Dのラベルも。小室進行・Ⅴ-Ⅰ終止・重ねた強進行）", ch.eval("__app.scene.enclosures.size"), 3)
             check("WHY は、最後に決まった技（Ⅴ-Ⅰ終止）", ch.eval("document.querySelector('#why-name').textContent"), "Ⅴ-Ⅰ終止")
             ch.eval("document.querySelector('#btn-clear').click()")
             ch.wait_for("document.querySelector('#score-num').textContent === '0'", timeout=5)
@@ -364,7 +364,7 @@ def main():
             for i, n in enumerate(["Ⅱm7", "Ⅴ7", "ⅠM7"]):
                 drag_piece_to_slot(ch, n, i); time.sleep(0.2)
             ch.wait_for("__app.game.analysis.instances.length > 0", timeout=5)
-            check("ライブラリ: 届いた進行が、盤で技として決まる（450 点 + 難しさの加点 20 + ガイドトーンの半音進行 60）", ch.eval("JSON.stringify([__app.game.analysis.instances.map(i => [i.kind, i.name, i.points]), __app.game.analysis.score.total])"), '[[["custom_p3","テスト進行",450]],530]')
+            check("ライブラリ: 届いた進行が、盤で技として決まる（450 点 + 難しさの加点 20 + ガイドトーンの半音進行 60）", ch.eval("JSON.stringify([__app.game.analysis.instances.map(i => [i.kind, i.name, i.points]), __app.game.analysis.score.total])"), '[[["custom_p3","テスト進行",450],["dominant_motion","ドミナントモーション",100],["dominant_motion","ドミナントモーション",100]],690]')          # 自分で作った進行の点（450）は、そのまま。中の強進行 2つは、重ねて数える（100 + 60）
             ch.eval("__app.game.clear()")
             click(ch, *center(ch, '#btn-soundmenu')); time.sleep(0.2)
             for _ in range(20):                                                  # ビートを、ユーザーのものまで進める

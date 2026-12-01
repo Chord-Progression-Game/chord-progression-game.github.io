@@ -290,7 +290,7 @@ export class Game {
     const newCritiques = (res.critiques || []).filter((c) => !prevCrit.has(c.id) || Math.abs(c.points) > Math.abs(prevCrit.get(c.id)));
     this.peak = Math.max(this.peak, res.score.total);
     this.emit('analysis', { result: res, newInstances, removed, newOddities });
-    for (const ins of newInstances) {
+    for (const ins of [...newInstances.filter((i) => i.overlay), ...newInstances.filter((i) => !i.overlay)]) {          // 重ねた強進行・弱進行を先に、名前のついた技を最後に知らせる（最後の技が、スタンプ・「理由」の欄に残る。2026-12-02）
       this.sessionTricks.set(ins.kind, (this.sessionTricks.get(ins.kind) || 0) + 1);
       const first = !this.demoMode && !this.save.discovered.includes(ins.kind);
       if (first) { this.save.discovered.push(ins.kind); writeSave(this.save); }

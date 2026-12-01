@@ -46,8 +46,7 @@ export class TrickDetail {
         !d.warn && this.onListen && this.current && this.current.chords && this.current.chords.length >= 2 ? h('button', { class: 'chip listen', id: 'td-listen', title: 'この技の和音の並びを、聴いてみる', onclick: () => this.onListen(this.current) }, h('b', {}, '▶'), ' 聴く') : null,
         h('button', { class: 'chip', id: 'td-close', onclick: () => this.close() }, '閉じる')));
     const body = h('div', { class: 'td-body' });
-    const seen = new Set();                                              // 用語は、青い下線（タップで説明）。同じ用語は、最初の1回だけ
-    const P = (text, cls = null) => h('p', cls ? { class: cls } : {}, ...richNodes(text, seen));
+    const P = (text, cls = null) => h('p', cls ? { class: cls } : {}, ...richNodes(text));          // 用語は、青い下線（タップで説明。全部の出現）
 
     if (d.warn) {
       body.append(this.section('どうして「？」？', P(d.explain)),
@@ -58,7 +57,7 @@ export class TrickDetail {
       if (d.variants.length > 1 || (d.variants.length === 1 && !d.variants[0].here)) {
         body.append(this.section('形のちがい', ...d.variants.map((v) => h('div', { class: `td-var${v.here ? ' here' : ''}` }, h('b', {}, v.name, v.here ? h('em', {}, 'いま盤にある形') : null), P(v.text)))));
       }
-      body.append(this.section('いつ決まる？', P(d.condition)));
+      body.append(this.section('いつ決まる？', P(d.condition), d.overlayNote ? P(d.overlayNote, 'td-note') : null));
       body.append(this.pointsSection(d));
       body.append(this.songsSection(d));
     }
@@ -78,7 +77,8 @@ export class TrickDetail {
       h('span', {}, 'コンボ'), h('b', {}, `×${p.comboMult}`),
       h('span', { class: 'sum' }, 'この盤での点'), h('b', { class: 'sum' }, `${p.total}`))];
     return this.section('点数のしくみ', ...rows,
-      h('p', { class: 'td-note' }, `同じ種類の技は、2回目から点が下がります（${p.repeatRule.map((m) => `×${m}`).join('・')}…）。隣り合う技が駒をつないでいるとコンボの倍率がつきます。${d.seam ? 'ループのつなぎ目の技は、単独で、コンボには数えません。' : ''}`));
+      h('p', { class: 'td-note' }, `同じ種類の技は、2回目から点が下がります（${p.repeatRule.map((m) => `×${m}`).join('・')}…）。隣り合う技が駒をつないでいるとコンボの倍率がつきます。${d.seam ? 'ループのつなぎ目の技は、単独で、コンボには数えません。' : ''}`),
+      d.pointsNote ? h('p', { class: 'td-note' }, ...richNodes(d.pointsNote)) : null);
   }
 
   // この進行が使われている曲の例（固有進行など。名前だけ）

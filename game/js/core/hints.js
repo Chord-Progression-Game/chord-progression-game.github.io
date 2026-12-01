@@ -60,6 +60,8 @@ export function findCursor(board) {
 }
 
 function withChord(board, pos, id) { const b = board.slice(); b[pos] = id; return b; }
+// ヒントの順位づけに使う点。名前のついた進行の素点（points）を、重ねた強進行・弱進行のぶん下げたので（2026-12-02）、ヒントの並びが変わらないように、以前の点（rank）を使う
+const rankOf = (p) => (p.rank !== undefined ? p.rank : p.points);
 
 // 進行の頭（冒頭 = 1番。2026-11-18 から 5番は含めない）に勧めてよい駒（2026-11-17）: その調の音だけでできた、トニック系・サブドミナント系の和音（Ⅰ系・Ⅱm系・Ⅲm系・Ⅳ系・Ⅵm系）。
 //   Ⅰ7・Ⅲ7 などのセカンダリードミナント・Ⅳm7 などの借用和音（サブドミナントマイナー）・サス・Ⅶm7♭5 は、進行の頭に置くと不自然なので、勧めない（Ⅴ は、そもそも「？」）
@@ -128,7 +130,7 @@ export function suggest(board, table, allowedIds, opts = {}) {
     for (const p of PATTERNS) {
       if (p.steps.length < 3) continue;
       const L = prefixLength(p, virtual);
-      if (L >= 2 && (!best || L > best.L || (L === best.L && p.points > best.p.points))) best = { p, L };
+      if (L >= 2 && (!best || L > best.L || (L === best.L && rankOf(p) > rankOf(best.p)))) best = { p, L };
     }
     let tier = 0, score = 0, reason = '';
     const progressText = best ? `${[...new Set(PATTERNS.filter((p) => p.steps.length >= 3 && prefixLength(p, virtual) === best.L).map((p) => `「${trickLabel(p.kind, p.variant)}」`))].join('')}の途中` : '';
@@ -143,7 +145,7 @@ export function suggest(board, table, allowedIds, opts = {}) {
       tier = special ? 2 : 1; score = (special ? 400 : 1000) + (gainOf(after) - gainOf(before));
       reason = named.map((i) => `「${trickLabel(i.kind, i.variant)}」が決まる`).join('、') + (progressText ? `。${progressText}` : '');
     } else if (best) {
-      tier = best.p.advancedHint ? 2 : 1; score = (best.p.advancedHint ? 300 : 500) + best.p.points + best.L * 10;       // 借用和音の途中は、おすすめではなく、発展
+      tier = best.p.advancedHint ? 2 : 1; score = (best.p.advancedHint ? 300 : 500) + rankOf(best.p) + best.L * 10;       // 借用和音の途中は、おすすめではなく、発展
       reason = progressText;
     } else if (generic.length) {
       if (lv !== null && lv < 2) continue;                     // ルートの動きだけが当たったもの（強進行・弱進行・半音下）は、「よくある流れ」以上のときだけ（Ⅲ7 → Ⅲ♭m6・Ⅴ7 → Ⅳ#m7-5・Ⅴ7 → Ⅱm7 などは、出さない）
@@ -162,8 +164,8 @@ export function suggest(board, table, allowedIds, opts = {}) {
       if (!starts.length) continue;
       const short = starts.filter((p) => p.steps.length <= 5);          // 盤を使い切る長い進行（ブルース8つ）は、最初のヒントには出さない
       if (short.length) starts = short;
-      const bestP = starts.sort((a, b) => b.points - a.points)[0];
-      cands.push({ chord: y, tier: 1, score: 500 + bestP.points, reason: `${[...new Set(starts.map((p) => `「${trickLabel(p.kind, p.variant)}」`))].join('')}の最初`, pattern: bestP, gain: 0, start: true, level: 2 });
+      const bestP = starts.sort((a, b) => rankOf(b) - rankOf(a))[0];
+      cands.push({ chord: y, tier: 1, score: 500 + rankOf(bestP), reason: `${[...new Set(starts.map((p) => `「${trickLabel(p.kind, p.variant)}」`))].join('')}の最初`, pattern: bestP, gain: 0, start: true, level: 2 });
     }
   }
 

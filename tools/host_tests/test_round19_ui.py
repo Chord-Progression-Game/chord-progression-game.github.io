@@ -7,7 +7,7 @@
      ※ Chrome には switch がないので、ふつうのチェックボックスとして切りかわる。触覚そのものは、本物の iPhone でしか確かめられない
   ② ヒントは、はじめから ON（保存される。?hints=0 で、OFF から始められる）。ただし、チュートリアルは OFF から（2026-12-02 のご指定）
   ③ チュートリアルの説明（スライド）は、クリアずみのステージでも、始まるたびに開く。スマホは、全面ではなく、ポップアップ（うしろの操作する画面が、暗い背景で見える）
-  ④ 用語の青い下線 → タップで説明のポップアップ → どこかをタップで消える（うしろのボタンは、押されない）。※（新しい用語の説明）
+  ④ 用語の青い下線 → タップで説明のポップアップ → どこかをタップで消える（うしろのボタンは、押されない）。※（新しい用語の説明）。全部の出現・全モードの全画面（ガイド・目標・理由・結果・チャレンジステージ・メロディ・使い方。2026-12-02）
   ⑤ 弱進行: Ⅳ → Ⅰ だけでクリア（Ⅱm は、いらない）。フレーズの終わりでも、プラガル終止と重ねて決まる
 実行:  python3 tools/host_tests/test_round19_ui.py
 Chrome（/Applications/Google Chrome.app）がなければ、省略する（終了コード 0）。
@@ -287,6 +287,61 @@ def scenario_weak(ch, port):
     time.sleep(0.2)
 
 
+# ---------------------------------------------------------------- ④ 用語の青い下線: 全部の出現・全モードの全画面（2026-12-02 のご回答）
+def scenario_terms_everywhere(ch, port):
+    open_game(ch, port, audio=False)
+    def terms(sel):
+        return ch.eval("document.querySelectorAll(%r).length" % (sel + " .gl-term"))
+    # --- フリープレイのガイド（操作の説明）
+    ch.eval("__app.startStage(__free(), 'free')"); time.sleep(0.9)
+    ok("フリープレイ: 左のガイドの文にも、用語の青い下線がある（ループなど）", terms('#guide-body') >= 1, terms('#guide-body'))
+    # --- 理由の欄（技の説明）: 用語の青い下線 → クリックで説明
+    ch.eval("(() => { const t = __app.table, g = __app.game; g.place(1, t.byName('Ⅳ').id); g.place(2, t.byName('Ⅴ7').id); g.place(3, t.byName('Ⅰ').id); return true; })()")
+    time.sleep(1.0)
+    ok("理由の欄（Ⅴ-Ⅰ終止の説明）にも、用語の青い下線がある（終止・正格終止・フレーズ）", terms('#why-text') >= 2, terms('#why-text'))
+    ch.eval("__app.scorefx.clear()"); time.sleep(0.2)
+    ch.eval("document.querySelector('#why').scrollIntoView({ block: 'center' })"); time.sleep(0.3)          # 技の一覧が長いと、「理由」の欄は、右の列の、下にある。見える所までスクロールして、さわる
+    x, y = center(ch, '#why-text .gl-term')
+    click(ch, x, y); time.sleep(0.4)
+    check("理由の欄の用語を押す → 説明のポップアップ（右の欄の中でも、押せる）", ch.eval("[__app.glossary.isOpen, !!document.querySelector('.gl-pop .gl-short')]"), [True, True])
+    click(ch, 640, 300); time.sleep(0.3)
+    check("どこかを押すと、閉じる", ch.eval("__app.glossary.isOpen"), False)
+    # --- 強進行も、重ねて数える（Ⅴ7 → Ⅰ = Ⅴ-Ⅰ終止 + 強進行）。右の技の一覧にも、2行出る
+    check("Ⅳ → Ⅴ7 → Ⅰ: 右の「技」の一覧に、Ⅴ-Ⅰ終止と、ドミナントモーション（強進行）の、2行", ch.eval("JSON.stringify((() => { const t = [...document.querySelectorAll('#trick-list li.clickable')].map((li) => li.textContent); return [t.length, /Ⅴ-Ⅰ終止/.test(t[0]), /ドミナントモーション/.test(t[1]), /強進行/.test(t[1])]; })())"), "[2,true,true,true]")
+    ch.eval("__app.game.clear()"); time.sleep(0.3)
+    # --- チュートリアル: 目標の文（上の帯）・結果の画面の文
+    ch.eval("__app.startStage(__stages.find((s) => s.id === 't02'), 'tutorial')"); time.sleep(0.9)
+    ok("チュートリアル（t02）: 上の目標の文の『弱進行』が、青い下線", terms('#goal-text') >= 1, terms('#goal-text'))
+    x, y = center(ch, '#goal-text .gl-term')
+    click(ch, x, y); time.sleep(0.4)
+    check("目標の文の用語を押す → 説明（弱進行）", ch.eval("[__app.glossary.isOpen, __app.glossary.id]"), [True, "weak"])
+    click(ch, 640, 300); time.sleep(0.3)
+    ch.eval("__app.clearDelayOverride = 200")
+    ch.eval("__app.game.place(0, __app.table.byName('Ⅳ').id)"); time.sleep(0.2)
+    ch.eval("__app.game.place(1, __app.table.byName('Ⅰ').id)")
+    try:
+        ch.wait_for("!document.querySelector('#result').classList.contains('hidden')", timeout=15)
+    except TimeoutError:
+        pass
+    time.sleep(0.4)
+    ok("クリアの画面の文（アーメン終止・変格終止など）にも、用語の青い下線", terms('#result-body') >= 1, terms('#result-body'))
+    ch.eval("__app.showTitle()"); time.sleep(0.5)
+    # --- チャレンジステージ: 説明・条件の文
+    ch.eval("__app.startStage(__trials[0], 'trial')"); time.sleep(0.9)
+    ok("チャレンジステージ: 説明の文にも、用語の青い下線がある（ドミナントモーション・強進行など）", terms('#guide-body') >= 1, terms('#guide-body'))
+    ch.eval("__app.showTitle()"); time.sleep(0.5)
+    # --- メロディのステージ: 説明・ポイント（テンション・アヴォイドなど）
+    ch.eval("__app.startStage(__melodies[1], 'melody')"); time.sleep(1.0)
+    ok("メロディのステージ: 説明・ポイントにも、用語の青い下線がある（テンション・アヴォイドなど）", terms('#guide-body') >= 2, terms('#guide-body'))
+    ch.eval("__app.showTitle()"); time.sleep(0.5)
+    # --- 使い方・技の詳細
+    ch.eval("__app.howto.open(1)"); time.sleep(0.4)
+    ok("使い方の画面（2ページ目 = コードの名前の読み方）にも、用語の青い下線がある", terms('.ht-card') >= 2, terms('.ht-card'))
+    ch.eval("__app.howto.close()"); time.sleep(0.3)
+    check("ページのエラー", ch.eval("JSON.stringify(window.__errors || [])"), "[]")
+
+
+
 def main():
     if not chrome_available():
         print("（第17弾の画面のテストは、Chrome が見つからないので省略）")
@@ -305,6 +360,7 @@ def main():
             scenario_no_switch(ch, port, "パソコン", want_mode=None)
             scenario_hints(ch, port)
             scenario_weak(ch, port)
+            scenario_terms_everywhere(ch, port)
             scenario_slides(ch, port, "パソコン", phone=False)
         with ChromeSession(width=390, height=844, mobile=True, dpr=2, touch=True, ua=IPHONE) as ch:
             scenario_slides(ch, port, "iPhone・縦", phone=True)

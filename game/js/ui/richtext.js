@@ -4,8 +4,12 @@
 import { h } from './dom.js';
 import { splitRich } from '../game/glossary.js';
 
-// 文 → DOM の部品の並び。『…』の中の用語は、『』も、うすい字で、そのまま出す
-export function richNodes(text, seen = new Set()) {
+// 青くする回数（2026-12-02 のご回答: 最初の1回だけでなく、全部の出現を青く。「この塩梅は、変更になるかもしれない」）。
+//   true = 全部の出現 / false = 1つの文（1枚のスライドなど）の中で、最初の1回だけ。ここを変えるだけで、全画面に効く
+export const LINK_ALL = true;
+
+// 文 → DOM の部品の並び。『…』の中の用語は、『』も、うすい字で、そのまま出す。seen: 渡すと、その集合に入っている用語は、青くしない（最初の1回だけにするとき）。渡さなければ、LINK_ALL に従う
+export function richNodes(text, seen = LINK_ALL ? null : new Set()) {
   const nodes = [];
   for (const tk of splitRich(text, seen)) {
     if (tk.type === 'text') { nodes.push(document.createTextNode(tk.text)); continue; }
@@ -17,11 +21,11 @@ export function richNodes(text, seen = new Set()) {
 }
 
 // 要素に、用語つきの文を入れる（もとの中身は、消す）。戻り値: その要素
-export function richInto(el, text, seen = new Set()) {
+export function richInto(el, text, seen = LINK_ALL ? null : new Set()) {
   while (el.firstChild) el.removeChild(el.firstChild);
   el.append(...richNodes(text, seen));
   return el;
 }
 
 // <p> など、用語つきの文の要素を作る
-export function richEl(tag, attrs, text, seen = new Set()) { return h(tag, attrs, ...richNodes(text, seen)); }
+export function richEl(tag, attrs, text, seen = LINK_ALL ? null : new Set()) { return h(tag, attrs, ...richNodes(text, seen)); }

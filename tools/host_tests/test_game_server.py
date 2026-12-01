@@ -194,7 +194,7 @@ if os.path.exists(venv_python) and chrome_available():
             ids = ch.eval("JSON.stringify(__app.game.board)")
             want = ch.eval("JSON.stringify(['ⅣM7','Ⅴ7','Ⅲm7','Ⅵm7'].map(n => __app.table.byName(n).id).concat([null,null,null,null]))")
             check("通しのテスト: 実機の盤の駒が、ゲームの盤に出る", ids, want)
-            check("通しのテスト: 王道進行が決まる", ch.eval("JSON.stringify(__app.game.analysis.instances.map(i => i.kind))"), '["oudou"]')
+            check("通しのテスト: 王道進行が決まる（重ねた強進行は、数えない）", ch.eval("JSON.stringify(__app.game.analysis.instances.filter(i => !i.overlay).map(i => i.kind))"), '["oudou"]')
             check("通しのテスト: 実機の盤を見ている（画面の駒の置き場は使えない）", ch.eval("[__app.device.live, document.body.classList.contains('device-live')]"), [True, True])
             send_state([("ⅣM7", "FM7"), ("Ⅴ7", "G7"), ("-", ""), ("-", "")] + empty[:4])
             ch.wait_for("__app.game.board[2] === null", timeout=15)

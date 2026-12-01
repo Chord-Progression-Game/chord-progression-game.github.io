@@ -108,13 +108,12 @@ export class Screens {
     const sc = $('#result-score');
     if (score === null) sc.classList.add('hidden'); else { sc.classList.remove('hidden'); sc.innerHTML = `${score}<small>${scoreNote}</small>`; }
     const body = clear($('#result-body'));
-    const seenTerms = new Set();                                  // 用語は、青い下線（タップで説明）。同じ用語は、最初の1回だけ
-    for (const p of paragraphs) body.append(h('p', {}, ...richNodes(p, seenTerms)));
+    for (const p of paragraphs) body.append(h('p', {}, ...richNodes(p)));         // 用語は、青い下線（タップで説明。全部の出現。richtext.js の LINK_ALL）
     for (const x of extras) body.append(x);                     // 追加の部品（メロディの、ステップごとの結果の表など）
     const box = clear($('#result-tricks'));
     for (const ins of tricks) {
       const sub = trickSub(ins);
-      box.append(h('div', { class: 'rt', style: { '--c': ins.color } }, h('b', {}, `${trickTitle(ins)}`, sub ? h('small', {}, sub) : null, h('small', {}, `+${ins.total}`)), h('span', { style: { color: 'var(--dim)', fontWeight: '700' } }, ins.chords.join(' → ')), h('span', {}, ins.reason)));
+      box.append(h('div', { class: 'rt', style: { '--c': ins.color } }, h('b', {}, `${trickTitle(ins)}`, sub ? h('small', {}, sub) : null, h('small', {}, `+${ins.total}`)), h('span', { style: { color: 'var(--dim)', fontWeight: '700' } }, ins.chords.join(' → ')), h('span', {}, ...richNodes(ins.reason))));
     }
     const btns = clear($('#result-btns'));
     for (const b of buttons) btns.append(h('button', { class: b.primary ? 'primary' : '', onclick: () => { if (this.overlay === 'result') b.onClick(); } }, b.label));         // 結果の画面が見えているときだけ、効く（閉じたあとの、古いボタンで、状態がこわれないように）

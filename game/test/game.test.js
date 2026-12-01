@@ -78,20 +78,20 @@ export async function run(t) {
     t.eq('3つめで「小室進行」が決まる（初めて）', tricks, [['komuro', true]]);
     t.eq('判定のイベントに、新しい技が入っている', lastAnalysis.newInstances.map((i) => i.kind), ['komuro']);
     g.place(3, id('Ⅰ'));
-    t.eq('Ⅰ を足すと、Ⅴ-Ⅰ終止が決まる（小室進行は、そのまま）', tricks.map((x) => x[0]), ['komuro', 'authentic_cadence']);
+    t.eq('Ⅰ を足すと、Ⅴ-Ⅰ終止が決まる（小室進行は、そのまま）。Ⅴ → Ⅰ は、強進行としても決まる（強進行も重ねて認める。2026-12-02）', tricks.map((x) => x[0]), ['komuro', 'dominant_motion', 'authentic_cadence']);       // 重ねた強進行を先に、名前のついた技（Ⅴ-Ⅰ終止）を最後に知らせる
     t.eq('コンボ（2つがつながる）', g.analysis.chains.map((c) => c.length), [2]);
     g.remove(3);
-    t.eq('Ⅰ をはずすと、Ⅴ-Ⅰ終止が消える', lastAnalysis.removed.map((i) => i.kind), ['authentic_cadence']);
+    t.eq('Ⅰ をはずすと、Ⅴ-Ⅰ終止（と、重ねた強進行）が消える', lastAnalysis.removed.map((i) => i.kind), ['authentic_cadence', 'dominant_motion']);
     g.place(3, id('Ⅰ'));
-    t.eq('もう一度置くと、また決まる（初めてではない）', tricks[tricks.length - 1], ['authentic_cadence', false]);
-    t.eq('図鑑: 見つけた技', g.save.discovered.sort(), ['authentic_cadence', 'komuro']);
-    t.eq('図鑑の一覧は27個。見つけたのは2つ', [g.collection().length, g.collection().filter((c) => c.found).length], [27, 2]);
+    t.eq('もう一度置くと、また決まる（初めてではない）', tricks.slice(-2), [['dominant_motion', false], ['authentic_cadence', false]]);
+    t.eq('図鑑: 見つけた技（重ねた強進行も、数える）', g.save.discovered.sort(), ['authentic_cadence', 'dominant_motion', 'komuro']);
+    t.eq('図鑑の一覧は27個。見つけたのは3つ', [g.collection().length, g.collection().filter((c) => c.found).length], [27, 3]);
     g.clear();
     t.eq('全部消すと、盤は空・技なし', [g.board.every((x) => x === null), g.analysis.instances.length], [true, 0]);
     g.place(0, id('Ⅰ')); t.eq('空きへ動かす', [g.move(0, 3), g.board[0], g.board[3] === id('Ⅰ')], [true, null, true]); t.eq('埋まっているところへは動かせない（入れ替えを使う）', [g.place(5, id('Ⅴ')), g.move(3, 5)], [true, false]); g.clear();
     g.place(2, id('Ⅰ')); g.place(3, id('Ⅴ')); g.swap(2, 3);
     t.eq('入れ替え', [g.board[2], g.board[3]], [id('Ⅴ'), id('Ⅰ')]);
-    t.eq('入れ替えたあとは、Ⅴ→Ⅰ（3→4番 = Ⅴ-Ⅰ終止）', g.analysis.instances.map((i) => i.kind), ['authentic_cadence']);
+    t.eq('入れ替えたあとは、Ⅴ→Ⅰ（3→4番 = Ⅴ-Ⅰ終止 + 重ねた強進行）', g.analysis.instances.map((i) => i.kind), ['authentic_cadence', 'dominant_motion']);
   }
 
   // ============ 「？」（小節の頭の Ⅴ）============
@@ -146,9 +146,9 @@ export async function run(t) {
     const g = mk(); g.loadStage(FREE_STAGE, 'free'); g.demoMode = true;
     const firsts = []; g.on('trick', (e) => firsts.push(e.first));
     g.place(2, id('Ⅴ7')); g.place(3, id('Ⅰ'));
-    t.eq('デモ中に技が決まっても、「初めて」にならない・図鑑に入らない', [firsts, g.save.discovered], [[false], []]);
+    t.eq('デモ中に技が決まっても、「初めて」にならない・図鑑に入らない（Ⅴ-Ⅰ終止 + 重ねた強進行の2つ）', [firsts, g.save.discovered], [[false, false], []]);
     g.demoMode = false; g.clear(); g.place(2, id('Ⅴ7')); g.place(3, id('Ⅰ'));
-    t.eq('デモが終われば、数える', [firsts[firsts.length - 1], g.save.discovered], [true, ['authentic_cadence']]);
+    t.eq('デモが終われば、数える', [firsts[firsts.length - 1], g.save.discovered], [true, ['dominant_motion', 'authentic_cadence']]);
   }
 
   // ============ 実機の盤（まとめて入れる）============
@@ -157,7 +157,7 @@ export async function run(t) {
     const slots = []; g.on('board', (e) => slots.push([e.slot, e.source]));
     g.setBoard([id('ⅣM7'), id('Ⅴ7'), id('Ⅲm7'), id('Ⅵm7'), null, null, null, null]);
     t.eq('実機から4つ入れる', slots, [[0, 'device'], [1, 'device'], [2, 'device'], [3, 'device']]);
-    t.eq('王道進行が決まる', g.analysis.instances.map((i) => i.kind), ['oudou']);
+    t.eq('王道進行が決まる（+ 重ねた強進行 = Ⅲm7 → Ⅵm7）', g.analysis.instances.map((i) => i.kind), ['oudou', 'dominant_motion']);
     slots.length = 0; g.setBoard([id('ⅣM7'), id('Ⅴ7'), id('Ⅲm7'), id('Ⅵm7'), null, null, null, null]);
     t.eq('同じ盤なら、何も起きない', slots, []);
   }
@@ -213,7 +213,7 @@ export async function run(t) {
     t.eq('実機の盤: 駒が置いてある', g.board.filter((x) => x !== null).length, 4);
     const events = []; g.on('board', (e) => events.push([e.slot, e.source]));
     g.loadStage(FREE_STAGE, 'free');                                 // ステージが変わる（盤が、いったんリセットされる）
-    t.eq('ステージが変わっても、実機の盤の駒が、すぐ盤に出る（空のままにならない）', [g.board.filter((x) => x !== null).length, g.analysis.instances.map((i) => i.kind)], [4, ['oudou']]);
+    t.eq('ステージが変わっても、実機の盤の駒が、すぐ盤に出る（空のままにならない）', [g.board.filter((x) => x !== null).length, g.analysis.instances.map((i) => i.kind)], [4, ['oudou', 'dominant_motion']]);
     t.eq('その読み込みは「実機の最初の読み込み」として扱う（効果音・試聴を鳴らさない）', events.every(([, src]) => src === 'device-sync') && events.length === 4, true);
     g.syncSource = () => null;                                       // 実機の盤を見ていないとき
     g.loadStage(FREE_STAGE, 'free');
@@ -224,7 +224,7 @@ export async function run(t) {
   {
     const g = mk(); g.loadStage(STAGES[9], 'tutorial');
     g.place(0, id('ⅣM7')); g.place(1, id('Ⅲm7')); g.place(2, id('Ⅵm7'));
-    t.eq('丸サ進行のステージ: 技が決まっただけでは、クリアにならない（最後の Ⅰ7 まで置く）', [g.analysis.instances.map((i) => i.kind), g.cleared], [['iv_iii_vi'], false]);
+    t.eq('丸サ進行のステージ: 技が決まっただけでは、クリアにならない（最後の Ⅰ7 まで置く）', [g.analysis.instances.map((i) => i.kind), g.cleared], [['iv_iii_vi', 'dominant_motion'], false]);
     g.place(3, id('Ⅰ7'));
     t.eq('Ⅳ-Ⅲ-Ⅵ進行（Ⅲm7。丸サ進行ではない形）+ Ⅰ7 でも、クリア', [g.analysis.instances.map((i) => i.kind).includes('iv_iii_vi'), g.cleared], [true, true]);
   }
@@ -239,7 +239,7 @@ export async function run(t) {
       g.place(0, id('Ⅵm')); g.place(1, id('Ⅳ')); g.place(2, id('Ⅴ'));
       t.eq('小室進行: 技（Ⅵm→Ⅳ→Ⅴ）が決まっただけでは、クリアにならない', [g.analysis.instances.map((i) => i.kind).includes('komuro'), g.cleared], [true, false]);
       g.place(3, id('Ⅰ'));
-      t.eq('小室進行: Ⅰ に着地してクリア（Ⅴ-Ⅰ終止もつながる）', [g.cleared, g.analysis.instances.map((i) => i.kind)], [true, ['komuro', 'authentic_cadence']]); }
+      t.eq('小室進行: Ⅰ に着地してクリア（Ⅴ-Ⅰ終止もつながる）', [g.cleared, g.analysis.instances.map((i) => i.kind)], [true, ['komuro', 'authentic_cadence', 'dominant_motion']]); }
     // Ⅳ-Ⅴ-Ⅵ進行: 最後は Ⅰ
     { const g = mk(); g.loadStage(byId('t06'), 'tutorial');
       g.place(0, id('Ⅳ')); g.place(1, id('Ⅴ')); g.place(2, id('Ⅵm'));
@@ -256,7 +256,7 @@ export async function run(t) {
     { const g = mk(); g.loadStage(byId('t09'), 'tutorial');
       for (const [slot, name] of [[0, 'ⅣM7'], [1, 'Ⅲ7'], [2, 'Ⅵm7']]) g.place(slot, id(name));
       const before = g.cleared; g.place(3, id('Ⅰ7'));
-      t.eq('丸サ進行: ⅣM7・Ⅲ7・Ⅵm7 のあと、Ⅰ7 でクリア（Ⅰ7まで = 700点）', [before, g.cleared, g.analysis.instances.map((i) => [i.kind, i.variant])], [false, true, [['maru_sa', 'Ⅰ7まで']]]); }
+      t.eq('丸サ進行: ⅣM7・Ⅲ7・Ⅵm7 のあと、Ⅰ7 でクリア（Ⅰ7まで = 700点）', [before, g.cleared, g.analysis.instances.map((i) => [i.kind, i.variant])], [false, true, [['maru_sa', 'Ⅰ7まで'], ['dominant_motion', 'セカンダリードミナント']]]); }
     // 裏コード: Ⅱm7 → Ⅱ♭7 → ⅠM7
     { const g = mk(); g.loadStage(byId('t10'), 'tutorial');
       g.place(1, id('Ⅱ♭7')); g.place(2, id('ⅠM7'));
@@ -271,7 +271,7 @@ export async function run(t) {
     { const g = mk(); g.loadStage(byId('t07'), 'tutorial');
       for (const [slot, name] of [[0, 'ⅣM7'], [1, 'Ⅴ7'], [2, 'Ⅲm7']]) g.place(slot, id(name));
       const before = g.cleared; g.place(3, id('Ⅵm7'));
-      t.eq('王道進行: ⅣM7・Ⅴ7・Ⅲm7・Ⅵm7 の4つでクリア（Ⅵm7 で終わる）', [before, g.cleared, g.analysis.instances.map((i) => i.kind)], [false, true, ['oudou']]);
+      t.eq('王道進行: ⅣM7・Ⅴ7・Ⅲm7・Ⅵm7 の4つでクリア（Ⅵm7 で終わる）', [before, g.cleared, g.analysis.instances.map((i) => i.kind)], [false, true, ['oudou', 'dominant_motion']]);
       t.eq('王道進行: お手本は4つ・クリアに ⅠM7 は要らない（finish なし）', [byId('t07').solution.length, byId('t07').goal.finish === undefined, byId('t07').solution.some(([, n]) => n === 'ⅠM7')], [4, true, false]); }
     // 終止のチュートリアルは、2つのコードだけでなく、3種類以上のコードの進行の一部として覚える
     for (const sid of ['t01', 't03', 't11', 't12']) {
@@ -281,7 +281,7 @@ export async function run(t) {
     // Ⅴ-Ⅰ終止: ⅣM7 → Ⅴ7 → Ⅰ のうち、Ⅴ7 → Ⅰ の部分だけが終止（2〜4番）。Ⅴ7 → Ⅰ だけでは、クリアにならない
     { const g = mk(); g.loadStage(byId('t01'), 'tutorial');
       g.place(2, id('Ⅴ7')); g.place(3, id('Ⅰ'));
-      t.eq('Ⅴ-Ⅰ終止: Ⅴ7 → Ⅰ の2つだけでは、技は決まるが、クリアにならない（ⅣM7 から並べる）', [g.analysis.instances.map((i) => i.kind), g.cleared], [['authentic_cadence'], false]);
+      t.eq('Ⅴ-Ⅰ終止: Ⅴ7 → Ⅰ の2つだけでは、技は決まるが、クリアにならない（ⅣM7 から並べる）', [g.analysis.instances.map((i) => i.kind), g.cleared], [['authentic_cadence', 'dominant_motion'], false]);
       g.place(1, id('ⅣM7'));
       const cad = g.analysis.instances.find((i) => i.kind === 'authentic_cadence');
       t.eq('Ⅴ-Ⅰ終止: ⅣM7 を足すとクリア。終止の囲みは Ⅴ7 → Ⅰ（3〜4番）の部分だけ', [g.cleared, cad.startPos, cad.endPos, cad.chords], [true, 2, 3, ['Ⅴ7', 'Ⅰ']]); }

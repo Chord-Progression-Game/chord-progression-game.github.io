@@ -24,6 +24,7 @@ const tilt = q.has('tilt') ? parseFloat(q.get('tilt')) : (view === 'front' ? 0 :
 const cols = parseInt(q.get('cols') || '5', 10);
 const names = q.get('only') ? q.get('only').split(',').filter((n) => POSE_NAMES.includes(n)) : POSE_NAMES;
 const rows = Math.ceil(names.length / cols);
+const plain = q.get('plain') === '1';
 
 const canvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -53,7 +54,8 @@ names.forEach((n, i) => {
   const col = i % cols, row = Math.floor(i / cols);
   Object.assign(c.style, { left: col * cw + 'px', top: (row * ch + ch - 76) + 'px', width: cw + 'px' });
   const info = FIGURE_INFO[n] || {};
-  c.innerHTML = `<b>${n}（${info.name || ''}）</b><span>${info.role || ''}</span><i>${info.from || ''}</i>`;
+  c.innerHTML = plain ? `<b>${info.name || n}</b><span>${info.role || ''}</span>`                       // plain=1: 資料用（英語の姿勢名と、出どころの書き込みを出さない）
+    : `<b>${n}（${info.name || ''}）</b><span>${info.role || ''}</span><i>${info.from || ''}</i>`;
   labels.appendChild(c);
 });
 

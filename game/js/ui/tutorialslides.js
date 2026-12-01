@@ -79,9 +79,9 @@ export class TutorialSlides {
         h('button', { class: 'chip', id: 'sl-close', onclick: () => this.close() }, '✕ とじる')),
       h('div', { class: 'sl-body' },
         buildArt(s.art, this.getContext()),
-        h('p', { class: 'sl-text' }, ...richNodes(s.text, new Set())),                                   // 用語は、青い下線（タップで説明）。同じ用語は、1枚の中で、最初の1回だけ
+        h('p', { class: 'sl-text' }, ...richNodes(s.text)),                                   // 用語は、青い下線（タップで説明）。全部の出現（richtext.js の LINK_ALL。2026-12-02 のご回答）
         s.notes && s.notes.length ? h('ul', { class: 'sl-notes-ref' }, ...s.notes.map((n) => h('li', {}, noteText(n)))) : null,       // ※ 新しい用語の、ひとこと説明
-        last ? h('p', { class: 'sl-lastnote' }, ...richNodes(SLIDES_LAST_NOTE, new Set())) : null),
+        last ? h('p', { class: 'sl-lastnote' }, ...richNodes(SLIDES_LAST_NOTE)) : null),
       h('div', { class: 'sl-foot' },
         h('button', { class: 'chip', id: 'sl-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), 'aria-label': 'まえの説明' }, '◀'),
         h('div', { class: 'sl-dots' }, ...deck.map((q, k) => h('button', { class: `sl-dot${k === this.index ? ' on' : ''}${k < this.index ? ' past' : ''}`, 'aria-label': `${k + 1}枚目`, onclick: () => this.go(k) }))),

@@ -388,41 +388,42 @@ function headExempt(seg) {
 // ------------------------------------------------------------
 const HEAD = [0, 4];   // 固有進行が始まれる位置（1番・5番）
 
+// rank: ヒントの順位づけに使う点（2026-12-02。素点（points）を、重ねた強進行・弱進行のぶん下げたので、ヒントの並びが変わらないように、以前の点を残した）。得点には使わない
 export const PATTERNS = [
   // ---- tier 100: 4つ以上の、名前のついた進行 ----
   // 王道進行: Ⅳ→Ⅴ→Ⅲ→Ⅵm。Ⅲ は、Ⅲm・Ⅲm7 のほか、Ⅲ7 でもよい（Ⅲ7 の王道も、よく使われる）
-  { id: 'oudou', kind: 'oudou', tier: 100, startAt: HEAD, steps: [IV, V, III_ANY, VIm], points: 380, prefer: [['ⅣM7', 'Ⅳ'], ['Ⅴ7', 'Ⅴ'], ['Ⅲm7', 'Ⅲm'], ['Ⅵm7', 'Ⅵm']] },
+  { id: 'oudou', kind: 'oudou', tier: 100, startAt: HEAD, steps: [IV, V, III_ANY, VIm], points: 280, rank: 380, prefer: [['ⅣM7', 'Ⅳ'], ['Ⅴ7', 'Ⅴ'], ['Ⅲm7', 'Ⅲm'], ['Ⅵm7', 'Ⅵm']] },
   // 丸サ進行: ⅣM7→Ⅲ7→Ⅵm7（3つ）。続けて Ⅰ7（4つ）、Ⅴm7→Ⅰ7（5つ）なら、長い形
-  { id: 'maru_sa', kind: 'maru_sa', tier: 98, startAt: HEAD, steps: [IV_MAJ7, III7, VIm7], points: 300,
-    extend: [{ steps: [Vm7, I7], points: 300, variant: '完全な形' }, { steps: [I7], points: 120, variant: 'Ⅰ7まで' }],
+  { id: 'maru_sa', kind: 'maru_sa', tier: 98, startAt: HEAD, steps: [IV_MAJ7, III7, VIm7], points: 150, rank: 300,
+    extend: [{ steps: [Vm7, I7], points: 240, variant: '完全な形' }, { steps: [I7], points: 120, variant: 'Ⅰ7まで' }],
     prefer: [['ⅣM7'], ['Ⅲ7'], ['Ⅵm7'], ['Ⅴm7', 'Ⅰ7'], ['Ⅰ7']] },
   // コンファーメーション: ⅠM7→Ⅶm7♭5→Ⅲ7→Ⅵm7（4つ）。続けて Ⅴm7→Ⅰ7 なら、完全な形（6つ）。「→」は、つなぎ目として無視する。ツーファイブワン（Ⅶm7♭5→Ⅲ7→Ⅵm7）より優先
-  { id: 'confirmation', kind: 'confirmation', tier: 97, startAt: HEAD, steps: [I, on([11], ['min7b5']), III7, VIm7], points: 400,
-    extend: [{ steps: [Vm7, I7], points: 280, variant: '完全な形' }], prefer: [['ⅠM7', 'Ⅰ'], ['Ⅶm7-5'], ['Ⅲ7'], ['Ⅵm7'], ['Ⅴm7'], ['Ⅰ7']] },
+  { id: 'confirmation', kind: 'confirmation', tier: 97, startAt: HEAD, steps: [I, on([11], ['min7b5']), III7, VIm7], points: 210, rank: 400,
+    extend: [{ steps: [Vm7, I7], points: 240, variant: '完全な形' }], prefer: [['ⅠM7', 'Ⅰ'], ['Ⅶm7-5'], ['Ⅲ7'], ['Ⅵm7'], ['Ⅴm7'], ['Ⅰ7']] },
   // ブルース進行（8小節）: Ⅰ→Ⅴ→Ⅳ→Ⅳ→Ⅰ→Ⅴ→Ⅰ→Ⅴ。Ⅳ をのばす（Ⅳ → ）形でもよい
-  { id: 'blues8', kind: 'blues8', variant: '8小節ブルース', tier: 96, startAt: [0], steps: [BLUES_I, BLUES_V, IV, IV, BLUES_I, BLUES_V, BLUES_I, BLUES_V], points: 550,
+  { id: 'blues8', kind: 'blues8', variant: '8小節ブルース', tier: 96, startAt: [0], steps: [BLUES_I, BLUES_V, IV, IV, BLUES_I, BLUES_V, BLUES_I, BLUES_V], points: 310, rank: 550,
     prefer: [['Ⅰ7', 'Ⅰ'], ['Ⅴ7', 'Ⅴ'], ['Ⅳ'], ['Ⅳ'], ['Ⅰ7', 'Ⅰ'], ['Ⅴ7', 'Ⅴ'], ['Ⅰ7', 'Ⅰ'], ['Ⅴ7', 'Ⅴ']] },
-  { id: 'blues8_held', kind: 'blues8', variant: '8小節ブルース', tier: 96, startAt: [0], steps: [BLUES_I, BLUES_V, IV, BLUES_I, BLUES_V, BLUES_I, BLUES_V], points: 550,
+  { id: 'blues8_held', kind: 'blues8', variant: '8小節ブルース', tier: 96, startAt: [0], steps: [BLUES_I, BLUES_V, IV, BLUES_I, BLUES_V, BLUES_I, BLUES_V], points: 310, rank: 550,
     check: (evs) => evs.length < 3 || evs[2].last - evs[2].first === 1, prefer: [['Ⅰ7', 'Ⅰ'], ['Ⅴ7', 'Ⅴ'], ['Ⅳ'], ['Ⅰ7', 'Ⅰ'], ['Ⅴ7', 'Ⅴ'], ['Ⅰ7', 'Ⅰ'], ['Ⅴ7', 'Ⅴ']] },
   // カノン進行: Ⅰ→Ⅴ→Ⅵm→Ⅲm→Ⅳ（5つ）。続けて Ⅰ→Ⅳ→Ⅴ（合わせて8つ）なら、完全な形
   { id: 'canon', kind: 'weak_motion', variant: 'カノン進行', tier: 95, startAt: [0], steps: [I, V, VIm, IIIm, IV], points: 300,
-    extend: [{ steps: [I, IV, V], points: 300, variant: 'カノン進行（完全な形）' }], prefer: [['Ⅰ'], ['Ⅴ'], ['Ⅵm'], ['Ⅲm'], ['Ⅳ'], ['Ⅰ'], ['Ⅳ'], ['Ⅴ']] },
+    extend: [{ steps: [I, IV, V], points: 200, variant: 'カノン進行（完全な形）' }], prefer: [['Ⅰ'], ['Ⅴ'], ['Ⅵm'], ['Ⅲm'], ['Ⅳ'], ['Ⅰ'], ['Ⅳ'], ['Ⅴ']] },
   // ---- tier 92: 4つの、名前のついた進行 ----
   // ラグタイム進行（2026-11-18）: 冒頭（1番）から。Ⅲ7→Ⅵ7→Ⅱ7→Ⅴ7 のあと、Ⅰ が2つぶん以上（Ⅰ →・Ⅰ Ⅰ）。ドミナントが冒頭に来るので、この形のときだけ、冒頭の減点を外す（headExempt）
-  { id: 'ragtime_held', kind: 'ragtime', tier: 92, startAt: [0], steps: [III7, VI7, II7, V7, I], points: 800,
+  { id: 'ragtime_held', kind: 'ragtime', tier: 92, startAt: [0], steps: [III7, VI7, II7, V7, I], points: 470, rank: 800,
     check: (evs) => evs.length < 5 || evs[4].last - evs[4].first >= 1, prefer: [['Ⅲ7'], ['Ⅵ7'], ['Ⅱ7'], ['Ⅴ7'], ['ⅠM7', 'Ⅰ']] },
-  { id: 'ragtime', kind: 'ragtime', tier: 92, startAt: [0], steps: [III7, VI7, II7, V7, I, I], points: 800, prefer: [['Ⅲ7'], ['Ⅵ7'], ['Ⅱ7'], ['Ⅴ7'], ['ⅠM7', 'Ⅰ'], ['ⅠM7', 'Ⅰ']] },
-  { id: 'junkan', kind: 'junkan', tier: 92, startAt: HEAD, steps: [I, VI_ANY, IIm, V], points: 300, prefer: [['ⅠM7', 'Ⅰ'], ['Ⅵm7', 'Ⅵm', 'Ⅵ7'], ['Ⅱm7', 'Ⅱm'], ['Ⅴ7', 'Ⅴ']] },
+  { id: 'ragtime', kind: 'ragtime', tier: 92, startAt: [0], steps: [III7, VI7, II7, V7, I, I], points: 470, rank: 800, prefer: [['Ⅲ7'], ['Ⅵ7'], ['Ⅱ7'], ['Ⅴ7'], ['ⅠM7', 'Ⅰ'], ['ⅠM7', 'Ⅰ']] },
+  { id: 'junkan', kind: 'junkan', tier: 92, startAt: HEAD, steps: [I, VI_ANY, IIm, V], points: 140, rank: 300, prefer: [['ⅠM7', 'Ⅰ'], ['Ⅵm7', 'Ⅵm', 'Ⅵ7'], ['Ⅱm7', 'Ⅱm'], ['Ⅴ7', 'Ⅴ']] },
   { id: 'fifties', kind: 'fifties', tier: 92, startAt: HEAD, steps: [I, VIm, IV, V], points: 300, prefer: [['Ⅰ', 'ⅠM7'], ['Ⅵm', 'Ⅵm7'], ['Ⅳ', 'ⅣM7'], ['Ⅴ', 'Ⅴ7']] },
-  { id: 'pop_punk', kind: 'pop_punk', tier: 92, startAt: HEAD, steps: [I, V, VIm, IV], points: 300, prefer: [['Ⅰ', 'ⅠM7'], ['Ⅴ', 'Ⅴ7'], ['Ⅵm', 'Ⅵm7'], ['Ⅳ', 'ⅣM7']] },
+  { id: 'pop_punk', kind: 'pop_punk', tier: 92, startAt: HEAD, steps: [I, V, VIm, IV], points: 240, rank: 300, prefer: [['Ⅰ', 'ⅠM7'], ['Ⅴ', 'Ⅴ7'], ['Ⅵm', 'Ⅵm7'], ['Ⅳ', 'ⅣM7']] },
   { id: 'andalusian', kind: 'andalusian', tier: 92, startAt: HEAD, steps: [VIm, V, IV, III7], points: 330, prefer: [['Ⅵm', 'Ⅵm7'], ['Ⅴ', 'Ⅴ7'], ['Ⅳ', 'ⅣM7'], ['Ⅲ7']] },
-  { id: 'full_cadence', kind: 'full_cadence', tier: 92, startAt: HEAD, steps: [I, IV, V, I], points: 400, prefer: [['Ⅰ', 'ⅠM7'], ['Ⅳ', 'ⅣM7'], ['Ⅴ', 'Ⅴ7'], ['Ⅰ', 'ⅠM7']] },
+  { id: 'full_cadence', kind: 'full_cadence', tier: 92, startAt: HEAD, steps: [I, IV, V, I], points: 240, rank: 400, prefer: [['Ⅰ', 'ⅠM7'], ['Ⅳ', 'ⅣM7'], ['Ⅴ', 'Ⅴ7'], ['Ⅰ', 'ⅠM7']] },
   // ---- tier 90: 3つの、名前のついた進行 ----
   { id: 'komuro', kind: 'komuro', tier: 90, startAt: HEAD, steps: [VIm, IV, V], points: 240, prefer: [['Ⅵm7', 'Ⅵm'], ['ⅣM7', 'Ⅳ'], ['Ⅴ7', 'Ⅴ']] },
-  { id: 'iv_iii_vi', kind: 'iv_iii_vi', tier: 90, startAt: HEAD, steps: [IV, III_ANY, VIm], points: 240, prefer: [['ⅣM7', 'Ⅳ'], ['Ⅲ7', 'Ⅲm7'], ['Ⅵm7', 'Ⅵm']] },
+  { id: 'iv_iii_vi', kind: 'iv_iii_vi', tier: 90, startAt: HEAD, steps: [IV, III_ANY, VIm], points: 140, rank: 240, prefer: [['ⅣM7', 'Ⅳ'], ['Ⅲ7', 'Ⅲm7'], ['Ⅵm7', 'Ⅵm']] },
   { id: 'iv_v_vi', kind: 'iv_v_vi', tier: 90, startAt: HEAD, steps: [IV, V, VIm], points: 380, prefer: [['ⅣM7', 'Ⅳ'], ['Ⅴ7', 'Ⅴ'], ['Ⅵm7', 'Ⅵm']] },
   // バックドア進行: Ⅳm7→Ⅶ♭7→Ⅰ。終止の形（2026-11-18）なので、フレーズの終わりで成立する（1番か5番から、ではない）
-  { id: 'backdoor', kind: 'backdoor', tier: 90, end: 'phrase', steps: [IVm7, VII_FLAT7, I], points: 280, prefer: [['Ⅳm7'], ['Ⅶ♭7'], ['ⅠM7', 'Ⅰ']] },
+  { id: 'backdoor', kind: 'backdoor', tier: 90, end: 'phrase', steps: [IVm7, VII_FLAT7, I], points: 180, rank: 280, prefer: [['Ⅳm7'], ['Ⅶ♭7'], ['ⅠM7', 'Ⅰ']] },
   // マリオ進行（2026-12-01。ご指定）: ♭Ⅵ → ♭Ⅶ → Ⅰ。スーパーマリオブラザーズの、ステージクリアのファンファーレの終わり方（出典: docs/songs_sources.md。別名 マリオケーデンス・エオリアン・ケーデンス）。
   //   バックドア進行と同じく、終止の仲間（フレーズの終わりで成立）。♭Ⅵ → ♭Ⅶ → Ⅰ の並びだけ（2026-12-01 夜のご指定:「Ⅳは関係なくていい」。前に Ⅳ があっても、点も名前も、変わらない。以前の「三段ジャンプの完全な形」420点は、やめた）
   //   借用和音の技（サブドミナントマイナーの代理。tier 75〜83）より先に取る。ヒントでは、借用和音なので「発展」。最初の駒としては、勧めない
@@ -445,9 +446,9 @@ export const PATTERNS = [
     check: (evs) => rootMotion(evs[0].chord, evs[1].chord) === 5 && (evs.length < 3 || rootMotion(evs[1].chord, evs[2].chord) === 5), points: 400,
     prefer: [['Ⅱm7', 'Ⅱm'], ['Ⅴ7'], ['ⅠM7', 'Ⅰ']] },
   // ---- tier 80: 終止（2つのコード。フレーズの終わりでだけ成立する）----
-  { id: 'authentic_cadence', kind: 'authentic_cadence', tier: 80, end: 'phrase', steps: [V_ANY, I], points: 200 },
+  { id: 'authentic_cadence', kind: 'authentic_cadence', tier: 80, end: 'phrase', steps: [V_ANY, I], points: 100 },
   // プラガル終止（変格終止・アーメン終止）: Ⅳ（ⅣM7）→ Ⅰ（ⅠM7）。Ⅴ-Ⅰ終止より、やわらかい。2026-11-24 に追加（出典: docs/theory_audit.md の「2026-11-24 の追加」）
-  { id: 'plagal', kind: 'plagal_cadence', tier: 80, end: 'phrase', steps: [IV, I], points: 160, prefer: [['Ⅳ', 'ⅣM7'], ['Ⅰ', 'ⅠM7']] },
+  { id: 'plagal', kind: 'plagal_cadence', tier: 80, end: 'phrase', steps: [IV, I], points: 100, prefer: [['Ⅳ', 'ⅣM7'], ['Ⅰ', 'ⅠM7']] },
   // ピカルディ終止: 短調の主和音 Ⅵm で終わるところを、長三和音の Ⅵ で終える。直前は、イ短調で終止に向かう和音（Ⅲ7 = Ⅴ7 / Ⅴ・Ⅴ7 = ♭Ⅶ / Ⅱm = Ⅳm / Ⅵm = 主和音 / Ⅵsus4 = サス）
   { id: 'picardy', kind: 'picardy', tier: 80, end: 'phrase', steps: [PICARDY_FROM, VI_MAJOR], points: 200, hintAdvanced: true,
     bonus: (evs) => (isSus(evs[0].chord) ? { points: 50, variant: 'サスつき' } : null),
@@ -459,8 +460,8 @@ export const PATTERNS = [
   { id: 'deceptive_cadence_flat6', kind: 'deceptive_cadence', tier: 80, end: 'phrase', steps: [V_ANY, VI_FLAT_MAJ7], points: 200, hintAdvanced: true },       // hintAdvanced = ヒントでは、おすすめではなく発展（借用和音の偽終止。第10弾）
   { id: 'dominant_ending', kind: 'dominant_ending', tier: 80, end: 'phrase', steps: [DOMINANT_ENDING_FROM, V_ANY], points: 100 },
   // ---- tier 82〜75: 借用和音（サブドミナントマイナーと、その代理）。Ⅳ→Ⅳm→Ⅰ（Ⅴ）は、終止（80）より先に取る（技として、いちばん高く評価する）。ほかは、名前のついた進行・終止が取らなかったつながりで、自然に着地したとき ----
-  { id: 'sdm_classic', kind: 'sdm', tier: 82, variant: 'Ⅳ→Ⅳm→Ⅰ', advancedHint: true, steps: [isIvPlain, isMinorIv, (c) => isTonicFamily(c) || isDominantV(c)], points: 220 },
-  { id: 'neapolitan', kind: 'sdm_sub', tier: 83, variant: 'ネアポリタン進行', advancedHint: true, steps: [on([1], ['maj7']), isDominantV, isTonicFamily], points: 300 },
+  { id: 'sdm_classic', kind: 'sdm', tier: 82, variant: 'Ⅳ→Ⅳm→Ⅰ', advancedHint: true, steps: [isIvPlain, isMinorIv, (c) => isTonicFamily(c) || isDominantV(c)], points: 160, rank: 220 },
+  { id: 'neapolitan', kind: 'sdm_sub', tier: 83, variant: 'ネアポリタン進行', advancedHint: true, steps: [on([1], ['maj7']), isDominantV, isTonicFamily], points: 200, rank: 300 },
   { id: 'sdm', kind: 'sdm', tier: 75, steps: [isMinorIv, (c) => !c.isRepeat], check: (evs) => naturalAfterBorrowed(evs[0].chord, evs[1].chord), points: 90 },
   { id: 'sdm_sub', kind: 'sdm_sub', tier: 75, steps: [isSubstitute, (c) => !c.isRepeat], check: (evs) => naturalAfterBorrowed(evs[0].chord, evs[1].chord), points: 70,
     bonus: (evs) => ({ points: 0, variant: SUB_VARIANTS[borrowKey(evs[0].chord)] || null }) },
@@ -525,28 +526,37 @@ export function instanceKey(ins) { return `${ins.id}|${ins.startPos}|${ins.endPo
 //   ツーファイブワンは、駒どうしの1本のつながり（ふつうの強進行）がすでに取っていても、つなぎ目をまたぐ形に置きかえる（点が上がる）
 // ------------------------------------------------------------
 // ------------------------------------------------------------
-// 弱進行は、無条件で認める（2026-12-01 夜のご指定:「弱進行は、完全4度下あるいは完全5度上への動きであれば無条件で認める」）。
-//   ふつうは、1つのつながりを、1つの技だけが取る（二重に数えない）。弱進行だけは、別の技（Ⅳ-Ⅰ終止・ドミナント終止・名前のついた進行など）が、そのつながりを取っていても、重ねて数える（overlay）。
-//   たとえば、Ⅳ → Ⅰ が、フレーズの終わり（いちばん最後の駒）に来ると、Ⅳ-Ⅰ終止（プラガル終止）と、弱進行の、2つが決まる。
-//   重ねた弱進行は、コンボには入れない（別の技と、同じ駒の上で重なるだけなので）。点は、ふつうの弱進行と同じ。カノン進行（弱進行の仲間）が取っているつながりには、足さない。
+// 弱進行・強進行は、無条件で認める（2026-12-01 夜のご指定:「弱進行は、完全4度下あるいは完全5度上への動きであれば無条件で認める」。2026-12-02 のご回答:「強進行も、認める」「弱進行の点数も含める」）。
+//   ふつうは、1つのつながりを、1つの技だけが取る（二重に数えない）。弱進行・強進行だけは、別の技（Ⅳ-Ⅰ終止・Ⅴ-Ⅰ終止・名前のついた進行など）が、そのつながりを取っていても、重ねて数える（overlay）。
+//   たとえば、Ⅳ → Ⅰ が、フレーズの終わりに来ると、Ⅳ-Ⅰ終止（プラガル終止）と、弱進行の、2つが決まる。Ⅴ7 → Ⅰ は、Ⅴ-Ⅰ終止と、強進行（ドミナントモーション）の、2つ。
+//   重ねた技は、コンボには入れない（別の技と、同じ駒の上で、重なるだけなので）。「種類の数」（variety の倍率）にも、数えない。「同じ種類の繰り返しで、点が下がる」ときは、ふつうの技を先に数えて、重ねた技は、あとから数える（重ねた技が、ふつうの技の点を、下げないように）。
+//   点は、ふつうの弱進行（60）・強進行（100。セカンダリードミナントなら 150）と同じ。ただし、**名前のついた進行・つながりの決まった終止は、その進行だけを置いたときの合計が、これまでと同じになるように、素点を下げてある**（2026-12-02。「固有進行の中に、強進行・弱進行が含まれていると、有利になりすぎる」というご指摘。docs/tricks_spec.md の 0-8）。
+//   カノン進行（弱進行の仲間）が取っているつながりには、弱進行を足さない。ツーファイブワン・ふつうの強進行（強進行の仲間）が取っているつながりには、強進行を足さない。
+//   opts.noOverlay: 重ねない（点数の調整・テスト用）
 // ------------------------------------------------------------
-function weakOverlayPass(segments, instances) {
-  const pat = PATTERNS.find((p) => p.id === 'weak');
-  const kind = TRICKS.weak_motion;
-  if (!pat || !kind) return;
-  segments.forEach((seg, si) => {
-    for (let i = 0; i + 1 < seg.length; i++) {
-      const a = seg[i], b = seg[i + 1];
-      if (a.blocked || b.blocked || a.chord.isRepeat || b.chord.isRepeat || rootMotion(a.chord, b.chord) !== 7) continue;
-      if (instances.some((x) => x.kind === 'weak_motion' && x.segment === si && x.from <= i && x.to >= i + 1)) continue;        // すでに、弱進行（カノン進行を含む）が、このつながりを取っている
-      instances.push({
-        id: 'weak', kind: 'weak_motion', group: kind.group, variant: null, name: kind.name, sub: kind.sub || null, color: kind.color,
-        segment: si, from: i, to: i + 1, startPos: a.first, endPos: b.last, endFirst: b.first,
-        positions: [...a.positions, ...b.positions], chords: [a.chord.name, b.chord.name], symbols: [a.chord.symbol, b.chord.symbol],
-        points: pat.points, generic: true, soft: false, overlay: true, reason: kind.explain,
-      });
-    }
-  });
+const OVERLAYS = [{ id: 'weak', motion: 7, kind: 'weak_motion' }, { id: 'strong', motion: 5, kind: 'dominant_motion' }];
+function overlayPass(segments, instances) {
+  for (const ov of OVERLAYS) {
+    const pat = PATTERNS.find((p) => p.id === ov.id);
+    const kind = TRICKS[ov.kind];
+    if (!pat || !kind) continue;
+    segments.forEach((seg, si) => {
+      for (let i = 0; i + 1 < seg.length; i++) {
+        const a = seg[i], b = seg[i + 1];
+        if (a.blocked || b.blocked || a.chord.isRepeat || b.chord.isRepeat || rootMotion(a.chord, b.chord) !== ov.motion) continue;
+        if (instances.some((x) => x.kind === ov.kind && x.segment === si && x.from <= i && x.to >= i + 1)) continue;        // すでに、同じ仲間の技（カノン進行・ツーファイブワン・ふつうの強進行 など）が、このつながりを取っている
+        const bonus = pat.bonus ? pat.bonus([a, b].map((e) => e)) : null;
+        const sec = ov.id === 'strong' && isSecondaryDominant(a.chord, b.chord);
+        const variant = ov.id === 'strong' ? (sec ? 'セカンダリードミナント' : '強進行') : null;
+        instances.push({
+          id: ov.id, kind: ov.kind, group: kind.group, variant, name: kind.name, sub: kind.sub || null, color: kind.color,
+          segment: si, from: i, to: i + 1, startPos: a.first, endPos: b.last, endFirst: b.first,
+          positions: [...a.positions, ...b.positions], chords: [a.chord.name, b.chord.name], symbols: [a.chord.symbol, b.chord.symbol],
+          points: pat.points + (sec && bonus ? bonus.points : 0), generic: true, soft: false, overlay: true, reason: (variant && kind.variants[variant]) || kind.explain,
+        });
+      }
+    });
+  }
 }
 
 const SEAM_KINDS = ['dominant_motion', 'weak_motion', 'half_step_down'];
@@ -672,7 +682,7 @@ export function analyze(board, table, opts = {}) {
     }
   }
   if (board.length === 8) seamPass(board.length, segments, claimed, claimedKinds, instances);          // 8番 → 1番（ループのつなぎ目）の進行系の技
-  weakOverlayPass(segments, instances);                                                                // 弱進行は、ほかの技が同じつながりを取っていても、重ねて認める（2026-12-01 夜のご指定）
+  if (!opts.noOverlay) overlayPass(segments, instances);                                               // 弱進行・強進行は、ほかの技が同じつながりを取っていても、重ねて認める（2026-12-01 夜・12-02 のご指定）
   // パッシング・ディミニッシュ: 飛ばした dim ごとに、1つの技（dim とそのとなりのコード。進行のつながり（claimed）は、取らない）
   chained.forEach((c, si) => {
     for (const o of c.ornaments) {
@@ -693,15 +703,20 @@ export function analyze(board, table, opts = {}) {
   oddities.sort((a, b) => a.startPos - b.startPos);
 
   // ---- 点数 ----
+  //   重ねた技（overlay。弱進行・強進行）は、「そのつながりを取っている技（親）」の、一部として数える（2026-12-02）:
+  //     ・同じ種類の繰り返しの数・コンボの鎖・種類の数には、入れない / ・親の「繰り返しの倍率」「コンボの倍率」を、そのまま使う（親が ×0.6 なら、重ねた技も ×0.6。親が、コンボの中なら、同じ倍率）
+  //     ・1つの親の中に、同じ種類の重ねた技が、いくつもあるとき（ラグタイムの強進行 ×4 など）だけ、2つ目から、点が下がる（×0.6・×0.4…）
+  //   → 名前のついた進行（親）の素点を、重ねた技のぶんだけ下げておけば、どんな盤の中でも、これまでと同じ合計になる（固有進行が、有利にならない）
   const seen = {};
   instances.forEach((ins) => {
+    if (ins.overlay) return;
     const n = (seen[ins.kind] = (seen[ins.kind] || 0) + 1);
     ins.repeatMult = SCORE.repeatMult[Math.min(n, SCORE.repeatMult.length) - 1];
   });
-  // コンボ: 同じセグメントで、駒を共有してつながった技のかたまり
+  // コンボ: 同じセグメントで、駒を共有してつながった技のかたまり（重ねた技は、入れない）
   const chains = [];
   for (const ins of instances) {
-    if (ins.overlay) continue;                                       // 重ねた弱進行は、コンボに入れない（別の技と、同じ駒の上で重なるだけ）。あとで、1つずつの鎖にする
+    if (ins.overlay) continue;
     const last = chains[chains.length - 1];
     if (last) {
       const prev = last[last.length - 1];
@@ -709,7 +724,6 @@ export function analyze(board, table, opts = {}) {
     }
     chains.push([ins]);
   }
-  for (const ins of instances) if (ins.overlay) chains.push([ins]);
   let base = 0;
   const lines = [];
   chains.forEach((chain, ci) => {
@@ -721,7 +735,20 @@ export function analyze(board, table, opts = {}) {
       lines.push(ins);
     });
   });
-  const kinds = new Set(instances.map((i) => i.kind));
+  const ovCount = new Map();                                          // 親ごと・種類ごとの、重ねた技の数（2つ目から、点が下がる）
+  for (const ov of instances.filter((i) => i.overlay)) {
+    const parent = instances.find((x) => !x.overlay && x.segment === ov.segment && x.segment >= 0 && x.from <= ov.from && x.to >= ov.to);
+    const key = `${instances.indexOf(parent)}|${ov.kind}`;
+    const n = (ovCount.get(key) || 0) + 1; ovCount.set(key, n);
+    ov.parentId = parent ? parent.id : null;
+    ov.repeatMult = (parent ? parent.repeatMult : 1) * SCORE.repeatMult[Math.min(n, SCORE.repeatMult.length) - 1];
+    ov.comboMult = parent ? parent.comboMult : 1;
+    ov.chain = parent ? parent.chain : -1;
+    ov.total = Math.round(ov.points * ov.repeatMult * ov.comboMult);
+    base += ov.total;
+    lines.push(ov);
+  }
+  const kinds = new Set(instances.filter((i) => !i.overlay).map((i) => i.kind));            // 重ねた技（overlay）は、種類の数に、数えない
   const variety = 1 + SCORE.varietyStep * Math.max(0, kinds.size - 1);
   const penalty = oddities.reduce((s, o) => s + o.penalty, 0);
   // ジャッジ（講評）: 名前のついた技にならなかったつながりを見て、耳に馴染む並びには加点、進行感のない並びには減点・指摘（sense.js）

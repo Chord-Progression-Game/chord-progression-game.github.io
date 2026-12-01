@@ -9,7 +9,7 @@ import { isPhone } from './layout.js';
 import { poseForChord } from '../core/figuremap.js';
 import { listExtras } from '../core/scorediff.js';
 import { slidesFor } from '../game/tutorial_slides.js';
-import { richNodes } from './richtext.js';
+import { richNodes, richInto } from './richtext.js';
 
 // 技の表示名: 「王道進行」のように、よく知られた名前があれば、それを大きく。「？」（小節の頭の Ⅴ）は、「？ 小節頭のⅤ」
 export function trickTitle(ins) { return ins.warn ? `？ ${ins.title}` : (ins.sub && !ins.variant ? ins.sub : ins.name); }
@@ -76,7 +76,7 @@ export class HUD {
     e.stageTitle.textContent = stage.title;
     e.goalChip.style.setProperty('--c', stage.color || '#66ffcc');
     e.goalChip.classList.remove('done');
-    e.goalText.textContent = stage.goalText || '';
+    richInto(e.goalText, stage.goalText || '');                                   // 用語（『…』・用語集の言葉）は、青い下線（タップで説明。2026-12-02: 全モード・全画面）
     e.goalChip.classList.toggle('hidden', !stage.goalText);
     e.guideTitle.textContent = stage.title;
     this.setTimerVisible(mode === 'challenge');
@@ -86,39 +86,40 @@ export class HUD {
     this.el.best.textContent = mode === 'free' ? `ベスト ${this.save.best.free || 0}` : mode === 'challenge' ? `ベスト ${this.save.best.challenge || 0}` : mode === 'melody' ? `ベスト ${((this.save.melody || {})[stage.id] || {}).best || 0}` : mode === 'trial' ? `ベスト ${((this.save.trial || {})[stage.id] || {}).best || 0}` : '';
   }
 
-  setGoalDone(done) { if (!this.stage || !this.stage.goalText) return; this.el.goalChip.classList.toggle('done', !!done); this.el.goalText.textContent = done ? `✓ ${this.stage.doneText || this.stage.goalText.replace('を決めよう', 'が決まった！').replace('を置いてみよう', '')}` : this.stage.goalText; }
+  setGoalDone(done) { if (!this.stage || !this.stage.goalText) return; this.el.goalChip.classList.toggle('done', !!done); richInto(this.el.goalText, done ? `✓ ${this.stage.doneText || this.stage.goalText.replace('を決めよう', 'が決まった！').replace('を置いてみよう', '')}` : this.stage.goalText); }
 
   _buildGuideBody() {
     const s = this.stage, body = clear(this.el.guideBody);
+    const R = (t) => richNodes(t);                                                  // 文の中の用語は、青い下線（全部の出現。タップで説明）
     if (this.mode === 'tutorial') {
       const hasSlides = slidesFor(s.id).length > 0;
       if (hasSlides) body.append(this._slidesButton());                                                                // 説明は、絵つきのスライドで、1枚ずつ（黄色のボタン。いつでも、もういちど見られる）。長い文は、ここに並べない
       if (s.solution && s.solution.length) body.append(this._listenButton(s.solution.map((x) => x[1]), s.bpm));        // 先に聴いてから、組み立てる（先に聴かせて、あとで名前をつける）
-      if (!hasSlides) { const seen = new Set(); for (const p of s.intro) body.append(h('p', {}, ...richNodes(p, seen))); }
+      if (!hasSlides) for (const p of s.intro) body.append(h('p', {}, ...R(p)));
       this.stepBox = h('div', { class: 'steps' });
       body.append(this.stepBox);
       body.append(h('div', { class: 'note' }, 'わからなくなったら右上の「ヒント」を押すと、次の候補がうっすら出ます。'));
     } else if (this.mode === 'trial') {
       // チャレンジステージ: 条件の一覧（守れているものに ✓）・ノルマ・「提出する」ボタン。条件の一覧は setTrial が作る（案内の欄 stepBox は使わない）
-      for (const p of s.intro) body.append(h('p', {}, p));
+      for (const p of s.intro) body.append(h('p', {}, ...R(p)));
       this.stepBox = null;
       this.trialNorm = h('div', { class: 'trial-norm' });
       this.trialBox = h('div', { class: 'steps trial-rules' });
       this.trialBtn = h('button', { class: 'chip primary', id: 'btn-trial-done', disabled: true, onclick: () => { if (this.onTrialDone) this.onTrialDone(); } }, 'できた！ 提出する');
       body.append(this.trialNorm, this.trialBox, this.trialBtn,
-        h('div', { class: 'note' }, '条件が全部そろって、得点がノルマ以上になったら、「提出する」を押そう。得点が高いほど、星がふえます（ノルマの1.4倍で ★★・1.8倍で ★★★）。'));
+        h('div', { class: 'note' }, ...R('条件が全部そろって、得点がノルマ以上になったら、「提出する」を押そう。得点が高いほど、星がふえます（ノルマの1.4倍で ★★・1.8倍で ★★★）。')));
     } else if (this.mode === 'challenge') {
-      body.append(h('p', {}, '制限時間のあいだに技を決めて、得点をのばそう。'), h('p', {}, '得点は「いま盤の上で決まっている技」の合計です。駒をはずしても点がなくなるだけ。何度でも組み替えられます。'),
-        h('p', {}, 'ドラッグした駒を盤の外に出すと、取りやめになります。'));
+      body.append(h('p', {}, ...R('制限時間のあいだに技を決めて、得点をのばそう。')), h('p', {}, ...R('得点は「いま盤の上で決まっている技」の合計です。駒をはずしても点がなくなるだけ。何度でも組み替えられます。')),
+        h('p', {}, ...R('ドラッグした駒を盤の外に出すと、取りやめになります。')));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
     } else if (this.mode === 'melody') {
-      for (const p of s.intro) body.append(h('p', {}, p));
+      for (const p of s.intro) body.append(h('p', {}, ...R(p)));
       body.append(legendEl(h));
-      for (const t of s.tips || []) body.append(h('div', { class: 'note tip' }, `ポイント: ${t}`));
-      body.append(h('div', { class: 'note' }, '得点 = コード進行の点（技・ジャッジ）+ メロディとの相性の点。和音を置くたびに帯の音の色と点が変わります。置き終わったら、帯の「できた！ 採点する」を押そう。'));
+      for (const t of s.tips || []) body.append(h('div', { class: 'note tip' }, ...R(`ポイント: ${t}`)));
+      body.append(h('div', { class: 'note' }, ...R('得点 = コード進行の点（技・ジャッジ）+ メロディとの相性の点。和音を置くたびに帯の音の色と点が変わります。置き終わったら、帯の「できた！ 採点する」を押そう。')));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
     } else {
-      const ht = (t) => h('p', { class: 'ht' }, t);                                  // ht: 理論の助けを OFF にすると、かくす文（操作・機能の説明）
+      const ht = (t) => h('p', { class: 'ht' }, ...R(t));                                  // ht: 理論の助けを OFF にすると、かくす文（操作・機能の説明）
       body.append(ht('駒をドラッグして盤に置こう。1〜8の順番にループして演奏されます。'), ht(`技が決まると、その部分が光って名前が出ます。駒を置く・外すと、その駒の上に、点が動いた理由が出ます。${Object.keys(TRICKS).length}種類の技を全部見つけてみよう。`),
         ht('置いた駒はドラッグで動かせます。ダブルクリックではずせます。'), ht('上の帯（シークバー）をつかんで動かすと、演奏を巻き戻したり、先へ進めたりできます。止めているときも動かせます。'), ht('置いた駒の左がわ・右がわに、別の駒を重ねると、1つのマスを2つ（1拍ずつ）に分けられます。分けたマスの駒は、指した側だけ、はずせます。'), ht('気に入った進行は上の「☆ プリセット」で保存できます。'), ht('できた進行には上の「♪ メロディ」でメロディをつけられます。自動でつけることも自分で書くこともできます。プリセットにはメロディもいっしょに保存できます。'));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
@@ -401,7 +402,7 @@ export class HUD {
     const sub = trickSub(ins);
     e.why.style.setProperty('--c', ins.color);
     e.whyName.textContent = `${trickTitle(ins)}${sub ? `（${sub}）` : ''}`;
-    e.whyText.textContent = ins.reason;
+    richInto(e.whyText, ins.reason);                                              // 理由・メロディの聞こえ方の説明にも、用語の青い下線
     e.why.style.animation = 'none'; void e.why.offsetWidth; e.why.style.animation = '';     // 新しい技のたびに、すべり込ませる
   }
 

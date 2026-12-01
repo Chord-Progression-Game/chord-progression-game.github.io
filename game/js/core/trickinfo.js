@@ -25,6 +25,7 @@ const CONDITION_BY_ID = {
   cliche: '盤の、どの位置でも決まります。同じルートの和音が3つ以上続いて、内側の声（ルート・5度・6度・7度。3度は動かさない）が、半音ずつ、同じ向きに動き続けると決まります（例: Ⅰ → ⅠM7 → Ⅰ7）。',
   passing_dim: '盤の、どの位置でも決まります。ディミニッシュ（dim7）が、前か後のコードの、半音上か半音下にあると決まります（例: Ⅴ♯dim7 → Ⅵm7）。進行そのものは、ディミニッシュを飛ばして数えます（ⅣM7 → Ⅲ7｜Ⅴ♯dim7 → Ⅵm7 → Ⅰ7 は、丸サ進行になります）。冒頭（1番）の Ⅴ♯dim7 は「？」なので、決まりません。',
   plagal: 'フレーズの終わり（4番・8番、または最後の駒）で、Ⅳ（ⅣM7）から Ⅰ（ⅠM7）へ進むと決まります。Ⅰ のあとに、同じルートの和音（Ⅰ7 など）が続いて終わっても、決まります。',
+  strong: 'ルートが完全5度下がる（＝完全4度上がる）つながりなら、盤の、どの位置でも、どの和音でも、決まります（例: Ⅴ → Ⅰ・Ⅱm → Ⅴ・Ⅲ7 → Ⅵm）。ほかの技（終止・名前のついた進行など）が、同じつながりを取っていても、重ねて決まります。Ⅴ7 のようなドミナントが、Ⅰ 以外へ進むときは、セカンダリードミナントになります。',
   weak: 'ルートが完全4度下がる（＝完全5度上がる）つながりなら、盤の、どの位置でも、どの和音でも、決まります（例: Ⅳ → Ⅰ・Ⅰ → Ⅴ・Ⅵm → Ⅲm）。ほかの技（終止・名前のついた進行など）が、同じつながりを取っていても、重ねて決まります。',
 };
 
@@ -63,6 +64,8 @@ export function trickDetail(ins) {
   const kind = TRICKS[ins.kind];
   if (!kind) return null;
   const pat = patternOf(ins);
+  const parentPat = ins.overlay && ins.parentId ? PATTERNS.find((p) => p.id === String(ins.parentId).replace('@loop', '')) : null;
+  const parentName = parentPat && TRICKS[parentPat.kind] ? (TRICKS[parentPat.kind].sub || TRICKS[parentPat.kind].name) : null;
   const variantText = ins.variant && kind.variants ? kind.variants[ins.variant] || null : null;
   const baseTitle = ins.sub && !ins.variant ? ins.sub : ins.name;
   return {
@@ -72,6 +75,8 @@ export function trickDetail(ins) {
     explain: variantText || kind.explain, general: kind.explain,
     variants: Object.entries(kind.variants || {}).map(([name, text]) => ({ name, text, here: name === ins.variant })),
     condition: conditionText(ins, pat),
+    overlayNote: ins.overlay ? `この技は、${parentName ? `「${parentName}」` : 'ほかの技'}が取っているつながりに、重ねて決まりました。点は、${parentName ? `「${parentName}」` : 'その技'}と同じ倍率（同じ種類の繰り返し・コンボ）で数えます。` : null,
+    pointsNote: kind.group === 'named' || kind.group === 'cadence' || kind.group === 'borrowed' ? '名前のついた進行・終止の中にある、強進行・弱進行は、別の技として、重ねて数えます（そのぶん、この技の基本の点は、下げてあります。合計は、これまでと同じです）。' : null,
     points: { base: pat ? pat.points : ins.points, extra: pat ? ins.points - pat.points : 0, instance: ins.points, repeatMult: ins.repeatMult, comboMult: ins.comboMult, total: ins.total, repeatRule: SCORE.repeatMult, comboRule: SCORE.comboMult },
     reason: ins.reason,
     songs: kind.custom ? null : songsFor(ins),

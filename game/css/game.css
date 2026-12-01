@@ -223,8 +223,8 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 /* 理由: 最後に決まった技の、説明（右の列に残る。ゆっくり読める） */
 .why-card { margin-top: 0.8rem; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--c, var(--accent)); border-radius: 3px; padding: 0.5rem 0.8rem 0.6rem; animation: slidein 0.22s ease-out; }
 .why-head { display: flex; align-items: baseline; gap: 0.6rem; }
-.why-head b { font-weight: 800; letter-spacing: 0.06em; font-size: 0.74rem; color: var(--dim); }
-.why-head span { font-weight: 800; font-size: 0.92rem; }
+.why-head b { font-weight: 800; letter-spacing: 0.06em; font-size: 0.74rem; color: var(--dim); flex: none; white-space: nowrap; }       /* 長い技の名前のとき、「理由」が縦に折れない（2026-12-02） */
+.why-head span { font-weight: 800; font-size: 0.92rem; min-width: 0; }
 .why-card p { margin: 0.3rem 0 0; font-size: 0.8rem; line-height: 1.65; color: #ddd6c6; }
 @keyframes stampin { from { transform: scale(1.25) rotate(-2deg); opacity: 0; } 60% { transform: scale(0.97) rotate(-1deg); opacity: 1; } to { transform: scale(1) rotate(-1.2deg); opacity: 1; } }
 @keyframes stampout { to { opacity: 0; transform: translateY(-8px) rotate(-1.2deg); } }

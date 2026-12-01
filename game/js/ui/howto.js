@@ -88,7 +88,8 @@ export const HOWTO_PAGES = [
     art: () => art(
       board({ 1: ['Ⅵm', 'T'], 2: ['Ⅳ', 'SD'], 3: ['Ⅴ7', 'D'], 4: ['Ⅰ', 'T'] }, { extra: [
         h('div', { class: 'ht-brace', style: { '--from': 1, '--span': 3 } }, tag('小室進行 +276', 'trick')),
-        h('div', { class: 'ht-brace', style: { '--from': 3, '--span': 2 } }, tag('Ⅴ-Ⅰ終止 +230', 'trick'))] }),            // 数字は、実際の判定の結果（Ⅵm Ⅳ Ⅴ7 Ⅰ。どちらも ×1.15）。2026-12-01 夜に直した（以前は、Ⅳ → Ⅴ7 を、ドミナントモーションとしていた = 誤り。Ⅳ → Ⅴ7 は、全音上がるので、強進行ではない）
+        h('div', { class: 'ht-brace', style: { '--from': 3, '--span': 2 } }, tag('Ⅴ-Ⅰ終止 +115', 'trick')),
+        h('div', { class: 'ht-brace', style: { '--from': 3, '--span': 2 } }, tag('強進行 +115', 'trick'))] }),            // 数字は、実際の判定の結果（Ⅵm Ⅳ Ⅴ7 Ⅰ。どれも ×1.15。Ⅴ-Ⅰ終止の中の強進行も、重ねて数える。2026-12-02）。2026-12-01 夜に直した（以前は、Ⅳ → Ⅴ7 を、ドミナントモーションとしていた = 誤り。Ⅳ → Ⅴ7 は、全音上がるので、強進行ではない）
       row(tag('技がつながる = COMBO ×1.15', 'num'), tag('種類がふえる = ボーナス', 'num'))),
     notes: ['盤の上の技の名前・右の「技」の一覧を押すと、くわしい説明と、その進行が使われている曲が出ます。', '同じ技のくり返しは、点が下がります。ちがう技をつなぐと、コンボと種類で、点がふえます。', '名前のつかないつながりも、耳に馴染むものは加点、進行感のないものは減点（ジャッジ）。'],
   },
@@ -189,9 +190,9 @@ export class HowTo {
       h('div', { class: 'ht-head' }, h('b', {}, '使い方'), h('h3', {}, p.title), h('span', { class: 'ht-count' }, `${this.index + 1} / ${this.pages.length}`),
         h('button', { class: 'chip', id: 'ht-close', onclick: () => this.close() }, '閉じる')),
       h('div', { class: 'ht-body' },
-        h('p', { class: 'ht-lead' }, ...richNodes(p.lead, new Set())),                          // 用語は、青い下線（タップで説明）。同じ用語は、1ページの中で、最初の1回だけ
+        h('p', { class: 'ht-lead' }, ...richNodes(p.lead)),                          // 用語は、青い下線（タップで説明）。全部の出現（richtext.js の LINK_ALL）
         p.art(),
-        h('ul', { class: 'ht-notes' }, ...(() => { const seen = new Set(); return p.notes.map((n) => h('li', {}, ...richNodes(n, seen))); })())),
+        h('ul', { class: 'ht-notes' }, ...p.notes.map((n) => h('li', {}, ...richNodes(n))))),
       h('div', { class: 'ht-foot' },
         h('button', { class: 'chip', id: 'ht-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1) }, '◀ まえ'),
         h('div', { class: 'ht-dots' }, ...this.pages.map((q, k) => h('button', { class: `ht-dot${k === this.index ? ' on' : ''}`, 'aria-label': `${k + 1}ページ: ${q.title}`, onclick: () => this.go(k) }))),
