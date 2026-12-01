@@ -97,7 +97,7 @@ export class HUD {
       if (!hasSlides) { const seen = new Set(); for (const p of s.intro) body.append(h('p', {}, ...richNodes(p, seen))); }
       this.stepBox = h('div', { class: 'steps' });
       body.append(this.stepBox);
-      body.append(h('div', { class: 'note' }, 'わからなくなったら、盤の上にうっすら出る「ヒント」の札を見てみよう（右上の「ヒント」で、オン・オフ）。'));
+      body.append(h('div', { class: 'note' }, 'わからなくなったら右上の「ヒント」を押すと、次の候補がうっすら出ます。'));
     } else if (this.mode === 'trial') {
       // チャレンジステージ: 条件の一覧（守れているものに ✓）・ノルマ・「提出する」ボタン。条件の一覧は setTrial が作る（案内の欄 stepBox は使わない）
       for (const p of s.intro) body.append(h('p', {}, p));

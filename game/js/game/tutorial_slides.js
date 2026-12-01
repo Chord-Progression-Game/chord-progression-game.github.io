@@ -24,7 +24,7 @@ export const TUTORIAL_SLIDES = {
       art: [{ kind: 'scale', hi: [1, 4, 5, 6] }, { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm'], label: false }] },
     { text: '駒の下の段は、いまのキー（C = ド）でのコードの名前です。\nⅠ = C・Ⅳ = F・Ⅴ = G・Ⅵm = Am\nキーが変わると下の段だけ変わります。曲の「形」は上の段で見ます。',
       art: { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm'], symbols: true, label: false, caption: '上の段 = 度数 ／ 下の段 = コードの名前（Key = C）' }, notes: ['key'] },
-    { text: 'コードの種類で、性格が変わります。\nⅠ = 安定・すっきり\nm = 暗い（マイナー）\n7 = 緊張する（セブンス）\nsus4 = 宙ぶらりん',
+    { text: 'コードの種類で、性格が変わります。\nⅠ = 安定・すっきり\nm = 暗い（マイナー）\n7 = 緊張する（セブンス）\nM7 = おしゃれで浮遊感（メジャーセブンス）\nsus4 = 宙ぶらりん',
       art: story([{ c: 'Ⅰ', say: '安定・すっきり' }, { c: 'Ⅵm', say: '暗い' }, { c: 'Ⅴ7', say: '緊張する' }, { c: 'Ⅴsus47', say: '宙ぶらりん' }], { symbols: true }) },
     { text: 'この最初のステージでは、技の判定はおやすみです。Ⅰ・Ⅵm・Ⅳ を 1・2・3番に置いて、聴いてみましょう。', art: board({}, { ghost: { 1: 'Ⅰ', 2: 'Ⅵm', 3: 'Ⅳ' }, mark: [1, 2, 3], cols: 4 }) },
   ],
@@ -140,7 +140,7 @@ export const TUTORIAL_SLIDES = {
 };
 
 // 最後の1枚の下に出す、小さな案内（どのステージでも、同じ）
-export const SLIDES_LAST_NOTE = 'わからなくなったら、盤の上にうっすら出る「ヒント」の札を見てみましょう（上の「ヒント」で、オン・オフ）。この説明は、「ガイド」を押すと、いつでも見られます。';
+export const SLIDES_LAST_NOTE = 'わからなくなったら、上の「ヒント」を押すと、次の候補がうっすら出ます。この説明は、「ガイド」を押すと、いつでも見られます。';
 
 // ステージ（id）のスライド。なければ、空
 export function slidesFor(stageId) { return TUTORIAL_SLIDES[stageId] || []; }

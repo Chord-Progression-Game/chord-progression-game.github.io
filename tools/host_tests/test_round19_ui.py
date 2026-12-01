@@ -5,7 +5,7 @@
   ① iPhone の振動: 本物のスイッチ（<input type="checkbox" switch>）を、ほぼ透明にして、駒・盤にかぶせる（ユーザーの iPhone で、確認ページの C・D だけ効いた）。
      駒を指でさわる・駒を選んで盤をさわって置く、のとき、スイッチが切りかわる（= iOS なら触覚が出る）。ふだんの操作（選ぶ・置く・ダブルタップ・なぞって置く・長押し）は、これまでどおり
      ※ Chrome には switch がないので、ふつうのチェックボックスとして切りかわる。触覚そのものは、本物の iPhone でしか確かめられない
-  ② ヒントは、はじめから ON（保存される。?hints=0 で、OFF から始められる）
+  ② ヒントは、はじめから ON（保存される。?hints=0 で、OFF から始められる）。ただし、チュートリアルは OFF から（2026-12-02 のご指定）
   ③ チュートリアルの説明（スライド）は、クリアずみのステージでも、始まるたびに開く。スマホは、全面ではなく、ポップアップ（うしろの操作する画面が、暗い背景で見える）
   ④ 用語の青い下線 → タップで説明のポップアップ → どこかをタップで消える（うしろのボタンは、押されない）。※（新しい用語の説明）
   ⑤ 弱進行: Ⅳ → Ⅰ だけでクリア（Ⅱm は、いらない）。フレーズの終わりでも、プラガル終止と重ねて決まる
@@ -81,8 +81,8 @@ def scenario_iphone(ch, port, label):
     n_cards = ch.eval("document.querySelectorAll('#tray .pc').length")
     n_sw = ch.eval("document.querySelectorAll('#tray .pc > input.hx-sw').length")
     ok("%s: 下の駒の1つ1つに、スイッチが1つずつ（%d枚）" % (label, n_cards), n_cards > 10 and n_cards == n_sw, [n_cards, n_sw])
-    ok("%s: スイッチは、ほぼ透明（0.02）・駒いっぱい・支援技術には見せない・switch 属性つき" % label, ch.eval("""(() => { const s = document.querySelector('#tray .pc > input.hx-sw'), c = s.parentElement, a = s.getBoundingClientRect(), b = c.getBoundingClientRect();
-        return getComputedStyle(s).opacity === '0.02' && Math.abs(a.width - b.width) < 8 && Math.abs(a.height - b.height) < 8 && s.getAttribute('aria-hidden') === 'true' && s.hasAttribute('switch') && s.type === 'checkbox'; })()"""))
+    ok("%s: スイッチは、ほぼ透明（0.004。目に見えない）・駒いっぱい・支援技術には見せない・switch 属性つき" % label, ch.eval("""(() => { const s = document.querySelector('#tray .pc > input.hx-sw'), c = s.parentElement, a = s.getBoundingClientRect(), b = c.getBoundingClientRect();
+        return parseFloat(getComputedStyle(s).opacity) > 0 && parseFloat(getComputedStyle(s).opacity) <= 0.005 && Math.abs(a.width - b.width) < 8 && Math.abs(a.height - b.height) < 8 && s.getAttribute('aria-hidden') === 'true' && s.hasAttribute('switch') && s.type === 'checkbox'; })()"""))
     ok("%s: 盤のスイッチは、あるが、ふだんは、さわれない（キャンバスが、盤の上の操作を受ける）" % label, ch.eval("""(() => { const b = document.querySelector('input.hx-board'); if (!b) return false; const p = __app.scene.slotToScreen(2, 0.4); const el = document.elementFromPoint(p.x, p.y);
         return getComputedStyle(b).pointerEvents === 'none' && el === document.querySelector('#gl') && !b.classList.contains('on'); })()"""))
     # --- 駒を指でさわる: 選ばれる + スイッチが切りかわる（= 触覚）+ 盤のスイッチが、さわれるようになる
@@ -176,9 +176,13 @@ def scenario_hints(ch, port):
     start_free(ch)
     check("ヒント: はじめから ON（フリープレイ）・上のボタンも ON", ch.eval("[__app.game.hintsOn, document.querySelector('#hint-state').textContent]"), [True, "ON"])
     ch.eval("__app.startStage(__stages.find((s) => s.id === 't01'), 'tutorial')"); time.sleep(0.9)
-    check("ヒント: チュートリアルでも、はじめから ON", ch.eval("__app.game.hintsOn"), True)
+    check("ヒント: チュートリアルは、OFF から（2026-12-02 のご指定。ほかのモードは、ON）", ch.eval("[__app.game.hintsOn, document.querySelector('#hint-state').textContent]"), [False, "OFF"])
+    click(ch, *center(ch, '#btn-hint')); time.sleep(0.4)
+    check("ヒント: チュートリアルで ON にしても、好み（ほかのモードの、はじめの状態）は、変わらない・保存も、変わらない", ch.eval("[__app.game.hintsOn, __app.hintsPref, __app.save.hints]"), [True, True, True])
+    click(ch, *center(ch, '#btn-hint')); time.sleep(0.3)
+    check("ヒント: チュートリアルで OFF にしても、好みは、変わらない（フリープレイは、ON のまま）", ch.eval("[__app.game.hintsOn, __app.hintsPref, __app.save.hints]"), [False, True, True])
     ch.eval("__app.startStage(__stages.find((s) => s.id === 't00'), 'tutorial')"); time.sleep(0.7)
-    check("ヒント: 最初のステージ（技の判定なし）では、候補は出ない（ON のまま）", ch.eval("[__app.game.hintsOn, __app.game.suggestions]"), [True, None])
+    check("ヒント: 最初のステージ（技の判定なし）では、候補は出ない", ch.eval("[__app.game.hintsOn, __app.game.suggestions]"), [False, None])
     ch.eval("__app.startStage(__free(), 'free')"); time.sleep(0.6)
     ch.eval("__app.game.place(0, __app.table.byName('Ⅳ').id)"); time.sleep(0.5)
     ok("ヒント: 駒を1つ置くと、次の候補の札（3Dの透けた札）が出る", ch.eval("__app.scene.ghosts.length") > 0)

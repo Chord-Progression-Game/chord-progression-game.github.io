@@ -22,13 +22,14 @@
   .row { display: flex; align-items: center; gap: 0.8rem; margin-top: 0.5rem; }
   .overlay { position: relative; margin-top: 0.5rem; min-height: 3.4rem; border: 2px dashed var(--accent); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: var(--accent); font-weight: 800; }
   .overlay input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0.02; }
+  .ops .overlay { margin-top: 0.5rem; min-height: 2.8rem; }
   code { color: var(--text); }
   #ua { word-break: break-all; font: 0.74rem/1.4 ui-monospace, Menlo, monospace; }
   ol { padding-left: 1.3rem; }
 </style></head>
 <body><main>
 <h1>振動の確認</h1>
-<p>iPhone で、Web ページから、振動（触覚）を出せる方法が、いまの iOS で、まだ使えるかを、調べるページです。ボタンを、1つずつ、押して、<b>指に、コツッと、感じるか</b>を、見てください。震えた方法の記号（<b>A〜H</b>）を、教えてください。</p>
+<p>iPhone で、Web ページから、振動（触覚）を出せる方法が、いまの iOS で、まだ使えるかを、調べるページです。ボタンを、1つずつ、押して、<b>指に、コツッと、感じるか</b>を、見てください。震えた方法の記号（<b>A〜I</b>）を、教えてください。</p>
 
 <div class="card info">
   <h2>この端末</h2>
@@ -73,10 +74,21 @@
   <p>iPhone には、この仕組みがありません（何も起きません）。Android の Chrome で、ためせます。</p>
   <button class="try" data-v="H">H をためす</button><div class="log"></div></div>
 
+<div class="card" id="cI"><h2><span class="k">I</span>透明度くらべ（ゲームの駒・盤と同じ形。指で、直接さわる）</h2>
+  <p>ゲームは、本物のスイッチを、ほぼ透明にして、駒・盤にかぶせています（2026-12-02 に、0.02 → 0.004 に）。<b>どの透明度まで、震えるか</b>を調べます。下の5つの点線の中を、<b>1つずつ、指で、直接さわって</b>ください。震えたか・うっすら見えるか、を、教えてください（0 = 完全に透明）。</p>
+  <div class="ops">
+    <div class="overlay op" data-op="0.02">0.02<input type="checkbox" switch aria-label="透明度 0.02" style="opacity:0.02"></div>
+    <div class="overlay op" data-op="0.01">0.01<input type="checkbox" switch aria-label="透明度 0.01" style="opacity:0.01"></div>
+    <div class="overlay op" data-op="0.004">0.004（ゲームの、いまの値）<input type="checkbox" switch aria-label="透明度 0.004" style="opacity:0.004"></div>
+    <div class="overlay op" data-op="0.002">0.002<input type="checkbox" switch aria-label="透明度 0.002" style="opacity:0.002"></div>
+    <div class="overlay op" data-op="0">0（完全に透明）<input type="checkbox" switch aria-label="透明度 0" style="opacity:0"></div>
+  </div>
+  <div class="log"></div></div>
+
 <div class="card">
   <h2>どう伝えるか</h2>
   <ol><li>この端末の、iOS のバージョン（上の表の、<code>iOS</code> のあと）。</li>
-  <li>震えた方法の、記号（A〜H。ぜんぶ震えなければ「なし」）。</li>
+  <li>震えた方法の、記号（A〜I。ぜんぶ震えなければ「なし」）。</li>
   <li>C（本物のスイッチ）が、震えたか。</li></ol>
   <p>この結果で、ゲームの振動を、どう作るかを、決めます（C だけ震える → 駒や場所に、本物のスイッチを、かぶせる方法を、ためせます）。</p>
 </div>
@@ -124,6 +136,12 @@
     } else {
       b.addEventListener('click', run[v]);
     }
+  });
+  // I: 透明度くらべ（どの透明度まで、さわれるか。切りかわった回数を、数える）
+  var opCounts = {};
+  document.querySelectorAll('.ops .op').forEach(function (box) {
+    var sw = box.querySelector('input'), op = box.getAttribute('data-op');
+    sw.addEventListener('change', function () { opCounts[op] = (opCounts[op] || 0) + 1; log('cI', '透明度 ' + op + ' のスイッチが切りかわった（' + opCounts[op] + '回）'); });
   });
   // C・D: 本物のスイッチ（指で、直接）
   ['C', 'D'].forEach(function (k) {

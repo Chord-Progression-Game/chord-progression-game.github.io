@@ -113,6 +113,7 @@ async function main() {
   const iosLayer = hapParam !== '0' && !iosTry && (hapParam === 'ios-touch' || (isIosDevice() && typeof navigator.vibrate !== 'function')) ? makeIosSwitchLayer({ doc: document, win: window }) : null;          // iPhone の Safari には navigator.vibrate がない（あれば、そちらを使う）
   const haptics = new Haptics({ touch: isTouchDevice, enabled: save.haptics !== false, ios: iosTry ? makeIosTicker(document) : null, iosTouch: iosLayer });
   app.haptics = haptics; app.iosLayer = iosLayer;
+  { const op = new URLSearchParams(location.search).get('hxop'); if (iosLayer && op !== null && op !== '' && Number.isFinite(Number(op))) document.documentElement.style.setProperty('--hx-op', String(Math.max(0, Math.min(1, Number(op))))); }          // ?hxop=0.02 など: スイッチの透明度を変える（動作確認用。はじめは 0.004 = 見えない）
   if (iosLayer) hud.onCard = (card) => iosLayer.decorateCard(card);                          // 下の駒（トレイ）に、スイッチを足す（駒を作るたびに）
   let lastPlayerAt = -1e9;                                                         // プレイヤー（指・マウス）が、最後に、盤の駒を動かした時刻。技・「？」・クリアの震えは、その直後（同じ操作の結果）だけ
   const playerRecently = () => performance.now() - lastPlayerAt < 250;
@@ -485,7 +486,7 @@ async function main() {
     enterMode(stage, mode);                       // メロディの帯・盤の見え方・メロディの音（メロディのステージだけ）
     hud.setStage(stage, mode);                    // 先に見出しを出す（loadStage が出すイベントを、画面が受けられるように）
     game.loadStage(stage, mode);
-    game.setHints(app.hintsPref);                    // ヒントは、はじめから ON（チュートリアルでも。2026-12-01 夜のご指定）。上の「ヒント」で、切りかえられる
+    game.setHints(mode === 'tutorial' ? hintsParam === '1' : app.hintsPref);                    // ヒントは、はじめから ON。ただし、チュートリアルは、OFF から（2026-12-02 のご指定。?hints=1 なら、チュートリアルも ON）。上の「ヒント」で、切りかえられる
     hud.buildTray(game.trayIds({ grouped: mode !== 'tutorial' }), { grouped: mode !== 'tutorial', addButton: mode === 'free' });
     $('#btn-chord-edit').classList.toggle('hidden', mode !== 'free'); $('#btn-chord-new').classList.toggle('hidden', mode !== 'free');
     applyMarks();                                  // 案内・ヒントの印は、トレイを作ったあとに付ける
@@ -831,7 +832,8 @@ async function main() {
     if (app.engine) app.engine.setBpm(bpm);
     hud.setBpm(bpm);
   }
-  function toggleHints() { app.hintsPref = !game.hintsOn; game.setHints(app.hintsPref); if (!hintsParam) { save.hints = app.hintsPref; writeSave(save); } hud.setToggle('#btn-hint', game.hintsOn, '#hint-state'); hud.toast(game.hintsOn ? 'ヒント ON: 次に置く候補がうっすら出ます' : 'ヒント OFF'); if (app.sfx && !app.muted && game.hintsOn) app.sfx.hint(); }
+  function toggleHints() { const on = !game.hintsOn; game.setHints(on); if (game.mode !== 'tutorial') { app.hintsPref = on; if (!hintsParam) { save.hints = on; writeSave(save); } }          // チュートリアルで切りかえても、好み（ほかのモードの、はじめの状態）は、変えない
+     hud.setToggle('#btn-hint', game.hintsOn, '#hint-state'); hud.toast(game.hintsOn ? 'ヒント ON: 次に置く候補がうっすら出ます' : 'ヒント OFF'); if (app.sfx && !app.muted && game.hintsOn) app.sfx.hint(); }
   // 音量（全体）とミュート。上のバーの「音」のボタン → 音量のメニュー（バーとミュート）。M キーは、ミュートの ON/OFF
   function applyVolume() {
     if (app.engine) { app.engine.setVolumes({ master: masterGainFor(save.volume, app.muted) }); app.engine.setMix(save.mix); }
