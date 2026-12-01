@@ -229,7 +229,7 @@ def scenario_passing_dim(ch, label):
     ok("%s: 技の一覧に、丸サ進行が出る（%s）" % (label, " / ".join(rows)[:120]), any("丸サ" in r for r in rows))
     ok("%s: 技の一覧に、パッシング・ディミニッシュが出る" % label, any("パッシング" in r for r in rows))
     ok("%s: 「進行感がない」「唐突」などの減点は、出ない" % label, not any(("進行感" in r or "唐突" in r) for r in rows))
-    check("%s: 点数が、dim を足す前（490）より高い（743。重ねた技を別の行にしたので、四捨五入で、以前の 742 より 1 高い）" % label, ch.eval("__app.game.analysis.score.total"), 743)
+    check("%s: 点数が、dim を足す前（490）より高い（737。重ねた技を別の行にして、局所的な技の種類 +2%% を 2つ（セカンダリードミナント・パッシング）。以前は 742）" % label, ch.eval("__app.game.analysis.score.total"), 737)
     # 技の詳細: パッシング・ディミニッシュの説明に、新しい定義が出る
     ch.eval("[...document.querySelectorAll('#trick-list li.clickable')].find((e) => /パッシング/.test(e.textContent)).click()")
     time.sleep(0.5)

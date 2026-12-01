@@ -211,3 +211,6 @@ body.has-slides .panel-head > b#guide-label::after { content: " ▶"; }
   .sl-actor { min-width: 3.2rem; }
   .sl-arrow { min-width: 2.6rem; }
 }
+
+/* ---- うしろの操作画面を、もっと暗く（2026-12-02 のご指定:「今のままだと情報量が多い」。ふつうのモーダルは 0.72 → スライドだけ 0.9）---- */
+#slides.modal { background: rgba(6, 5, 4, 0.9); }

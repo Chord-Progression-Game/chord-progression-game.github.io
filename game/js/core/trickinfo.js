@@ -76,7 +76,7 @@ export function trickDetail(ins) {
     variants: Object.entries(kind.variants || {}).map(([name, text]) => ({ name, text, here: name === ins.variant })),
     condition: conditionText(ins, pat),
     overlayNote: ins.overlay ? `この技は、${parentName ? `「${parentName}」` : 'ほかの技'}が取っているつながりに、重ねて決まりました。点は、${parentName ? `「${parentName}」` : 'その技'}と同じ倍率（同じ種類の繰り返し・コンボ）で数えます。` : null,
-    pointsNote: kind.group === 'named' || kind.group === 'cadence' || kind.group === 'borrowed' ? '名前のついた進行・終止の中にある、強進行・弱進行は、別の技として、重ねて数えます（そのぶん、この技の基本の点は、下げてあります。合計は、これまでと同じです）。' : null,
+    pointsNote: kind.group === 'named' || kind.group === 'cadence' || kind.group === 'borrowed' ? '名前のついた進行・終止の中にある、強進行・弱進行は、別の技として、重ねて数えます（そのぶん、この技の基本の点は、下げてあります。合計は、ほぼ、これまでと同じ。重ねた技の「種類」は、種類ボーナスに +2% だけ足されます）。' : null,
     points: { base: pat ? pat.points : ins.points, extra: pat ? ins.points - pat.points : 0, instance: ins.points, repeatMult: ins.repeatMult, comboMult: ins.comboMult, total: ins.total, repeatRule: SCORE.repeatMult, comboRule: SCORE.comboMult },
     reason: ins.reason,
     songs: kind.custom ? null : songsFor(ins),

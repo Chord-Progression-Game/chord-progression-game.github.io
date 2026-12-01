@@ -300,7 +300,7 @@ export class HUD {
     this.setScore(result.score.total);
     const maxMult = Math.max(1, ...result.instances.map((i) => i.comboMult || 1));
     e.combo.textContent = `COMBO ×${maxMult}`;
-    e.variety.textContent = `種類 ${result.score.kinds}`;
+    e.variety.textContent = `種類 ${result.score.varietyKinds ?? result.score.kinds}`;
     const oddities = result.oddities || [];
     const critiques = result.critiques || [];
     const melodyWhys = result.melody ? result.melody.steps.map(melodyStepWhy) : [];
@@ -338,7 +338,7 @@ export class HUD {
         h('div', { class: 'pt' }, c.points === 0 ? '—' : signed(c.points))));
     }
     // 足し算の、足りない行（2026-12-01 夜）: 種類ボーナス・高度なコード・ジャッジの上限。以前は、一覧の合計と、得点が合わなかった（例: 一覧 661・得点 742）
-    const EXTRA_TITLE = { variety: '技の種類が1つ増えるごとに、技の点が 5% 増えます', level: '技に使われた、難しい駒（Lv.2〜5）のボーナス', sensecap: 'ジャッジの加点は +320・減点は −160 までです' };
+    const EXTRA_TITLE = { variety: '技の種類が1つ増えるごとに、技の点が 5% 増えます（ドミナントモーション・弱進行・パッシング・ディミニッシュなどの局所的な技は 2%）', level: '技に使われた、難しい駒（Lv.2〜5）のボーナス', sensecap: 'ジャッジの加点は +320・減点は −160 までです' };
     for (const x of listExtras(result)) {
       list.append(h('li', { class: 'extra', dataset: { key: x.key }, title: EXTRA_TITLE[x.key] || (x.key === 'variety' ? '' : '') },
         h('div', { class: 'nm' }, x.label),

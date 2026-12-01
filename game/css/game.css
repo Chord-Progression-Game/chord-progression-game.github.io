@@ -693,7 +693,7 @@ body.web-only .web-only-show { display: inline-flex; }
 .pm-cell .pm-half { display: block; margin: 0; font-size: 0.66rem; line-height: 1.1; }
 
 /* 駒の上の人型（3D）に合わせて、下の駒のカードの絵も、同じ姿勢の人型（render/figureicons.js が作った絵を、--fig で受ける）。働きの色は、絵の下地 */
-.pc[data-pose] .ic { width: 2.4rem; height: 2.4rem; margin-top: 0.02rem; border-radius: 0.5rem; clip-path: none; background: var(--fig, none) center / 92% no-repeat, var(--c); }
+.pc[data-pose] .ic { flex: none; width: 2.4rem; height: 2.4rem; margin-top: 0.02rem; border-radius: 0.5rem; clip-path: none; background: var(--fig, none) center / 92% no-repeat, var(--c); }
 body.figures .legend .lg { border-radius: 2px; clip-path: none; }
 
 /* 遊びの記録（開発用。?rec=... のときだけ出る）: 始める前の選び・画面の隅の印・終わりの質問 */

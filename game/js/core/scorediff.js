@@ -50,7 +50,7 @@ export function scoreItems(res) {
     if (cap) put({ key: 'sensecap', kind: 'cap', label: 'ジャッジの上限', points: cap, color: null, source: null, note: '', positions: [] });
   }
   const varietyPts = Math.round((sc.base || 0) * (sc.variety || 1)) - (sc.base || 0);
-  if (varietyPts) put({ key: 'variety', kind: 'variety', label: `種類ボーナス（${sc.kinds}種類）`, points: varietyPts, color: null, source: null, note: '', positions: [] });
+  if (varietyPts) put({ key: 'variety', kind: 'variety', label: `種類ボーナス（${sc.varietyKinds ?? sc.kinds}種類）`, points: varietyPts, color: null, source: null, note: '', positions: [] });
   if (sc.levelBonus) put({ key: 'level', kind: 'level', label: '高度なコード', points: sc.levelBonus, color: null, source: null, note: '', positions: [] });
   if (sc.melody) put({ key: 'melody', kind: 'melody', label: 'メロディとの相性', points: sc.melody, color: null, source: null, note: '', positions: [] });
   return items;

@@ -225,7 +225,8 @@ export const HEAD_V = {
 export const SCORE = {
   repeatMult: [1, 0.6, 0.4, 0.3, 0.2],       // 同じ種類の技の、1回目・2回目・…（5回目以降は 0.2）
   comboMult: [1, 1, 1.15, 1.3, 1.45, 1.6],   // つながった技の数（0, 1, 2, 3, 4, 5以上）
-  varietyStep: 0.05,                         // 種類が1つ増えるごとに +5%
+  varietyStep: 0.05,                         // 種類が1つ増えるごとに +5%（名前のついた進行・終止・借用和音・内声の技）
+  varietyStepLocal: 0.02,                    // 局所的な技（つながり = motion の仲間: ドミナントモーション・弱進行・半音下・パッシング・ディミニッシュ。重ねた技も）は、種類が1つ増えるごとに +2%（2026-12-02 のご指定）
   headVPenalty: HEAD_V_PENALTY,
   // コードの難しさ（駒のレベル）のボーナス: 盤の上で、技に使われた「ちがう駒」ごとに、1回だけ足す。Lv1 は 0（技の点だけ）。技の倍率には、含めない
   levelBonus: { 1: 0, 2: 5, 3: 10, 4: 20, 5: 30 },
@@ -529,7 +530,7 @@ export function instanceKey(ins) { return `${ins.id}|${ins.startPos}|${ins.endPo
 // 弱進行・強進行は、無条件で認める（2026-12-01 夜のご指定:「弱進行は、完全4度下あるいは完全5度上への動きであれば無条件で認める」。2026-12-02 のご回答:「強進行も、認める」「弱進行の点数も含める」）。
 //   ふつうは、1つのつながりを、1つの技だけが取る（二重に数えない）。弱進行・強進行だけは、別の技（Ⅳ-Ⅰ終止・Ⅴ-Ⅰ終止・名前のついた進行など）が、そのつながりを取っていても、重ねて数える（overlay）。
 //   たとえば、Ⅳ → Ⅰ が、フレーズの終わりに来ると、Ⅳ-Ⅰ終止（プラガル終止）と、弱進行の、2つが決まる。Ⅴ7 → Ⅰ は、Ⅴ-Ⅰ終止と、強進行（ドミナントモーション）の、2つ。
-//   重ねた技は、コンボには入れない（別の技と、同じ駒の上で、重なるだけなので）。「種類の数」（variety の倍率）にも、数えない。「同じ種類の繰り返しで、点が下がる」ときは、ふつうの技を先に数えて、重ねた技は、あとから数える（重ねた技が、ふつうの技の点を、下げないように）。
+//   重ねた技は、コンボには入れない（別の技と、同じ駒の上で、重なるだけなので）。「種類の数」（variety の倍率）には、局所的な技として、1種類ごとに +2% だけ数える（2026-12-02。名前のついた進行・終止の種類は +5%）。「同じ種類の繰り返しで、点が下がる」ときは、ふつうの技を先に数えて、重ねた技は、あとから数える（重ねた技が、ふつうの技の点を、下げないように）。
 //   点は、ふつうの弱進行（60）・強進行（100。セカンダリードミナントなら 150）と同じ。ただし、**名前のついた進行・つながりの決まった終止は、その進行だけを置いたときの合計が、これまでと同じになるように、素点を下げてある**（2026-12-02。「固有進行の中に、強進行・弱進行が含まれていると、有利になりすぎる」というご指摘。docs/tricks_spec.md の 0-8）。
 //   カノン進行（弱進行の仲間）が取っているつながりには、弱進行を足さない。ツーファイブワン・ふつうの強進行（強進行の仲間）が取っているつながりには、強進行を足さない。
 //   opts.noOverlay: 重ねない（点数の調整・テスト用）
@@ -704,7 +705,7 @@ export function analyze(board, table, opts = {}) {
 
   // ---- 点数 ----
   //   重ねた技（overlay。弱進行・強進行）は、「そのつながりを取っている技（親）」の、一部として数える（2026-12-02）:
-  //     ・同じ種類の繰り返しの数・コンボの鎖・種類の数には、入れない / ・親の「繰り返しの倍率」「コンボの倍率」を、そのまま使う（親が ×0.6 なら、重ねた技も ×0.6。親が、コンボの中なら、同じ倍率）
+  //     ・同じ種類の繰り返しの数・コンボの鎖には、入れない（種類ボーナスには、+2% で数える）/ ・親の「繰り返しの倍率」「コンボの倍率」を、そのまま使う（親が ×0.6 なら、重ねた技も ×0.6。親が、コンボの中なら、同じ倍率）
   //     ・1つの親の中に、同じ種類の重ねた技が、いくつもあるとき（ラグタイムの強進行 ×4 など）だけ、2つ目から、点が下がる（×0.6・×0.4…）
   //   → 名前のついた進行（親）の素点を、重ねた技のぶんだけ下げておけば、どんな盤の中でも、これまでと同じ合計になる（固有進行が、有利にならない）
   const seen = {};
@@ -748,8 +749,16 @@ export function analyze(board, table, opts = {}) {
     base += ov.total;
     lines.push(ov);
   }
-  const kinds = new Set(instances.filter((i) => !i.overlay).map((i) => i.kind));            // 重ねた技（overlay）は、種類の数に、数えない
-  const variety = 1 + SCORE.varietyStep * Math.max(0, kinds.size - 1);
+  const kinds = new Set(instances.filter((i) => !i.overlay).map((i) => i.kind));            // 重ねた技（overlay）を除いた、技の種類（チャレンジステージの条件「ちがう種類の技」は、これ）
+  // 種類ボーナス（2026-12-02 のご指定）: 名前のついた進行・終止などの種類 = 1つ増えるごとに +5% / 局所的な技（つながり = motion の仲間。重ねた強進行・弱進行、パッシング・ディミニッシュなど）の種類 = 1つ増えるごとに +2%。
+  //   最初の1種類には、ボーナスがつかない（局所的な技だけの盤のときは、その中の最初の1種類）
+  //   局所的な技 = つながり（motion）の仲間の技（ドミナントモーション・弱進行・半音下・パッシング・ディミニッシュ。重ねた技・つなぎ目の技も）。カノン進行は、名前のついた進行なので、+5% の側
+  const isLocalIns = (i) => (TRICKS[i.kind] || {}).group === 'motion' && !String(i.id).startsWith('canon');
+  const mainSet = new Set(), localSet = new Set();
+  for (const i of instances) (isLocalIns(i) ? localSet : mainSet).add(i.kind);
+  for (const k of mainSet) localSet.delete(k);                                                // 同じ種類が、名前のついた技としても出ているときは、+5% の側で、1回だけ
+  const varietyKinds = mainSet.size + localSet.size;
+  const variety = 1 + SCORE.varietyStep * Math.max(0, mainSet.size - 1) + SCORE.varietyStepLocal * (mainSet.size === 0 ? Math.max(0, localSet.size - 1) : localSet.size);
   const penalty = oddities.reduce((s, o) => s + o.penalty, 0);
   // ジャッジ（講評）: 名前のついた技にならなかったつながりを見て、耳に馴染む並びには加点、進行感のない並びには減点・指摘（sense.js）
   const critiques = judge(segments, claimed, { phrase: ctx.phrase, kinds: claimedKinds }).concat(board.length === 8 ? loopNote(board.length, segments, instances) : []);
@@ -787,7 +796,7 @@ export function analyze(board, table, opts = {}) {
     }
   });
 
-  return { segments, instances, oddities, levelPieces, critiques, chains, score: { base, variety, penalty, levelBonus, senseGood: sense.good, senseBad: sense.bad, raw, total, kinds: kinds.size, combo: Math.max(0, ...chains.map((c) => c.length)) }, unclaimed };
+  return { segments, instances, oddities, levelPieces, critiques, chains, score: { base, variety, penalty, levelBonus, senseGood: sense.good, senseBad: sense.bad, raw, total, kinds: kinds.size, varietyKinds, combo: Math.max(0, ...chains.map((c) => c.length)) }, unclaimed };
 }
 
 // 8番の駒がドミナント系（Ⅴ7 など）なのに、ループのつなぎ目（8番 → 1番）が技にならないとき、その理由を、0点の指摘で知らせる（2026-11-23。「Ⅴ7 が 8番にあるのに、ドミナントモーションが加点されない」という指摘から。技の取りこぼしではなく、解決先がない・つながらない場合の説明）
