@@ -114,7 +114,7 @@ def main():
             idI, idV = ids(ch, "Ⅰ", "Ⅴ")
             drag_piece_to_slot(ch, "Ⅰ", 0); time.sleep(0.2)
             drag_piece_to_slot(ch, "Ⅴ", 1); time.sleep(0.2)
-            check("置く: Ⅰ・Ⅴ（Ⅰ→Ⅴ。後ろに駒がない = ドミナント終止）", [board(ch), ch.eval("JSON.stringify(__app.game.analysis.instances.map(i => i.kind))")], [("[%d,%d,null,null,null,null,null,null]" % (idI, idV)), '["dominant_ending"]'])
+            check("置く: Ⅰ・Ⅴ（Ⅰ→Ⅴ。後ろに駒がない = ドミナント終止 + 重ねた弱進行。2026-12-01 夜のご指定）", [board(ch), ch.eval("JSON.stringify(__app.game.analysis.instances.map(i => i.kind))")], [("[%d,%d,null,null,null,null,null,null]" % (idI, idV)), '["dominant_ending","weak_motion"]'])
             move_board_piece(ch, 0, slot_xy(ch, 3)); time.sleep(0.3)
             check("空きへ動かす（0番 → 3番）", board(ch), "[null,%d,null,%d,null,null,null,null]" % (idV, idI))
             move_board_piece(ch, 3, slot_xy(ch, 1)); time.sleep(0.3)
@@ -123,6 +123,7 @@ def main():
             check("盤の外に出す = はずす", board(ch), "[null,null,null,%d,null,null,null,null]" % idV)
             dblclick(ch, *slot_xy(ch, 3)); time.sleep(0.3)
             check("ダブルクリック = はずす", board(ch), "[null,null,null,null,null,null,null,null]")
+            ch.eval("__app.scorefx.clear()"); time.sleep(0.1)                                   # 点の札は、クリックで消える札（盤のクリックを、受けてしまうことがある）。先に消す
             click(ch, *center(ch, '.pc[data-id="%d"]' % idI)); time.sleep(0.2)
             check("カードをクリック = 選ぶ（印が付く）", ch.eval("[__app.input.armed, document.querySelectorAll('.pc.armed').length]"), [idI, 1])
             check("カードをクリック = 半透明の駒が持ち上がる（マウスについてくる）", ch.eval("(() => { const g = document.querySelector('#drag-ghost'); return [!g.classList.contains('hidden'), g.style.opacity, g.querySelector('.nm').textContent]; })()"), [True, "0.7", "Ⅰ"])

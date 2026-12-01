@@ -46,18 +46,14 @@ export class Input {
   // ドラッグの落とし先: 盤の上のときだけ。トレイなど、ほかの部品の上は、slot = -1
   dropTarget(e) {
     const el = document.elementFromPoint(e.clientX, e.clientY);
-    if (!el || el.id !== 'gl') return { slot: -1, zone: 'C', dx: 0 };
+    if (!this.isBoardEl(el)) return { slot: -1, zone: 'C', dx: 0 };
     return this.zoneAt(e.clientX, e.clientY);
   }
 
   attach() {
     $('#tray').addEventListener('pointerdown', (e) => this.onTrayDown(e));
-    this.canvas.addEventListener('pointerdown', (e) => this.onCanvasDown(e));
-    this.canvas.addEventListener('pointermove', (e) => this.onCanvasHover(e));
-    this.canvas.addEventListener('pointerleave', () => { if (!this.drag) this.scene.setHover(-1); });
-    this.canvas.addEventListener('dblclick', (e) => this.onDouble(e));
+    this.addSurface(this.canvas);
     $('#tray').addEventListener('contextmenu', (e) => this.onContextMenu(e));
-    this.canvas.addEventListener('contextmenu', (e) => this.onContextMenu(e));
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.isEditPick() && this.onEditPickCancel) { this.onEditPickCancel(); e.preventDefault(); return; }       // 「コードを編集」の選びをやめる
       if (e.key === 'Escape' && (this.drag || this.pending || this.armed !== null)) { this.cancel(); e.preventDefault(); }       // 取りやめだけ（メニューは開かない）
@@ -65,12 +61,23 @@ export class Input {
     });
   }
 
+  // 盤の面（キャンバス。iPhone の振動のスイッチも、同じ働きの面として足せる）に、指・マウスの操作を聞かせる
+  addSurface(el) {
+    (this.surfaces = this.surfaces || []).push(el);
+    el.addEventListener('pointerdown', (e) => this.onCanvasDown(e));
+    el.addEventListener('pointermove', (e) => this.onCanvasHover(e));
+    el.addEventListener('pointerleave', () => { if (!this.drag) this.scene.setHover(-1); });
+    el.addEventListener('dblclick', (e) => this.onDouble(e));
+    el.addEventListener('contextmenu', (e) => this.onContextMenu(e));
+  }
+  isBoardEl(el) { return !!el && (el === this.canvas || (this.surfaces || []).includes(el)); }
+
   // ---------- 押した ----------
   onTrayDown(e) {
     if (!this.enabled() || (e.button !== undefined && e.button > 0)) return;
     const card = e.target.closest('.pc');
     if (!card) return;
-    e.preventDefault();
+    if (!(e.pointerType === 'touch' && e.target.classList && e.target.classList.contains('hx-sw'))) e.preventDefault();          // iPhone: 振動のスイッチを、指でさわったときは、止めない（スイッチが切りかわって、触覚が出る）
     this.pending = { id: Number(card.dataset.id), from: 'tray', x0: e.clientX, y0: e.clientY, t0: performance.now() };
     this.listen();
     this.armLongPress(e);
@@ -95,7 +102,7 @@ export class Input {
     e.preventDefault();
     clearTimeout(this._lp);
     if (card) { this.pending = null; this.unlisten(); this.onContext({ id: Number(card.dataset.id), slot: -1, x: e.clientX, y: e.clientY }); return; }
-    if (e.target === this.canvas) {
+    if (this.isBoardEl(e.target)) {
       const z = this.zoneAt(e.clientX, e.clientY), slot = z.slot;
       if (slot >= 0 && this.game.board[slot] !== null) { this.pending = null; this.unlisten(); this.onContext({ id: this.game.pieceAt(slot, this.game.isSplit(slot) && z.zone === 'R' ? 1 : 0), slot, x: e.clientX, y: e.clientY }); }
     }
@@ -176,7 +183,7 @@ export class Input {
   // 盤の上にいるときだけ、スロット番号。トレイなど、ほかの部品の上は -1
   slotUnder(e) {
     const el = document.elementFromPoint(e.clientX, e.clientY);
-    if (!el || el.id !== 'gl') return -1;
+    if (!this.isBoardEl(el)) return -1;
     return this.scene.pickSlot(e.clientX, e.clientY);
   }
 
@@ -276,6 +283,7 @@ export class Input {
   setArmed(id, e = null) {
     this.armed = id;
     this.hud.setArmed(id);
+    if (this.onArmedChange) this.onArmedChange(id !== null);                     // iPhone の振動: 駒を選んでいるあいだだけ、盤のスイッチを、さわれるようにする
     if (id === null) { this.scene.setPreview(-1, null); this.scene.setHover(-1, false); this.canvas.style.cursor = 'default'; this._armedGhost(false); return; }
     if (e && e.pointerType === 'touch') { this._armedGhost(false); return; }               // 指のときは、駒を指について来させない（指の下に隠れるので）。トレイの駒の印で示す
     this._armedGhost(true, e);

@@ -4,6 +4,7 @@
 //   画面の部品だけ。開く・閉じるときの状態は、呼ぶ側（app.js）が決める（取り込みの画面と同じやり方）。
 import { h, clear } from './dom.js';
 import { buildArt } from './slideart.js';
+import { richNodes } from './richtext.js';
 
 // ---- 図の部品 ----
 const pc = (name, fn = 'T', cls = '') => h('span', { class: `ht-pc ${fn} ${cls}` }, name);
@@ -34,8 +35,8 @@ export const HOWTO_PAGES = [
     id: 'intro', title: 'コードをならべて、技にする',
     lead: '下の駒（コード）を、上の8つの場所にならべます。つながりが「技」になると、点が入ります。',
     art: () => art(
-      board({ 1: ['Ⅱm7', 'SD'], 2: ['Ⅴ7', 'D'], 3: ['ⅠM7', 'T'], 4: ['Ⅵm7', 'T'] }, { extra: [h('div', { class: 'ht-brace', style: { '--from': 1, '--span': 3 } }, tag('ツーファイブワン +400', 'trick'))] }),
-      row(tag('得点 420', 'num'), tag('COMBO ×1.15', 'num'), tag('種類 2', 'num')),
+      board({ 1: ['Ⅱm7', 'SD'], 2: ['Ⅴ7', 'D'], 3: ['ⅠM7', 'T'], 4: ['Ⅵm7', 'T'] }, { extra: [h('div', { class: 'ht-brace', style: { '--from': 1, '--span': 3 } }, tag('ツーファイブワン +460', 'trick')), h('div', { class: 'ht-brace', style: { '--from': 3, '--span': 2 } }, tag('偽終止 +173', 'trick'))] }),
+      row(tag('得点 750', 'num'), tag('COMBO ×1.15', 'num'), tag('種類 2', 'num')),                      // 数字は、実際の判定の結果（Ⅱm7 Ⅴ7 ⅠM7 Ⅵm7）。2026-12-01 夜に、実際の判定とそろえた
       tray([['Ⅰ', 'T'], ['Ⅳ', 'SD'], ['Ⅴ7', 'D'], ['Ⅵm', 'T'], ['Ⅱm7', 'SD'], ['ⅠM7', 'T']])),
     notes: ['ならべた駒は、1番から8番まで、くり返し演奏されます。', '技が決まるたびに、得点とコンボがふえます。', '決まった技は、右の「図鑑」に集まります。'],
   },
@@ -48,7 +49,8 @@ export const HOWTO_PAGES = [
       row(tag('上の段 = 度数'), tag('下の段 = コードの名前（Key = C）'))),
     notes: ['上の段（度数）: ドレミの何番目の音を、コードの土台（ルート）にするか。Ⅰ = ド・Ⅱ = レ・Ⅲ = ミ・Ⅳ = ファ・Ⅴ = ソ・Ⅵ = ラ・Ⅶ = シ。♭がつくと、半音下です（♭Ⅵ = ラ♭）。',
       '下の段（コードの名前）: いまのキー（C = ド）での名前です。キーが変わると、下の段だけ変わって、上の段は変わりません。曲の「形」は、上の段で見ます。',
-      '名前の後ろの記号: m = 暗い（マイナー）・7 = 緊張する（セブンス）・M7 = おしゃれ（メジャーセブンス）・sus4 = 宙ぶらりん・dim = 不安定・aug = ふわふわ・♭5 = 5度の音が半音下。'],
+      'コードの種類と、性格: Ⅰ = 安定・すっきり（ⅠM7 も、同じ仲間）・m = 暗い（マイナー）・7 = 緊張する（セブンス）・M7 = ルートから長7度上の音を足した、澄んだ響き（メジャーセブンス）・sus4 = 宙ぶらりん・dim = 不安定・aug = ふわふわ・♭5 = 5度の音が半音下。',
+      '青い下線の言葉は、タップすると、用語の説明が出ます（どこかをタップすると消えます）。'],
   },
   {
     id: 'place', title: '駒をおく',
@@ -84,9 +86,9 @@ export const HOWTO_PAGES = [
     id: 'trick', title: '技と、得点',
     lead: '名前のついたつながりが「技」。ならべるほど、組み合わせるほど、点がふえます。',
     art: () => art(
-      board({ 1: ['Ⅳ', 'SD'], 2: ['Ⅴ7', 'D'], 3: ['Ⅰ', 'T'] }, { extra: [
-        h('div', { class: 'ht-brace', style: { '--from': 1, '--span': 2 } }, tag('ドミナントモーション +100', 'trick')),
-        h('div', { class: 'ht-brace', style: { '--from': 2, '--span': 2 } }, tag('Ⅴ-Ⅰ終止 +200', 'trick'))] }),
+      board({ 1: ['Ⅵm', 'T'], 2: ['Ⅳ', 'SD'], 3: ['Ⅴ7', 'D'], 4: ['Ⅰ', 'T'] }, { extra: [
+        h('div', { class: 'ht-brace', style: { '--from': 1, '--span': 3 } }, tag('小室進行 +276', 'trick')),
+        h('div', { class: 'ht-brace', style: { '--from': 3, '--span': 2 } }, tag('Ⅴ-Ⅰ終止 +230', 'trick'))] }),            // 数字は、実際の判定の結果（Ⅵm Ⅳ Ⅴ7 Ⅰ。どちらも ×1.15）。2026-12-01 夜に直した（以前は、Ⅳ → Ⅴ7 を、ドミナントモーションとしていた = 誤り。Ⅳ → Ⅴ7 は、全音上がるので、強進行ではない）
       row(tag('技がつながる = COMBO ×1.15', 'num'), tag('種類がふえる = ボーナス', 'num'))),
     notes: ['盤の上の技の名前・右の「技」の一覧を押すと、くわしい説明と、その進行が使われている曲が出ます。', '同じ技のくり返しは、点が下がります。ちがう技をつなぐと、コンボと種類で、点がふえます。', '名前のつかないつながりも、耳に馴染むものは加点、進行感のないものは減点（ジャッジ）。'],
   },
@@ -127,7 +129,7 @@ export const HOWTO_PAGES = [
     id: 'bar', title: '上のバーの道具',
     lead: '音・プリセット・メロディは、上のバーから。',
     art: () => art(
-      h('div', { class: 'ht-bar' }, tag('ヒント OFF'), tag('☆ プリセット'), tag('♪ メロディ'), tag('♪ ピアノ ▾', 'on'), tag('音 50%')),
+      h('div', { class: 'ht-bar' }, tag('ヒント ON', 'on'), tag('☆ プリセット'), tag('♪ メロディ'), tag('♪ ピアノ ▾', 'on'), tag('音 50%')),
       h('div', { class: 'ht-menu' },
         ...[['音色', 'ピアノ'], ['ビート', '8ビート'], ['バッキング', 'ロング'], ['和音のつなぎ方', 'スムーズ（中）']].map(([k, v]) => h('div', { class: 'r' }, h('em', {}, k), h('b', {}, '◀  ', v, '  ▶'))))),
     notes: ['♪（音色）: 音色・ビート・バッキング・和音のつなぎ方を選びます。スムーズにすると、前の和音から、音の動きが少なくなるようにつなぎます。', '音: 全体・ドラム・バッキングの音量とミュート（M キー）。☆ プリセット: 気に入った進行の保存と呼び出し。', '♪ メロディ: メロディを自動でつけたり、書いたりできます（フリープレイ）。'],
@@ -187,9 +189,9 @@ export class HowTo {
       h('div', { class: 'ht-head' }, h('b', {}, '使い方'), h('h3', {}, p.title), h('span', { class: 'ht-count' }, `${this.index + 1} / ${this.pages.length}`),
         h('button', { class: 'chip', id: 'ht-close', onclick: () => this.close() }, '閉じる')),
       h('div', { class: 'ht-body' },
-        h('p', { class: 'ht-lead' }, p.lead),
+        h('p', { class: 'ht-lead' }, ...richNodes(p.lead, new Set())),                          // 用語は、青い下線（タップで説明）。同じ用語は、1ページの中で、最初の1回だけ
         p.art(),
-        h('ul', { class: 'ht-notes' }, ...p.notes.map((n) => h('li', {}, n)))),
+        h('ul', { class: 'ht-notes' }, ...(() => { const seen = new Set(); return p.notes.map((n) => h('li', {}, ...richNodes(n, seen))); })())),
       h('div', { class: 'ht-foot' },
         h('button', { class: 'chip', id: 'ht-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1) }, '◀ まえ'),
         h('div', { class: 'ht-dots' }, ...this.pages.map((q, k) => h('button', { class: `ht-dot${k === this.index ? ' on' : ''}`, 'aria-label': `${k + 1}ページ: ${q.title}`, onclick: () => this.go(k) }))),

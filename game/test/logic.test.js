@@ -36,6 +36,7 @@ export async function run(t) {
     return out;
   };
   const kinds = (r) => r.instances.map((i) => `${i.kind}${i.variant ? '|' + i.variant : ''}`);
+  const kindsMain = (r) => r.instances.filter((i) => !i.overlay).map((i) => `${i.kind}${i.variant ? '|' + i.variant : ''}`);      // 重ねた弱進行（overlay。2026-12-01 夜）を除いた、ふつうの技の一覧
 
   // ============ 1. コードの表 ============
   t.eq('コードの数（31種+→。2026-11-17 に Ⅵ・Ⅵsus4 を追加）', table.list.length, 32);
@@ -156,8 +157,22 @@ export async function run(t) {
 
   t.eq('弱進行（ふつう）: Ⅵm→Ⅲm（ルートが5度上がる）', kinds(analyze(board('Ⅵm Ⅲm'), table)), ['weak_motion']);
   t.eq('弱進行の点数 60', analyze(board('Ⅵm Ⅲm'), table).instances[0].points, 60);
-  t.eq('Ⅳ→Ⅰ は、フレーズの終わり（後ろに駒がない）なら、プラガル終止（160）。終わりでなければ、ふつうの弱進行（60）', [kinds(analyze(board('Ⅳ Ⅰ'), table)), analyze(board('Ⅳ Ⅰ'), table).instances[0].points, kinds(analyze(board('Ⅳ Ⅰ Ⅱm'), table)), analyze(board('Ⅳ Ⅰ Ⅱm'), table).instances[0].points], [['plagal_cadence'], 160, ['weak_motion'], 60]);
-  t.eq('プラガル終止: ⅣM7 → ⅠM7 でも成立 / Ⅳ → Ⅵm・Ⅳ → Ⅴ は、プラガル終止ではない', [kinds(analyze(board('ⅣM7 ⅠM7'), table)), kinds(analyze(board('Ⅳ Ⅵm'), table)).includes('plagal_cadence'), kinds(analyze(board('Ⅳ Ⅴ'), table)).includes('plagal_cadence')], [['plagal_cadence'], false, false]);
+  t.eq('Ⅳ→Ⅰ は、フレーズの終わり（後ろに駒がない）なら、プラガル終止（160）と、重ねて弱進行（60）。終わりでなければ、ふつうの弱進行（60）だけ', [kinds(analyze(board('Ⅳ Ⅰ'), table)), analyze(board('Ⅳ Ⅰ'), table).instances[0].points, kinds(analyze(board('Ⅳ Ⅰ Ⅱm'), table)), analyze(board('Ⅳ Ⅰ Ⅱm'), table).instances[0].points], [['plagal_cadence', 'weak_motion'], 160, ['weak_motion'], 60]);
+  t.eq('プラガル終止: ⅣM7 → ⅠM7 でも成立 / Ⅳ → Ⅵm・Ⅳ → Ⅴ は、プラガル終止ではない', [kindsMain(analyze(board('ⅣM7 ⅠM7'), table)), kinds(analyze(board('Ⅳ Ⅵm'), table)).includes('plagal_cadence'), kinds(analyze(board('Ⅳ Ⅴ'), table)).includes('plagal_cadence')], [['plagal_cadence'], false, false]);
+  // 弱進行は、無条件で認める（2026-12-01 夜のご指定: 完全4度下・完全5度上への動きなら）。ほかの技が、同じつながりを取っていても、重ねて数える（overlay。コンボには入れない）
+  {
+    const rr = analyze(board('Ⅳ Ⅰ'), table);
+    const ov = rr.instances.filter((i) => i.overlay);
+    t.eq('弱進行（無条件）: Ⅳ → Ⅰ がフレーズの終わりでも、プラガル終止と、弱進行（重ねる）の2つが決まる', [kindsMain(rr), ov.map((i) => i.kind), ov.map((i) => i.points)], [['plagal_cadence'], ['weak_motion'], [60]]);
+    t.eq('弱進行（無条件）: 重ねた弱進行は、コンボを増やさない（どちらも ×1）。合計 = 160 + 60（+ 種類 2 の +5%）', [rr.instances.map((i) => i.comboMult), rr.score.base, rr.score.combo], [[1, 1], 220, 1]);
+    t.eq('弱進行（無条件）: Ⅰ → Ⅴ（フレーズの終わり）= ドミナント終止 + 弱進行。Ⅵm → Ⅲm・Ⅱm7 → Ⅵm7 も弱進行', [kinds(analyze(board('Ⅰ Ⅴ'), table)), kinds(analyze(board('Ⅵm Ⅲm Ⅰ'), table)), kinds(analyze(board('- Ⅱm7 Ⅵm7'), table))], [['dominant_ending', 'weak_motion'], ['weak_motion'], ['deceptive_cadence', 'weak_motion']]);
+    t.eq('弱進行（無条件）: カノン進行の中では、重ねない（弱進行の仲間が、すでに取っているため）', analyze(board('Ⅰ Ⅴ Ⅵm Ⅲm Ⅳ'), table).instances.filter((i) => i.kind === 'weak_motion').length, 1);
+    t.eq('弱進行（無条件）: 強進行は、これまでどおり（終止が取るつながりには、重ねない）。Ⅳ → Ⅴ7 → Ⅰ = Ⅴ-Ⅰ終止だけ', kinds(analyze(board('Ⅳ Ⅴ7 Ⅰ'), table)), ['authentic_cadence']);
+    t.eq('弱進行（無条件）: ちがう種類の和音でも、ルートが完全4度下・完全5度上なら決まる（Ⅳm7 → Ⅰ・ⅣM7 → ⅠM7・Ⅰ → Ⅴ7・Ⅲm7 → Ⅶm7♭5）', ['Ⅳm7 Ⅰ', 'ⅣM7 ⅠM7 Ⅱm7', 'Ⅰ Ⅴ7 Ⅵm', 'Ⅲm7 Ⅶm7-5 Ⅰ'].map((b) => kinds(analyze(board(b), table)).includes('weak_motion')), [true, true, true, true]);
+    t.eq('弱進行（無条件）: ルートが完全5度下がる（強進行）・半音下・全音上の動きは、弱進行ではない', ['Ⅴ Ⅰ Ⅳ', 'Ⅳ Ⅲm7 Ⅵm', 'Ⅳ Ⅴ Ⅵm'].map((b) => analyze(board(b), table).instances.filter((i) => i.kind === 'weak_motion').length), [0, 0, 0]);
+    t.ok('弱進行（無条件）: 重ねた弱進行も、instanceKey で、ほかの技と区別できる（同じ位置でも、技が別の key）', (() => { const ks = rr.instances.map((i) => `${i.id}|${i.startPos}|${i.endPos}|${i.variant || ''}`); return new Set(ks).size === ks.length; })());
+    t.ok('弱進行（無条件）: 弱進行の説明文は、強進行の鏡（完全4度下がる＝完全5度上がる）。強進行は、完全5度下がる＝完全4度上がる', TRICKS.weak_motion.explain.includes('完全4度下がる（＝完全5度上がる）') && TRICKS.dominant_motion.explain.includes('完全5度下がる（＝完全4度上がる）'));
+  }
   t.eq('プラガル終止: 4番のⅠ（フレーズの終わり）で成立する（3番 Ⅳ → 4番 Ⅰ）/ 3番が終わりでない（2番 Ⅳ → 3番 Ⅰ → 4番 Ⅱm）なら、成立しない', [kinds(analyze(board('Ⅱm7 Ⅴ7 Ⅳ Ⅰ'), table)).includes('plagal_cadence'), kinds(analyze(board('Ⅱm7 Ⅳ Ⅰ Ⅱm'), table)).includes('plagal_cadence')], [true, false]);
   t.eq('Ⅰ→Ⅴ のあとに駒が続く（フレーズの途中）= 弱進行（ドミナント終止ではない）', kinds(analyze(board('Ⅰ Ⅴ Ⅳ'), table)), ['weak_motion']);
 
@@ -180,18 +195,18 @@ export async function run(t) {
   t.eq('Ⅴ-Ⅰ終止: 4番で終わるなら、そのあとに駒が続いてもよい', kinds(analyze(board('- - Ⅴ7 Ⅰ Ⅳ'), table)).includes('authentic_cadence'), true);
   t.eq('Ⅴ-Ⅰ終止: フレーズの途中（後ろに駒が続く）では、成立しない', kinds(analyze(board('- Ⅴ7 Ⅰ Ⅳ'), table)).includes('authentic_cadence'), false);
 
-  t.eq('Ⅰ→Ⅴ（後ろに駒がない）= ドミナント終止', kinds(analyze(board('Ⅰ Ⅴ'), table)), ['dominant_ending']);
+  t.eq('Ⅰ→Ⅴ（後ろに駒がない）= ドミナント終止', kindsMain(analyze(board('Ⅰ Ⅴ'), table)), ['dominant_ending']);
   t.eq('Ⅳ→Ⅴ = ドミナント終止', kinds(analyze(board('Ⅳ Ⅴ'), table)), ['dominant_ending']);
   t.eq('Ⅵm→Ⅴ7 = ドミナント終止', kinds(analyze(board('Ⅵm Ⅴ7'), table)), ['dominant_ending']);
-  t.eq('Ⅰ→Ⅴ が 2→3番でも、後ろに駒がなければ、ドミナント終止', kinds(analyze(board('- Ⅰ Ⅴ'), table)), ['dominant_ending']);
+  t.eq('Ⅰ→Ⅴ が 2→3番でも、後ろに駒がなければ、ドミナント終止', kindsMain(analyze(board('- Ⅰ Ⅴ'), table)), ['dominant_ending']);
   t.eq('Ⅳ→Ⅴ が 3→4番（フレーズの終わり）= ドミナント終止（そのあとに駒が続いてもよい）', kinds(analyze(board('Ⅱm Ⅰ Ⅳ Ⅴ Ⅳ'), table)).includes('dominant_ending'), true);
   t.eq('Ⅱm7→Ⅴ7 は、Ⅰ・Ⅵm・Ⅳ系ではない → 強進行', kinds(analyze(board('Ⅱm7 Ⅴ7'), table)), ['dominant_motion|強進行']);
-  t.eq('「→」でのばしても、Ⅴ が最後なら、ドミナント終止', kinds(analyze(board('Ⅰ → Ⅴ'), table)), ['dominant_ending']);
+  t.eq('「→」でのばしても、Ⅴ が最後なら、ドミナント終止', kindsMain(analyze(board('Ⅰ → Ⅴ'), table)), ['dominant_ending']);
 
   // ピカルディ終止（2026-11-17 に、定義を直した）: Ⅵm（短調の主和音）で終わるところを、長三和音の Ⅵ で終える
-  t.eq('Ⅳm7→Ⅰ は、ピカルディ終止ではない（サブドミナントマイナーから、Ⅰ へ着地する技）', kinds(analyze(board('Ⅳm7 Ⅰ'), table)), ['sdm']);
+  t.eq('Ⅳm7→Ⅰ は、ピカルディ終止ではない（サブドミナントマイナーから、Ⅰ へ着地する技）', kindsMain(analyze(board('Ⅳm7 Ⅰ'), table)), ['sdm']);
   t.eq('Ⅶ♭7→ⅠM7 も、ピカルディ終止ではない（♭Ⅶ の借用和音から、Ⅰ へ着地する技）', kinds(analyze(board('- Ⅶ♭7 ⅠM7'), table)), ['sdm_sub|♭Ⅶ']);
-  t.eq('Ⅳ→Ⅰ（長調のⅣ）は、ピカルディ終止ではない（プラガル終止）', kinds(analyze(board('Ⅳ Ⅰ'), table)), ['plagal_cadence']);
+  t.eq('Ⅳ→Ⅰ（長調のⅣ）は、ピカルディ終止ではない（プラガル終止）', kindsMain(analyze(board('Ⅳ Ⅰ'), table)), ['plagal_cadence']);
   t.eq('Ⅲ7→Ⅵ = ピカルディ終止（イ短調の Ⅴ7 → 主和音を、長三和音に）', kinds(analyze(board('- Ⅲ7 Ⅵ'), table)), ['picardy']);
   t.eq('Ⅵm7→Ⅵ = ピカルディ終止（主和音が、短三和音から長三和音へ）', kinds(analyze(board('Ⅵm7 Ⅵ'), table)), ['picardy']);
   t.eq('Ⅴ7→Ⅵ・Ⅱm7→Ⅵ・Ⅵsus4→Ⅵ も、ピカルディ終止（Ⅴ は 1番だと「？」なので、2番から）', ['- Ⅴ7 Ⅵ', 'Ⅱm7 Ⅵ', 'Ⅵsus4 Ⅵ'].map((b) => kinds(analyze(board(b), table))[0]), ['picardy', 'picardy', 'picardy|サスつき']);
@@ -289,8 +304,8 @@ export async function run(t) {
   ];
   for (const [label, spec, kind, pts] of named) {
     r = analyze(board(spec), table);
-    t.eq(`${label}: 1番から = 1つの技`, [kinds(r), r.instances[0].points], [[kind], pts]);
-    t.eq(`${label}: 5番から = 成立する`, kinds(analyze(board('- - - - ' + spec), table)), [kind]);
+    t.eq(`${label}: 1番から = 1つの技`, [kindsMain(r), r.instances[0].points], [[kind], pts]);
+    t.eq(`${label}: 5番から = 成立する`, kindsMain(analyze(board('- - - - ' + spec), table)), [kind]);
     t.eq(`${label}: 2番からは成立しない`, kinds(analyze(board('- ' + spec), table)).includes(kind), false);
     t.eq(`${label}: 3番からは成立しない`, kinds(analyze(board('- - ' + spec), table)).includes(kind), false);
   }
@@ -328,7 +343,7 @@ export async function run(t) {
   // 偽終止: Ⅵm（Ⅵm7）で終わる。前のコードに限らない（フレーズの終わりでだけ）
   t.eq('偽終止: Ⅳ→Ⅵm（前のコードは Ⅴ でなくてよい）', kinds(analyze(board('- - Ⅳ Ⅵm'), table)), ['deceptive_cadence']);
   t.eq('偽終止: Ⅰ→Ⅵm7（4番で終わる）', kinds(analyze(board('Ⅱm Ⅳ Ⅰ Ⅵm7'), table)).includes('deceptive_cadence'), true);
-  t.eq('偽終止: Ⅱm7→Ⅵm7（後ろに駒がない）', kinds(analyze(board('- Ⅱm7 Ⅵm7'), table)), ['deceptive_cadence']);
+  t.eq('偽終止: Ⅱm7→Ⅵm7（後ろに駒がない）', kindsMain(analyze(board('- Ⅱm7 Ⅵm7'), table)), ['deceptive_cadence']);
   t.eq('偽終止: Ⅵm が、フレーズの途中（後ろに駒が続く）なら、成立しない', kinds(analyze(board('- Ⅳ Ⅵm Ⅰ'), table)).includes('deceptive_cadence'), false);
   t.eq('偽終止: 同じルートへの繰り返し（Ⅵm7→Ⅵm）は、ならない', kinds(analyze(board('- Ⅵm7 Ⅵm'), table)), []);
   t.eq('偽終止: 本来の形（Ⅴ→Ⅵm）は、200点。ほかは 150点', [analyze(board('- Ⅴ Ⅵm'), table).instances[0].points, analyze(board('- Ⅳ Ⅵm'), table).instances[0].points], [200, 150]);
@@ -346,7 +361,7 @@ export async function run(t) {
   t.eq('レベルボーナス: 技の倍率（コンボ・種類）には、含めない（400 + 20 + ガイドトーンの半音進行 +60 = 480）', analyze(board('Ⅱm7 Ⅴ7 ⅠM7'), table).score.total, 480);
 
   r = analyze(board('Ⅰ Ⅴ Ⅳ Ⅳ Ⅰ Ⅴ Ⅰ Ⅴ'), table);
-  t.eq('ブルース進行（8小節）: 8つぜんぶ（+ ループのつなぎ目 Ⅴ → Ⅰ の強進行）。同じ駒のとなり（Ⅳ Ⅳ）は、「→」と同じなので、駒は 7つと数える', [kinds(r), r.instances[0].points, r.instances[0].chords.length], [['blues8|8小節ブルース', 'dominant_motion|強進行'], 550, 7]);
+  t.eq('ブルース進行（8小節）: 8つぜんぶ（+ ループのつなぎ目 Ⅴ → Ⅰ の強進行）。同じ駒のとなり（Ⅳ Ⅳ）は、「→」と同じなので、駒は 7つと数える', [kindsMain(r), r.instances[0].points, r.instances[0].chords.length], [['blues8|8小節ブルース', 'dominant_motion|強進行'], 550, 7]);
   t.eq('ブルース進行: Ⅳ を「→」でのばしてもよい', kinds(analyze(board('Ⅰ Ⅴ Ⅳ → Ⅰ Ⅴ Ⅰ Ⅴ'), table)).filter((k) => k.startsWith('blues8')), ['blues8|8小節ブルース']);
   t.eq('ブルース進行: Ⅰ7・Ⅴ7 でもよい（冒頭の Ⅰ7 は、「？」にならない）', kinds(analyze(board('Ⅰ7 Ⅴ7 Ⅳ Ⅳ Ⅰ7 Ⅴ7 Ⅰ7 Ⅴ7'), table)).filter((k) => k.startsWith('blues8')), ['blues8|8小節ブルース']);
   t.eq('ブルース進行: 1つでも違えば、成立しない', kinds(analyze(board('Ⅰ Ⅴ Ⅳ Ⅳ Ⅰ Ⅴ Ⅰ Ⅳ'), table)).some((k) => k.startsWith('blues8')), false);
@@ -446,11 +461,11 @@ export async function run(t) {
 
   // ============ 9. 借用和音（サブドミナントマイナーと、その代理）============
   r = analyze(board('Ⅳ Ⅳm7 Ⅰ'), table);
-  t.eq('サブドミナントマイナー（Ⅳ→Ⅳm7→Ⅰ）が技になる（220点・借用和音の仲間）', [kinds(r), r.instances[0].points, r.instances[0].group], [['sdm|Ⅳ→Ⅳm→Ⅰ'], 220, 'borrowed']);
-  t.eq('ⅣM7 → Ⅳm7 → Ⅰ も同じ（Ⅳ は ⅣM7 でもよい）', kinds(analyze(board('ⅣM7 Ⅳm7 Ⅰ'), table)), ['sdm|Ⅳ→Ⅳm→Ⅰ']);
+  t.eq('サブドミナントマイナー（Ⅳ→Ⅳm7→Ⅰ）が技になる（220点・借用和音の仲間）', [kindsMain(r), r.instances[0].points, r.instances[0].group], [['sdm|Ⅳ→Ⅳm→Ⅰ'], 220, 'borrowed']);
+  t.eq('ⅣM7 → Ⅳm7 → Ⅰ も同じ（Ⅳ は ⅣM7 でもよい）', kindsMain(analyze(board('ⅣM7 Ⅳm7 Ⅰ'), table)), ['sdm|Ⅳ→Ⅳm→Ⅰ']);
   t.eq('着地が Ⅴ7 でも技になる（着地は、Ⅰ系かⅤ系）', kinds(analyze(board('Ⅳ Ⅳm7 Ⅴ7'), table)), ['sdm|Ⅳ→Ⅳm→Ⅰ']);
-  t.eq('Ⅳm6 でもよい（Ⅳm系）', kinds(analyze(board('Ⅳ Ⅳm6 Ⅰ'), table)), ['sdm|Ⅳ→Ⅳm→Ⅰ']);
-  t.eq('Ⅰ → Ⅳm7 → Ⅰ は、サブドミナントマイナーの技（Ⅳm → Ⅰ の自然な着地。ピカルディ終止ではない）', kinds(analyze(board('Ⅰ Ⅳm7 Ⅰ'), table)), ['dominant_motion|強進行', 'sdm']);
+  t.eq('Ⅳm6 でもよい（Ⅳm系）', kindsMain(analyze(board('Ⅳ Ⅳm6 Ⅰ'), table)), ['sdm|Ⅳ→Ⅳm→Ⅰ']);
+  t.eq('Ⅰ → Ⅳm7 → Ⅰ は、サブドミナントマイナーの技（Ⅳm → Ⅰ の自然な着地。ピカルディ終止ではない）', kindsMain(analyze(board('Ⅰ Ⅳm7 Ⅰ'), table)), ['dominant_motion|強進行', 'sdm']);
   r = analyze(board('Ⅱ♭M7 Ⅴ Ⅰ'), table);
   t.eq('Ⅱ♭M7（ネアポリタン）→ Ⅴ → Ⅰ: ネアポリタン進行（300）1つの技。Ⅴ-Ⅰ終止より先に取る（名前のついた進行は、ふつうの終止に分けたときより、いつも高い）', [kinds(r), r.instances.map((i) => i.total)], [['sdm_sub|ネアポリタン進行'], [300]]);
   r = analyze(board('Ⅱ♭M7 Ⅴ Ⅰ Ⅳ'), table);
@@ -722,7 +737,7 @@ export async function run(t) {
     t.eq('解決: Ⅱm7 → ⅠM7（2つ目 = いちばん最後の駒）= +60（技にはならない。ルートが全音下がるだけ。点は、解決 60 だけ。技に使われていない駒は、コードの難しさの加点がつかない）', [kinds(analyze(board('Ⅱm7 ⅠM7'), table)), cr(analyze(board('Ⅱm7 ⅠM7'), table)), analyze(board('Ⅱm7 ⅠM7'), table).score.senseGood, analyze(board('Ⅱm7 ⅠM7'), table).score.total], [[], ['resolve:60'], 60, 60]);
     t.eq('解決: Ⅵm 系で終える形は、偽終止（200）が、その着地を評価する（Ⅲm7 → Ⅵm7）。重ねて加点しない', [kinds(analyze(board('Ⅲm7 Ⅵm7'), table)), resolves('Ⅲm7 Ⅵm7')], [['deceptive_cadence'], []]);
     t.eq('解決: Ⅱm7 → Ⅰ・Ⅲm7 → Ⅰ・Ⅶm7-5 → Ⅰ も、解決（Ⅰ系で終える）', ['Ⅱm7 Ⅰ', 'Ⅲm7 Ⅰ', 'Ⅶm7-5 ⅠM7'].map((b) => resolves(b).length), [1, 1, 1]);
-    t.eq('解決: Ⅳ → Ⅰ（変格終止の形）= プラガル終止（160）が、その着地を評価する。重ねて加点しない', [kinds(analyze(board('Ⅳ Ⅰ'), table)), resolves('Ⅳ Ⅰ')], [['plagal_cadence'], []]);
+    t.eq('解決: Ⅳ → Ⅰ（変格終止の形）= プラガル終止（160）が、その着地を評価する。重ねて加点しない', [kindsMain(analyze(board('Ⅳ Ⅰ'), table)), resolves('Ⅳ Ⅰ')], [['plagal_cadence'], []]);
     t.eq('解決: 名前のついた技（終止・固有進行）が、その駒へのつながりを取っているときは、重ねて加点しない（Ⅴ7 → Ⅰ・Ⅴ7 → Ⅵm7・王道）', ['- - Ⅴ7 Ⅰ', '- - Ⅴ7 Ⅵm7', 'ⅣM7 Ⅴ7 Ⅲm7 Ⅵm7'].map((b) => resolves(b).length), [0, 0, 0]);
     t.eq('解決: Ⅰ7・Ⅵ7（セカンダリードミナント）・Ⅵ（長三和音）・Ⅳ で終わっても、解決ではない', ['Ⅳ Ⅰ7', 'Ⅱm7 Ⅵ7', 'Ⅱm7 Ⅵ', 'Ⅰ Ⅳ'].map((b) => resolves(b).length), [0, 0, 0, 0]);
     t.eq('解決: 同じルートの、響きの変化（Ⅵm → Ⅵm7・Ⅰ → ⅠM7）そのものは、解決ではない。Ⅰ のあとに ⅠM7 が続いて終わるときは、Ⅰ への着地が、1回だけ解決（2026-11-24。トニックの引きのばし）', ['Ⅱm7 Ⅵm Ⅵm7', 'Ⅱm7 Ⅰ ⅠM7'].map((b) => resolves(b).length), [0, 1]);

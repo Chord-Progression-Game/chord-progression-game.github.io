@@ -4,7 +4,7 @@
 //   ・ブラウザが止めた（vibrate が false）・例外を出したときも、エラーにしない
 //   ・強い震えの途中に、弱い震えで、上書きしない
 //   ・震え方の表は、ブラウザの決まり（長さ・回数）の中におさまっている
-import { Haptics, PATTERNS, makeIosTicker } from '../js/ui/haptics.js';
+import { Haptics, PATTERNS, makeIosTicker, makeIosSwitchLayer, isIosDevice } from '../js/ui/haptics.js';
 
 export async function run(t) {
   // にせの navigator: vibrate の引数を記録する。ret = 戻り値（false = ブラウザが止めた）
@@ -167,5 +167,58 @@ export async function run(t) {
     h.play('trick');
     h.cancel();
     t.eq('cancel: vibrate(0)・直前の震えを忘れる（そのあとの弱い震えは出る）', [h.nav.calls[1], h.last, h.play('place')], [0, null, true]);
+  }
+
+  // ============ iPhone: 本物のスイッチを、指で直接さわる（2026-12-01 夜。ユーザーの iPhone で、確認ページの C・D だけ効いた）============
+  {
+    t.ok('iPhone の判定: iPhone・iPad・iPod の UA / iPadOS のデスクトップ表示（MacIntel + タッチ）。Android・Mac・パソコンは、違う',
+      [{ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Version/27.2 Mobile/15E148 Safari/604.1' }, { userAgent: 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)' }, { userAgent: 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 5 }].every((n) => isIosDevice(n))
+      && [{ userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/126.0.0.0 Mobile Safari/537.36' }, { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', platform: 'MacIntel', maxTouchPoints: 0 }, { userAgent: 'Mozilla/5.0 (Windows NT 10.0)' }, null].every((n) => !isIosDevice(n)));
+    const layer = makeIosSwitchLayer({ doc: document, win: window, setTimer: (f, ms) => { timers.push([f, ms]); return timers.length; }, clearTimer: () => {} });
+    var timers = [];
+    const card = document.createElement('div'); document.body.append(card);                       // 画面につなぐ（つながっていない入力は、change を出さない）
+    layer.decorateCard(card); layer.decorateCard(card);
+    const sw = card.querySelector('input.hx-sw');
+    t.ok('駒に、スイッチを足す: 1つだけ（もう一度呼んでも、ふえない）・switch 属性・チェックボックス・支援技術には見せない・tabIndex -1', card.querySelectorAll('input').length === 1 && !!sw && sw.hasAttribute('switch') && sw.type === 'checkbox' && sw.getAttribute('aria-hidden') === 'true' && sw.tabIndex === -1);
+    sw.click(); sw.click(); sw.click();
+    t.eq('スイッチが切りかわった回数を数える（確認用。3回さわった）', layer.stats(), { card: 3, board: 0, pad: 0, active: false });
+    const pad = document.createElement('div'); document.body.append(pad); layer.decorateCard(pad, 'pad'); pad.querySelector('input').click();
+    t.eq('「ここをさわる」（pad）は、別に数える', [layer.stats().pad, layer.stats().card], [1, 3]);
+    // 盤のスイッチ
+    const holder = document.createElement('div'); document.body.append(holder); const canvas = document.createElement('canvas'); holder.append(canvas, document.createElement('span'));
+    const b = layer.attachBoard(canvas);
+    t.ok('盤のスイッチ: キャンバスの、すぐあとに置く（上に重なる）・もう一度呼んでも、同じもの', canvas.nextSibling === b && layer.attachBoard(canvas) === b && b.classList.contains('hx-board'));
+    t.eq('盤のスイッチ: はじめは、さわれない（.on なし）', layer.stats().active, false);
+    layer.setBoardActive(true);
+    t.eq('駒を選ぶ → さわれる（.on）', layer.stats().active, true);
+    timers.length = 0;
+    layer.setBoardActive(false);
+    t.eq('選びが、おわる → すぐには、さわれなくしない（指を離したあとの click が、スイッチに届くように、350ミリ秒あと）', [layer.stats().active, timers.map((x) => x[1])], [true, [350]]);
+    timers[0][0]();
+    t.eq('350ミリ秒あと、さわれなくなる', layer.stats().active, false);
+    layer.setBoardActive(true); timers.length = 0; layer.setBoardActive(false); layer.setBoardActive(true);
+    t.ok('やめる予約のあとで、また選ぶと、予約は、取りけされる（さわれたまま）', layer.stats().active === true);
+    b.click();
+    t.eq('盤のスイッチが切りかわると、board に数える', layer.stats().board, 1);
+    layer.setEnabled(false);
+    t.ok('OFF: body に hx-off（CSS が、スイッチを、すべて消す）。ON でもどる', document.body.classList.contains('hx-off') && layer.enabled === false);
+    layer.setEnabled(true);
+    t.ok('ON: hx-off が、はずれる', !document.body.classList.contains('hx-off') && layer.enabled === true);
+    t.ok('isSwitch: スイッチだけ true', layer.isSwitch(sw) && layer.isSwitch(b) && !layer.isSwitch(card) && !layer.isSwitch(null));
+    // Haptics との組み合わせ
+    const h1 = new Haptics({ nav: { userAgent: 'iPhone' }, touch: () => true, iosTouch: layer });
+    t.eq('iPhone（vibrate なし）+ スイッチ: 仕組みは ios-touch・使える。プログラムからは、震わせられない（play は false）', [h1.mode, h1.supported, h1.play('place'), h1.play('trick')], ['ios-touch', true, false, false]);
+    h1.setEnabled(false);
+    t.ok('設定 OFF: スイッチも、消える（hx-off）。ON でもどる', document.body.classList.contains('hx-off') && (h1.setEnabled(true), !document.body.classList.contains('hx-off')));
+    const h2 = new Haptics({ nav: fake(), touch: () => true, iosTouch: layer });
+    t.eq('vibrate が、ある端末（Android）は、そちら（ios-touch にはならない）', h2.mode, 'vibrate');
+    const h3 = new Haptics({ nav: { userAgent: 'iPhone' }, touch: () => false, iosTouch: layer });
+    t.eq('指で遊ぶ端末でないとき（パソコン）は、使えない', [h3.mode, h3.supported], [null, false]);
+    const h4 = new Haptics({ nav: { userAgent: 'iPhone' }, touch: () => true });
+    t.eq('スイッチも、前の実験（ios）もないとき: 使えない', [h4.mode, h4.supported], [null, false]);
+    const h5 = new Haptics({ nav: { userAgent: 'iPhone' }, touch: () => true, iosTouch: layer, ios: () => true });
+    t.eq('スイッチがあれば、前の実験（プログラムから切りかえる。効かない）より、先', h5.mode, 'ios-touch');
+    document.body.classList.remove('hx-off');
+    card.remove(); pad.remove(); holder.remove();
   }
 }

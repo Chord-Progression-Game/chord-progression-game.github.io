@@ -1,6 +1,7 @@
 // 画面の切り替え（起動・タイトル・ステージ選択・メニュー・結果）。
 import { $, $$, h, clear } from './dom.js';
 import { trickTitle, trickSub } from './hud.js';
+import { richNodes } from './richtext.js';
 
 const NAMES = ['splash', 'title', 'stages', 'hud', 'pause', 'presets', 'studio', 'chordlab', 'trickdetail', 'libimport', 'howto', 'slides', 'result'];
 
@@ -107,7 +108,8 @@ export class Screens {
     const sc = $('#result-score');
     if (score === null) sc.classList.add('hidden'); else { sc.classList.remove('hidden'); sc.innerHTML = `${score}<small>${scoreNote}</small>`; }
     const body = clear($('#result-body'));
-    for (const p of paragraphs) body.append(h('p', {}, p));
+    const seenTerms = new Set();                                  // 用語は、青い下線（タップで説明）。同じ用語は、最初の1回だけ
+    for (const p of paragraphs) body.append(h('p', {}, ...richNodes(p, seenTerms)));
     for (const x of extras) body.append(x);                     // 追加の部品（メロディの、ステップごとの結果の表など）
     const box = clear($('#result-tricks'));
     for (const ins of tricks) {

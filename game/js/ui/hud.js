@@ -9,6 +9,7 @@ import { isPhone } from './layout.js';
 import { poseForChord } from '../core/figuremap.js';
 import { listExtras } from '../core/scorediff.js';
 import { slidesFor } from '../game/tutorial_slides.js';
+import { richNodes } from './richtext.js';
 
 // 技の表示名: 「王道進行」のように、よく知られた名前があれば、それを大きく。「？」（小節の頭の Ⅴ）は、「？ 小節頭のⅤ」
 export function trickTitle(ins) { return ins.warn ? `？ ${ins.title}` : (ins.sub && !ins.variant ? ins.sub : ins.name); }
@@ -93,10 +94,10 @@ export class HUD {
       const hasSlides = slidesFor(s.id).length > 0;
       if (hasSlides) body.append(this._slidesButton());                                                                // 説明は、絵つきのスライドで、1枚ずつ（黄色のボタン。いつでも、もういちど見られる）。長い文は、ここに並べない
       if (s.solution && s.solution.length) body.append(this._listenButton(s.solution.map((x) => x[1]), s.bpm));        // 先に聴いてから、組み立てる（先に聴かせて、あとで名前をつける）
-      if (!hasSlides) for (const p of s.intro) body.append(h('p', {}, p));
+      if (!hasSlides) { const seen = new Set(); for (const p of s.intro) body.append(h('p', {}, ...richNodes(p, seen))); }
       this.stepBox = h('div', { class: 'steps' });
       body.append(this.stepBox);
-      body.append(h('div', { class: 'note' }, 'わからなくなったら右上の「ヒント」を押すと、次の候補がうっすら出ます。'));
+      body.append(h('div', { class: 'note' }, 'わからなくなったら、盤の上にうっすら出る「ヒント」の札を見てみよう（右上の「ヒント」で、オン・オフ）。'));
     } else if (this.mode === 'trial') {
       // チャレンジステージ: 条件の一覧（守れているものに ✓）・ノルマ・「提出する」ボタン。条件の一覧は setTrial が作る（案内の欄 stepBox は使わない）
       for (const p of s.intro) body.append(h('p', {}, p));
@@ -223,6 +224,7 @@ export class HUD {
         lastGroup = g;
       }
       const card = this.makeCard(id);
+      if (this.onCard) this.onCard(card);                                              // iPhone の振動: 駒に、本物のスイッチを足す（app.js が決める）
       tray.append(card);
       this.cards.set(id, card);
     }

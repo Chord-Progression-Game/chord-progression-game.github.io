@@ -84,7 +84,7 @@ class ChromeSession:
 
     # ゲームの index.html を開くときは、チュートリアルの説明（スライド）が、自動で開かないように、?slides=0 を付ける（2026-12-01 夜）。
     #   ステージを始めるたびに、説明が重なると、画面のテストの操作が、さえぎられるため。スライドそのものを確かめるテストは、URL に slides=1 を、自分で付ける
-    AUTO_QUERY = {"slides": "0"}
+    AUTO_QUERY = {"slides": "0", "hints": "0"}
 
     def open(self, url, auto_query=True):
         if auto_query and "/index.html" in url and "/test/" not in url and "/tools/" not in url:

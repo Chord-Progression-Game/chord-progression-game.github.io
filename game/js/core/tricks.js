@@ -36,16 +36,16 @@ export const HEAD_V_PENALTY = 100;       // 冒頭（1番）の、ドミナン�
 export const TRICKS = {
   dominant_motion: {
     no: 1, group: 'motion', name: 'ドミナントモーション', color: '#e2704a',
-    explain: 'ルートが完全5度下がる（＝完全4度上がる）進行を「強進行」といいます。次のコードを強く引っぱる力があります。ゲームの音も、ベースが5度下へ動いて、終止した感じになります。',
+    explain: 'ルートが完全5度下がる（＝完全4度上がる）進行を「強進行」といいます。次のコードを強く引っぱる力があります。ゲームの音も、ベースが完全5度下へ動いて、終止した感じになります。',
     variants: {
-      '強進行': 'ルートが完全5度下へ（4度上へ）動きます。コードが次のコードを「引っぱる」動きです。',
+      '強進行': 'ルートが完全5度下へ（完全4度上へ）動きます。コードが次のコードを「引っぱる」動きです。',
       'セカンダリードミナント': 'Ⅴ7 のような「ドミナント」が Ⅰ 以外のコードへ向かう動き。ほんの一瞬そのコードが仮のトニック（主役）になります。',
       'ツーファイブワン': 'Ⅱm7 → Ⅴ7 → ⅠM7。強進行が2回つながったジャズの基本の形です。',
     },
   },
   weak_motion: {
     no: 2, group: 'motion', name: '弱進行', color: '#66a0dc',
-    explain: 'ルートが完全5度上がる（＝4度下がる）進行を「弱進行」といいます。力は弱いけれどふわっと穏やかで安定した動きです。',
+    explain: 'ルートが完全4度下がる（＝完全5度上がる）進行を「弱進行」といいます。力は弱いけれどふわっと穏やかで安定した動きです。どの位置・どの和音でも決まります（ほかの技が同じつながりを取っていても、重ねて決まります）。',
     variants: {
       'カノン進行': 'Ⅰ→Ⅴ→Ⅵm→Ⅲm→Ⅳ（→Ⅰ→Ⅳ→Ⅴ）。パッヘルベルの「カノン」で知られる弱進行を軸にした定番の流れです。1番から並べると決まります。',
       'カノン進行（完全な形）': 'Ⅰ→Ⅴ→Ⅵm→Ⅲm→Ⅳ→Ⅰ→Ⅳ→Ⅴ。盤の8つを使い切るカノン進行の完全な形です。',
@@ -524,6 +524,31 @@ export function instanceKey(ins) { return `${ins.id}|${ins.startPos}|${ins.endPo
 //   つなぎ目をまたぐ技は、駒を2〜3つ囲む（8番 → 1番。3つのときは 7番 → 8番 → 1番、または 8番 → 1番 → 2番）。コンボは、とらない（単独の技）。
 //   ツーファイブワンは、駒どうしの1本のつながり（ふつうの強進行）がすでに取っていても、つなぎ目をまたぐ形に置きかえる（点が上がる）
 // ------------------------------------------------------------
+// ------------------------------------------------------------
+// 弱進行は、無条件で認める（2026-12-01 夜のご指定:「弱進行は、完全4度下あるいは完全5度上への動きであれば無条件で認める」）。
+//   ふつうは、1つのつながりを、1つの技だけが取る（二重に数えない）。弱進行だけは、別の技（Ⅳ-Ⅰ終止・ドミナント終止・名前のついた進行など）が、そのつながりを取っていても、重ねて数える（overlay）。
+//   たとえば、Ⅳ → Ⅰ が、フレーズの終わり（いちばん最後の駒）に来ると、Ⅳ-Ⅰ終止（プラガル終止）と、弱進行の、2つが決まる。
+//   重ねた弱進行は、コンボには入れない（別の技と、同じ駒の上で重なるだけなので）。点は、ふつうの弱進行と同じ。カノン進行（弱進行の仲間）が取っているつながりには、足さない。
+// ------------------------------------------------------------
+function weakOverlayPass(segments, instances) {
+  const pat = PATTERNS.find((p) => p.id === 'weak');
+  const kind = TRICKS.weak_motion;
+  if (!pat || !kind) return;
+  segments.forEach((seg, si) => {
+    for (let i = 0; i + 1 < seg.length; i++) {
+      const a = seg[i], b = seg[i + 1];
+      if (a.blocked || b.blocked || a.chord.isRepeat || b.chord.isRepeat || rootMotion(a.chord, b.chord) !== 7) continue;
+      if (instances.some((x) => x.kind === 'weak_motion' && x.segment === si && x.from <= i && x.to >= i + 1)) continue;        // すでに、弱進行（カノン進行を含む）が、このつながりを取っている
+      instances.push({
+        id: 'weak', kind: 'weak_motion', group: kind.group, variant: null, name: kind.name, sub: kind.sub || null, color: kind.color,
+        segment: si, from: i, to: i + 1, startPos: a.first, endPos: b.last, endFirst: b.first,
+        positions: [...a.positions, ...b.positions], chords: [a.chord.name, b.chord.name], symbols: [a.chord.symbol, b.chord.symbol],
+        points: pat.points, generic: true, soft: false, overlay: true, reason: kind.explain,
+      });
+    }
+  });
+}
+
 const SEAM_KINDS = ['dominant_motion', 'weak_motion', 'half_step_down'];
 function seamPass(n, segments, claimed, claimedKinds, instances) {
   const si1 = segments.findIndex((sg) => sg[0].first === 0);
@@ -647,6 +672,7 @@ export function analyze(board, table, opts = {}) {
     }
   }
   if (board.length === 8) seamPass(board.length, segments, claimed, claimedKinds, instances);          // 8番 → 1番（ループのつなぎ目）の進行系の技
+  weakOverlayPass(segments, instances);                                                                // 弱進行は、ほかの技が同じつながりを取っていても、重ねて認める（2026-12-01 夜のご指定）
   // パッシング・ディミニッシュ: 飛ばした dim ごとに、1つの技（dim とそのとなりのコード。進行のつながり（claimed）は、取らない）
   chained.forEach((c, si) => {
     for (const o of c.ornaments) {
@@ -675,6 +701,7 @@ export function analyze(board, table, opts = {}) {
   // コンボ: 同じセグメントで、駒を共有してつながった技のかたまり
   const chains = [];
   for (const ins of instances) {
+    if (ins.overlay) continue;                                       // 重ねた弱進行は、コンボに入れない（別の技と、同じ駒の上で重なるだけ）。あとで、1つずつの鎖にする
     const last = chains[chains.length - 1];
     if (last) {
       const prev = last[last.length - 1];
@@ -682,6 +709,7 @@ export function analyze(board, table, opts = {}) {
     }
     chains.push([ins]);
   }
+  for (const ins of instances) if (ins.overlay) chains.push([ins]);
   let base = 0;
   const lines = [];
   chains.forEach((chain, ci) => {

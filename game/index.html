@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="./css/game.css">
 <link rel="stylesheet" href="./css/howto.css">
 <link rel="stylesheet" href="./css/slides.css">
+<link rel="stylesheet" href="./css/glossary.css">
 <link rel="stylesheet" href="./css/mobile.css">
 <script>window.__errors = []; addEventListener("error", (e) => window.__errors.push(String(e.message || e.error))); addEventListener("unhandledrejection", (e) => window.__errors.push("promise: " + String(e.reason && e.reason.stack || e.reason)));</script>
 <script>
@@ -175,6 +176,7 @@
   <section id="howto" class="screen modal hidden"></section>
   <!-- チュートリアルの説明（スライド。絵つき。ステージの始まりと、「ガイド」を押したときに開く）。中身は ui/tutorialslides.js が作る -->
   <section id="slides" class="screen modal hidden"></section>
+  <div id="gl-layer" class="gl-layer hidden" aria-live="polite"></div>
 
   <!-- 結果 -->
   <section id="result" class="screen modal hidden">

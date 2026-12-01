@@ -2,14 +2,14 @@
 # -*- coding: utf-8 -*-
 """
 第16弾（2026-12-01 夜）の画面のテスト。ユーザーの追加の依頼を、ユーザーと同じ道すじ（本物のマウス・指）で確かめる。
-  ① チュートリアルの説明（スライド）: ステージの始まりに、1枚ずつ、絵つきで出る（まだクリアしていないステージだけ。?slides=0 で、自動では開かない）/
+  ① チュートリアルの説明（スライド）: ステージの始まりに、1枚ずつ、絵つきで出る（クリアずみのステージでも、毎回。?slides=0 で、自動では開かない）/
      「つぎへ ▶」・「◀」・矢印キー・点・Esc・「とじる」・外を押して閉じる / 最後の1枚は「▶ はじめる」/ 閉じたら、ふつうに遊べる
   ② 「ガイド」を押すと、いつでも、もういちど見られる / 「ガイド」は、黄色（差し色）でハイライト（スマホは上のバーの「ガイド」・パソコンは、左の欄の「ガイド ▶」と「▶ 説明のスライドを見る」）
-  ③ 全ステージ・全スライドが、画面からはみ出さない（パソコン・スマホ縦・スマホ横）。スマホは、画面いっぱい
+  ③ 全ステージ・全スライドが、画面からはみ出さない（パソコン・スマホ縦・スマホ横）。スマホは、ポップアップ（全面ではない。2026-12-01 夜のご指定）
   ④ 使い方に、「コードの名前の読み方」のページがある
   ⑤ 点の札（点が動いた理由）: クリック・タップで、すぐに消える（下の盤には、さわらない）/ スマホは、小さく、盤の絵にかけない
   ⑥ ヒントの札の人型は、それぞれのコードの姿勢（以前は、すべて「カッコつける」）
-  ⑦ 人型: 頭が、少し大きい・肩の線（首のつけ根 → 肩）が、ある
+  ⑦ 人型: 頭が、少し大きい・胴は、逆三角形でない・肩は、胴の脇にうずまり、前へ寄せすぎない（2026-12-01 夜）
 実行:  python3 tools/host_tests/test_round18_ui.py
 Chrome（/Applications/Google Chrome.app）がなければ、省略する（終了コード 0）。
 """
@@ -157,11 +157,13 @@ def scenario_slides(ch, port, label, touch):
     # --- 自動で開く条件
     ch.eval("__app.save.cleared.t01 = true")
     start_tutorial(ch, "t01")
-    check("%s: クリアずみのステージは、自動では開かない" % label, state(ch)[0], "play")
-    ok("%s: クリアずみでも、「ガイド」は、黄色のまま（押せば、見られる）" % label, ch.eval("document.body.classList.contains('has-slides')"))
+    check("%s: クリアずみのステージでも、始まりに、必ず開く（2026-12-01 夜のご指定。以前は、開かなかった）" % label, state(ch)[0], "slides")
+    ok("%s: クリアずみでも、「ガイド」は、黄色のまま" % label, ch.eval("document.body.classList.contains('has-slides')"))
+    ch.eval("__app.slides.close()")
+    time.sleep(0.3)
     ch.eval("__app.save.cleared.t01 = false")
     start_tutorial(ch, "t02")
-    check("%s: まだのステージ（t02）は、自動で開く（1 / 4）" % label, [state(ch)[0], counter(ch)], ["slides", "1 / 4"])
+    check("%s: まだのステージ（t02）も、自動で開く（1 / 5）" % label, [state(ch)[0], counter(ch)], ["slides", "1 / 5"])
     ch.eval("__app.slides.close()")
     time.sleep(0.3)
     ch.eval("__app.startStage(__free(), 'free')")
@@ -208,7 +210,8 @@ def scenario_all_slides(ch, port, label, vertical_fit):
         bad_y = [r for r in rows if r["bodyY"] > 2]
         ok("%s: 縦にも、おさまる（スクロールしなくて、読める）%s" % (label, "" if not bad_y else "（" + ", ".join("%s#%d(+%d)" % (r["id"], r["i"], r["bodyY"]) for r in bad_y[:8]) + "）"), not bad_y, str(bad_y[:3]))
     if label.startswith("スマホ"):
-        ok("%s: 説明は、画面いっぱい（幅 = 画面の幅・高さ = 画面の高さ）" % label, all(r["cw"] == vw and vh - 24 <= r["ch"] <= vh + 1 for r in rows), str(rows[0]))
+        ok("%s: 説明は、ポップアップ（全面ではない。左右・上下に、すきまがある = うしろの画面が、暗い背景で見える）" % label, all(r["cw"] <= vw - 8 and r["ch"] <= vh - 8 for r in rows), str(rows[0]))
+        ok("%s: ポップアップは、画面の幅の 75%% 以上（読める大きさ）" % label, all(r["cw"] >= vw * 0.75 for r in rows), str(rows[0]))
     ok("%s: 人型の絵が、どこかに出ている（人型を使う場面がある）" % label, sum(r["imgs"] for r in rows) >= 20, str(sum(r["imgs"] for r in rows)))
     check("%s: ページのエラー（全スライド）" % label, ch.eval("JSON.stringify(window.__errors || [])"), "[]")
 
@@ -219,7 +222,7 @@ def scenario_howto_names(ch, port, label):
     time.sleep(0.4)
     check("%s: 使い方の2ページ目は、「コードの名前の読み方」" % label, ch.eval("document.querySelector('.ht-card h3').textContent"), "コードの名前の読み方")
     check("%s: 図: 度数（Ⅰ〜Ⅶ・ドレミ）7つ・2段の駒4つ（Ⅰ/C・Ⅳ/F・Ⅴ/G・Ⅵm/Am）" % label, ch.eval("JSON.stringify([document.querySelectorAll('.ht-art .sl-deg').length, [...document.querySelectorAll('.ht-art .ht-pc.two')].map((e) => e.textContent)])"), '[7,["ⅠC","ⅣF","ⅤG","ⅥmAm"]]')
-    check("%s: 説明は3つ（度数・コードの名前・後ろの記号）" % label, ch.eval("document.querySelectorAll('.ht-notes li').length"), 3)
+    check("%s: 説明は4つ（度数・コードの名前・コードの種類と性格・青い下線の用語）" % label, ch.eval("document.querySelectorAll('.ht-notes li').length"), 4)
     check("%s: 全ページは 11 / 2 ページ目 = 「2 / 11」" % label, ch.eval("document.querySelector('.ht-count').textContent"), "2 / 11")
     ch.eval("__app.howto.close()")
 
@@ -294,10 +297,14 @@ def scenario_figure(ch, port):
     ch.wait_for("__app.state === 'play'", timeout=30)
     time.sleep(0.8)
     ch.eval("__app.game.place(0, __app.table.byName('Ⅰ').id)"); time.sleep(0.5)
-    r = jeval(ch, """(async () => 0)() && (() => { const f = __app.scene.pieces[0].group.userData.figure; return { yA: !!f.m.yA, yB: !!f.m.yB, nk: !!f.m.nk, head: f.m.head.geometry.parameters.radius }; })()""")
-    ok("人型に、肩の線（首のつけ根の球 + 左右の管）がある", r["yA"] and r["yB"] and r["nk"], str(r))
+    r = jeval(ch, """(() => { const f = __app.scene.pieces[0].group.userData.figure; return { yoke: !!(f.m.yA || f.m.yB || f.m.nk), head: f.m.head.geometry.parameters.radius, torsoR: f.m.torso.geometry.parameters.radius, torsoX: f.m.torso.scale.x }; })()""")
+    ok("人型に、肩の管（首のつけ根 → 肩）は、ない（2026-12-01 夜: 肩を、胴の脇にうずめて、腕が、胴から、直接、出る）", not r["yoke"], str(r))
     ok("頭の半径は、0.105 より大きい（以前は 0.098）", r["head"] > 0.105, str(r))
-    ok("肩の管は、見えている・長さ（スケール）は、肩までの距離", ch.eval("(() => { const f = __app.scene.pieces[0].group.userData.figure; return f.m.yA.visible && f.m.yA.scale.y > 0.05 && f.m.yA.scale.y < 0.2; })()"))
+    ok("胴は、ふつうのカプセル（腰から胸まで、同じ太さ。逆三角形にしない）・半径 0.09 以下・前向きの幅は 1.4 倍まで（がっちりして見えない）", r["torsoR"] <= 0.09 and 1.0 < r["torsoX"] <= 1.4, str(r))
+    # 肩は、胴の脇（胴の半幅より、外に出すぎない）・前向きの姿勢では、肩の奥行き（z）は、胴の真横（0）
+    sh = json.loads(ch.eval("""import('./js/core/figuredata.js').then((m) => { const out = {}; for (const n of ['hips', 'armsup', 'pray']) { const s = m.solve(m.poseVector(n)); out[n] = { x: Math.abs(s.A.o[0]), zA: s.zA, zB: s.zB }; } out.torsoHalf = m.DIM.torsoR * (0.6 + 0.75); out.sr = m.DIM.shoulderR; return JSON.stringify(out); })"""))
+    ok("肩の位置（胴の軸から）は、胴の半幅より内側（肩の球の中心が、胴の脇にうずまる）", all(sh[n]["x"] < sh["torsoHalf"] for n in ("hips", "armsup", "pray")), str(sh))
+    ok("前向きの姿勢（腰に手・両手を上げる・手を合わせる）では、肩の奥行きは 0（腕は、胴から、真横に出る。前へ寄せすぎない）", all(abs(sh[n]["zA"]) < 0.005 and abs(sh[n]["zB"]) < 0.005 for n in ("hips", "armsup", "pray")), str(sh))
 
 
 def main():

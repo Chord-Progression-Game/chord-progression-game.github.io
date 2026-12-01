@@ -7,6 +7,11 @@
 //   ・どの操作で震えるか（プレイヤーが、指で操作したときだけ。プリセット・デモ・実機の盤・ステージの始まりでは、震えない）は、呼ぶ側（app.js）が決める。ここは、震わせる部品だけ
 //   ・長さ（ミリ秒）は、仮の値。端末によって、とても短い震え（10ミリ秒より下）は、感じにくい。実機（Android）では、まだ、確かめていない
 
+// ■ iPhone（2026-12-01 夜に、ユーザーの iPhone で、確かめた結果）: 確認ページ（haptics-test.html）で、C（見えるスイッチを、指で直接さわる）と D（ほぼ透明なスイッチを、大きなボタンにかぶせて、指で直接さわる）だけ、触覚があった。
+//   プログラムから切りかえる方法（A・B・E・F・G）は、震えなかった。そこで、**本物のスイッチ（<input type="checkbox" switch>）を、ほぼ透明にして、駒・盤にかぶせる**方式にした（makeIosSwitchLayer）。
+//   指で、そのスイッチを、直接さわると、iOS が、触覚を出す。プログラムで、「ここで震えて」とは、頼めない。だから、震えるのは、「指で、駒（トレイ）をさわったとき」と、「駒を選んだあと、盤をさわって置くとき」だけ。
+//   （技が決まる・「？」・クリアのような、あとから起きる出来事は、iPhone では、震わせられない。音と画面で、知らせる）
+//
 // iPhone（Safari 17.4 以降）の実験（非公式）。<input type="checkbox" switch> を切りかえると、触覚が出る、という話（規格にない動き。Safari が、あとで変えるかもしれない）。
 //   ・2026-12-01 夜: ユーザーの iPhone で、前の版（見えない場所の、スイッチを、いつでも、label.click()）は、震えなかった。調べた（docs/haptics.md）:
 //     ① WebKit は、2025-01-03（288403@main）に、「画面を押した操作（user activation）のないときの、スイッチの触覚」を、止めた（バグ 285120）
@@ -51,6 +56,63 @@ export function makeIosTicker(doc = document, setTimer = (f, ms) => setTimeout(f
   return tick;
 }
 
+// iPhone かどうか（iPad を、パソコン表示にしている場合も含む）。navigator を渡す（テスト用）
+export function isIosDevice(nav = typeof navigator !== 'undefined' ? navigator : null) {
+  if (!nav) return false;
+  const ua = String(nav.userAgent || '');
+  if (/iPhone|iPad|iPod/.test(ua)) return true;
+  return nav.platform === 'MacIntel' && Number(nav.maxTouchPoints) > 1;                 // iPadOS の「デスクトップ用 Web サイト」
+}
+
+// iPhone の触覚（2026-12-01 夜）: 本物のスイッチを、ほぼ透明にして、駒・盤にかぶせる。指で、直接さわると、iOS が触覚を出す（ユーザーの iPhone で、確認ページの C・D だけ効いた）。
+//   ・トレイの駒（decorateCard）: 駒の上に、スイッチを1つ。駒を指でさわると、「コツッ」と震える（駒を選ぶ）。駒を押す・ダブルタップ・長押し・なぞる、の動きは、スイッチの下の、駒と同じ（イベントは、駒へ、のぼっていく）
+//   ・盤（attachBoard）: 画面いっぱいのスイッチ。駒を選んで（armed）いるあいだだけ、さわれる（setBoardActive）。選んだ駒を、盤で置く指が、スイッチをさわるので、「置いた」ときに、震える。ふだんは、さわれない（盤の上の操作は、これまでどおり）
+//   ・プログラムから、スイッチを切りかえても、震えない（確認ずみ）。だから、ここは、スイッチを置くだけ。切りかえた回数は、stats()（確認用）
+//   ・OFF（setEnabled(false)）にすると、スイッチは、すべて消える（body.hx-off。CSS）。うまく動かないときは、設定の「振動」を OFF に
+//   doc / win: 画面（テストでは、にせものを渡せる）
+export function makeIosSwitchLayer({ doc = document, win = typeof window !== 'undefined' ? window : null, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (t) => clearTimeout(t) } = {}) {
+  const counts = { card: 0, board: 0, pad: 0 };
+  let board = null, offTimer = null, enabled = true;
+  const make = (kind) => {
+    const input = doc.createElement('input');
+    input.type = 'checkbox'; input.setAttribute('switch', '');
+    input.className = `hx-sw hx-${kind}`;
+    input.tabIndex = -1; input.setAttribute('aria-hidden', 'true'); input.dataset.hx = kind;
+    input.addEventListener('change', () => { counts[kind]++; });
+    return input;
+  };
+  const layer = {
+    // トレイの駒（など、位置が決まった入れ物）に、スイッチを足す。すでにあれば、足さない
+    decorateCard(el, kind = 'card') {
+      if (!el || [...el.children].some((c) => c.classList && c.classList.contains('hx-sw'))) return;
+      el.append(make(kind));
+    },
+    // 盤（キャンバス）の上に、画面いっぱいのスイッチを置く。戻り値: そのスイッチ（呼ぶ側が、盤と同じように、指の操作を聞く）
+    attachBoard(canvas) {
+      if (board) return board;
+      board = make('board');
+      if (canvas && canvas.parentNode) canvas.parentNode.insertBefore(board, canvas.nextSibling);
+      return board;
+    },
+    // 駒を選んでいるあいだだけ、盤のスイッチを、さわれるようにする。やめるときは、少しあとに（指を離したあとの click が、スイッチに届くように）
+    setBoardActive(on) {
+      if (!board) return;
+      if (offTimer !== null) { clearTimer(offTimer); offTimer = null; }
+      if (on) board.classList.add('on');
+      else offTimer = setTimer(() => { board.classList.remove('on'); offTimer = null; }, 350);
+    },
+    get board() { return board; },
+    get enabled() { return enabled; },
+    setEnabled(on) {
+      enabled = !!on;
+      if (doc.body) doc.body.classList.toggle('hx-off', !enabled);
+    },
+    isSwitch(el) { return !!(el && el.classList && el.classList.contains('hx-sw')); },
+    stats() { return { ...counts, active: !!(board && board.classList.contains('on')) }; },
+  };
+  return layer;
+}
+
 // 震え方。[震える, 休む, 震える, …]（ミリ秒）
 export const PATTERNS = Object.freeze({
   place: Object.freeze([12]),                              // 駒を置いた
@@ -68,21 +130,24 @@ const RANK = Object.freeze({ place: 1, remove: 1, test: 1, warn: 2, trick: 3, fi
 const total = (p) => p.reduce((s, x) => s + x, 0);
 
 export class Haptics {
-  // nav: navigator（テストでは、にせものを渡す）/ touch: 指で遊ぶ端末か（関数）/ enabled: 設定（保存した値）/ now: 時刻（ミリ秒）/ ios: iPhone の実験（makeIosTicker の戻り値。なければ null）
-  constructor({ nav = typeof navigator !== 'undefined' ? navigator : null, touch = () => true, enabled = true, now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()), ios = null } = {}) {
+  // nav: navigator（テストでは、にせものを渡す）/ touch: 指で遊ぶ端末か（関数）/ enabled: 設定（保存した値）/ now: 時刻（ミリ秒）/ ios: iPhone の実験（makeIosTicker の戻り値。なければ null）/ iosTouch: iPhone の、本物のスイッチ（makeIosSwitchLayer の戻り値。なければ null）
+  constructor({ nav = typeof navigator !== 'undefined' ? navigator : null, touch = () => true, enabled = true, now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()), ios = null, iosTouch = null } = {}) {
     this.nav = nav; this.touch = touch; this.now = now; this.ios = typeof ios === 'function' ? ios : null;
+    this.iosTouch = iosTouch && typeof iosTouch.decorateCard === 'function' ? iosTouch : null;
     this._enabled = enabled !== false;
+    if (this.iosTouch) this.iosTouch.setEnabled(this._enabled);
     this.last = null;                                       // { name, until }: 直前の震え
     this.count = 0;                                         // 震わせた回数（確認用）
   }
 
   _hasVibrate() { return !!this.nav && typeof this.nav.vibrate === 'function'; }
 
-  // どの仕組みで震わせるか: 'vibrate'（navigator.vibrate）/ 'ios'（iPhone の実験）/ null（使えない）。呼ぶたびに、調べる（あとから、にせものを差しこんでも、効くように）
+  // どの仕組みで震わせるか: 'vibrate'（navigator.vibrate）/ 'ios-touch'（iPhone。本物のスイッチを、指で直接さわる）/ 'ios'（iPhone の実験。プログラムから切りかえる。新しい iOS では効かない）/ null（使えない）。呼ぶたびに、調べる（あとから、にせものを差しこんでも、効くように）
   get mode() {
     try {
       if (!this.touch()) return null;                          // 指で遊ぶ端末でないとき（パソコン）は、使えない
       if (this._hasVibrate()) return 'vibrate';
+      if (this.iosTouch) return 'ios-touch';
       return this.ios ? 'ios' : null;
     } catch (e) { return null; }
   }
@@ -94,6 +159,7 @@ export class Haptics {
 
   setEnabled(on) {
     this._enabled = !!on;
+    if (this.iosTouch) this.iosTouch.setEnabled(this._enabled);                         // iPhone: スイッチを、出す・消す
     if (!this._enabled) this.cancel();
   }
 
@@ -101,6 +167,7 @@ export class Haptics {
   play(name) {
     const p = PATTERNS[name];
     if (!p || !this._enabled || !this.supported) return false;
+    if (this.mode === 'ios-touch') return false;              // iPhone（スイッチ）は、プログラムからは、震わせられない（指で直接さわったときだけ）
     const t = this.now();
     if (this.last && t < this.last.until && RANK[name] < RANK[this.last.name]) return false;     // 直前の、強い震えの途中は、弱い震えで、上書きしない
     let ok = false;

@@ -3,6 +3,7 @@
 //   画面の部品だけ。中身は core/trickinfo.js（trickDetail）が作る。
 import { h, clear } from './dom.js';
 import { trickDetail } from '../core/trickinfo.js';
+import { richNodes } from './richtext.js';
 import { SONGS } from '../core/songs.js';
 
 const signed = (n) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -45,17 +46,19 @@ export class TrickDetail {
         !d.warn && this.onListen && this.current && this.current.chords && this.current.chords.length >= 2 ? h('button', { class: 'chip listen', id: 'td-listen', title: 'この技の和音の並びを、聴いてみる', onclick: () => this.onListen(this.current) }, h('b', {}, '▶'), ' 聴く') : null,
         h('button', { class: 'chip', id: 'td-close', onclick: () => this.close() }, '閉じる')));
     const body = h('div', { class: 'td-body' });
+    const seen = new Set();                                              // 用語は、青い下線（タップで説明）。同じ用語は、最初の1回だけ
+    const P = (text, cls = null) => h('p', cls ? { class: cls } : {}, ...richNodes(text, seen));
 
     if (d.warn) {
-      body.append(this.section('どうして「？」？', h('p', {}, d.explain)),
-        this.section('いつ出る？', h('p', {}, d.condition)),
+      body.append(this.section('どうして「？」？', P(d.explain)),
+        this.section('いつ出る？', P(d.condition)),
         this.section('点数', h('p', {}, `${signed(d.total)}点（減点）。場所: ${d.positions.join('・')}番`)));
     } else {
-      body.append(this.section('どんな技？', h('p', {}, d.explain), d.groupNote ? h('p', { class: 'td-note' }, d.groupNote) : null));
+      body.append(this.section('どんな技？', P(d.explain), d.groupNote ? P(d.groupNote, 'td-note') : null));
       if (d.variants.length > 1 || (d.variants.length === 1 && !d.variants[0].here)) {
-        body.append(this.section('形のちがい', ...d.variants.map((v) => h('div', { class: `td-var${v.here ? ' here' : ''}` }, h('b', {}, v.name, v.here ? h('em', {}, 'いま盤にある形') : null), h('p', {}, v.text)))));
+        body.append(this.section('形のちがい', ...d.variants.map((v) => h('div', { class: `td-var${v.here ? ' here' : ''}` }, h('b', {}, v.name, v.here ? h('em', {}, 'いま盤にある形') : null), P(v.text)))));
       }
-      body.append(this.section('いつ決まる？', h('p', {}, d.condition)));
+      body.append(this.section('いつ決まる？', P(d.condition)));
       body.append(this.pointsSection(d));
       body.append(this.songsSection(d));
     }

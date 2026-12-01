@@ -5,8 +5,8 @@
 // 立った姿の高さを 1 としたときの、各部の大きさ
 export const DIM = {
   head: 0.108, neckTo: 0.118,                  // 頭の半径 / 首のつけ根 → 頭の中心（2026-12-01 夜: 頭を、ほんの少し大きく。0.098 → 0.108。頭の下の端は、首のつけ根のまま）
-  torso: 0.31, torsoR: 0.094,                  // 骨盤 → 首のつけ根 / 胴の半径（前から見た幅は、さらに広げる）
-  shoulderW: 0.125, hipW: 0.06,                // 肩・股の、胴の軸からの左右の位置
+  torso: 0.31, torsoR: 0.088,                  // 骨盤 → 首のつけ根 / 胴の半径（2026-12-01 夜: 0.094 → 0.088。ご指摘: 上半身が、逆三角形で、がっちりして見える → 細め・まっすぐ（腰から胸まで、同じ太さ）に。前から見た幅は、figure.js の x 倍率）
+  shoulderW: 0.086, shoulderDrop: 0.05, hipW: 0.06,   // 肩・股の、胴の軸からの左右の位置 / 肩の、首のつけ根からの下がり（2026-12-01 夜: 0.125 → 0.086・0.03 → 0.05。ご指摘: 肩を、前へ寄せすぎ・肩関節を、のばしすぎ → 肩を、胴の脇に、うずめて、腕が、胴から、直接、真横に出るくらいのデフォルメに）
   upperArm: 0.165, foreArm: 0.165, armR: 0.044, handR: 0.054,
   thigh: 0.215, shin: 0.20, thighR: 0.064, shinR: 0.050,
   footR: 0.050,
@@ -14,7 +14,6 @@ export const DIM = {
   //   手足は、つけ根から先へ、なめらかに細くなる（render/figure.js の taperedCapsule）。thighR・shinR・armR は、地面に合わせる計算（fitInfo）と、岩の高さに使う、おおよその太さ
   hipR: 0.066, kneeR: 0.054, ankleR: 0.043,
   shoulderR: 0.047, elbowR: 0.041, wristR: 0.036,
-  neckSink: 0.005,                              // 肩の線（首のつけ根 → 左右の肩）の、まん中の点を、首のつけ根から、胴の中へ下げる距離（render/figure.js の yA・yB・nk）
 };
 export const MAX_WIDTH = 0.98;                  // 人型の、横の広がりの上限（立った姿の高さを 1 として）。これをこえる姿勢は、全体を縮める
 
@@ -24,16 +23,16 @@ export const MAX_WIDTH = 0.98;                  // 人型の、横の広がり�
 //   A = 胴の −x 側（立っていれば、画面の左）、B = +x 側。上下がさかさまの姿勢では、A が右になる
 //   anchor: 'feet'（足を地面へ）/ 'hands'（手を地面へ）/ 'all'（いちばん低い所を地面へ。hover だけ浮かせる）。rock: 1 で、岩の腰かけ。scale: 姿勢ごとの大きさ（小さくまとまる姿勢を、少し大きく）
 export const POSES = {
-  hips: { front: 1, torso: 0, head: 0, armA: [-30, 38], armB: [30, -38], legA: [-9, -8], legB: [9, 8], footA: [-60, 0.05], footB: [60, 0.05], z: { zA: 0.05, zB: 0.05, zAh: 0.07, zBh: 0.07 }, anchor: 'feet' },
+  hips: { front: 1, torso: 0, head: 0, armA: [-30, 38], armB: [30, -38], legA: [-9, -8], legB: [9, 8], footA: [-60, 0.05], footB: [60, 0.05], z: { zA: 0, zB: 0, zAh: 0.06, zBh: 0.06 }, anchor: 'feet' },
   arabesque: { front: 0.25, torso: 78, head: -66, armA: [-132, -132], armB: [85, 85], legA: [-104, -104], legB: [-9, -9], footA: [-95, 0.1], footB: [85, 0.1], z: { zA: 0.05, zB: -0.05, zC: 0.05, zD: -0.03 }, anchor: 'feet' },
-  surprise: { front: 0.55, torso: -15, head: -13, armA: [-56, -150], armB: [67, 171], legA: [-15, -15], legB: [99, 13], footA: [85, 0.1], footB: [80, 0.1], z: { zA: 0.06, zB: 0.06, zC: -0.03, zD: 0.06 }, anchor: 'feet' },
+  surprise: { front: 0.55, torso: -15, head: -13, armA: [-56, -150], armB: [67, 171], legA: [-15, -15], legB: [99, 13], footA: [85, 0.1], footB: [80, 0.1], z: { zA: 0.03, zB: 0.03, zC: -0.03, zD: 0.06 }, anchor: 'feet' },
   cartwheel: { front: 0.5, torso: 176, head: -18, armA: [32, 32], armB: [-32, -32], legA: [157, 157], legB: [-82, -82], footA: [150, 0.08], footB: [-100, 0.08], anchor: 'hands' },
   leap: { front: 0.7, torso: 8, head: -27, armA: [-22, -114], armB: [90, 90], legA: [-68, -73], legB: [75, 60], footA: [-85, 0.1], footB: [60, 0.1], anchor: 'all', hover: 0.2 },
   dive: { front: 0.2, torso: 38, head: -18, armA: [105, 105], armB: [79, 79], legA: [-45, -80], legB: [-30, -60], footA: [-95, 0.1], footB: [-95, 0.1], z: { zA: 0.05, zB: -0.05, zC: 0.04, zD: -0.04 }, anchor: 'all', hover: 0.3 },
-  cool: { front: 0.8, torso: -8, head: 14, armA: [-55, -125], armB: [48, -62], legA: [-36, -34], legB: [10, 8], footA: [-70, 0.07], footB: [55, 0.07], z: { zA: 0.03, zB: 0.03, zAh: 0.05, zBh: 0.07 }, anchor: 'feet' },
+  cool: { front: 0.8, torso: -8, head: 14, armA: [-55, -125], armB: [48, -62], legA: [-36, -34], legB: [10, 8], footA: [-70, 0.07], footB: [55, 0.07], z: { zA: 0.01, zB: 0.01, zAh: 0.05, zBh: 0.07 }, anchor: 'feet' },
   think: { front: 0, torso: -40, head: -20, armA: [-10, -156], armB: [-15, -85], legA: [-95, -5], legB: [-88, -3], footA: [-90, 0.1], footB: [-90, 0.1], z: { zA: 0.07, zB: -0.07, zC: 0.06, zD: -0.06 }, rock: 1, scale: 1.2, anchor: 'feet' },
-  armsup: { front: 1, torso: 0, head: 0, armA: [-127, -127], armB: [124, 124], legA: [-2, -2], legB: [2, 2], footA: [-40, 0.06], footB: [40, 0.06], anchor: 'feet' },
-  pray: { front: 1, torso: 0, head: 6, armA: [-15, 120], armB: [15, -120], legA: [-2, -2], legB: [2, 2], footA: [-40, 0.06], footB: [40, 0.06], z: { zA: 0.03, zB: 0.03, zAh: 0.12, zBh: 0.12 }, anchor: 'feet' },
+  armsup: { front: 1, torso: 0, head: 0, armA: [-127, -127], armB: [124, 124], legA: [-2, -2], legB: [2, 2], footA: [-40, 0.06], footB: [40, 0.06], z: { zA: 0, zB: 0, zAh: 0, zBh: 0 }, anchor: 'feet' },
+  pray: { front: 1, torso: 0, head: 6, armA: [-15, 120], armB: [15, -120], legA: [-2, -2], legB: [2, 2], footA: [-40, 0.06], footB: [40, 0.06], z: { zA: 0, zB: 0, zAh: 0.12, zBh: 0.12 }, anchor: 'feet' },
   tiptoe: { front: 0.25, torso: 22, head: -28, armA: [105, 125], armB: [80, 100], legA: [-3, 0], legB: [-35, -70], footA: [25, 0.08], footB: [-70, 0.09], z: { zA: 0.05, zB: -0.05, zC: 0.03, zD: -0.03 }, anchor: 'feet' },
   sneak: { front: 0.25, torso: 10, head: 0, armA: [30, 62], armB: [-28, -8], legA: [36, 4], legB: [-26, -42], footA: [85, 0.1], footB: [30, 0.09], z: { zA: 0.05, zB: -0.05, zC: 0.03, zD: -0.03 }, anchor: 'feet' },
   handstand: { front: 0.6, torso: 180, head: 0, armA: [8, 8], armB: [-8, -8], legA: [165, 165], legB: [-165, -165], footA: [160, 0.07], footB: [-160, 0.07], anchor: 'hands' },
@@ -75,7 +74,7 @@ export function solve(v) {
   const [hx, hy] = up(v.torso + v.head);
   const H = [N[0] + hx * D.neckTo, N[1] + hy * D.neckTo];
   const sw = D.shoulderW * v.front, hw = D.hipW * v.front;
-  const shoulder = (sgn) => [N[0] + nx * sw * sgn - tx * 0.03, N[1] + ny * sw * sgn - ty * 0.03];
+  const shoulder = (sgn) => [N[0] + nx * sw * sgn - tx * D.shoulderDrop, N[1] + ny * sw * sgn - ty * D.shoulderDrop];
   const hip = (sgn) => [P[0] + nx * hw * sgn, P[1] + ny * hw * sgn];
   const step = (o, ang, len) => { const [dx, dy] = dn(ang); return [o[0] + dx * len, o[1] + dy * len]; };
   const limb = (o, a1, a2, l1, l2) => { const m = step(o, a1, l1); return { o, m, e: step(m, a2, l2) }; };

@@ -71,11 +71,9 @@ export class Figure {
     const sph = (r) => new THREE.SphereGeometry(r, lo ? 14 : 22, lo ? 10 : 16);
     const cap = (r, len) => new THREE.CapsuleGeometry(r, len, lo ? 3 : 6, lo ? 8 : 14);
     const tp = (rA, rB, len) => taperedCapsuleGeometry(rA, rB, len, lo);                  // つけ根 → 先へ、なめらかに細くなる手足
-    const tube = () => new THREE.CylinderGeometry(D.shoulderR, D.shoulderR, 1, lo ? 10 : 16, 1, true);          // 肩の線の管（ふたなし・長さ 1。_apply で、肩までの長さに引きのばす）
     this.torsoLen = D.torso - 0.099;
     this.m = {
-      head: mk(sph(D.head)), torso: mk(cap(D.torsoR, this.torsoLen)),
-      nk: mk(sph(D.shoulderR)), yA: mk(tube()), yB: mk(tube()),                                      // 肩の線: 首のつけ根の球 + 左右の肩までの管（腕のつけ根の球と、同じ太さ）。肩が、胴のかどから、ぽこっと飛び出して見えないように、つなぐ
+      head: mk(sph(D.head)), torso: mk(cap(D.torsoR, this.torsoLen)),                // 胴: ふつうのカプセル（腰から胸まで、同じ太さ。逆三角形にしない）。肩は、胴の脇に、うずめて、腕が、胴から、直接、出る（2026-12-01 夜。ご指摘）
       uA: mk(tp(D.shoulderR, D.elbowR, D.upperArm)), fA: mk(tp(D.elbowR, D.wristR, D.foreArm)), hA: mk(sph(D.handR)),
       uB: mk(tp(D.shoulderR, D.elbowR, D.upperArm)), fB: mk(tp(D.elbowR, D.wristR, D.foreArm)), hB: mk(sph(D.handR)),
       tA: mk(tp(D.hipR, D.kneeR, D.thigh)), sA: mk(tp(D.kneeR, D.ankleR, D.shin)), ftA: mk(sph(1)),
@@ -121,11 +119,7 @@ export class Figure {
     const tdx = s.N[0] / D.torso, tdy = s.N[1] / D.torso;                           // 胴の向き（単位）
     const a = [s.P[0] + tdx * 0.037, s.P[1] + tdy * 0.037], b = [s.N[0] - tdx * 0.062, s.N[1] - tdy * 0.062];
     place(m.torso, a, 0, b, 0);
-    m.torso.scale.set(0.6 + 0.95 * v.front, 1, 1.15 - 0.4 * v.front);                // 前向きほど、幅広く・薄く
-    // 肩の線（首のつけ根 → 左右の肩）。腕のつけ根の球と同じ太さの管でつなぐと、肩から首へ、なめらかな線になる（2026-12-01 夜。ご指摘: 肩が不自然）
-    const nk = [s.N[0] - tdx * D.neckSink, s.N[1] - tdy * D.neckSink];
-    m.nk.position.set(nk[0], nk[1], 0);
-    place(m.yA, nk, 0, s.A.o, s.zA, true); place(m.yB, nk, 0, s.B.o, s.zB, true);
+    m.torso.scale.set(0.6 + 0.75 * v.front, 1, 1.15 - 0.4 * v.front);                // 前向きほど、幅広く・薄く（幅は、0.95 → 0.75 に。ご指摘: がっちりして見える。2026-12-01 夜）
     // 手足
     const zAm = (s.zA + s.zAh) / 2, zBm = (s.zB + s.zBh) / 2;                         // 肘の奥行き（肩と手首のまん中）
     place(m.uA, s.A.o, s.zA, s.A.m, zAm); place(m.fA, s.A.m, zAm, s.A.e, s.zAh); m.hA.position.set(s.A.e[0], s.A.e[1], s.zAh);

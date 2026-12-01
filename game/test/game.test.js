@@ -28,7 +28,7 @@ export async function run(t) {
     const g = s.goalText || '', d = s.doneText || '';
     t.ok(`${s.id}: 目標の文は、先に聴こえ方（6文字以上）・あとに用語（『』）`, /^[^『]{6,}『[^』]+』/.test(g), g);
     t.ok(`${s.id}: 決まったときの文に、用語（『』）が出る（「決まった！」「着地！」で始まる）`, /^(決まった！|着地！).*『[^』]+』/.test(d), d);
-    t.ok(`${s.id}: お手本（solution）がある（「▶ お手本を聴く」で鳴らす）`, Array.isArray(s.solution) && s.solution.length >= 3);
+    t.ok(`${s.id}: お手本（solution）がある（「▶ お手本を聴く」で鳴らす）`, Array.isArray(s.solution) && s.solution.length >= 2);          // 弱進行（t02）は、Ⅳ → Ⅰ の2つだけ（2026-12-01 夜）
   }
   for (const s of STAGES) {
     t.ok(`${s.id}: 使う駒が、すべて表にある`, s.pieces.every((n) => !!table.byName(n)));

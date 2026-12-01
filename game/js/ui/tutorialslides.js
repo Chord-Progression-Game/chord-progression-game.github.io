@@ -5,7 +5,12 @@
 //   ・画面の部品だけ。開く・閉じるときの状態は、呼ぶ側（app.js）が決める（使い方の画面と同じやり方）
 import { h, clear } from './dom.js';
 import { buildArt } from './slideart.js';
+import { richNodes } from './richtext.js';
 import { slidesFor, SLIDES_LAST_NOTE } from '../game/tutorial_slides.js';
+import { GLOSSARY, noteOf } from '../game/glossary.js';
+
+// ※の1行: 用語集の id なら、その用語の、ひとこと説明。そうでなければ、その文のまま
+export const noteText = (n) => `※ ${GLOSSARY[n] ? noteOf(n) : n}`;
 
 export class TutorialSlides {
   // root: 入れ物 / getContext: 図に渡す { table, icons, poseFor } を返す関数 / canOpen: 開いてよいとき true / onOpen・onClose: 開いた・閉じたときの知らせ
@@ -74,8 +79,9 @@ export class TutorialSlides {
         h('button', { class: 'chip', id: 'sl-close', onclick: () => this.close() }, '✕ とじる')),
       h('div', { class: 'sl-body' },
         buildArt(s.art, this.getContext()),
-        h('p', { class: 'sl-text' }, s.text),
-        last ? h('p', { class: 'sl-lastnote' }, SLIDES_LAST_NOTE) : null),
+        h('p', { class: 'sl-text' }, ...richNodes(s.text, new Set())),                                   // 用語は、青い下線（タップで説明）。同じ用語は、1枚の中で、最初の1回だけ
+        s.notes && s.notes.length ? h('ul', { class: 'sl-notes-ref' }, ...s.notes.map((n) => h('li', {}, noteText(n)))) : null,       // ※ 新しい用語の、ひとこと説明
+        last ? h('p', { class: 'sl-lastnote' }, ...richNodes(SLIDES_LAST_NOTE, new Set())) : null),
       h('div', { class: 'sl-foot' },
         h('button', { class: 'chip', id: 'sl-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), 'aria-label': 'まえの説明' }, '◀'),
         h('div', { class: 'sl-dots' }, ...deck.map((q, k) => h('button', { class: `sl-dot${k === this.index ? ' on' : ''}${k < this.index ? ' past' : ''}`, 'aria-label': `${k + 1}枚目`, onclick: () => this.go(k) }))),

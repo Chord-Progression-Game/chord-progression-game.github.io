@@ -65,7 +65,7 @@ def scenario_title(ch, label):
     for i in range(11):
         ch.eval("__app.howto.go(%d)" % i); time.sleep(0.1)
         rows.append(json.loads(ch.eval("JSON.stringify([!!document.querySelector('.ht-card h3').textContent.trim(), document.querySelector('.ht-lead').textContent.length > 10, !!document.querySelector('.ht-art .ht-board, .ht-art .ht-row, .ht-art .ht-lv, .ht-art .ht-modes, .ht-art .ht-split, .ht-art .ht-bar'), document.querySelectorAll('.ht-notes li').length])")))
-    check("%s: 全11ページに、見出し・説明・図・説明（1〜3つ）がある" % label, all(r[0] and r[1] and r[2] and 1 <= r[3] <= 3 for r in rows), True)
+    check("%s: 全11ページに、見出し・説明・図・説明（1〜4つ）がある" % label, all(r[0] and r[1] and r[2] and 1 <= r[3] <= 4 for r in rows), True)
     ch.eval("__app.howto.go(10)"); time.sleep(0.1)
     check("%s: 最後のページの右のボタンは「閉じる」" % label, ch.eval("document.querySelector('#ht-next').textContent"), "閉じる")
     click(ch, *center(ch, '#ht-next')); time.sleep(0.4)

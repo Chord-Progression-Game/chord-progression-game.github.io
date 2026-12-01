@@ -10,6 +10,7 @@ import { TutorialSlides } from '../js/ui/tutorialslides.js';
 import { HOWTO_PAGES } from '../js/ui/howto.js';
 import { TRICKS } from '../js/core/tricks.js';
 import { poseForChord } from '../js/core/figuremap.js';
+import { GLOSSARY, splitRich, noteOf, glossaryIds } from '../js/game/glossary.js';
 
 export async function run(t) {
   const table = new ChordTable(await (await fetch('../data/chords.json')).json());
@@ -49,11 +50,65 @@ export async function run(t) {
   const t00 = slidesFor('t00');
   t.ok('t00: 度数（ディグリー）の説明がある', t00.some((s) => /度数（ディグリー）/.test(s.text) && /Ⅰ = ド/.test(s.text)));
   t.ok('t00: コードの名前（C・F・G・Am）の説明がある', t00.some((s) => /コードの名前/.test(s.text) && /Ⅰ = C/.test(s.text) && /Ⅵm = Am/.test(s.text)));
-  t.ok('t00: 名前の後ろの記号（m・7・M7・sus4）の説明がある', t00.some((s) => /m = /.test(s.text) && /M7 = /.test(s.text) && /sus4 = /.test(s.text)));
+  t.ok('t00: コードの性格（Ⅰ = 安定・すっきり・m・7・sus4）の説明がある。ⅠM7 を「おしゃれ」とは書かない（人型の仁王立ち = Ⅰ系 = 解決感。2026-12-01 夜のご指摘）', t00.some((s) => /Ⅰ = 安定・すっきり/.test(s.text) && /m = /.test(s.text) && /7 = /.test(s.text) && /sus4 = /.test(s.text) && !/おしゃれ/.test(s.text)));
+  t.ok('t00: 性格の絵の1人目は、Ⅰ（安定・すっきり）。ⅠM7 の「おしゃれ」は、ない', (() => { const sl = t00.find((x) => /安定・すっきり/.test(x.text)); const it = sl.art.items; return it[0].c === 'Ⅰ' && it[0].say === '安定・すっきり' && !it.some((x) => x.say === 'おしゃれ'); })());
   t.ok('t00: 度数の図は、ドレミと、ローマ数字（Ⅰ〜Ⅶ）の対応', t00.some((s) => (Array.isArray(s.art) ? s.art : [s.art]).some((a) => a.kind === 'scale')));
   const names = HOWTO_PAGES.find((p) => p.id === 'names');
   t.ok('使い方に、「コードの名前の読み方」のページがある（2ページ目）', !!names && HOWTO_PAGES.indexOf(names) === 1 && /度数/.test(names.lead));
-  t.ok('その説明は、3つ（度数・コードの名前・後ろの記号）', names.notes.length === 3 && /度数/.test(names.notes[0]) && /コードの名前/.test(names.notes[1]) && /m = /.test(names.notes[2]));
+  t.ok('その説明は、4つ（度数・コードの名前・コードの種類と性格・青い下線の用語）。M7 を「おしゃれ」と書かない', names.notes.length === 4 && /度数/.test(names.notes[0]) && /コードの名前/.test(names.notes[1]) && /m = /.test(names.notes[2]) && /Ⅰ = 安定・すっきり/.test(names.notes[2]) && !/M7 = おしゃれ/.test(names.notes[2]) && /青い下線/.test(names.notes[3]));
+
+  // ============ 言い方の統一（2026-12-01 夜のご指摘）: 強進行 = 完全5度下がる（＝完全4度上がる）/ 弱進行 = 完全4度下がる（＝完全5度上がる）============
+  {
+    const allText = [...tutorial.flatMap((st) => [...(st.intro || []), ...(st.outro || []), st.goalText, st.doneText]), ...Object.values(TUTORIAL_SLIDES).flat().map((x) => x.text), ...Object.values(TRICKS).flatMap((k) => [k.explain, ...Object.values(k.variants || {})])].filter(Boolean);
+    t.ok('言い方: 「完全4度上がる（＝5度下がる）」のように、強進行を、4度上から言う文はない（強進行は、完全5度下がる（＝完全4度上がる）の順）', !allText.some((x) => /完全4度上がる（＝(完全)?5度下がる）/.test(x)));
+    t.ok('言い方: 弱進行を「完全5度上がる（＝4度下がる）」の順で言う文もない（弱進行は、完全4度下がる（＝完全5度上がる）の順）', !allText.some((x) => /完全5度上がる（＝(完全)?4度下がる）/.test(x)));
+    t.eq('t04 の1枚目は、ご指定の言い方', slidesFor('t04')[0].text, 'ルートが完全5度下がる（＝完全4度上がる）動きが『強進行』です。次のコードを、ぐいっと強く引っぱります。');
+    t.ok('t04 の intro も、ご指定の言い方', STAGES.find((x) => x.id === 't04').intro[0].startsWith('ルートが完全5度下がる（＝完全4度上がる）動きは『強進行』'));
+    t.ok('t02 の2枚目は、弱進行 = 完全4度下がる（＝完全5度上がる）。intro も同じ', /ルートが完全4度下がる（＝完全5度上がる）動きが『弱進行』/.test(slidesFor('t02')[1].text) && /ルートが完全4度下がる（＝完全5度上がる）動きは『弱進行』/.test(STAGES.find((x) => x.id === 't02').intro[1]));
+    t.ok('「おしゃれ」と ⅠM7 を結ぶ文は、チュートリアル・使い方にない（ⅠM7 = おしゃれ）', !allText.some((x) => /ⅠM7[^。\n]{0,6}おしゃれ|M7 = おしゃれ/.test(x)) && !HOWTO_PAGES.some((p) => p.notes.some((n) => /M7 = おしゃれ/.test(n))));
+  }
+  // 弱進行（2026-12-01 夜のご指定）: 無条件。チュートリアルの「弱進行」は、Ⅳ → Ⅰ だけ（Ⅰ のあとの Ⅱm は、いらない）
+  {
+    const st = STAGES.find((x) => x.id === 't02');
+    t.eq('t02（弱進行）: お手本は Ⅳ → Ⅰ の2つだけ。使える駒に Ⅱm は、ない', [st.solution.map((x) => x[1]), st.pieces.includes('Ⅱm')], [['Ⅳ', 'Ⅰ'], false]);
+    t.ok('t02: 説明に、Ⅱm（Ⅰ のあとにもう1つ駒）という手順が、ない。プラガル終止にも重なる、という説明はある', ![...st.intro, ...st.outro, ...slidesFor('t02').map((x) => x.text)].some((x) => /Ⅱm/.test(x)) && slidesFor('t02').some((x) => /Ⅳ-Ⅰ終止/.test(x.text) && /2つの技/.test(x.text)));
+  }
+
+  // ============ 用語集（青い下線の用語 + ※の説明。2026-12-01 夜のご指定）============
+  {
+    const ids = glossaryIds();
+    t.ok('用語集: 用語が30以上・どれも、見出し・説明・探す言葉がある', ids.length >= 30 && ids.every((id) => GLOSSARY[id].term && GLOSSARY[id].short && GLOSSARY[id].short.length >= 20 && GLOSSARY[id].match.length >= 1));
+    const all = ids.flatMap((id) => GLOSSARY[id].match.map((m) => [m, id]));
+    t.ok('用語集: 探す言葉が、2つの用語にまたがらない（同じ言葉は、1つの用語だけ）', new Set(all.map((x) => x[0])).size === all.length);
+    t.ok('用語集: ※の1行（note）は、短い（60字まで）', ids.every((id) => !GLOSSARY[id].note || GLOSSARY[id].note.length <= 60));
+    t.ok('用語集: 完全5度・完全4度は、距離（半音7つ・5つ）と、ドからソ・ファの例で説明している', /ソ/.test(GLOSSARY.p5.short) && /半音7つ/.test(GLOSSARY.p5.short) && /ファ/.test(GLOSSARY.p4.short) && /半音5つ/.test(GLOSSARY.p4.short));
+    t.ok('用語集: 強進行・弱進行の説明は、スライドと同じ言い方', /完全5度下がる（＝完全4度上がる）/.test(GLOSSARY.strong.short) && /完全4度下がる（＝完全5度上がる）/.test(GLOSSARY.weak.short));
+    const whole = (x) => (x.bracket ? `『${x.text}』` : x.text);                  // 『』つきの用語は、『』をつけて、もとの文字にもどす
+    const tk = (txt, seen) => splitRich(txt, seen).filter((x) => x.type === 'term').map((x) => x.id + (x.bracket ? '[]' : ''));
+    t.eq('文の中の用語: ルート・完全4度・完全5度が、青くなる', tk('ルートが完全4度下がる（＝完全5度上がる）動きが『弱進行』です。'), ['root', 'p4', 'p5', 'weak[]']);
+    t.eq('文の中の用語: 『』の中の用語は、『』つき。用語でない『』は、そのまま', [tk('これが『Ⅴ-Ⅰ終止』。'), splitRich('これが『ほっ』です', new Set()).every((x) => x.type === 'text')], [['authentic[]'], true]);
+    t.eq('文の中の用語: 同じ用語は、最初の1回だけ', tk('ドミナントは、ドミナントです。'), ['dominant']);
+    t.eq('文の中の用語: 長い言葉が先（ドミナントモーション・セカンダリードミナント・ドミナント終止は、ドミナントではなく、その言葉）', [tk('ドミナントモーション'), tk('セカンダリードミナント'), tk('ドミナント終止')], [['dommotion'], ['secdom'], ['domending']]);
+    t.eq('文の中の用語: コードの名前の中（ⅣM7・Ⅴsus47）の M7・sus4 は、用語にしない。単独の sus4 は、用語', [tk('ⅣM7 → Ⅴ7 → Ⅰ'), tk('Ⅴsus47 と Ⅵsus4'), tk('sus4 = 宙ぶらりん')], [[], [], ['sus4']]);
+    t.eq('文の中の用語: ふつうの文は、そのまま全部つながる（文字が増えたり、消えたりしない）', splitRich('ルートが完全4度下がる（＝完全5度上がる）動きが『弱進行』です。', new Set()).map(whole).join(''), 'ルートが完全4度下がる（＝完全5度上がる）動きが『弱進行』です。');
+    // 全スライド・全ステージの文: 文字が、つながるまま（用語に分けても、文は、変わらない）・用語の id は、すべて用語集にある
+    let bad = 0, linked = 0;
+    for (const st of tutorial) for (const sl of slidesFor(st.id)) {
+      const parts = splitRich(sl.text, new Set());
+      if (parts.map(whole).join('') !== sl.text) bad++;
+      linked += parts.filter((x) => x.type === 'term').length;
+      if (parts.some((x) => x.type === 'term' && !GLOSSARY[x.id])) bad++;
+    }
+    t.ok('全スライドの文: 用語に分けても、文字は変わらない・用語はすべて用語集にある', bad === 0);
+    t.ok('全スライドの文: 青い下線の用語が、30か所以上ある（初心者が、タップして調べられる）', linked >= 30);
+    // ※: id なら、用語集にある / そのまま出す文なら、短い
+    for (const st of tutorial) slidesFor(st.id).forEach((sl, i) => {
+      const nn = sl.notes || [];
+      t.ok(`${st.id} #${i + 1}: ※は、3つまで。用語集の id か、短い文（60字まで）`, nn.length <= 3 && nn.every((n) => (GLOSSARY[n] ? true : (typeof n === 'string' && n.length <= 60 && n.length >= 6))));
+    });
+    t.ok('t02 の2枚目に、完全4度・完全5度の※がある（初心者は「完全5度」を知らない。2026-12-01 夜のご指摘）', (() => { const n = slidesFor('t02')[1].notes; return n.includes('p4') && n.includes('p5') && /ソ/.test(noteOf('p5')) && /ファ/.test(noteOf('p4')); })());
+    t.ok('新しい用語の※: ルート（t02）・キー（t00）・終止（t01）・M7（t01）・フレーズ（t01）・ドミナント（t01）・固有進行（t05）・解決（t06）・半音（t08）・長三和音（t11）', [['t02', 'root'], ['t00', 'key'], ['t01', 'cadence'], ['t01', 'maj7'], ['t01', 'phrase'], ['t01', 'dominant'], ['t05', 'named'], ['t06', 'resolve'], ['t08', 'semitone'], ['t11', 'major']].every(([sid, id]) => slidesFor(sid).some((sl) => (sl.notes || []).includes(id))));
+  }
 
   // ============ 図の中身 ============
   for (const s of tutorial) {

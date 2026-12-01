@@ -109,7 +109,11 @@ def main():
             ch.eval("(() => { const t = __app.table, g = __app.game; g.place(0, t.byName('Ⅱm7').id); return true; })()")
             ch.eval("__app.trickDetail.show({ kind: 'dominant_motion', variant: '強進行', name: 'ドミナントモーション', color: '#e2704a', chords: ['Ⅱm7', 'Ⅴ7'], positions: [0, 1], startPos: 0, endPos: 1, endFirst: 1, points: 100, total: 100, reason: 'x', id: 'x' })")
             ch.eval("__app.game.timeLeft = 0.05")
-            time.sleep(0.9)
+            try:
+                ch.wait_for("!document.querySelector('#result').classList.contains('hidden')", timeout=8)       # 固定の 0.9 秒だと、全体テストの負荷で、まれに間に合わない（2026-12-01 夜に、1度、出た）。結果が出るまで、待つ
+            except TimeoutError:
+                pass
+            time.sleep(0.3)
             check("タイムアタックが終わって結果が出る: 開いていた技の詳細・音のメニューは、きちんと閉じる", ch.eval("[!document.querySelector('#result').classList.contains('hidden'), __app.trickDetail.isOpen, __app.soundMenu.isOpen, document.querySelector('#trickdetail').classList.contains('hidden')]"), [True, False, False, True])
             ch.eval("[...document.querySelectorAll('#result-btns button')].find(b => b.textContent.includes('盤面を見る')).click()")
             time.sleep(0.3)

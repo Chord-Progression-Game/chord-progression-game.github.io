@@ -94,6 +94,9 @@
 .sl-arrow.strong .sl-line i { right: 0.85rem; }
 .sl-arrow.weak .sl-line i { height: 2px; margin-top: -1px; background: var(--dim); }
 .sl-arrow.weak .sl-line::after { border-left-color: var(--dim); border-left-width: 0.55rem; border-top-width: 0.35rem; border-bottom-width: 0.35rem; margin-top: -0.35rem; }
+.sl-arrow.weakm .sl-line i { height: 4px; margin-top: -2px; background: #66a0dc; }                       /* 弱進行の矢印（青。弱進行の技の色）。ふつうの細い灰色の矢印（.weak）とは、別 */
+.sl-arrow.weakm .sl-line::after { border-left-color: #66a0dc; border-left-width: 0.7rem; border-top-width: 0.45rem; border-bottom-width: 0.45rem; margin-top: -0.45rem; }
+.sl-arrow.weakm > small { color: #66a0dc; }
 .sl-arrow.dash .sl-line i { background: none; height: 0; margin-top: 0; border-top: 3px dashed var(--dim); }
 .sl-arrow.dash .sl-line::after { border-left-color: var(--dim); }
 .sl-arrow.no .sl-line i { background: none; height: 0; margin-top: 0; border-top: 3px dashed var(--danger); }
@@ -144,16 +147,18 @@ body.has-slides .panel-head > b#guide-label::after { content: " ▶"; }
 
 @media (prefers-reduced-motion: reduce) { .sl-board.run .sl-cell { animation: none; } }
 
-/* ---- スマホ（縦持ち・横持ち）: 全面。文字は読める大きさ。「つぎへ ▶」は、おや指で押せる大きさ ---- */
+/* ---- スマホ（縦持ち・横持ち）: パソコンと同じ、ポップアップ（2026-12-01 夜のご指定。以前は全面だった）。
+   うしろの、実際に操作する画面が、暗い背景として見える（.modal の背景）。文字は読める大きさ。「つぎへ ▶」は、おや指で押せる大きさ ---- */
 @media (max-width: 900px) and (min-height: 521px), (max-height: 520px) and (max-width: 1000px) {
-  .modal .sl-card { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; }
-  .modal .card.sl-card { padding: 0; }                      /* mobile.css の「.modal .card の余白」より強く */
-  .sl-head { padding: 0.6rem 0.9rem 0.5rem; gap: 0.5rem; flex-wrap: wrap; }
-  .modal .sl-head h3 { font-size: 1.1rem; }
+  #slides.modal { align-items: center; justify-content: center; padding: calc(0.6rem + env(safe-area-inset-top)) calc(0.6rem + env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom)) calc(0.6rem + env(safe-area-inset-left)); box-sizing: border-box; }
+  #slides .card.sl-card { width: 100%; max-width: 34rem; height: auto; max-height: 100%; border-radius: 8px; border: 1px solid var(--line-2); border-top: 5px solid var(--accent); padding: 0; overflow: hidden; }
+  .sl-head { padding: 0.55rem 0.8rem 0.45rem; gap: 0.5rem; flex-wrap: wrap; }
+  .modal .sl-head h3 { font-size: 1.05rem; }
   .sl-count { margin-left: auto; }
-  .sl-body { padding: 0.8rem 0.9rem 0.6rem; flex: 1; gap: 0.9rem; }
-  .sl-text { font-size: 1.12rem; line-height: 1.7; }
-  .sl-foot { padding: 0.6rem 0.9rem calc(0.7rem + env(safe-area-inset-bottom)); gap: 0.5rem; flex-wrap: wrap; }
+  .sl-body { padding: 0.7rem 0.8rem 0.5rem; flex: 1 1 auto; gap: 0.8rem; }
+  .sl-text { font-size: 1.08rem; line-height: 1.7; }
+  .sl-notes-ref li { font-size: 0.8rem; }
+  .sl-foot { padding: 0.55rem 0.8rem 0.6rem; gap: 0.5rem; flex-wrap: wrap; }
   .sl-foot .chip { min-height: 2.7rem; }
   .sl-foot .chip.primary { min-width: 8rem; padding: 0.5rem 1.2rem; }
   .sl-dot { width: 0.6rem; height: 0.6rem; }
@@ -173,31 +178,36 @@ body.has-slides .panel-head > b#guide-label::after { content: " ▶"; }
   .sl-key > em { font-size: 0.7rem; }
   .sl-notes { gap: 1rem; }
 }
-@media (max-width: 900px) and (min-height: 521px) {                  /* 縦持ち: 説明を、画面のまん中あたりに。点は上、ボタンは下の段 */
-  .sl-body { justify-content: center; }
-  .sl-art { min-height: 11rem; justify-content: center; }
-  .sl-fig { width: 5.8rem; height: 5.8rem; }
-  .sl-house { width: 4.6rem; height: 4rem; }
+@media (max-width: 900px) and (min-height: 521px) {                  /* 縦持ち: 点は上、ボタンは下の段。ポップアップは、画面のまん中に */
+  .sl-body { justify-content: flex-start; }
+  .sl-art { min-height: 10rem; justify-content: center; }
+  .sl-fig { width: 5.2rem; height: 5.2rem; }
+  .sl-house { width: 4.4rem; height: 3.8rem; }
   .sl-dots { order: -1; flex-basis: 100%; }
   .sl-foot .chip.primary { flex: 1; }
   .sl-foot .chip.listen { flex: 0 0 auto; }
 }
 @media (max-width: 900px) and (min-height: 521px) and (max-height: 760px) {      /* 縦持ちの、小さい画面（iPhone SE など）: 人型・階段を、少し小さく */
-  .sl-fig { width: 4.6rem; height: 4.6rem; }
+  .sl-fig { width: 4.2rem; height: 4.2rem; }
   .sl-story.stairs .sl-actor { margin-bottom: calc(var(--lift, 0rem) * 0.7); }
-  .sl-art { min-height: 9rem; }
-  .sl-text { font-size: 1.05rem; }
+  .sl-art { min-height: 8rem; }
+  .sl-text { font-size: 1.02rem; }
 }
-@media (max-height: 520px) and (max-width: 1000px) {                  /* 横持ち: 絵と文を、せまい高さに。ボタンは、1行に */
-  .sl-foot { flex-wrap: nowrap; padding-top: 0.4rem; padding-bottom: calc(0.4rem + env(safe-area-inset-bottom)); }
+@media (max-height: 520px) and (max-width: 1000px) {                  /* 横持ち: ポップアップを、横に広く。絵（左）と文（右）を、2列に並べて、せまい高さにおさめる */
+  #slides .card.sl-card { max-width: min(52rem, 100%); }
+  .sl-head { flex-wrap: nowrap; padding-top: 0.4rem; padding-bottom: 0.35rem; }
+  .sl-foot { flex-wrap: nowrap; padding-top: 0.4rem; padding-bottom: 0.45rem; }
   .sl-dots { flex: 1; flex-basis: auto; }
-  .sl-foot .chip.primary { margin-left: 0; }
-  .sl-body { gap: 0.6rem; padding-top: 0.5rem; }
-  .sl-art { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; padding: 0.5rem; }
-  .sl-boardwrap, .sl-scale, .sl-trayart, .sl-keys, .sl-notes { flex: 1 1 100%; max-width: 40rem; margin: 0 auto; }
-  .sl-text { font-size: 0.98rem; line-height: 1.6; }
-  .sl-fig { width: 3.6rem; height: 3.6rem; }
-  .sl-house { width: 3.4rem; height: 3rem; }
-  .sl-cell { min-height: 2.2rem; }
+  .sl-foot .chip { min-height: 2.4rem; }
+  .sl-foot .chip.primary { margin-left: 0; min-width: 7rem; }
+  .sl-body { flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 0.5rem 0.9rem; padding-top: 0.5rem; }
+  .sl-art { flex: 1 1 52%; min-width: 0; padding: 0.5rem; gap: 0.6rem; }
+  .sl-text { flex: 1 1 38%; min-width: 0; font-size: 0.98rem; line-height: 1.6; }
+  .sl-notes-ref, .sl-lastnote { flex: 1 1 100%; }
+  .sl-fig { width: 3.4rem; height: 3.4rem; }
+  .sl-house { width: 3.2rem; height: 2.8rem; }
+  .sl-cell { min-height: 2rem; }
   .sl-board { padding-top: 1.3rem; }
+  .sl-actor { min-width: 3.2rem; }
+  .sl-arrow { min-width: 2.6rem; }
 }

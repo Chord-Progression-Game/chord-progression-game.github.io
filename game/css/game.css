@@ -763,3 +763,14 @@ body.rec-wait #btn-start { display: none; }
 #btn-help.mini { width: auto; padding: 0.15rem 0.6rem; font-size: 0.74rem; font-weight: 800; color: var(--text); border-color: var(--accent); white-space: nowrap; }
 #btn-help.mini.off { color: var(--dim); border-color: var(--line-2); }
 body.help-off #why, body.help-off #orig, body.help-off #guide .ht { display: none; }
+
+/* ---- iPhone の振動（ui/haptics.js の makeIosSwitchLayer。2026-12-01 夜）----
+   本物のスイッチ（<input type="checkbox" switch>）を、ほぼ透明にして、駒・盤にかぶせる。指で、直接さわると、iOS が触覚を出す
+   （ユーザーの iPhone で、確認ページの C・D だけ、効いた。プログラムから切りかえる方法は、効かなかった）。透明度 0.02 は、確認ページの D と同じ */
+.hx-sw { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0.02; z-index: 4; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+.hx-sw.hx-board { position: fixed; z-index: 0; pointer-events: none; touch-action: none; }           /* 盤: 駒を選んでいるあいだだけ（.on）、さわれる。z-index 0 = キャンバスの上・ほかの部品の下 */
+.hx-sw.hx-board.on { pointer-events: auto; }
+body.hx-off .hx-sw { display: none !important; }
+body.hx-off .vm-hx-pad { opacity: 0.4; }
+.vm-hx-pad { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 6.4rem; min-height: 2.2rem; }
+.vm-hx-pad.off { opacity: 0.4; }
