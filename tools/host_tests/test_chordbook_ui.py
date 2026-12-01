@@ -330,6 +330,7 @@ def main():
             rect = ch.eval("JSON.stringify(__app.scene.labelScreenRect(__app.game.analysis.instances[%s]))" % ins)
             check("技の枠: 3D の枠（名前と点数の四角）が、画面に見えている", rect is not None and rect != "null", True)
             r = json.loads(rect)
+            ch.eval("__app.scorefx.clear()"); time.sleep(0.1)                        # 点の札（駒の上）が、枠にかかっているとき、札を、先に消す（札は、押すと消える。2026-12-01 夜）
             ch.mouse("mouseMoved", r["x"], r["y"], 0); time.sleep(0.2)
             check("技の枠: 上にマウスを置くと、カーソルが手の形になる", ch.eval("document.querySelector('#gl').style.cursor"), "pointer")
             click(ch, r["x"], r["y"]); time.sleep(0.6)

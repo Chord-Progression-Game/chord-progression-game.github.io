@@ -66,8 +66,8 @@ def click(ch, x, y, modifiers=0):
     ch.mouse("mouseReleased", x, y, 0, modifiers)
 
 
-def open_game(ch, port, audio=False, state="title"):
-    ch.open("http://127.0.0.1:%d/index.html" % port)
+def open_game(ch, port, audio=False, state="title", query=""):
+    ch.open("http://127.0.0.1:%d/index.html%s" % (port, query))          # query 例: "?slides=1"（チュートリアルの説明を、自動で開く。ふつうのテストは、?slides=0 が自動で付く: chrome_driver.AUTO_QUERY）
     ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
     if audio:
         ch.eval("__app.begin(true).then(() => true)")

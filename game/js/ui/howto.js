@@ -3,6 +3,7 @@
 //   図は、HTML と CSS だけ（画像ファイルなし）。色は、ゲームの駒の色（トニック = 黄・サブドミナント = 青・ドミナント = 赤）。動きは、css/howto.css。
 //   画面の部品だけ。開く・閉じるときの状態は、呼ぶ側（app.js）が決める（取り込みの画面と同じやり方）。
 import { h, clear } from './dom.js';
+import { buildArt } from './slideart.js';
 
 // ---- 図の部品 ----
 const pc = (name, fn = 'T', cls = '') => h('span', { class: `ht-pc ${fn} ${cls}` }, name);
@@ -15,6 +16,8 @@ const board = (items = {}, { run = false, cols = 8, extra = [] } = {}) => h('div
     if (it === 'target') return cell(k + 1, null, 'target');
     return cell(k + 1, null, it === 'rest' ? 'rest' : 'empty');
   }), ...extra);
+// 2段の駒（上 = 度数・下 = コードの名前）
+const pc2 = (top, bottom, fn = 'T') => h('span', { class: `ht-pc ${fn} two` }, h('b', {}, top), h('small', {}, bottom));
 const tray = (names) => h('div', { class: 'ht-tray' }, ...names.map(([n, fn]) => pc(n, fn)));
 const tag = (text, cls = '') => h('span', { class: `ht-tag ${cls}` }, text);
 const row = (...kids) => h('div', { class: 'ht-row' }, ...kids);
@@ -35,6 +38,17 @@ export const HOWTO_PAGES = [
       row(tag('得点 420', 'num'), tag('COMBO ×1.15', 'num'), tag('種類 2', 'num')),
       tray([['Ⅰ', 'T'], ['Ⅳ', 'SD'], ['Ⅴ7', 'D'], ['Ⅵm', 'T'], ['Ⅱm7', 'SD'], ['ⅠM7', 'T']])),
     notes: ['ならべた駒は、1番から8番まで、くり返し演奏されます。', '技が決まるたびに、得点とコンボがふえます。', '決まった技は、右の「図鑑」に集まります。'],
+  },
+  {
+    id: 'names', title: 'コードの名前の読み方',
+    lead: '駒の名前は、2段あります。上の段は「度数」・下の段は「コードの名前」です。',
+    art: () => art(
+      buildArt({ kind: 'scale', hi: [1, 4, 5, 6] }),
+      row(...[['Ⅰ', 'C', 'T'], ['Ⅳ', 'F', 'SD'], ['Ⅴ', 'G', 'D'], ['Ⅵm', 'Am', 'T']].map(([a, b, fn]) => pc2(a, b, fn))),
+      row(tag('上の段 = 度数'), tag('下の段 = コードの名前（Key = C）'))),
+    notes: ['上の段（度数）: ドレミの何番目の音を、コードの土台（ルート）にするか。Ⅰ = ド・Ⅱ = レ・Ⅲ = ミ・Ⅳ = ファ・Ⅴ = ソ・Ⅵ = ラ・Ⅶ = シ。♭がつくと、半音下です（♭Ⅵ = ラ♭）。',
+      '下の段（コードの名前）: いまのキー（C = ド）での名前です。キーが変わると、下の段だけ変わって、上の段は変わりません。曲の「形」は、上の段で見ます。',
+      '名前の後ろの記号: m = 暗い（マイナー）・7 = 緊張する（セブンス）・M7 = おしゃれ（メジャーセブンス）・sus4 = 宙ぶらりん・dim = 不安定・aug = ふわふわ・♭5 = 5度の音が半音下。'],
   },
   {
     id: 'place', title: '駒をおく',

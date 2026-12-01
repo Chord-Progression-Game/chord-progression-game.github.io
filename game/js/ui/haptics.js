@@ -8,24 +8,47 @@
 //   ・長さ（ミリ秒）は、仮の値。端末によって、とても短い震え（10ミリ秒より下）は、感じにくい。実機（Android）では、まだ、確かめていない
 
 // iPhone（Safari 17.4 以降）の実験（非公式）。<input type="checkbox" switch> を切りかえると、触覚が出る、という話（規格にない動き。Safari が、あとで変えるかもしれない）。
-//   ・見えない場所に、スイッチを1つ置いて、<label> を押して切りかえる（画面を押した操作の中で、呼ばれたときだけ、効く見込み）
-//   ・iPhone は、震える長さを決められない。震え方（震える・休む・震える…）の、「震える」ところの始まりごとに、1回、切りかえる
-//   ・本物の iPhone では、まだ、確かめていない（震えたら、教えてほしい。震えるなら、はじめから使えるようにする）
-export function makeIosTicker(doc = document, setTimer = (f, ms) => setTimeout(f, ms)) {
+//   ・2026-12-01 夜: ユーザーの iPhone で、前の版（見えない場所の、スイッチを、いつでも、label.click()）は、震えなかった。調べた（docs/haptics.md）:
+//     ① WebKit は、2025-01-03（288403@main）に、「画面を押した操作（user activation）のないときの、スイッチの触覚」を、止めた（バグ 285120）
+//     ② ios-haptics・rapidtoolset などの、第三者の記述では、「iOS 17.4〜26.4 で動く。26.5 で、Apple が塞いだ」（Apple の資料では、確認できていない）。「本物のスイッチを、指で、直接さわる」触覚は、まだ動く、とも書いてある
+//     → 新しい iOS では、この方法は、効かない見込みが高い。それでも、①には合わせる: 震わせる指示は、ためておいて、次に、指を離した・押した操作（pointerup・touchend・click・keydown）の中で、まとめて出す（「画面を押した操作の中」に、入れる）
+//   ・見えない場所に、スイッチを1つ置いて、<label> を押して切りかえる。iPhone は、震える長さを決められない。震え方（震える・休む・震える…）の、「震える」ところの始まりごとに、1回、切りかえる
+//   ・本物の iPhone では、確かめられない（震えたら、教えてほしい）。どの方法が効くかを、1分で調べる確認ページ: game/haptics-test.html
+//   win: 画面を押した操作を聞く相手（ふつうは window。テストでは、にせものを渡す）。戻り値: 震わせる指示を受けつけたら true。tick.stats() = { pending: ためている数, clicks: 切りかえた回数 }
+export function makeIosTicker(doc = document, setTimer = (f, ms) => setTimeout(f, ms), win = typeof window !== 'undefined' ? window : null) {
   const label = doc.createElement('label');
   label.setAttribute('aria-hidden', 'true');
-  label.style.cssText = 'position:fixed;left:-200px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+  label.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:0.01;pointer-events:none;z-index:-1';
   const input = doc.createElement('input');
   input.type = 'checkbox'; input.setAttribute('switch', ''); input.tabIndex = -1;
   label.append(input); doc.body.append(label);
-  return (pattern) => {
-    let at = 0, n = 0;
+  let inGesture = false, clicks = 0;
+  const pending = [];
+  const click = () => { clicks++; label.click(); };
+  const fire = (pattern) => {                                       // 震える・休む・震える…: 「震える」ところの始まりごとに、1回
+    let at = 0;
     pattern.forEach((ms, i) => {
-      if (i % 2 === 0) { if (at === 0) label.click(); else setTimer(() => label.click(), at); n++; }
+      if (i % 2 === 0) { if (at === 0) click(); else setTimer(click, at); }
       at += ms;
     });
-    return n > 0;
   };
+  // 指を離した・押した操作（本物の操作だけ。プログラムが出した、label.click() の click は、数えない）: ためておいた震えを、ここで出す
+  const enter = (e) => {
+    if (e && e.isTrusted === false) return;
+    inGesture = true;
+    while (pending.length) fire(pending.shift());
+    setTimer(() => { inGesture = false; }, 0);
+  };
+  if (win && typeof win.addEventListener === 'function') for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) win.addEventListener(ev, enter, { capture: true, passive: true });
+  const tick = (pattern) => {
+    if (!pattern.some((_, i) => i % 2 === 0)) return false;
+    if (inGesture) fire(pattern);
+    else { pending.push(pattern); while (pending.length > 4) pending.shift(); }       // 指の操作の外で呼ばれた: 次の操作まで、ためておく（4つまで）
+    return true;
+  };
+  tick.stats = () => ({ pending: pending.length, clicks });
+  tick.input = input;
+  return tick;
 }
 
 // 震え方。[震える, 休む, 震える, …]（ミリ秒）

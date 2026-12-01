@@ -311,10 +311,10 @@ export async function run(t) {
   t.eq('マリオ進行: Ⅰ ではなく Ⅴ に着くなら、成立しない（Ⅵ♭M7 Ⅶ♭7 Ⅴ）', kinds(analyze(board('Ⅵ♭M7 Ⅶ♭7 Ⅴ'), table)).includes('mario'), false);
   t.eq('マリオ進行: ♭Ⅶ は、Ⅶ♭7 でも（自作の）♭Ⅶ の長三和音でもよい。♭Ⅵ も、長三和音でよい', (() => { const mk = (rootPc, type, semitones, id) => ({ id, isRepeat: false, rootPc, type, semitones, pcs: [...new Set(semitones.map((x) => (x + rootPc) % 12))], fn: 'X', name: 'テスト', level: null, custom: true }); return PATTERNS.find((p) => p.id === 'mario').steps.map((m, i) => m([mk(8, 'maj', [0, 4, 7], 1), mk(10, 'maj', [0, 4, 7], 2), mk(0, 'maj', [0, 4, 7], 3)][i])); })(), [true, true, true]);
   r = analyze(board('ⅣM7 Ⅵ♭M7 Ⅶ♭7 ⅠM7'), table);
-  t.eq('マリオ進行: 前に Ⅳ（ⅣM7）があると、三段ジャンプの完全な形（420）。1つの技', [kinds(r), r.instances[0].points, r.instances[0].variant], [['mario|三段ジャンプ（完全な形）'], 420, '三段ジャンプ（完全な形）']);
+  t.eq('マリオ進行: 前に Ⅳ（ⅣM7）があっても、ふつうのマリオ進行（300）。「三段ジャンプの完全な形」はない（2026-12-01 夜のご指定:「Ⅳは関係なくていい」）', [kinds(r), r.instances[0].points, r.instances[0].variant || null], [['mario'], 300, null]);
   r = analyze(board('Ⅰ Ⅵ♭M7 Ⅶ♭7 ⅠM7'), table);
-  t.eq('マリオ進行: 前が Ⅳ でなければ、ふつうのマリオ進行（300）', [kinds(r).includes('mario'), r.instances.find((i) => i.kind === 'mario').points], [true, 300]);
-  t.ok('マリオ進行: 名前のついた進行は、分けた部分（借用和音の技の合計）より高い（300 > 70 + 70）', PATTERNS.find((p) => p.id === 'mario').points > 140 && PATTERNS.find((p) => p.id === 'mario_full').points > PATTERNS.find((p) => p.id === 'mario').points);
+  t.eq('マリオ進行: 前が何でも、300（Ⅰ のとき）', [kinds(r).includes('mario'), r.instances.find((i) => i.kind === 'mario').points], [true, 300]);
+  t.ok('マリオ進行: 名前のついた進行は、分けた部分（借用和音の技の合計）より高い（300 > 70 + 70）。完全な形（mario_full）の定義は、ない', PATTERNS.find((p) => p.id === 'mario').points > 140 && !PATTERNS.some((p) => p.id === 'mario_full') && !('三段ジャンプ（完全な形）' in (TRICKS.mario.variants || {})));
   // コンファーメーション: ⅠM7→Ⅶm7♭5→Ⅲ7→Ⅵm7（「→」を含んでもよい）。続けて Ⅴm7→Ⅰ7 で完全な形
   r = analyze(board('ⅠM7 Ⅶm7-5 Ⅲ7 Ⅵm7'), table);
   t.eq('コンファーメーション（4つ）: 1番から', [kinds(r), r.instances[0].points], [['confirmation'], 400]);
@@ -1149,7 +1149,7 @@ export async function run(t) {
     t.ok('曲の例: Pretender は、王道進行ではなく、カノン進行（変形）に入れた（資料で、そう紹介されていた）', !SONGS.oudou.some((s) => s.t === 'Pretender') && SONGS['weak_motion|カノン進行'].some((s) => s.t === 'Pretender'));
     t.eq('曲の例: 日本の曲が確認できなかった進行は、画面に「確認できていません」（noJapanese）。ほかは、日本の曲がある', (() => { const keys = [...named, 'backdoor', 'cliche']; return keys.filter((k) => songsFor({ kind: k, variant: null }).noJapanese).sort(); })(), [...NO_JAPANESE].sort());
     t.ok('曲の例: Ⅳ-Ⅲ-Ⅵ進行は、丸サ進行の曲（ⅣM7→Ⅲ7→Ⅵm7 の形）を出す（viaMaruSa）', (() => { const s = songsFor({ kind: 'iv_iii_vi', variant: null }); return s.viaMaruSa && s.list.some((x) => x.t === '丸の内サディスティック'); })());
-    t.ok('曲の例: マリオ進行（終止）には、曲の一覧がある（スーパーマリオ・ファイナルファンタジー。日本の曲。完全な形も同じ）。曲名・アーティストだけ', (() => { const a = songsFor({ kind: 'mario', variant: null }), b = songsFor({ kind: 'mario', variant: '三段ジャンプ（完全な形）' }); return !!a && a.list.length === 2 && !a.noJapanese && !!b && b.list.length === 2 && a.list.every((x) => x.t && x.a && SOURCES[x.src] && !x.en); })());
+    t.ok('曲の例: マリオ進行（終止）には、曲の一覧がある（スーパーマリオ・ファイナルファンタジー。日本の曲）。曲名・アーティストだけ', (() => { const a = songsFor({ kind: 'mario', variant: null }); return !!a && a.list.length === 2 && !a.noJapanese && a.list.every((x) => x.t && x.a && SOURCES[x.src] && !x.en); })());
     t.ok('曲の例: ふつうのつながり・終止・借用和音には、曲の一覧はない（null）', ['dominant_motion', 'weak_motion', 'half_step_down', 'authentic_cadence', 'picardy', 'sdm'].every((k) => songsFor({ kind: k, variant: null }) === null));
     t.ok('曲の例: カノン進行の変種（完全な形）も、カノン進行の曲', songsFor({ kind: 'weak_motion', variant: 'カノン進行（完全な形）' }).list.some((s) => s.t === '負けないで'));
     let ins = inst('ⅣM7 Ⅴ7 Ⅲm7 Ⅵm7', 'oudou');

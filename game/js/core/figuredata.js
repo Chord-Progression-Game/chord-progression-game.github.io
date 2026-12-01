@@ -4,7 +4,7 @@
 
 // 立った姿の高さを 1 としたときの、各部の大きさ
 export const DIM = {
-  head: 0.098, neckTo: 0.108,                  // 頭の半径 / 首のつけ根 → 頭の中心
+  head: 0.108, neckTo: 0.118,                  // 頭の半径 / 首のつけ根 → 頭の中心（2026-12-01 夜: 頭を、ほんの少し大きく。0.098 → 0.108。頭の下の端は、首のつけ根のまま）
   torso: 0.31, torsoR: 0.094,                  // 骨盤 → 首のつけ根 / 胴の半径（前から見た幅は、さらに広げる）
   shoulderW: 0.125, hipW: 0.06,                // 肩・股の、胴の軸からの左右の位置
   upperArm: 0.165, foreArm: 0.165, armR: 0.044, handR: 0.054,
@@ -14,6 +14,7 @@ export const DIM = {
   //   手足は、つけ根から先へ、なめらかに細くなる（render/figure.js の taperedCapsule）。thighR・shinR・armR は、地面に合わせる計算（fitInfo）と、岩の高さに使う、おおよその太さ
   hipR: 0.066, kneeR: 0.054, ankleR: 0.043,
   shoulderR: 0.047, elbowR: 0.041, wristR: 0.036,
+  neckSink: 0.005,                              // 肩の線（首のつけ根 → 左右の肩）の、まん中の点を、首のつけ根から、胴の中へ下げる距離（render/figure.js の yA・yB・nk）
 };
 export const MAX_WIDTH = 0.98;                  // 人型の、横の広がりの上限（立った姿の高さを 1 として）。これをこえる姿勢は、全体を縮める
 

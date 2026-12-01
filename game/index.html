@@ -15,6 +15,7 @@
 <meta name="description" content="物理的な駒でコード進行を組み立て、特徴的なつながりを「トリック」として判定するゲームの試作">
 <link rel="stylesheet" href="./css/game.css">
 <link rel="stylesheet" href="./css/howto.css">
+<link rel="stylesheet" href="./css/slides.css">
 <link rel="stylesheet" href="./css/mobile.css">
 <script>window.__errors = []; addEventListener("error", (e) => window.__errors.push(String(e.message || e.error))); addEventListener("unhandledrejection", (e) => window.__errors.push("promise: " + String(e.reason && e.reason.stack || e.reason)));</script>
 <script>
@@ -107,7 +108,7 @@
     <div id="step-bar" class="phone-only" aria-live="polite"></div>
 
     <aside id="guide">
-      <div class="panel-head"><b>ガイド</b><span id="guide-title">はじめに</span><button id="guide-toggle" class="mini" title="しまう">−</button></div>
+      <div class="panel-head"><b id="guide-label">ガイド</b><span id="guide-title">はじめに</span><button id="guide-toggle" class="mini" title="しまう">−</button></div>
       <div class="help-row"><button id="btn-help" class="mini help" aria-pressed="true" title="理論の助け: 用語の説明（理由・オリジナルの欄・フリープレイのガイドの文）を、出す・かくす。はじめは ON">理論の助け ON</button><span>用語の説明を、出す・かくす</span></div>
       <div id="guide-body"></div>
     </aside>
@@ -172,6 +173,8 @@
 
   <!-- 使い方（操作と機能の説明。動く図）。中身は ui/howto.js が作る -->
   <section id="howto" class="screen modal hidden"></section>
+  <!-- チュートリアルの説明（スライド。絵つき。ステージの始まりと、「ガイド」を押したときに開く）。中身は ui/tutorialslides.js が作る -->
+  <section id="slides" class="screen modal hidden"></section>
 
   <!-- 結果 -->
   <section id="result" class="screen modal hidden">

@@ -12,8 +12,8 @@ const MIXES = [
 ];
 
 export class VolumeMenu {
-  constructor({ root, button, getModel, onVolume, onMute, onMix = () => {}, onMixReset = () => {}, onRelease = () => {}, onHaptics = () => {} }) {
-    Object.assign(this, { root, button, getModel, onVolume, onMute, onMix, onMixReset, onRelease, onHaptics });
+  constructor({ root, button, getModel, onVolume, onMute, onMix = () => {}, onMixReset = () => {}, onRelease = () => {}, onHaptics = () => {}, onHapticsTest = () => {} }) {
+    Object.assign(this, { root, button, getModel, onVolume, onMute, onMix, onMixReset, onRelease, onHaptics, onHapticsTest });
     this.isOpen = false;
     this.home = root.parentElement;                      // スマホでは、開くときに、画面の直下へ移す（soundmenu.js と同じ理由）
     button.addEventListener('click', (e) => { e.stopPropagation(); this.toggle(); });
@@ -49,7 +49,10 @@ export class VolumeMenu {
     });
     this.resetBtn = h('button', { class: 'vm-mute vm-mixreset', id: 'vm-mixreset', onclick: () => this.onMixReset() }, 'ドラム・バッキングを標準にもどす');
     this.hapBtn = m.haptics ? h('button', { class: 'vm-mute vm-haptics-toggle', id: 'vm-haptics', onclick: () => this.onHaptics() }) : null;
-    const hapRow = this.hapBtn ? h('div', { class: 'vm-row vm-hapticsrow' }, h('span', { class: 'vm-label' }, '振動'), this.hapBtn, h('small', { class: 'vm-note' }, m.haptics.experimental ? '実験中: iPhone の触覚（非公式の方法）。震えたら、教えてください' : '駒を置く・技が決まる・「？」が出るとき、スマホが震えます')) : null;
+    this.hapTest = m.haptics ? h('button', { class: 'vm-mute vm-haptics-test', id: 'vm-haptics-test', title: '3回、震わせて、確かめる', onclick: () => this.onHapticsTest() }, 'ためす') : null;
+    const hapRow = this.hapBtn ? h('div', { class: 'vm-row vm-hapticsrow' }, h('span', { class: 'vm-label' }, '振動'), this.hapBtn, this.hapTest,
+      h('small', { class: 'vm-note' }, m.haptics.experimental ? '実験中: iPhone の触覚（非公式の方法。新しい iOS では、効かない見込み）。「ためす」で震えたら、教えてください。' : '置く・技が決まる・「？」のとき震えます',
+        m.haptics.experimental ? h('a', { href: './haptics-test.html', target: '_blank', rel: 'noopener', class: 'vm-link' }, ' どの方法が効くか調べる') : null)) : null;
     clear(this.root).append(
       h('div', { class: 'sm-head' }, h('b', {}, '音量'), h('span', {}, '全体・ドラム・バッキング'), h('button', { class: 'sm-close', 'aria-label': '閉じる', onclick: () => this.close() }, '閉じる')),
       h('div', { class: 'vm-row' }, h('label', { class: 'vm-label', for: 'vm-slider' }, '全体'), this.slider, this.readout),
@@ -76,6 +79,6 @@ export class VolumeMenu {
       if (v !== m.mixDefault) allDefault = false;
     }
     this.resetBtn.disabled = allDefault;
-    if (this.hapBtn && m.haptics) { this.hapBtn.textContent = m.haptics.on ? 'ON' : 'OFF'; this.hapBtn.setAttribute('aria-pressed', String(!!m.haptics.on)); }
+    if (this.hapBtn && m.haptics) { this.hapBtn.textContent = m.haptics.on ? 'ON' : 'OFF'; this.hapBtn.setAttribute('aria-pressed', String(!!m.haptics.on)); if (this.hapTest) this.hapTest.disabled = !m.haptics.on; }
   }
 }

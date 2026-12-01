@@ -41,21 +41,23 @@ INVARIANTS = r"""
   const modals = [...document.querySelectorAll('.screen.modal')].filter((e) => !e.classList.contains('hidden'));
   if (modals.length > 1) bad.push('モーダルが同時に ' + modals.length + ' つ出ている: ' + modals.map((e) => e.id).join(','));
   const vis = (id) => !document.querySelector('#' + id).classList.contains('hidden');
-  const pairs = [['trickdetail', A.trickDetail.isOpen], ['presets', A.presetMenu.isOpen], ['studio', A.studio.isOpen], ['chordlab', A.chordLab.isOpen], ['libimport', A.libImport.isOpen], ['howto', A.howto.isOpen]];
+  const pairs = [['trickdetail', A.trickDetail.isOpen], ['presets', A.presetMenu.isOpen], ['studio', A.studio.isOpen], ['chordlab', A.chordLab.isOpen], ['libimport', A.libImport.isOpen], ['howto', A.howto.isOpen], ['slides', A.slides.isOpen]];
   for (const [id, open] of pairs) if (open !== vis(id)) bad.push(id + ': 「開いている」と覚えている状態（' + open + '）と、見え方（' + vis(id) + '）がちがう');
   if (A.state === 'play' && modals.length) bad.push('遊ぶ画面（play）なのに、モーダルが出ている: ' + modals.map((e) => e.id).join(','));
   if (A.state === 'title' && !vis('title')) bad.push('state=title なのに、タイトルが出ていない');
   if (A.state === 'stages' && !vis('stages')) bad.push('state=stages なのに、選ぶ画面が出ていない');
   if (A.state === 'pause' && !vis('pause')) bad.push('state=pause なのに、メニューが出ていない');
   if (A.state === 'result' && !vis('result')) bad.push('state=result なのに、結果の画面が出ていない');
+  if (A.state === 'slides' && !vis('slides')) bad.push('state=slides なのに、説明のスライドが出ていない');
+  if (A.slides.isOpen && A.state !== 'slides') bad.push('説明のスライドが開いているのに、state=' + A.state);
   if (A.state !== 'result' && vis('result') && A.state !== 'splash') bad.push('結果の画面が出ているのに、state=' + A.state);
-  if (!['splash', 'title', 'stages', 'play', 'pause', 'result', 'presets', 'studio', 'chordlab', 'trickdetail', 'libimport', 'howto'].includes(A.state)) bad.push('知らない状態: ' + A.state);
+  if (!['splash', 'title', 'stages', 'play', 'pause', 'result', 'presets', 'studio', 'chordlab', 'trickdetail', 'libimport', 'howto', 'slides'].includes(A.state)) bad.push('知らない状態: ' + A.state);
   // 画面の名前（body の data-screen = 土台・data-overlay = 重ねた画面）が、見えている画面と合っている（2026-11-24）
   {
     const mains = ['splash', 'title', 'stages', 'hud'].filter(vis);
     if (mains.length !== 1) bad.push('土台の画面が ' + mains.length + ' つ見えている: ' + mains.join(','));
     else if (document.body.dataset.screen !== mains[0]) bad.push('data-screen が、見えている土台の画面とちがう: ' + document.body.dataset.screen + ' / 見えているのは ' + mains[0]);
-    const overs = ['pause', 'presets', 'studio', 'chordlab', 'trickdetail', 'libimport', 'howto', 'result'].filter(vis);
+    const overs = ['pause', 'presets', 'studio', 'chordlab', 'trickdetail', 'libimport', 'howto', 'slides', 'result'].filter(vis);
     const ov = document.body.dataset.overlay || '';
     if (overs.length > 1) bad.push('重ねた画面が ' + overs.length + ' つ見えている: ' + overs.join(','));
     else if ((overs[0] || '') !== ov) bad.push('data-overlay が、見えている重ねた画面とちがう: ' + ov + ' / 見えているのは ' + (overs[0] || 'なし'));
@@ -201,6 +203,10 @@ def actions(rng, phone):
         (2, "取り込みを閉じる", lambda: "(() => { __app.libImport.close(); return 1; })()"),
         (2, "使い方を開く", lambda: "(() => { __app.howto.open(Math.floor(Math.random() * 10)); return 1; })()"),
         (2, "使い方を閉じる", lambda: "(() => { __app.howto.close(); return 1; })()"),
+        (3, "チュートリアルの説明を開く", lambda: "(() => { const st = __app.game.stage; if (__app.state === 'play' && __app.game.mode === 'tutorial' && st) __app.slides.open(st, { index: Math.floor(Math.random() * 3) }); return 1; })()"),
+        (2, "チュートリアルの説明を閉じる", lambda: "(() => { __app.slides.close(); return 1; })()"),
+        (3, "チュートリアルの説明: つぎへ・まえへ", lambda: "(() => { if (__app.slides.isOpen) { if (Math.random() < 0.7) __app.slides.next(); else __app.slides.go(__app.slides.index - 1); } return 1; })()"),
+        (2, "「ガイド」を押す（チュートリアルは説明）", lambda: js_click('#guide-label')),
         (1, "使い方を、つぎへ・まえへ", lambda: "(() => { if (__app.howto.isOpen) __app.howto.go(__app.howto.index + (Math.random() < 0.5 ? 1 : -1)); return 1; })()"),
         (3, "音のメニュー", lambda: js_click('#btn-soundmenu')),
         (3, "音量のメニュー", lambda: js_click('#btn-sound')),
@@ -232,7 +238,7 @@ def pick(rng, acts):
     return acts[-1][1], acts[-1][2]()
 
 
-def run_one(label, w, h, mobile, n_actions, seed, port, audio=False):
+def run_one(label, w, h, mobile, n_actions, seed, port, audio=False, slides=False):
     rng = random.Random(seed)
     fails = []
     log = []
@@ -240,7 +246,7 @@ def run_one(label, w, h, mobile, n_actions, seed, port, audio=False):
     if mobile:
         kw.update(mobile=True, dpr=2, touch=True, ua=UA)
     with ChromeSession(**kw) as ch:
-        open_game(ch, port, audio=audio)
+        open_game(ch, port, audio=audio, query="?slides=1" if slides else "")             # slides: チュートリアルの説明を、ステージの始まりに、自動で開く（ふつうの遊びと同じ）。ほかの操作と、入り混じらせる
         ch.eval("__app.clearDelayOverride = 600; true")
         if audio:
             time.sleep(1.5)                                   # タイトルのデモが動いて、技のスタンプが出るまで
@@ -280,7 +286,7 @@ def main():
                    ("スマホ縦（音あり・デモが動く）", 390, 844, True, seed0 + 4, True), ("小さいスマホ縦（SE）", 375, 667, True, seed0 + 5, True), ("大きいスマホ縦", 430, 932, True, seed0 + 6, False), ("スマホ横（小）", 667, 375, True, seed0 + 7, True),
                    ("PC（音あり。シークバーを、つかんで動かす）", 1280, 720, False, seed0 + 8, True)]
         for label, w, h, mobile, seed, audio in configs:
-            fails, log = run_one(label, w, h, mobile, n, seed, port, audio)
+            fails, log = run_one(label, w, h, mobile, n, seed, port, audio, slides=(seed - seed0) in (0, 1, 2, 4, 8))
             if fails:
                 total_fail += 1
                 i, name, msg = fails[0]

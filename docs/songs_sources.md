@@ -35,7 +35,7 @@
 | アンダルシア進行 `andalusian` | Hit the Road Jack・Sultans of Swing・Smooth Criminal（サビ）・California Dreamin'・Stray Cat Strut・月光第1楽章 | **確認できず** |
 | ラグタイム進行 `ragtime` | Sweet Georgia Brown・Five Foot Two, Eyes of Blue・Charleston・Ja-Da・Doxy・Liebesträume | **確認できず** |
 | バックドア進行 `backdoor` | Lady Bird（3〜5小節目） | **確認できず** |
-| マリオ進行（終止）`mario`（三段ジャンプの完全な形も、同じ曲） | スーパーマリオブラザーズ（ステージクリアのファンファーレ。近藤浩治）・ファイナルファンタジー シリーズの勝利のファンファーレ（植松伸夫。曲名は資料になし）。**曲名・作曲者だけ。耳では未確認** | あり（日本のゲーム音楽） |
+| マリオ進行（終止）`mario` | スーパーマリオブラザーズ（ステージクリアのファンファーレ。近藤浩治）・ファイナルファンタジー シリーズの勝利のファンファーレ（植松伸夫。曲名は資料になし）。**曲名・作曲者だけ。耳では未確認** | あり（日本のゲーム音楽） |
 | Ⅰ-Ⅳ-Ⅴ-Ⅰ進行（カデンツ）`full_cadence` | 平均律クラヴィーア曲集 第2巻のハ長調プレリュード（バッハ）・ソナタ ニ短調 K.517（スカルラッティ）| **確認できず** |
 | ブルース進行（8小節）`blues8` | Key to the Highway・Slow Down・Worried Life Blues（別の形） | **確認できず** |
 | コンファーメーション `confirmation` | Confirmation（チャーリー・パーカー）。**並びは、あなたの指定で、資料での裏づけは取っていません**（`progression_catalog.md`）| **確認できず** |

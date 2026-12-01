@@ -8,6 +8,7 @@ import { legendEl } from './melodyview.js';
 import { isPhone } from './layout.js';
 import { poseForChord } from '../core/figuremap.js';
 import { listExtras } from '../core/scorediff.js';
+import { slidesFor } from '../game/tutorial_slides.js';
 
 // 技の表示名: 「王道進行」のように、よく知られた名前があれば、それを大きく。「？」（小節の頭の Ⅴ）は、「？ 小節頭のⅤ」
 export function trickTitle(ins) { return ins.warn ? `？ ${ins.title}` : (ins.sub && !ins.variant ? ins.sub : ins.name); }
@@ -58,6 +59,7 @@ export class HUD {
     this.onTrialDone = null;                                  // チャレンジステージの「提出する」を押したとき（app.js が決める）
     this.trialBox = null; this.trialNorm = null; this.trialBtn = null;
     this.onOpenDetail = null;                                // 技の詳細を開く（app.js が決める）。引数: 技（instance）か「？」
+    this.onSlides = null;                                    // チュートリアルの説明（スライド）を開く（app.js が決める）
     this._whyIns = null;
     this.el.whyMore.addEventListener('click', () => { if (this._whyIns && this.onOpenDetail) this.onOpenDetail(this._whyIns); });
     this.shownScore = 0; this.targetScore = 0; this._scoreAnim = 0;
@@ -88,8 +90,10 @@ export class HUD {
   _buildGuideBody() {
     const s = this.stage, body = clear(this.el.guideBody);
     if (this.mode === 'tutorial') {
+      const hasSlides = slidesFor(s.id).length > 0;
+      if (hasSlides) body.append(this._slidesButton());                                                                // 説明は、絵つきのスライドで、1枚ずつ（黄色のボタン。いつでも、もういちど見られる）。長い文は、ここに並べない
       if (s.solution && s.solution.length) body.append(this._listenButton(s.solution.map((x) => x[1]), s.bpm));        // 先に聴いてから、組み立てる（先に聴かせて、あとで名前をつける）
-      for (const p of s.intro) body.append(h('p', {}, p));
+      if (!hasSlides) for (const p of s.intro) body.append(h('p', {}, p));
       this.stepBox = h('div', { class: 'steps' });
       body.append(this.stepBox);
       body.append(h('div', { class: 'note' }, 'わからなくなったら右上の「ヒント」を押すと、次の候補がうっすら出ます。'));
@@ -118,6 +122,12 @@ export class HUD {
         ht('置いた駒はドラッグで動かせます。ダブルクリックではずせます。'), ht('上の帯（シークバー）をつかんで動かすと、演奏を巻き戻したり、先へ進めたりできます。止めているときも動かせます。'), ht('置いた駒の左がわ・右がわに、別の駒を重ねると、1つのマスを2つ（1拍ずつ）に分けられます。分けたマスの駒は、指した側だけ、はずせます。'), ht('気に入った進行は上の「☆ プリセット」で保存できます。'), ht('できた進行には上の「♪ メロディ」でメロディをつけられます。自動でつけることも自分で書くこともできます。プリセットにはメロディもいっしょに保存できます。'));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
     }
+  }
+
+  // 「▶ 説明のスライドを見る」: チュートリアルの説明（絵つき・1枚ずつ）を、開く。黄色（押しやすいように）
+  _slidesButton() {
+    return h('button', { class: 'chip guide-slides-btn', id: 'btn-slides', title: 'このステージの説明を、絵つきのスライドで見る', onclick: () => { if (this.onSlides) this.onSlides(); } },
+      h('b', {}, '▶'), ' 説明のスライドを見る');
   }
 
   // 「▶ お手本を聴く」: 先に聴いてから、組み立てる（2026-12-01 夜。ご指定: 初学者に、感覚的で楽しい学習体験を。先に聴かせて、あとで名前をつける）

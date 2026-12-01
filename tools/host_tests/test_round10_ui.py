@@ -48,25 +48,25 @@ def scenario_title(ch, label):
     check("%s: タイトルの「使い方」の印（はじめて）" % label, ch.eval("document.querySelector('#btn-howto-title').classList.contains('attn')"), True)
     check("%s: 閉じている" % label, ch.eval("document.querySelector('#howto').classList.contains('hidden')"), True)
     click(ch, *center(ch, '#btn-howto-title')); time.sleep(0.5)
-    check("%s: 開く（土台 title・重ね howto。1 / 10）" % label, ch.eval("JSON.stringify([!document.querySelector('#howto').classList.contains('hidden'), document.body.dataset.screen, document.body.dataset.overlay, document.querySelector('.ht-count').textContent, __app.state, __app.howto.isOpen])"), '[true,"title","howto","1 / 10","title",true]')
+    check("%s: 開く（土台 title・重ね howto。1 / 11）" % label, ch.eval("JSON.stringify([!document.querySelector('#howto').classList.contains('hidden'), document.body.dataset.screen, document.body.dataset.overlay, document.querySelector('.ht-count').textContent, __app.state, __app.howto.isOpen])"), '[true,"title","howto","1 / 11","title",true]')
     check("%s: 開いたら、印が消える・保存される" % label, ch.eval("JSON.stringify([document.querySelector('#btn-howto-title').classList.contains('attn'), __app.save.howtoSeen])"), '[false,true]')
-    check("%s: 点は 10 個・いまのページに印" % label, ch.eval("JSON.stringify([document.querySelectorAll('.ht-dot').length, document.querySelectorAll('.ht-dot.on').length, [...document.querySelectorAll('.ht-dot')].findIndex(d => d.classList.contains('on'))])"), '[10,1,0]')
+    check("%s: 点は 11 個・いまのページに印" % label, ch.eval("JSON.stringify([document.querySelectorAll('.ht-dot').length, document.querySelectorAll('.ht-dot.on').length, [...document.querySelectorAll('.ht-dot')].findIndex(d => d.classList.contains('on'))])"), '[11,1,0]')
     check("%s: 1ページ目は「まえ」が押せない" % label, ch.eval("document.querySelector('#ht-prev').disabled"), True)
     click(ch, *center(ch, '#ht-next')); time.sleep(0.3)
-    check("%s: 「つぎ」で 2 / 10" % label, counter(ch), "2 / 10")
+    check("%s: 「つぎ」で 2 / 11" % label, counter(ch), "2 / 11")
     key(ch, 'ArrowRight')
-    check("%s: → キーで 3 / 10" % label, counter(ch), "3 / 10")
+    check("%s: → キーで 3 / 11" % label, counter(ch), "3 / 11")
     key(ch, 'ArrowLeft'); key(ch, 'ArrowLeft'); key(ch, 'ArrowLeft')
-    check("%s: ← キーで 1 / 10 まで（それより前には行かない）" % label, counter(ch), "1 / 10")
+    check("%s: ← キーで 1 / 11 まで（それより前には行かない）" % label, counter(ch), "1 / 11")
     click(ch, *center(ch, '.ht-dot:nth-child(5)')); time.sleep(0.3)
-    check("%s: 点を押すと、5 / 10" % label, counter(ch), "5 / 10")
+    check("%s: 点を押すと、5 / 11" % label, counter(ch), "5 / 11")
     # 全ページ: 見出し・説明・図・説明
     rows = []
-    for i in range(10):
+    for i in range(11):
         ch.eval("__app.howto.go(%d)" % i); time.sleep(0.1)
         rows.append(json.loads(ch.eval("JSON.stringify([!!document.querySelector('.ht-card h3').textContent.trim(), document.querySelector('.ht-lead').textContent.length > 10, !!document.querySelector('.ht-art .ht-board, .ht-art .ht-row, .ht-art .ht-lv, .ht-art .ht-modes, .ht-art .ht-split, .ht-art .ht-bar'), document.querySelectorAll('.ht-notes li').length])")))
-    check("%s: 全10ページに、見出し・説明・図・説明（1〜3つ）がある" % label, all(r[0] and r[1] and r[2] and 1 <= r[3] <= 3 for r in rows), True)
-    ch.eval("__app.howto.go(9)"); time.sleep(0.1)
+    check("%s: 全11ページに、見出し・説明・図・説明（1〜3つ）がある" % label, all(r[0] and r[1] and r[2] and 1 <= r[3] <= 3 for r in rows), True)
+    ch.eval("__app.howto.go(10)"); time.sleep(0.1)
     check("%s: 最後のページの右のボタンは「閉じる」" % label, ch.eval("document.querySelector('#ht-next').textContent"), "閉じる")
     click(ch, *center(ch, '#ht-next')); time.sleep(0.4)
     check("%s: 閉じる（土台 title・重ねなし）" % label, ch.eval("JSON.stringify([document.querySelector('#howto').classList.contains('hidden'), document.body.dataset.screen, document.body.dataset.overlay, __app.howto.isOpen])"), '[true,"title","",false]')
@@ -130,7 +130,7 @@ def scenario_phone(ch, label, touch=True):
     r = json.loads(ch.eval("JSON.stringify((() => { const c = document.querySelector('.ht-card').getBoundingClientRect(); return [Math.round(c.width) === innerWidth, c.height >= innerHeight * 0.94 && c.height <= innerHeight + 1, document.documentElement.scrollWidth <= innerWidth + 1]; })())"))
     check("%s: 全面で開く（幅が画面と同じ・高さは 94％以上。横持ちは、ほかの画面と同じく、上下に少し余白）・横にはみ出さない" % label, r, [True, True, True])
     bad = []
-    for i in range(10):
+    for i in range(11):
         ch.eval("__app.howto.go(%d)" % i); time.sleep(0.15)
         info = json.loads(ch.eval("""JSON.stringify((() => {
           const body = document.querySelector('.ht-body'), art = document.querySelector('.ht-art'), card = document.querySelector('.ht-card').getBoundingClientRect();

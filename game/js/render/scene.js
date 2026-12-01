@@ -719,7 +719,7 @@ export class SceneManager {
     const rows = [items.filter((it) => it.tier === 1), items.filter((it) => it.tier !== 1)];
     rows.forEach((row, r) => {
       const sprites = row.map((it) => {
-        const pose = this.figuresOn && !it.shape ? poseForChord(it) : null;                              // 候補の和音の姿勢の、小さな絵（札の左に）。絵がまだ読めていなければ、文字だけ
+        const pose = this.figuresOn && it.chord && !it.chord.shape ? poseForChord(it.chord) : null;       // 候補の和音の姿勢の、小さな絵（札の左に）。和音（it.chord）から決める。形を自分で選んだ自作コードは、人型ではないので、絵なし。絵がまだ読めていなければ、文字だけ
         const ic = pose && this.poseIcons[pose] && this.poseIcons[pose].img && this.poseIcons[pose].img.complete && this.poseIcons[pose].img.naturalWidth ? this.poseIcons[pose].img : null;
         const { texture, aspect } = labelTexture([{ text: it.name, size: 62, color: it.tier === 1 ? '#ffffff' : '#cdd6ea', weight: 800 }, { text: it.symbol, size: 36, color: it.tier === 1 ? '#9fffd8' : '#9aa7c4', weight: 600 }],
           { border: it.tier === 1 ? '#66ffcc' : '#7d8db0', bg: 'rgba(10,14,22,0.55)', pad: 26, icon: ic });
@@ -727,6 +727,7 @@ export class SceneManager {
         const h = r === 0 ? 0.62 : 0.5;
         sprite.scale.set(h * aspect, h, 1);
         sprite.renderOrder = 15;
+        sprite.userData.pose = ic ? pose : null;                                                          // 札に添えた人型の姿勢（絵が出ているときだけ。テスト用）
         return sprite;
       });
       const gap = 0.1;
@@ -738,7 +739,7 @@ export class SceneManager {
         else sp.position.set(x + sp.scale.x / 2, (r === 0 ? 2.0 : 1.36) + (this.figuresOn ? FIGURE_LIFT : 0), p.z + 0.2);          // 候補が増えて、横に広がる（4+5）ので、置いてある駒の頭より上に出す（人型が大きいぶん、さらに上）
         x += sp.scale.x + gap;
         this.board.add(sp);
-        this.ghosts.push({ sprite: sp, base: sp.position.clone(), phase: i * 1.3 + r, tier: row[i].tier, id: row[i].id });
+        this.ghosts.push({ sprite: sp, base: sp.position.clone(), phase: i * 1.3 + r, tier: row[i].tier, id: row[i].id, pose: sp.userData.pose });
       });
     });
   }
@@ -830,8 +831,8 @@ export class SceneManager {
   }
 
   // スロットの、画面の上の位置（ラベルや案内を、DOM で重ねるとき用）
-  slotToScreen(slot, y = 0.4, dz = 0) {                                                // dz: 駒の板の、手前（+）・奥（−）へのずれ（盤の単位）
-    const p = slotPosition(slot); p.y = y; p.z += dz;
+  slotToScreen(slot, y = 0.4, dz = 0, dx = 0) {                                        // dz: 駒の板の、手前（+）・奥（−）へのずれ / dx: 右（+）・左（−）へのずれ（どちらも盤の単位）
+    const p = slotPosition(slot); p.y = y; p.z += dz; p.x += dx;
     p.project(this.camera);
     const rect = this.canvas.getBoundingClientRect();
     return { x: rect.left + (p.x * 0.5 + 0.5) * rect.width, y: rect.top + (-p.y * 0.5 + 0.5) * rect.height };

@@ -27,6 +27,12 @@ from game_driver import serve, open_game, slot_xy, center  # noqa: E402
 ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
 IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
 PLACE, REMOVE, WARN, TRICK, FIRST, CLEAR, TEST = [12], [10], [38, 56, 38], [12, 36, 34], [12, 36, 34, 60, 22], [16, 44, 16, 44, 70], [24]
+
+
+def gesture(ch):
+    """ 本物の指の操作（タップ）を1回。画面の左はしの、何もない所（3D の背景）を押す。iPhone の実験は、指の操作の中で、震えを出すため """
+    ch.tap(3, int(ch.eval("window.innerHeight") / 2))
+    time.sleep(0.25)
 fails = 0
 checks = 0
 
@@ -144,9 +150,15 @@ def scenario_android(ch, port):
     r = jeval(ch, "(() => { const b = document.querySelector('#vm-haptics'); if (!b) return null; const bb = b.getBoundingClientRect(), m = document.querySelector('#volmenu'), mb = m.getBoundingClientRect(); return { text: b.textContent, pressed: b.getAttribute('aria-pressed'), h: bb.height, w: bb.width, inside: bb.left >= mb.left - 0.5 && bb.right <= mb.right + 0.5, noScroll: m.scrollWidth <= m.clientWidth + 1, label: !!document.querySelector('.vm-hapticsrow .vm-label') && document.querySelector('.vm-hapticsrow .vm-label').textContent }; })()")
     ok("③ 音量のメニューに「振動」の行がある（ON・押されている）", r is not None and r["text"] == "ON" and r["pressed"] == "true" and r["label"] == "振動", str(r))
     ok("③ 振動のボタンは、指で押せる大きさ（高さ 28px 以上）・メニューの幅に収まる（はみ出さない）", r is not None and r["h"] >= 28 and r["inside"] and r["noScroll"], str(r))
+    ok("③ 「ためす」ボタンがある（ON のあいだは押せる・押しやすい大きさ）", jeval(ch, "(() => { const b = document.querySelector('#vm-haptics-test'); return !!b && !b.disabled && b.getBoundingClientRect().height >= 28; })()") is True, "")
+    ch.eval("window.__vib.length = 0")
+    ch.eval("document.querySelector('#vm-haptics-test').click()")
+    time.sleep(0.3)
+    check("③ 「ためす」: 3回の震え（ステージクリアと同じ。16・44・16・44・70）が出る", vib(ch), [CLEAR])
     ch.eval("window.__vib.length = 0")
     ch.eval("document.querySelector('#vm-haptics').click()")
     time.sleep(0.3)
+    ok("③ OFF にすると、「ためす」は押せない", jeval(ch, "document.querySelector('#vm-haptics-test').disabled") is True, "")
     r = jeval(ch, "[document.querySelector('#vm-haptics').textContent, document.querySelector('#vm-haptics').getAttribute('aria-pressed'), __app.save.haptics, __app.haptics.enabled, JSON.parse(localStorage.getItem('chordlines.v1')).haptics]")
     check("③ OFF にする: ボタン・設定・保存が、OFF になる", r, ["OFF", "false", False, False, False])
     check("③ OFF にしたとき、震えているのを止める（vibrate(0)）", vib(ch), [0])
@@ -249,16 +261,38 @@ def scenario_ios_experiment(ch, port):
     start_free(ch)
     ch.eval("Object.defineProperty(navigator, 'vibrate', { configurable: true, writable: true, value: undefined })")       # iPhone（Safari）: navigator.vibrate がない
     ok("⑦ iPhone の実験（?haptics=ios）: vibrate がなくても、使える（mode = ios）", ch.eval("__app.haptics.mode") == "ios" and ch.eval("__app.haptics.supported") is True, str(ch.eval("[__app.haptics.mode, __app.haptics.supported]")))
-    ok("⑦ 見えないスイッチが、1つある（画面の外・見えない・押せない）", ch.eval("(() => { const i = document.querySelector('label[aria-hidden=\"true\"] input[switch]'); if (!i) return false; const r = i.parentElement.getBoundingClientRect(), cs = getComputedStyle(i.parentElement); return r.right <= 0 && cs.opacity === '0' && cs.pointerEvents === 'none'; })()") is True, "")
+    ok("⑦ 見えないスイッチが、1つある（画面のすみ・ごく小さく・ほぼ透明・押せない）", ch.eval("(() => { const i = document.querySelector('label[aria-hidden=\"true\"] input[switch]'); if (!i) return false; const r = i.parentElement.getBoundingClientRect(), cs = getComputedStyle(i.parentElement); return r.width <= 4 && r.left >= -1 && parseFloat(cs.opacity) < 0.05 && cs.pointerEvents === 'none'; })()") is True, "")
     ch.eval("window.__ticks = 0; document.querySelector('label[aria-hidden=\"true\"] input[switch]').addEventListener('change', () => window.__ticks++)")
     put(ch, 0, "ⅣM7")
-    check("⑦ 駒を置くと、スイッチが、1回、切りかわる（軽いコツ）", ch.eval("window.__ticks"), 1)
-    put(ch, 1, "Ⅴ7")                                                  # ドミナント終止: コツ + 着地（同じ端末で、前にも決めた技なら、余韻なし。初めてなら、余韻つきで、3回の震え）
+    check("⑦ 駒を置いても、指の操作の外（プログラムが置いた）なので、すぐには、切りかわらない（ためておく）", ch.eval("window.__ticks"), 0)
+    ok("⑦ ためてある（1つ）", ch.eval("__app.haptics.ios.stats().pending") == 1, str(ch.eval("__app.haptics.ios.stats()")))
+    gesture(ch)
+    check("⑦ 次の、本物の指の操作（タップ）の中で、1回、切りかわる（軽いコツ）", ch.eval("window.__ticks"), 1)
+    put(ch, 1, "Ⅴ7")                                                  # ドミナント終止: コツ + 着地（初めての技なら、余韻つき）。操作の外なので、ためる
+    gesture(ch)
+    time.sleep(0.4)
     ticks = ch.eval("window.__ticks")
-    ok("⑦ 技が決まった: 駒を置いたコツ（1回）+ 着地（2回以上）が、あとから切りかわる（合計 4回以上）", ticks >= 4, str(ticks))
+    ok("⑦ 技が決まった: 駒を置いたコツ（1回）+ 着地（2回以上）が、次の指の操作で出る（合計 4回以上）", ticks >= 4, str(ticks))
+    # --- 本物の道すじ: 駒を押して選ぶ → 置きたい場所を押す（指の操作の中で、置かれて、同じ操作の中で、震える）
+    ch.eval("__app.game.clear()")
+    time.sleep(0.6)
+    ch.eval("window.__ticks = 0")
+    sel = ch.eval("(() => { const p = [...document.querySelectorAll('#tray .pc')].find((e) => e.dataset.id && __app.table.byId(Number(e.dataset.id)).name === 'Ⅰ'); return p ? p.dataset.id : null; })()")
+    x, y = center(ch, "#tray .pc[data-id=\"%s\"]" % sel)
+    ch.tap(x, y)
+    time.sleep(0.3)
+    sx, sy = slot_xy(ch, 2)
+    ch.tap(sx, sy)
+    time.sleep(0.5)
+    ok("⑦ 本物の指の操作（駒を押す → 場所を押す）で、置かれて、スイッチが切りかわる（1回以上）", ch.eval("__app.game.board[2] !== null") is True and ch.eval("window.__ticks") >= 1, str([ch.eval("__app.game.board[2]"), ch.eval("window.__ticks")]))
     open_volume(ch)
     r = jeval(ch, "(() => { const b = document.querySelector('#vm-haptics'), n = document.querySelector('.vm-hapticsrow .vm-note'); return b ? { text: b.textContent, note: n ? n.textContent : '' } : null; })()")
-    ok("⑦ 音量のメニューに、振動の行がある・「実験中」と出る", r is not None and r["text"] == "ON" and "実験中" in r["note"], str(r))
+    ok("⑦ 音量のメニューに、振動の行がある・「実験中」と出る・確認ページへのリンクがある", r is not None and r["text"] == "ON" and "実験中" in r["note"] and ch.eval("(document.querySelector('.vm-hapticsrow a.vm-link') || {}).getAttribute && document.querySelector('.vm-hapticsrow a.vm-link').getAttribute('href')") == "./haptics-test.html", str(r))
+    ch.eval("window.__ticks = 0")
+    tx, ty = center(ch, "#vm-haptics-test")
+    ch.tap(tx, ty)                                                     # 本物の指のタップ（プログラムの click() は、指の操作として、数えない）
+    time.sleep(0.6)
+    check("⑦ 「ためす」（ボタンを指で押した操作の中）: 3回、切りかわる（16・44・16・44・70 = 3つの震え）", ch.eval("window.__ticks"), 3)
     ch.eval("document.querySelector('#vm-haptics').click()")        # OFF
     time.sleep(0.3)
     close_volume(ch)

@@ -114,27 +114,50 @@ export async function run(t) {
     t.ok('iPhone の実験の cancel: 何も起こさず、エラーにもならない', true);
     t.eq('vibrate の mode は、vibrate', [mk(fake()).mode, mk({}).mode], ['vibrate', null]);
   }
-  // ============ makeIosTicker（見えないスイッチ） ============
+  // ============ makeIosTicker（見えないスイッチ。指の操作の中で出す。2026-12-01 夜に作りなおし） ============
   {
     const sel = 'label[aria-hidden="true"] input[switch]';
     const before = document.querySelectorAll(sel).length;
     const timers = [];
-    const tick = makeIosTicker(document, (f, ms) => timers.push([f, ms]));
+    const listeners = {};
+    const fakeWin = { addEventListener(ev, fn, opts) { (listeners[ev] = listeners[ev] || []).push([fn, opts]); } };
+    const gesture = (ev, trusted = true) => (listeners[ev] || []).forEach(([fn]) => fn({ isTrusted: trusted }));
+    const flushTimers = (only0 = false) => { const rest = []; timers.splice(0).forEach(([f, ms]) => (only0 && ms !== 0 ? rest.push([f, ms]) : f())); timers.push(...rest); };
+    const tick = makeIosTicker(document, (f, ms) => timers.push([f, ms]), fakeWin);
     const inputs = [...document.querySelectorAll(sel)];
     t.eq('見えないスイッチ（<input type=checkbox switch>）が、1つ足される', inputs.length - before, 1);
     const input = inputs[inputs.length - 1];
     let n = 0;
     input.addEventListener('change', () => n++);
-    t.ok('スイッチは、画面の外・小さく・見えない・押せない・フォーカスされない', (() => { const l = input.parentElement, st = l.style; return st.position === 'fixed' && st.opacity === '0' && st.pointerEvents === 'none' && input.tabIndex === -1 && l.getAttribute('aria-hidden') === 'true'; })());
-    t.eq('置いた（12）: すぐ1回、切りかわる・あとの予約はない', [tick(PATTERNS.place), n, timers.length], [true, 1, 0]);
+    t.ok('スイッチは、画面のすみ・ごく小さく・ほぼ透明・押せない・フォーカスされない', (() => { const l = input.parentElement, st = l.style; return st.position === 'fixed' && parseFloat(st.opacity) < 0.05 && st.pointerEvents === 'none' && input.tabIndex === -1 && l.getAttribute('aria-hidden') === 'true' && parseInt(st.width, 10) <= 4; })());
+    t.ok('指の操作（pointerup・touchend・click・keydown）を、画面全体で、先に（capture）聞く', ['pointerup', 'touchend', 'click', 'keydown'].every((ev) => listeners[ev] && listeners[ev].length === 1 && listeners[ev][0][1].capture === true));
+    // 指の操作の外で呼ばれたときは、ためる（iOS は、画面を押した操作のないときの触覚を、止めている）
+    t.eq('指の操作の外: 駒を置いた（12）は、ためる（まだ、切りかわらない）', [tick(PATTERNS.place), n, tick.stats()], [true, 0, { pending: 1, clicks: 0 }]);
+    gesture('click', false);
+    t.eq('プログラムが出した click（本物の操作でない）は、数えない', [n, tick.stats().pending], [0, 1]);
+    gesture('pointerup');
+    t.eq('指を離す（本物の操作）: ためておいた震えが、出る（1回、切りかわる）', [n, tick.stats()], [1, { pending: 0, clicks: 1 }]);
     t.ok('切りかわるたびに、チェックが、入れかわる', input.checked === true);
+    // その操作の中で呼ばれたら、すぐ出る（技が決まった: コツ + 48ミリ秒後に着地。予約は、操作の中で作る）
+    n = 0;
+    const idle = timers.length;
+    t.eq('その操作の中で呼ばれた（技 12・休み36・34）: すぐ1回 + 48ミリ秒後に1回（予約）', [tick(PATTERNS.trick), n, timers.slice(idle).map((x) => x[1])], [true, 1, [48]]);
+    flushTimers(true);
+    t.eq('0ミリ秒の予約（操作の中、の印を外す）のあと: 操作の外にもどり、また、ためる', [tick(PATTERNS.place), tick.stats().pending], [true, 1]);
+    flushTimers();
+    t.eq('予約を実行: 着地の1回が出る', n, 2);
+    // 初めての技: 3つの震え
     n = 0; timers.length = 0;
-    t.eq('技（12・休み36・34）: すぐ1回 + 48ミリ秒後に1回（予約）', [tick(PATTERNS.trick), n, timers.map((x) => x[1])], [true, 1, [48]]);
-    timers.forEach(([f]) => f());
-    t.eq('予約を実行すると、もう1回、切りかわる（合計2回）', n, 2);
+    gesture('touchend');
+    t.eq('指を離す: ためた「駒を置いた」が、出る', n, 1);
     n = 0; timers.length = 0;
-    t.eq('初めての技（3回の震え）: すぐ1回 + 48・142ミリ秒後に予約', [tick(PATTERNS.first), n, timers.map((x) => x[1])], [true, 1, [48, 142]]);
+    t.eq('初めての技（3回の震え）: すぐ1回 + 48・142ミリ秒後に予約', [tick(PATTERNS.first), n, timers.filter((x) => x[1] > 0).map((x) => x[1])], [true, 1, [48, 142]]);
     t.eq('空の震え方: false', tick([]), false);
+    // ためすぎない（4つまで）
+    timers.length = 0; gesture('keydown'); flushTimers(); timers.length = 0;
+    flushTimers();
+    for (let i = 0; i < 9; i++) tick(PATTERNS.place);
+    t.eq('操作の外で、たくさん呼ばれても、ためるのは 4つまで（次の操作で、どっと震えない）', tick.stats().pending, 4);
   }
 
   // ============ 知らない名前・止める ============

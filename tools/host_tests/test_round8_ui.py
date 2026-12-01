@@ -114,12 +114,12 @@ def scenario_split(ch):
 
 def scenario_guide_board(ch, w, h, portrait):
     """ チュートリアルの始まり（ガイドが開いている）で、盤が、ガイドの下にかくれない """
-    ch.eval("__app.startStage(__stages.find(s => s.id === 't01'), 'tutorial')"); time.sleep(1.4)
+    ch.eval("__app.startStage(__trials[0], 'trial')"); time.sleep(1.4)        # チャレンジステージ: 始まりに、ガイドの欄（条件の一覧）が開く。チュートリアルは、2026-12-01 夜に、説明のスライドに置きかえた
     g = json.loads(ch.eval("""JSON.stringify((() => { const r = (s) => { const e = document.querySelector(s); const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
       const pts = [0, 3, 4, 7].map((i) => __app.scene.slotToScreen(i, 0.4));
       return { open: document.body.classList.contains('guide-open'), guide: r('#guide'), tray: r('#tray-wrap'), top: r('#topbar'), side: r('#side .score-card'), xs: pts.map((p) => p.x), ys: pts.map((p) => p.y) }; })())"""))
     label = "%dx%d" % (w, h)
-    check("%s ガイド: チュートリアルの始まりに、ガイドが開く" % label, g["open"], True)
+    check("%s ガイド: チャレンジステージの始まりに、ガイドが開く" % label, g["open"], True)
     if portrait:
         check("%s ガイド（縦）: 盤の8つのマスが、ガイドのシートの上・上のバーの下に見える（シートの下にかくれない）" % label, [min(g["ys"]) > g["top"]["b"], max(g["ys"]) < g["guide"]["t"]], [True, True])
         check("%s ガイド（縦）: 盤は、横にはみ出さない" % label, [min(g["xs"]) > 0, max(g["xs"]) < w], [True, True])

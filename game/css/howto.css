@@ -37,6 +37,9 @@
 .ht-pc.X { background: var(--X); color: #fff; }
 .ht-pc.R { background: var(--R); color: #1c1a17; }
 .ht-cell .ht-pc { width: 84%; min-width: 0; height: 58%; padding: 0; }
+.ht-pc.two { flex-direction: column; gap: 0.05rem; min-width: 3.4rem; padding: 0.35rem 0.55rem; }
+.ht-pc.two > b { font-size: 1.05rem; font-weight: 800; }
+.ht-pc.two > small { font-size: 0.74rem; font-weight: 700; opacity: 0.85; }
 .ht-tag { display: inline-block; padding: 0.22rem 0.65rem; border: 1px solid var(--line-2); border-radius: 3px; font-size: 0.8rem; font-weight: 700; color: var(--text); background: var(--panel); white-space: nowrap; }
 .ht-tag.num { font-family: var(--num); font-variant-numeric: tabular-nums; color: var(--dim); }
 .ht-tag.trick { border-color: var(--accent); color: var(--accent); }

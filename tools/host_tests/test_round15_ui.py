@@ -7,7 +7,7 @@
   ② 駒を外すと、「−点数 なくなった」の札が出る（赤）
   ③ 右の「技」の欄の足し算が、合計と合う（種類ボーナス・高度なコードの行がある）
   ④ まとめて消す・プリセットで置く: 札は出ず、得点の横に、増減だけ（プリセットは、増減も出さない）
-  ⑤ 札は、3枚まで・同じ駒の札は置きかわる・3.8秒で消える・ステージが変わると消える・操作の邪魔をしない（pointer-events: none）
+  ⑤ 札は、3枚まで・同じ駒の札は置きかわる・3.8秒で消える・ステージが変わると消える・札の層は、盤の操作の邪魔をしない（pointer-events: none）。札そのものは、クリック・タップで消せる（auto。2026-12-01 夜）
   ⑥ 演奏が技の範囲を通るあいだ、その技の行と、3D の囲みが、光る（hold）
   ⑦ スマホ（縦）: 札が、画面に収まる・上のバーにかからない
   ⑧ 札の技の名前は、切られない（長い名前は折り返す。「（…）」はひとかたまり）・札は、下の道具の行（演奏 ON・全部消す…）にかからない。PC・スマホの縦・横
@@ -92,7 +92,7 @@ def scenario(ch, port, label, phone=False):
     c = cs[0]
     ok(label + " ① 札の先頭は、技の行（+の点・ドミナントモーション）", c["lines"][0][0].startswith("+") and "ドミナントモーション" in c["lines"][0][1], str(c["lines"]))
     ok(label + " ① 札の合計（または1行だけなら、その行）= 合計点の差（%d → %d）" % (before, after), num(c["total"] if c["total"] else c["lines"][0][0]) == after - before, str(c))
-    ok(label + " ① 札は、「+」の枠（accent）・操作の邪魔をしない（pointer-events: none）", "pos" in c["cls"].split() and c["pe"] == "none", c["cls"] + " " + c["pe"])
+    ok(label + " ① 札は、「+」の枠（accent）・クリック・タップで消せる（札は pointer-events: auto）。札の層は、盤の操作の邪魔をしない（none）", "pos" in c["cls"].split() and c["pe"] == "auto" and ch.eval("getComputedStyle(document.querySelector('#score-fx')).pointerEvents") == "none", c["cls"] + " " + c["pe"])
     sx = jeval(ch, "__app.scene.slotToScreen(2, 1.85).x")
     cx = (c["rect"][0] + c["rect"][2]) / 2
     ok(label + " ① 札は、その駒の真上（横のずれ 80px 以内。画面の端で寄せたときを除く）", abs(cx - sx) < 80 or c["rect"][0] <= 9 or c["rect"][2] >= ch.eval("window.innerWidth") - 9, "札 %.0f 駒 %.0f" % (cx, sx))

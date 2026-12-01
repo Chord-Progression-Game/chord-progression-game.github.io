@@ -2,7 +2,7 @@
 import { $, $$, h, clear } from './dom.js';
 import { trickTitle, trickSub } from './hud.js';
 
-const NAMES = ['splash', 'title', 'stages', 'hud', 'pause', 'presets', 'studio', 'chordlab', 'trickdetail', 'libimport', 'howto', 'result'];
+const NAMES = ['splash', 'title', 'stages', 'hud', 'pause', 'presets', 'studio', 'chordlab', 'trickdetail', 'libimport', 'howto', 'slides', 'result'];
 
 export class Screens {
   constructor() {

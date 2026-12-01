@@ -20,8 +20,10 @@ import { CloudLibrary, loadCloudConfig } from './net/cloud.js';
 import { LibraryLink, mergeUserPatterns, libraryChanges, isUserPatternId } from './net/library.js';
 import { decodeShare, sanitizeShared, sanitizeLocal, mergeIntoLibrary, removeFromLibrary } from './net/share.js';
 import { LibImport } from './ui/libimport.js';
+import { poseForChord } from './core/figuremap.js';
 import { SoundMenu } from './ui/soundmenu.js';
 import { HowTo } from './ui/howto.js';
+import { TutorialSlides } from './ui/tutorialslides.js';
 import { VolumeMenu } from './ui/volumemenu.js';
 import { SeekBar } from './ui/seekbar.js';
 import { MelodyView } from './ui/melodyview.js';
@@ -70,7 +72,7 @@ async function main() {
   applyHelp();
   // 点が動いた理由（2026-12-01 夜）: 駒を置く・外す・動かしたとき、その駒の頭の上に、「+点数 理由」の札（core/scorediff.js が差を計算・ui/scorefx.js が出す）
   const scorefx = new ScoreFx({
-    layer: $('#score-fx'), scene, maxLines: isPhone() && !isPortraitPhone() ? 2 : 3,                  // 横持ちのスマホは、盤が小さいので、札も、短く（2行 + 残り）
+    layer: $('#score-fx'), scene, maxLines: () => (isPhone() ? 2 : 3), compact: () => isPhone(),         // スマホは、盤が小さいので、札も、小さく・短く（2行 + 残り）。盤の絵にかけない場所に出す（2026-12-01 夜のご指摘）
     minTop: () => { const bar = document.getElementById('seekbar') || document.getElementById('topbar'); return bar ? bar.getBoundingClientRect().bottom + 4 : 0; },
     maxBottom: () => { const tray = document.getElementById('tray-wrap') || document.getElementById('tray'); return tray ? tray.getBoundingClientRect().top : window.innerHeight; },       // 下の駒のトレイには、かけない（上の「演奏 ON・全部消す…」の道具の行も、ふくめて）
     avoid: () => {                                                                      // かぶせたくない場所: 技のスタンプ・3D の技の名前の枠
@@ -81,10 +83,20 @@ async function main() {
         const r = scene.labelScreenRect(ins);
         if (r) out.push([r.x - r.w / 2, r.y - r.h / 2, r.x + r.w / 2, r.y + r.h / 2]);
       }
+      if (isPhone()) {                                                                  // スマホ: 画面に出ている、右の欄（得点・技の一覧）・左のガイドにも、かけない（横持ちは、盤の左右に、いつも立つ）
+        for (const id of ['side', 'guide']) {
+          const el = document.getElementById(id);
+          if (!el) continue;
+          const cs = getComputedStyle(el);
+          if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0 && r.right > 0 && r.left < window.innerWidth && r.bottom > 0 && r.top < window.innerHeight) out.push([r.left, r.top, r.right, r.bottom]);
+        }
+      }
       return out;
     },
   });
-  if (scene.figuresOn) setTimeout(() => { const icons = renderPoseIcons(); injectPoseIconCss(icons); scene.setPoseIcons(icons); }, 30);       // 小さな絵（下のカード・「→」の駒のうすい影・ヒントの札）は、別の小さな WebGL で、一度だけ作る（最初の表示を待たせない）
+  if (scene.figuresOn) setTimeout(() => { const icons = renderPoseIcons(); injectPoseIconCss(icons); scene.setPoseIcons(icons); app.poseIcons = icons; }, 30);       // 小さな絵（下のカード・「→」の駒のうすい影・ヒントの札）は、別の小さな WebGL で、一度だけ作る（最初の表示を待たせない）
   const screens = new Screens();
   const melodyView = new MelodyView({ root: $('#melody-roll'), table, onPick: (k) => { if (game.analysis && game.analysis.melody) hud.showMelodyStep(game.analysis.melody.steps[k]); }, onDone: () => finishMelody() });
   const app = { clearDelayOverride: null, table, presets, save, scene, game, hud, screens, engine: null, sfx: null, muted: false, hintsPref: false, state: 'splash', paused: false, playing: true, demoToken: 0, challengeDone: false, formedAt: new Map(), device: null, marks: { primary: [], advanced: [], guide: null }, melodyView, melodyDoc, chordStore, editPick: false };
@@ -337,7 +349,7 @@ async function main() {
   game.on('hints', (s) => {
     if (!s) { scene.setGhosts(null, []); app.marks.primary = []; app.marks.advanced = []; applyMarks(); return; }
     const items = [...s.primary, ...s.advanced];
-    scene.setGhosts(s.cursor, items);
+    scene.setGhosts(s.cursor, items.map((c) => ({ ...c, chord: app.table.byId(c.id) })));            // 札の人型の姿勢は、その和音（種類・ルート・働き）から決める。ヒントの項目そのものには、種類もルートもないので、駒の表から引いて渡す（以前は、すべて「カッコつける」になっていた。2026-12-01 夜）
     app.marks.primary = s.primary.map((c) => c.id); app.marks.advanced = s.advanced.map((c) => c.id);
     app.marks.reasons = new Map(items.map((c) => [c.id, c.reason]));
     applyMarks();
@@ -407,6 +419,7 @@ async function main() {
     if (trickDetail.isOpen) trickDetail.close();
     if (libImport.isOpen) libImport.close();
     if (howto.isOpen) howto.close();
+    if (slides.isOpen) slides.close();
     if (app.seekbar) app.seekbar.cancel();                      // シークバーをつかんでいたら、そこではなす（演奏が、止まったままにならないように）
     scorefx.clear();
     if (app.example) stopExample(false);
@@ -456,7 +469,8 @@ async function main() {
     scene.setShift(0);
     game.demoMode = false;
     hud.clearStamps();
-    document.body.classList.remove('side-open'); document.body.classList.toggle('guide-open', isPhone() && (mode === 'tutorial' || mode === 'trial')); syncSheetButtons();       // スマホ: 技の一覧・ガイドは、しまう（チュートリアルの始まりだけ、ガイドを開く）
+    document.body.classList.remove('side-open'); document.body.classList.toggle('guide-open', isPhone() && (mode === 'trial' || (mode === 'tutorial' && !slides.hasSlides(stage)))); syncSheetButtons();       // スマホ: 技の一覧・ガイドは、しまう（チャレンジステージの始まりだけ、ガイドを開く。チュートリアルは、説明のスライドが開く）
+    document.body.classList.toggle('has-slides', mode === 'tutorial' && slides.hasSlides(stage));          // 「ガイド」は、黄色にして、押すと、説明のスライドが開く
     table.setMode(mode === 'free' ? 'user' : 'base');                // 自作コード・編集したコードは、フリープレイだけ（ほかのステージは、もとの駒だけ）
     setEditPick(false); chordMenu.close();
     enterMode(stage, mode);                       // メロディの帯・盤の見え方・メロディの音（メロディのステージだけ）
@@ -485,6 +499,7 @@ async function main() {
     if (mode === 'challenge') hud.toast('最初の駒を置くとスタート！');
     if (mode === 'melody') hud.toast('メロディが流れます。合う和音を置いてみよう');
     if (mode === 'trial') hud.toast('条件を守って、ノルマの得点をめざそう');
+    if (mode === 'tutorial') maybeAutoSlides(stage);                              // チュートリアルの始まり: 説明のスライド（まだクリアしていないステージだけ。「ガイド」で、いつでも）
   }
 
   // メロディのステージに入る / 出る。帯の表示・盤の見え方（帯のぶん、盤を小さく・下へ）・メロディの音
@@ -774,7 +789,11 @@ async function main() {
       const g = $('#guide'); g.classList.toggle('collapsed'); $('#guide-toggle').textContent = g.classList.contains('collapsed') ? '＋' : '−';
     });
     $('#btn-side-toggle').addEventListener('click', () => { document.body.classList.toggle('side-open'); syncSheetButtons(); });
-    $('#btn-guide-toggle').addEventListener('click', () => { document.body.classList.toggle('guide-open'); syncSheetButtons(); });
+    $('#btn-guide-toggle').addEventListener('click', () => {
+      if (document.body.classList.contains('has-slides')) { openSlides(); return; }              // チュートリアル: 「ガイド」を押すと、説明のスライド
+      document.body.classList.toggle('guide-open'); syncSheetButtons();
+    });
+    $('#guide-label').addEventListener('click', () => { if (document.body.classList.contains('has-slides')) openSlides(); });
     window.addEventListener('resize', () => scene.onResize());
   }
 
@@ -831,7 +850,7 @@ async function main() {
   }
   const volumeMenu = new VolumeMenu({
     root: $('#volmenu'), button: $('#btn-sound'), getModel: () => ({ percent: save.volume, muted: app.muted, mix: save.mix, mixDefault: DEFAULT_MIX, haptics: haptics.supported ? { on: haptics.enabled, experimental: haptics.mode === 'ios' } : null }),
-    onVolume: setVolume, onMute: toggleSound, onMix: setMix, onMixReset: resetMix, onHaptics: toggleHaptics,
+    onVolume: setVolume, onMute: toggleSound, onMix: setMix, onMixReset: resetMix, onHaptics: toggleHaptics, onHapticsTest: () => { haptics.play('clear'); },
     onRelease: (kind) => {                                                                                                // バーをはなしたら、聴いて大きさが分かるように、音を鳴らす
       if (!app.engine || app.muted || save.volume <= 0) return;
       if (kind === 'drums' || kind === 'backing') app.engine.previewMix(kind);                                               // 演奏中は、ほんとうの演奏で聴けるので、鳴らさない
@@ -882,7 +901,7 @@ async function main() {
     clearTimeout(exampleTimer); exampleTimer = 0; app.example = false;
     if (app.engine) app.engine.stop();                                  // 鳴らしかけの和音を、すっと消す
     hud.setListening(false);
-    if (resume && exampleResume && app.playing && (app.state === 'play' || app.state === 'trickdetail') && app.engine) app.engine.start();       // 技の詳細を開いたままでも、演奏はつづいていた（もとにもどす）
+    if (resume && exampleResume && app.playing && (app.state === 'play' || app.state === 'trickdetail' || app.state === 'slides') && app.engine) app.engine.start();       // 技の詳細を開いたままでも、演奏はつづいていた（もとにもどす）
     exampleResume = false;
   }
   function playExample(names, { bpm = 100 } = {}) {
@@ -1059,6 +1078,24 @@ async function main() {
   app.howto = howto;
   const refreshHowtoMark = () => $('#btn-howto-title').classList.toggle('attn', !save.howtoSeen);          // はじめてのとき、タイトルの「使い方」に印をつける
   refreshHowtoMark();
+
+  // ============================================================ チュートリアルの説明（スライド。絵つき・1枚ずつ。ステージの始まりと、「ガイド」を押したときに開く）
+  const slides = new TutorialSlides({
+    root: $('#slides'), canOpen: () => app.state === 'play' && game.mode === 'tutorial',
+    getContext: () => ({ table, icons: app.poseIcons || {}, poseFor: poseForChord }),
+    onOpen: () => {
+      app.slidesPrev = app.state;
+      if (app.input) app.input.cancel();
+      app.state = 'slides'; hud.clearStamps(); scorefx.clear(); screens.show('hud', 'slides');
+    },
+    onClose: () => { screens.hide('slides'); if (app.example) stopExample(true); if (app.slidesPrev === 'play') returnToPlay(); },
+    onListen: (stage) => playExample((stage.solution || []).map((x) => x[1]), { bpm: stage.bpm }),
+  });
+  app.slides = slides;
+  const slidesAutoOn = new URLSearchParams(location.search).get('slides') !== '0';              // ?slides=0 で、自動で開かない（テスト・動作確認用）
+  function openSlides() { if (game.stage && slides.hasSlides(game.stage)) slides.open(game.stage, { index: 0 }); }
+  function maybeAutoSlides(stage) { if (slidesAutoOn && slides.hasSlides(stage) && !(save.cleared || {})[stage.id]) slides.open(stage, { index: 0, auto: true }); }
+  hud.onSlides = openSlides;
 
   // ============================================================ 技の詳細（技の枠・「技」の一覧の行・「理由」の「くわしく」を押すと開く）
   const trickDetail = new TrickDetail({

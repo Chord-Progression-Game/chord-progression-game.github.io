@@ -360,7 +360,16 @@ body.is-phone.guide-open #stamp-layer, body.is-phone.guide-open #toasts { visibi
 }
 
 /* ---------- 点が動いた理由の札（スマホ。2026-12-01 夜）---------- */
-body.is-phone .fx-card { max-width: 15.5rem; min-width: 8.6rem; font-size: 0.8rem; }
-@media (orientation: landscape) { body.is-phone .fx-card { font-size: 0.7rem; padding: 0.2rem 0.45rem 0.25rem; } body.is-phone .fx-line .pt { font-size: 0.92rem; min-width: 2.8rem; } }
+/* 2026-12-01 夜のご指摘: 札が大きく、盤が見えない・操作しづらい → 小さく（文字・余白・幅）・2行まで。盤の絵にかけない場所に出す（ui/scorefx.js）。クリック・タップで、すぐ消える */
+body.is-phone .fx-card { max-width: 12.4rem; min-width: 0; font-size: 0.66rem; padding: 0.16rem 0.38rem 0.2rem; border-width: 1.5px; box-shadow: 0.12rem 0.12rem 0 rgba(0, 0, 0, 0.5); }
+body.is-phone .fx-line { column-gap: 0.3rem; line-height: 1.3; }
+body.is-phone .fx-line .pt { font-size: 0.84rem; min-width: 2.2rem; }
+body.is-phone .fx-line .nm { flex: 1 1 4.4rem; min-width: 4.4rem; line-height: 1.25; }
+body.is-phone .fx-line.main .nm { border-left-width: 2px; padding-left: 0.28rem; }
+body.is-phone .fx-line .nt { font-size: 0.6rem; }
+body.is-phone .fx-total { margin-top: 0.08rem; padding-top: 0.1rem; font-size: 0.62rem; }
+body.is-phone .fx-total b { font-size: 0.86rem; }
+body.is-phone .fx-card.dock::before { font-size: 0.6rem; top: -0.92rem; }
+@media (orientation: landscape) { body.is-phone .fx-card { max-width: 10.8rem; font-size: 0.62rem; padding: 0.12rem 0.32rem 0.16rem; } body.is-phone .fx-line .pt { font-size: 0.78rem; min-width: 2rem; } body.is-phone .fx-line .nm { flex-basis: 4rem; min-width: 4rem; } }
 body.is-phone .score-delta { font-size: 1.2rem; }
 body.is-phone.side-open #score-fx, body.is-phone.guide-open #score-fx { visibility: hidden; }

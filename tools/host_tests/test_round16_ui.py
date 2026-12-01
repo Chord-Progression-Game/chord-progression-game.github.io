@@ -56,8 +56,8 @@ def scenario_audio(ch, port):
     ch.wait_for("__app.state === 'play'", timeout=30)
     time.sleep(0.8)
     ch.eval(SPY)
-    first = jeval(ch, "(() => { const b = document.querySelector('#guide-body').firstElementChild; return [b.id, b.textContent.trim()]; })()")
-    check("PC ① 案内の、いちばん上に、「▶ お手本を聴く」", first, ["btn-listen", "▶ お手本を聴く"])
+    first = jeval(ch, "[...document.querySelector('#guide-body').children].slice(0, 2).map((b) => [b.id, b.textContent.trim()])")
+    check("PC ① 案内の、いちばん上は、黄色の「▶ 説明のスライドを見る」・そのすぐ下に「▶ お手本を聴く」（2026-12-01 夜: 説明は、スライドに）", first, [["btn-slides", "▶ 説明のスライドを見る"], ["btn-listen", "▶ お手本を聴く"]])
     goal = ch.eval("document.querySelector('#goal-text').textContent")
     ok("PC ② 目標の文は、先に聴こえ方・あとに用語（『Ⅴ-Ⅰ終止』）。用語は、言いかえない", goal.index("ほっ") < goal.index("『Ⅴ-Ⅰ終止』") and "ⅣM7・Ⅴ7・Ⅰ" in goal, goal)
     # 演奏をつけて（駒を置くと、演奏が始まる）、聴く
@@ -148,7 +148,7 @@ def scenario_help(ch, port):
     ch.eval("__app.startStage(__stages[1], 'tutorial')")
     ch.wait_for("__app.state === 'play'", timeout=30)
     time.sleep(0.6)
-    ok("PC ④ OFF でも、チュートリアルの案内（「▶ お手本を聴く」・説明）は、見える", vis('#btn-listen') and vis('#guide-body p'))
+    ok("PC ④ OFF でも、チュートリアルの案内（「▶ お手本を聴く」・「▶ 説明のスライドを見る」）は、見える", vis('#btn-listen') and vis('#btn-slides'))
     ch.eval("document.querySelector('#btn-help').click()")
     time.sleep(0.3)
     check("PC ④ もう一度押すと、ON にもどる", jeval(ch, "[document.querySelector('#btn-help').textContent, document.body.classList.contains('help-off'), JSON.parse(localStorage.getItem('chordlines.v1') || '{}').help]"), ["理論の助け ON", False, True])
@@ -163,7 +163,12 @@ def scenario_phone(ch, port):
     vw = ch.eval("window.innerWidth")
     r = jeval(ch, "(() => { const g = document.querySelector('#goal-chip').getBoundingClientRect(), b = document.querySelector('#btn-listen'); const bb = b ? b.getBoundingClientRect() : null; return [g.left, g.right, g.height, bb ? [bb.left, bb.right, bb.height] : null, getComputedStyle(document.querySelector('#guide')).visibility]; })()")
     ok("スマホ縦 ⑤ 目標の文が、画面の幅に収まる（はみ出さない）", r[0] >= 0 and r[1] <= vw + 1, str(r))
-    ok("スマホ縦 ⑤ 案内のシートに「▶ お手本を聴く」がある（シートは、チュートリアルの始まりに開く）。指で押せる高さ（28px 以上）", r[3] is not None and r[3][2] >= 28 and r[3][0] >= 0 and r[3][1] <= vw + 1, str(r))
+    # 2026-12-01 夜: スマホのチュートリアルは、ガイドの欄（シート）をやめて、説明のスライドにした。「▶ お手本を聴く」は、スライドの下にある
+    ch.eval("__app.slides.open(__stages[1])")
+    time.sleep(0.5)
+    b = jeval(ch, "(() => { const e = document.querySelector('#sl-listen'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.right, r.height, r.bottom <= window.innerHeight]; })()")
+    ok("スマホ縦 ⑤ 説明のスライドの下に「▶ お手本を聴く」がある。指で押せる高さ（28px 以上）・画面の中", b is not None and b[2] >= 28 and b[0] >= 0 and b[1] <= vw + 1 and b[3], str(b))
+    ch.eval("__app.slides.close()")
     check("スマホ縦 ページのエラー", ch.eval("JSON.stringify(window.__errors || [])"), "[]")
 
 

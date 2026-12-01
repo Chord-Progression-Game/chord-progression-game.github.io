@@ -128,7 +128,6 @@ export const SONGS = {
 SONGS['weak_motion|カノン進行（完全な形）'] = SONGS['weak_motion|カノン進行'];
 // Ⅳ-Ⅲ-Ⅵ進行は、ⅣM7→Ⅲ7→Ⅵm7 の形が『丸サ進行』。同じ曲が当てはまる（この形のとき、画面に、そう書く）
 SONGS.iv_iii_vi = SONGS.maru_sa;
-SONGS['mario|三段ジャンプ（完全な形）'] = SONGS.mario;       // 完全な形も、同じ曲（最後の3つが、この進行）
 
 // 日本の曲の例が、資料で確かめられなかった進行（画面に、そう書く）
 export const NO_JAPANESE = ['junkan', 'andalusian', 'ragtime', 'backdoor', 'full_cadence', 'blues8', 'confirmation', 'cliche'];

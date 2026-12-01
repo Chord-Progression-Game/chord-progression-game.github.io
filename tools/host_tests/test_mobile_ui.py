@@ -68,8 +68,10 @@ def main():
             check("縦持ち: ステージ選択は、2列・横にはみ出さない", ch.eval("[getComputedStyle(document.querySelector('#stage-grid')).gridTemplateColumns.split(' ').length, document.documentElement.scrollWidth <= window.innerWidth + 1]"), [2, True])
             # ---- チュートリアル: ガイドのシート・手順の帯 ----
             ch.eval("__app.startStage(__stages.find(s => s.id === 't01'), 'tutorial')"); time.sleep(0.9)
-            check("縦持ち・チュートリアル: 始まりに、ガイドのシートが開く", ch.eval("[document.body.classList.contains('guide-open'), getComputedStyle(document.querySelector('#guide')).display]"), [True, "block"])
+            check("縦持ち・チュートリアル: 始まりに、ガイドのシートは開かない（説明は、絵つきのスライド。?slides=0 では、何も開かない。2026-12-01 夜）・「ガイド」は黄色（has-slides）", ch.eval("[document.body.classList.contains('guide-open'), getComputedStyle(document.querySelector('#guide')).display, document.body.classList.contains('has-slides')]"), [False, "none", True])
             check("縦持ち・チュートリアル: 手順の帯に「2番に ⅣM7 を置こう」", ch.eval("[document.querySelector('#step-bar').classList.contains('show'), document.querySelector('#step-bar').textContent]"), [True, "12番に「ⅣM7」を置こう"])
+            ch.eval("document.body.classList.add('guide-open')"); time.sleep(0.3)             # ガイドの欄（シート）を、開く（チャレンジステージの始まりでは、開く。チュートリアルでは、スライドに置きかえた）
+            check("縦持ち: ガイドの欄（シート）を開くと、表示される", ch.eval("getComputedStyle(document.querySelector('#guide')).display"), "block")
             ch.eval("document.querySelector('#guide-toggle').click()"); time.sleep(0.4)
             check("縦持ち: シートの「−」で、ガイドがとじる", ch.eval("[document.body.classList.contains('guide-open'), getComputedStyle(document.querySelector('#guide')).display]"), [False, "none"])
             check("縦持ち: 技の一覧・理由は、ふだんしまってある（得点だけ見える）", ch.eval("[getComputedStyle(document.querySelector('#trick-list')).display, document.querySelector('#score-num').getBoundingClientRect().top > 0]"), ["none", True])
@@ -130,6 +132,7 @@ def main():
             time.sleep(1.2)
             ins = ch.eval("JSON.stringify(__app.game.analysis.instances.findIndex((i) => i.kind === 'oudou'))")
             r = json.loads(ch.eval("JSON.stringify(__app.scene.labelScreenRect(__app.game.analysis.instances[%s]))" % ins))
+            ch.eval("__app.scorefx.clear()"); time.sleep(0.1)                                   # 点の札が、枠にかかっているとき、札を、先に消す（札は、タップで消える。2026-12-01 夜）
             ch.tap(r["x"] + r["w"] / 2 + 6, r["y"]); time.sleep(0.6)
             check("技の枠をタップ: 詳細が開く（枠より、少し外側を押しても、当たる）。全画面・横にはみ出さない", ch.eval("[__app.state, document.querySelector('.td-card').getBoundingClientRect().width >= window.innerWidth - 1, document.documentElement.scrollWidth <= window.innerWidth + 1]"), ["trickdetail", True, True])
             ch.eval("document.querySelector('#td-close').click()"); time.sleep(0.4)
