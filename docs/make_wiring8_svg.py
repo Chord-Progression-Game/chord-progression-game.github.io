@@ -4,7 +4,8 @@
    共通の5本（3.3V / GND / SCK / MOSI / MISO）は、4台版（wiring_4readers.svg の図①）と同じ考え方で、8台ぶんに枝分かれさせる。"""
 import html
 
-READERS = [(1, 10, 5, False), (2, 4, 8, False), (3, 6, 9, False), (4, 7, 1, False),
+READERS = [(1, 7, 1, False), (2, 6, 9, False), (3, 4, 8, False), (4, 10, 5, False),     # 2026-12-01 夜に、リーダーの番号を、位置の番号に合わせた（以前の 1〜4 = いまの 4〜1。配線は同じ）
+           
            (5, 15, 42, True), (6, 16, 41, True), (7, 17, 47, True), (8, 18, 21, True)]   # (番号, SDA, RST, 今回増やす台か)
 SDA_C, RST_C = "#8e44ad", "#e67e22"
 W, H = 1300, 1010
@@ -16,7 +17,7 @@ def t(x, y, s, size=14, anchor="start", weight="normal", fill="#111"):
 add('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" font-family="Hiragino Sans, Noto Sans JP, Arial, sans-serif">' % (W, H, W, H))
 add('<rect width="100%" height="100%" fill="#ffffff"/>')
 t(20, 34, "RC522 ×8 の配線図（個別の2本: SDA と RST）", 26, weight="bold")
-t(20, 60, "リーダー1〜4 は、これまでの配線のまま。リーダー5〜8（太い枠）を、新しくつなぐ。実線 = SDA、破線 = RST。", 14, fill="#444")
+t(20, 60, "リーダー1〜4 は、これまでの配線のまま（番号は、2026-12-01 夜に、位置の番号に合わせた。以前の 1〜4 = いまの 4〜1）。リーダー5〜8（太い枠）を、新しくつなぐ。実線 = SDA、破線 = RST。", 14, fill="#444")
 t(20, 84, "共通の5本（3.3V / GND / SCK / MOSI / MISO）は、8台すべてに同じ線を枝分かれさせる（README 3-7）。IRQ は、どこにもつながない。", 14, fill="#444")
 
 ex, ey, ew = 20, 110, 270

@@ -36,7 +36,7 @@ void commandsPrintHelp() {
   Serial.println("  AUTOSTART ON/OFF  電源を入れたとき、START を打たなくても自動で再生を始めるか（標準 OFF = 停止で始まる。ON のとき、ドラムは駒がなくても流れる）");
   Serial.println("  SHADOWLOG ON/OFF  隣のリーダーが読む「影」の判定（持ち主を比べ読みで決めた結果）を、そのつど表示する（診断用。保存しない）");
   Serial.println("  MARGIN / MARGIN 3  診断: 駒が載っているリーダーの、受信感度ごとの「読めた回数」（余裕の測定。数秒かかる）。弱い電波でも読めるリーダー・駒は、余裕がある");
-  Serial.println("  RETEST 3        診断: リーダー3 の駒を、載せたまま「新しく置かれた駒」として見つけ直すまでの時間を測る（結果は [再検出] の行。盤面は変わらない）");
+  Serial.println("  RETEST 2        診断: リーダー2（位置2）の駒を、載せたまま「新しく置かれた駒」として見つけ直すまでの時間を測る（結果は [再検出] の行。盤面は変わらない）");
   Serial.println("  RSTAT           リーダーごとの読み取りの統計（駒が載っているリーダーの、読めた・読めなかった回数、ちらつきを吸収した回数など）。RSTAT RESET で、数え直す");
   Serial.println("  TIMING 16 10    診断: 電波を出してから呼びかけるまでの待ち（ms）と、タグの返事の待ち（ms）を、一時的に変える（保存しない）。TIMING だけで、いまの値");
   Serial.println("  BUSTEST         診断: 駒がなくても、リーダーとの通信（SPI）が正しくできるかを、全リーダー 300 回ずつ試す（配線・接触の不調を探す）");
@@ -47,7 +47,7 @@ void commandsPrintHelp() {
   Serial.println("  キー操作        Enter なしで、すぐに効く:  +  -（BPM ±5）   ]  [（キー ±1半音）");
   Serial.println("  LEAD ON/OFF     ボイスリーディング: ループ全体を見て、コードの高さを決める（標準 ON。最初のコードは本来の高さ。終止は完全5度下）");
   Serial.println("  VOICING 4/3     3和音の4音目に、ルートのオクターブ上を足す（標準 4）/ 足さない（3）");
-  Serial.println("  MAP             位置とリーダーの対応（配置）を表示。MAP LEARN で、駒を置いて覚えさせる。MAP 4 3 2 1 5 6 7 8 で直接指定");
+  Serial.println("  MAP             位置とリーダーの対応（配置）を表示。MAP LEARN で、駒を置いて覚えさせる。MAP 1 2 3 4 5 6 7 8 で直接指定");
   Serial.println("  OCTAVE +1       和音の高さを、オクターブ単位で変える（-1〜3。OCTAVE 2 / OCTAVE -1）。音が低い・高いときに。保存される");
   Serial.println("【リズム（ドラムとバッキングは、別々に選べて、自分で作れる）】");
   Serial.println("  DRUM 2          ドラムのパターンを選ぶ（DRUM OFF でなし）。DRUM LIST で一覧");
@@ -105,7 +105,7 @@ void printKeyInfo() {
 
 // ------------------------------------------------------------
 // STATE: 機械（PC側のブリッジ・ブラウザの操作画面）が読むための、状態の表示。人が読むものではない
-//   STATE                  … 1行: ~S bpm=120 key=C playing=0 step=-1 drum=0 backing=1 lead=1 voicing=4 octave=1 idle=RESET gain=33 midi=BRIDGE learn=0 map=4,3,2,1,5,6,7,8 chords=Ⅰ,C;-,;?,;→,
+//   STATE                  … 1行: ~S bpm=120 key=C playing=0 step=-1 drum=0 backing=1 lead=1 voicing=4 octave=1 idle=RESET gain=33 midi=BRIDGE learn=0 map=1,2,3,4,5,6,7,8 chords=Ⅰ,C;-,;?,;→,
 //                              map は、位置ごとのリーダー番号。learn は、配置を覚えさせている最中なら、次に置く位置（0 = 覚えさせていない）
 //                              chords は、位置ごとに「名前,コード名」を ; でつなぐ（空=「-」、未登録=「?」）
 //   STATE PATTERN drum 11  … 1行: ~P drum 11 16 K=x...,S=....x... 名前   （なければ ~P drum 11 0 - -）
@@ -472,7 +472,7 @@ void doAutostart(const char* arg) {
 // ------------------------------------------------------------
 // MAP: 位置とリーダーの対応（配置）
 //   MAP                      … いまの対応を表示
-//   MAP 4 3 2 1 5 6 7 8      … 位置1〜8 に当たるリーダーの番号を、順に指定する
+//   MAP 1 2 3 4 5 6 7 8      … 位置1〜8 に当たるリーダーの番号を、順に指定する
 //   MAP LEARN                … 位置1から順に、駒を置いていくと、覚える（MAP DONE で途中で終える / MAP CANCEL でやめる）
 //   MAP RESET                … 標準に戻す
 // ------------------------------------------------------------
@@ -494,8 +494,8 @@ void printLayout() {
     }
     Serial.println();
   }
-  Serial.printf("変えるには: MAP 4 3 2 1 5 6 7 8（位置1〜%d に当たるリーダーの番号）/ MAP LEARN（駒を置いて覚えさせる）/ MAP RESET（標準に戻す）\n", NUM_POSITIONS);
-  Serial.println("リーダーの番号は、配線の順番（README 3-3, 3-7 の表の #）です。");
+  Serial.printf("変えるには: MAP 1 2 3 4 5 6 7 8（位置1〜%d に当たるリーダーの番号）/ MAP LEARN（駒を置いて覚えさせる）/ MAP RESET（標準に戻す）\n", NUM_POSITIONS);
+  Serial.println("リーダーの番号は、標準では、位置の番号と同じです（リーダーn = 位置n。2026-12-01 夜から。配線の表は README 3-3, 3-7 の # です）。");
 }
 
 void printLearnPrompt() {
@@ -542,7 +542,7 @@ void doMap(const char* arg) {
     return;
   }
 
-  // 数字を並べた指定: MAP 4 3 2 1 5 6 7 8
+  // 数字を並べた指定: MAP 1 2 3 4 5 6 7 8
   uint8_t map[LAYOUT_MAX];
   int n = 0;
   const char* p = arg;
@@ -551,13 +551,13 @@ void doMap(const char* arg) {
     long v;
     bool relative;
     if (n >= NUM_POSITIONS || !cmdParseInt(token, &v, &relative) || relative || v < 1 || v > NUM_READERS) {
-      Serial.printf("MAP の使い方: MAP 4 3 2 1 5 6 7 8（位置ごとのリーダーの番号 1〜%d を、%d個。同じ番号は使えません）\n", NUM_READERS, NUM_POSITIONS);
+      Serial.printf("MAP の使い方: MAP 1 2 3 4 5 6 7 8（位置ごとのリーダーの番号 1〜%d を、%d個。同じ番号は使えません）\n", NUM_READERS, NUM_POSITIONS);
       return;
     }
     map[n++] = (uint8_t)(v - 1);
   }
   if (n != NUM_POSITIONS || !layout.set(map, n)) {
-    Serial.printf("MAP の使い方: 位置ごとのリーダーの番号 1〜%d を、%d個、重ならないように並べます。例: MAP 4 3 2 1 5 6 7 8\n", NUM_READERS, NUM_POSITIONS);
+    Serial.printf("MAP の使い方: 位置ごとのリーダーの番号 1〜%d を、%d個、重ならないように並べます。例: MAP 1 2 3 4 5 6 7 8\n", NUM_READERS, NUM_POSITIONS);
     return;
   }
   saveLayout();

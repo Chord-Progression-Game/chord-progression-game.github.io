@@ -968,7 +968,7 @@ static void testStateCommand() {
   auto grab = [&](const char* line) { std::string o = cmd(line); samples += o; return o; };
   std::string out = grab("STATE");
   eqi("STATE は ~S で始まる1行", out.compare(0, 3, "~S ") == 0 && std::count(out.begin(), out.end(), '\n') == 1, 1);
-  expectText("STATE: BPM・キー・停止中", "~S bpm=120 key=C playing=0 step=-1 drum=0 backing=1 lead=1 voicing=4 octave=0 idle=OFF gain=33 midi=BRIDGE learn=0 map=4,3,2,1 chords=Ⅰ,C;Ⅵm,Am;Ⅳ,F;Ⅴ,G");
+  expectText("STATE: BPM・キー・停止中", "~S bpm=120 key=C playing=0 step=-1 drum=0 backing=1 lead=1 voicing=4 octave=0 idle=OFF gain=33 midi=BRIDGE learn=0 map=1,2,3,4 chords=Ⅰ,C;Ⅵm,Am;Ⅳ,F;Ⅴ,G");
   cmd("START");
   runTo(1010);
   out = grab("STATE");
@@ -1237,24 +1237,24 @@ static void testEightPositions() {
 
   // STATE
   out = cmd("STATE");
-  expectText("STATE: 配置（標準）", "map=4,3,2,1,5,6,7,8");
+  expectText("STATE: 配置（標準。位置n = リーダーn）", "map=1,2,3,4,5,6,7,8");
   expectText("STATE: 覚えさせていない", "learn=0");
   expectText("STATE: コード8つ", "chords=Ⅰ,C;Ⅵm,Am;Ⅳ,F;Ⅴ,G;Ⅰ,C;Ⅵm,Am;Ⅳ,F;Ⅴ,G");
 
   // MAP: 表示
   out = cmd("MAP");
-  expectText("MAP: 上段", "上段: 位置1=リーダー4  位置2=リーダー3  位置3=リーダー2  位置4=リーダー1");
+  expectText("MAP: 上段（位置n = リーダーn）", "上段: 位置1=リーダー1  位置2=リーダー2  位置3=リーダー3  位置4=リーダー4");
   expectText("MAP: 下段", "下段: 位置5=リーダー5  位置6=リーダー6  位置7=リーダー7  位置8=リーダー8");
   simAliveCount = 4;   // 4台だけ配線している状態
   out = cmd("MAP");
   expectText("応答しないリーダーには ※ が付く", "位置5=リーダー5(※応答なし)");
-  expectText("応答するリーダーには付かない", "位置1=リーダー4  ");
+  expectText("応答するリーダーには付かない", "位置1=リーダー1  ");
   simAliveCount = NUM_READERS;
   // MAP: 直接指定（下段を逆に）
   cmd("MAP 4 3 2 1 8 7 6 5");
   eqi("位置5 = リーダー8", boardReaderOfPosition(4), 7);
   eqi("位置8 = リーダー5", boardReaderOfPosition(7), 4);
-  check(simNvsHas("settings", "map"), "配置が保存された");
+  check(simNvsHas("settings", "map2"), "配置が保存された（新しい番号のキー map2）");
   {
     uint8_t m[8];
     check(settingsLoadMap(m, 8) && m[0] == 3 && m[4] == 7 && m[7] == 4, "保存した配置を読み出せる");
@@ -1268,7 +1268,23 @@ static void testEightPositions() {
   cmd("MAP 1 2 3");
   expectText("数が足りないと使い方", "MAP の使い方");
   cmd("MAP RESET");
-  eqi("MAP RESET で標準に戻る", boardReaderOfPosition(0) * 10 + boardReaderOfPosition(4), 34);
+  eqi("MAP RESET で標準に戻る（位置1 = リーダー1・位置5 = リーダー5）", boardReaderOfPosition(0) * 10 + boardReaderOfPosition(4), 4);
+  // 2026-12-01 夜: リーダーの番号を、位置に合わせた（1↔4・2↔3）。以前の保存（キー map。古い番号）は、読むときに、新しい番号に直す
+  {
+    Preferences pf; pf.begin("settings", false);
+    const uint8_t oldDefault[8] = {3, 2, 1, 0, 4, 5, 6, 7};           // 以前の標準（位置1〜4 = 旧リーダー4,3,2,1）
+    pf.remove("map2"); pf.putBytes("map", oldDefault, 8); pf.end();
+    uint8_t m[8];
+    check(settingsLoadMap(m, 8) && m[0] == 0 && m[1] == 1 && m[2] == 2 && m[3] == 3 && m[4] == 4 && m[7] == 7, "古い番号の標準の保存は、新しい番号の標準（位置n = リーダーn）になる");
+    const uint8_t oldCustom[8] = {0, 1, 2, 3, 7, 6, 5, 4};            // 以前に、位置1〜4 = 旧リーダー1〜4 にしていた人
+    pf.begin("settings", false); pf.putBytes("map", oldCustom, 8); pf.end();
+    check(settingsLoadMap(m, 8) && m[0] == 3 && m[1] == 2 && m[2] == 1 && m[3] == 0 && m[4] == 7 && m[7] == 4, "古い番号の保存は、1↔4・2↔3 を入れかえて、読む（同じ配線の同じ位置のまま）");
+    check(!settingsLoadMap(m, 4), "台数が違う古い保存は、使わない");
+    const uint8_t fresh[8] = {1, 0, 2, 3, 4, 5, 6, 7};
+    check(settingsSaveMap(fresh, 8) && simNvsHas("settings", "map2") && !simNvsHas("settings", "map"), "新しく保存すると、新しいキー map2 に書き、古いキー map は消える");
+    check(settingsLoadMap(m, 8) && m[0] == 1 && m[1] == 0, "新しいキーが、優先して読まれる（古い番号の変換は、かからない）");
+    cmd("MAP RESET");
+  }
 
   // MAP LEARN: 位置1から順に置く（リーダー8,7,6,5,1,2,3,4 の順）
   simRegisterUiBeginCalls = 0;

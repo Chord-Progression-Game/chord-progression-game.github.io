@@ -163,7 +163,7 @@ try:
     time.sleep(0.3)
 
     # ESP32 が起動した（[READY]）→ ブリッジが「MIDI BRIDGE」を頼んでくる
-    os.write(master, "Hello ESP32!\r\nリーダー1 (SS=GPIO10, RST=GPIO5): RC522 version: 0x92\r\n[READY]\r\n".encode("utf-8"))
+    os.write(master, "Hello ESP32!\r\nリーダー1 (SS=GPIO7, RST=GPIO1): RC522 version: 0x92\r\n[READY]\r\n".encode("utf-8"))
     cmds = read_master(1.0)
     check("起動の合図で MIDI BRIDGE を頼む", "MIDI BRIDGE" in cmds, True)
 

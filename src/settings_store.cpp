@@ -41,16 +41,28 @@ bool settingsSaveOctave(int octave) {
   return n == 1;
 }
 
+// 位置とリーダーの対応の保存。2026-12-01 夜に、リーダーの番号を、位置の番号に合わせた（1↔4・2↔3 を入れかえた。reader_array.cpp のピン表）。
+//   新しい保存は、キー "map2"（新しい番号）。以前の保存（キー "map"。古い番号）が残っているときは、読むときに、新しい番号に直す
+//   （配線と位置の対応は、変わらない。保存された並べ方も、そのまま生きる）。新しく保存するときは、古いキーを消す
+static uint8_t migrateReader(uint8_t oldReader) { return oldReader < 4 ? (uint8_t)(3 - oldReader) : oldReader; }
+
 bool settingsLoadMap(uint8_t* out, int n) {
   if (!prefs.begin(nvsName, true)) return false;
-  bool ok = prefs.isKey("map") && prefs.getBytesLength("map") == (size_t)n && prefs.getBytes("map", out, (size_t)n) == (size_t)n;
+  bool ok = false;
+  if (prefs.isKey("map2")) {
+    ok = prefs.getBytesLength("map2") == (size_t)n && prefs.getBytes("map2", out, (size_t)n) == (size_t)n;
+  } else if (prefs.isKey("map")) {
+    ok = prefs.getBytesLength("map") == (size_t)n && prefs.getBytes("map", out, (size_t)n) == (size_t)n;
+    if (ok) for (int i = 0; i < n; i++) out[i] = migrateReader(out[i]);
+  }
   prefs.end();
   return ok;
 }
 
 bool settingsSaveMap(const uint8_t* map, int n) {
   if (!prefs.begin(nvsName, false)) return false;
-  size_t written = prefs.putBytes("map", map, (size_t)n);
+  size_t written = prefs.putBytes("map2", map, (size_t)n);
+  if (written == (size_t)n && prefs.isKey("map")) prefs.remove("map");          // 古い番号の保存は、もう使わない
   prefs.end();
   return written == (size_t)n;
 }

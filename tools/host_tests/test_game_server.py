@@ -167,7 +167,7 @@ if os.path.exists(venv_python) and chrome_available():
 
     def send_state(chords):
         items = ";".join("%s,%s" % (n, s) for n, s in chords)
-        line = "~S bpm=120 key=C playing=0 step=-1 drum=0 backing=1 lead=1 voicing=4 octave=1 idle=RESET gain=33 midi=BRIDGE learn=0 map=4,3,2,1,5,6,7,8 chords=%s\r\n" % items
+        line = "~S bpm=120 key=C playing=0 step=-1 drum=0 backing=1 lead=1 voicing=4 octave=1 idle=RESET gain=33 midi=BRIDGE learn=0 map=1,2,3,4,5,6,7,8 chords=%s\r\n" % items
         os.write(master, line.encode("utf-8"))
 
     try:

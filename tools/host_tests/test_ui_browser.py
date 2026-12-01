@@ -38,7 +38,7 @@ def check(name, got, want):
 STATE = {
     "connected": True, "age": 0.1, "seq": 10, "sid": 1,
     "s": {"bpm": 120, "key": "E♭", "playing": 1, "step": 1, "drum": 2, "backing": 6, "lead": 1, "voicing": 4, "octave": 1, "idle": "RESET", "gain": 33,
-          "midi": "BRIDGE", "learn": 0, "map": [4, 3, 2, 1], "chords": [{"name": "Ⅰ", "symbol": "E♭"}, {"name": "Ⅵm", "symbol": "Cm"}, {"name": "-", "symbol": ""}, {"name": "→", "symbol": ""}]},
+          "midi": "BRIDGE", "learn": 0, "map": [1, 2, 3, 4], "chords": [{"name": "Ⅰ", "symbol": "E♭"}, {"name": "Ⅵm", "symbol": "Cm"}, {"name": "-", "symbol": ""}, {"name": "→", "symbol": ""}]},
     "patterns": {"drum": {"11": {"kind": "drum", "id": 11, "exists": True, "length": 16, "name": "マイ・ビート",
                                   "lanes": {"K": "x.......x.x.....", "H": "x.x.x.x.x.x.x.x."}}},
                  "backing": {}},

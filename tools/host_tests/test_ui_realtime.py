@@ -48,7 +48,7 @@ def check(name, got, want):
 STATE = {
     "connected": True, "age": 0.1, "seq": 10, "sid": 1,
     "s": {"bpm": 120, "key": "C", "playing": 1, "step": 1, "drum": 2, "backing": 6, "lead": 1, "voicing": 4, "octave": 1, "idle": "RESET", "gain": 33,
-          "midi": "BRIDGE", "learn": 0, "map": [4, 3, 2, 1],
+          "midi": "BRIDGE", "learn": 0, "map": [1, 2, 3, 4],
           "chords": [{"name": "Ⅰ", "symbol": "C"}, {"name": "Ⅵm", "symbol": "Am"}, {"name": "Ⅳ", "symbol": "F"}, {"name": "Ⅴ", "symbol": "G"}]},
     "patterns": {"drum": {}, "backing": {}},
 }

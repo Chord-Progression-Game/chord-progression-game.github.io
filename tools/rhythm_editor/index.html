@@ -1547,7 +1547,7 @@ async function runControlSelfTest() {
     $("c-lead").click(); $("c-voicing").click(); $("key-p").click();
     $("oct-p").click(); await wait(50);
     ok("高さ +1 をすぐ反映（+2）", $("c-oct").textContent === "+2");
-    ok("進行のタイルに、位置とリーダーの番号が出る", document.querySelector('#c-prog .tile[data-i="0"] .pos').textContent === "位置1・リーダー4");
+    ok("進行のタイルに、位置とリーダーの番号が出る", document.querySelector('#c-prog .tile[data-i="0"] .pos').textContent === "位置1・リーダー1");
     ok("覚えさせ中でないとき、「途中で終える」は押せない", $("map-done").disabled === true && $("map-learn").disabled === false);
     $("map-learn").click(); await wait(50);
     const r = $("c-bpm-range"); r.value = "150"; r.dispatchEvent(new Event("change"));

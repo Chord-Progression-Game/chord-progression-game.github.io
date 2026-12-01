@@ -48,18 +48,17 @@ int main() {
 
   // 位置とリーダーの対応
   eqi("位置数=リーダー数", NUM_POSITIONS, NUM_READERS);
-  // 順番を逆にしてある: 位置1 = リーダー4、位置2 = リーダー3、位置3 = リーダー2、位置4 = リーダー1
+  // 位置n = リーダーn（2026-12-01 夜から。以前は、位置1 = リーダー4、位置2 = リーダー3、位置3 = リーダー2、位置4 = リーダー1 だった）
   for (int p = 0; p < NUM_POSITIONS; p++) {
-    // 先頭の4つは逆順（位置1 = リーダー4 …）、5つめ以降は配線順（位置5 = リーダー5 …）
-    int want = p < 4 ? 3 - p : p;
+    int want = p;
     eqi("位置→リーダー（標準の配置）", boardReaderOfPosition(p), want);
     eqi("リーダー→位置（標準の配置）", boardPositionOfReader(want), p);
   }
-  // リーダー3（0から数えて3）にだけ置くと、位置1に出る
-  put(3, A);
-  eqi("リーダー4にだけ置く → 位置1が駒あり", boardPosition(0).state, POS_CHORD);
-  eqi("リーダー4にだけ置く → 位置4は空", boardPosition(3).state, POS_EMPTY);
-  remove(3);
+  // リーダー1（0から数えて0）にだけ置くと、位置1に出る
+  put(0, A);
+  eqi("リーダー1にだけ置く → 位置1が駒あり", boardPosition(0).state, POS_CHORD);
+  eqi("リーダー1にだけ置く → 位置4は空", boardPosition(3).state, POS_EMPTY);
+  remove(0);
   eqi("範囲外の位置", boardReaderOfPosition(-1), -1);
   eqi("範囲外の位置2", boardReaderOfPosition(NUM_POSITIONS), -1);
   eqi("範囲外のリーダー", boardPositionOfReader(99), -1);

@@ -143,56 +143,56 @@
 <rect x="20" y="580" width="250" height="385" rx="12" fill="#fbe9e7" stroke="#c0392b" stroke-width="3"/>
 <text x="145.0" y="604" font-size="16" text-anchor="middle" font-weight="bold" fill="#111">ESP32-S3 基板</text>
 <rect x="32" y="620" width="226" height="30" rx="6" fill="#fff" stroke="#8e44ad" stroke-width="3"/>
-<text x="44" y="640" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO10</text>
+<text x="44" y="640" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO7</text>
 <text x="246" y="640" font-size="12" text-anchor="end" font-weight="normal" fill="#555">リーダー1</text>
 <line x1="258" y1="635" x2="760" y2="635" stroke="#8e44ad" stroke-width="3.2" />
 <circle cx="760" cy="635" r="5.5" fill="#8e44ad"/>
 <rect x="760" y="620" width="70" height="30" rx="4" fill="#fff" stroke="#8e44ad" stroke-width="2.5"/>
 <text x="795" y="640" font-size="14" text-anchor="middle" font-weight="bold" fill="#111">SDA</text>
 <rect x="32" y="660" width="226" height="30" rx="6" fill="#fff" stroke="#e67e22" stroke-width="3"/>
-<text x="44" y="680" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO5</text>
+<text x="44" y="680" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO1</text>
 <text x="246" y="680" font-size="12" text-anchor="end" font-weight="normal" fill="#555">リーダー1</text>
 <line x1="258" y1="675" x2="760" y2="675" stroke="#e67e22" stroke-width="3.2" stroke-dasharray="9 5"/>
 <circle cx="760" cy="675" r="5.5" fill="#e67e22"/>
 <rect x="760" y="660" width="70" height="30" rx="4" fill="#fff" stroke="#e67e22" stroke-width="2.5"/>
 <text x="795" y="680" font-size="14" text-anchor="middle" font-weight="bold" fill="#111">RST</text>
 <rect x="32" y="700" width="226" height="30" rx="6" fill="#fff" stroke="#8e44ad" stroke-width="3"/>
-<text x="44" y="720" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO4</text>
+<text x="44" y="720" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO6</text>
 <text x="246" y="720" font-size="12" text-anchor="end" font-weight="normal" fill="#555">リーダー2</text>
 <line x1="258" y1="715" x2="760" y2="715" stroke="#8e44ad" stroke-width="3.2" />
 <circle cx="760" cy="715" r="5.5" fill="#8e44ad"/>
 <rect x="760" y="700" width="70" height="30" rx="4" fill="#fff" stroke="#8e44ad" stroke-width="2.5"/>
 <text x="795" y="720" font-size="14" text-anchor="middle" font-weight="bold" fill="#111">SDA</text>
 <rect x="32" y="740" width="226" height="30" rx="6" fill="#fff" stroke="#e67e22" stroke-width="3"/>
-<text x="44" y="760" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO8</text>
+<text x="44" y="760" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO9</text>
 <text x="246" y="760" font-size="12" text-anchor="end" font-weight="normal" fill="#555">リーダー2</text>
 <line x1="258" y1="755" x2="760" y2="755" stroke="#e67e22" stroke-width="3.2" stroke-dasharray="9 5"/>
 <circle cx="760" cy="755" r="5.5" fill="#e67e22"/>
 <rect x="760" y="740" width="70" height="30" rx="4" fill="#fff" stroke="#e67e22" stroke-width="2.5"/>
 <text x="795" y="760" font-size="14" text-anchor="middle" font-weight="bold" fill="#111">RST</text>
 <rect x="32" y="780" width="226" height="30" rx="6" fill="#fff" stroke="#8e44ad" stroke-width="3"/>
-<text x="44" y="800" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO6</text>
+<text x="44" y="800" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO4</text>
 <text x="246" y="800" font-size="12" text-anchor="end" font-weight="normal" fill="#555">リーダー3</text>
 <line x1="258" y1="795" x2="760" y2="795" stroke="#8e44ad" stroke-width="3.2" />
 <circle cx="760" cy="795" r="5.5" fill="#8e44ad"/>
 <rect x="760" y="780" width="70" height="30" rx="4" fill="#fff" stroke="#8e44ad" stroke-width="2.5"/>
 <text x="795" y="800" font-size="14" text-anchor="middle" font-weight="bold" fill="#111">SDA</text>
 <rect x="32" y="820" width="226" height="30" rx="6" fill="#fff" stroke="#e67e22" stroke-width="3"/>
-<text x="44" y="840" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO9</text>
+<text x="44" y="840" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO8</text>
 <text x="246" y="840" font-size="12" text-anchor="end" font-weight="normal" fill="#555">リーダー3</text>
 <line x1="258" y1="835" x2="760" y2="835" stroke="#e67e22" stroke-width="3.2" stroke-dasharray="9 5"/>
 <circle cx="760" cy="835" r="5.5" fill="#e67e22"/>
 <rect x="760" y="820" width="70" height="30" rx="4" fill="#fff" stroke="#e67e22" stroke-width="2.5"/>
 <text x="795" y="840" font-size="14" text-anchor="middle" font-weight="bold" fill="#111">RST</text>
 <rect x="32" y="860" width="226" height="30" rx="6" fill="#fff" stroke="#8e44ad" stroke-width="3"/>
-<text x="44" y="880" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO7</text>
+<text x="44" y="880" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO10</text>
 <text x="246" y="880" font-size="12" text-anchor="end" font-weight="normal" fill="#555">リーダー4</text>
 <line x1="258" y1="875" x2="760" y2="875" stroke="#8e44ad" stroke-width="3.2" />
 <circle cx="760" cy="875" r="5.5" fill="#8e44ad"/>
 <rect x="760" y="860" width="70" height="30" rx="4" fill="#fff" stroke="#8e44ad" stroke-width="2.5"/>
 <text x="795" y="880" font-size="14" text-anchor="middle" font-weight="bold" fill="#111">SDA</text>
 <rect x="32" y="900" width="226" height="30" rx="6" fill="#fff" stroke="#e67e22" stroke-width="3"/>
-<text x="44" y="920" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO1</text>
+<text x="44" y="920" font-size="14" text-anchor="start" font-weight="bold" fill="#111">GPIO5</text>
 <text x="246" y="920" font-size="12" text-anchor="end" font-weight="normal" fill="#555">リーダー4</text>
 <line x1="258" y1="915" x2="760" y2="915" stroke="#e67e22" stroke-width="3.2" stroke-dasharray="9 5"/>
 <circle cx="760" cy="915" r="5.5" fill="#e67e22"/>

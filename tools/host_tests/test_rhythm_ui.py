@@ -147,7 +147,7 @@ for bad in [{"kind": "drum", "slot": 10, "length": 16, "lanes": {"K": "x" * 16}}
 
 # ---- 2b3. 配置（MAP）----
 check("配置の操作", [bc({"action": a})[0] for a in ("map_learn", "map_done", "map_cancel", "map_reset")], ["MAP LEARN", "MAP DONE", "MAP CANCEL", "MAP RESET"])
-check("配置の指定", bc({"action": "map", "value": [4, 3, 2, 1, 5, 6, 7, 8]}), ["MAP 4 3 2 1 5 6 7 8"])
+check("配置の指定", bc({"action": "map", "value": [1, 2, 3, 4, 5, 6, 7, 8]}), ["MAP 1 2 3 4 5 6 7 8"])
 for bad in [{"action": "map", "value": [1, 1, 2, 3]}, {"action": "map", "value": [0, 1, 2, 3]}, {"action": "map", "value": [1, 2, 3, 5]}, {"action": "map", "value": "1 2 3 4"},
             {"action": "map", "value": []}, {"action": "map", "value": list(range(1, 10))}, {"action": "map", "value": [True, 2]}, {"action": "map_learn2"}]:
     checks += 1
@@ -159,8 +159,8 @@ for bad in [{"action": "map", "value": [1, 1, 2, 3]}, {"action": "map", "value":
         pass
 
 # ---- 2c. STATE の読み取り ----
-st = rs.parse_state_line("~S bpm=120 key=E♭ playing=1 step=2 drum=2 backing=6 lead=1 voicing=4 octave=2 idle=RESET gain=33 midi=BRIDGE learn=2 map=4,3,2,1,5,6,7,8 chords=Ⅰ,E♭;-,;?,;→,")
-check("STATE: 配置と覚えさせ中", (st["map"], st["learn"]), ([4, 3, 2, 1, 5, 6, 7, 8], 2))
+st = rs.parse_state_line("~S bpm=120 key=E♭ playing=1 step=2 drum=2 backing=6 lead=1 voicing=4 octave=2 idle=RESET gain=33 midi=BRIDGE learn=2 map=1,2,3,4,5,6,7,8 chords=Ⅰ,E♭;-,;?,;→,")
+check("STATE: 配置と覚えさせ中", (st["map"], st["learn"]), ([1, 2, 3, 4, 5, 6, 7, 8], 2))
 check("高さ（古いファームは 0）の確認の前に、配置のない古い行", rs.parse_state_line("~S bpm=1 key=C playing=0 step=-1 drum=0 backing=0 lead=1 voicing=4 idle=OFF gain=33 midi=NONE chords=-,")["map"], [])
 check("STATE: 高さ（古いファームは 0）", (st["octave"], rs.parse_state_line("~S bpm=1 key=C playing=0 step=-1 drum=0 backing=0 lead=1 voicing=4 idle=OFF gain=33 midi=NONE chords=-,")["octave"]), (2, 0))
 check("STATE: 数字", [st[k] for k in ("bpm", "playing", "step", "drum", "backing", "lead", "voicing", "gain")], [120, 1, 2, 2, 6, 1, 4, 33])

@@ -23,9 +23,7 @@ int Layout::positionOfReader(int reader) const {
 
 void Layout::reset() {
   learning_ = false;
-  int front = count_ < 4 ? count_ : 4;
-  for (int p = 0; p < front; p++) map_[p] = (uint8_t)(front - 1 - p);   // 先頭の4つは逆順
-  for (int p = front; p < count_; p++) map_[p] = (uint8_t)p;            // 5つめ以降は配線順
+  for (int p = 0; p < count_; p++) map_[p] = (uint8_t)p;               // 位置n = リーダーn（2026-12-01 夜から。以前は、先頭の4つが逆順だった）
 }
 
 bool Layout::set(const uint8_t* readers, int n) {

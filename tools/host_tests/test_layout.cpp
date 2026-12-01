@@ -22,13 +22,13 @@ static std::string mapText(const Layout& l) {
 int main() {
   // 初期の対応
   Layout l8(8), l4(4), l6(6), l2(2);
-  eqi("8台の初期: 先頭4つは逆順、あとは配線順", mapText(l8) == "32104567", 1);
-  eqi("4台の初期: 逆順", mapText(l4) == "3210", 1);
-  eqi("6台の初期", mapText(l6) == "321045", 1);
-  eqi("2台の初期", mapText(l2) == "10", 1);
-  eqi("位置→リーダー", l8.readerOfPosition(0), 3);
+  eqi("8台の初期: 位置n = リーダーn（2026-12-01 夜から。以前は、先頭4つが逆順）", mapText(l8) == "01234567", 1);
+  eqi("4台の初期: 位置n = リーダーn", mapText(l4) == "0123", 1);
+  eqi("6台の初期", mapText(l6) == "012345", 1);
+  eqi("2台の初期", mapText(l2) == "01", 1);
+  eqi("位置1 → リーダー1(=0)", l8.readerOfPosition(0), 0);
   eqi("位置5 → リーダー5(=4)", l8.readerOfPosition(4), 4);
-  eqi("リーダー→位置", l8.positionOfReader(3), 0);
+  eqi("リーダー4(=3) → 位置4(=3)", l8.positionOfReader(3), 3);
   eqi("リーダー8(=7) → 位置8", l8.positionOfReader(7), 7);
   eqi("範囲外", l8.readerOfPosition(8) + l8.readerOfPosition(-1) + l8.positionOfReader(8) + l8.positionOfReader(-1), -4);
   for (int p = 0; p < 8; p++) eqi("往復 " + std::to_string(p), l8.positionOfReader(l8.readerOfPosition(p)), p);
@@ -45,7 +45,7 @@ int main() {
   eqi("数が違うと拒否", l8.set(good, 7), 0);
   eqi("拒否されたら、変わらない", mapText(l8) == "01237654", 1);
   l8.reset();
-  eqi("reset で初期に戻る", mapText(l8) == "32104567", 1);
+  eqi("reset で初期に戻る", mapText(l8) == "01234567", 1);
 
   // 学習: 位置1から順に、駒を置く
   Layout l(8);
