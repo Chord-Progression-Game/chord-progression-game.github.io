@@ -19,6 +19,14 @@ TOOLS = os.path.dirname(HERE)
 sys.path.insert(0, TOOLS)
 import midi_bridge as mb  # noqa: E402
 
+# テストで起動するブリッジが、この Mac の本物の Firebase の鍵・記録の設定を読まないように（2026-12-03。鍵が入ってから、テストが本物へ書きこむおそれが出た）
+import tempfile as _tf  # noqa: E402
+_ISO = _tf.mkdtemp(prefix="chordtoy_test_")
+os.environ["CHORDTOY_CLOUD"] = os.path.join(_ISO, "cloud.json")
+os.environ["CHORDTOY_REC"] = os.path.join(_ISO, "rec.json")
+os.environ["CHORDTOY_SESSIONS"] = os.path.join(_ISO, "sessions")
+
+
 fails = 0
 checks = 0
 

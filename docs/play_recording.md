@@ -26,7 +26,7 @@ URL に `?rec=...` を付けたときだけ動く。**ふだんの遊びでは�
 - 被験者は、**合言葉（`k`）つきのリンク**で、公開ページを開くだけ（例: `https://chord-progression-game.github.io/?rec=1&k=合言葉`）。
 - ゲーム（`game/js/net/recorder.js`）が、2秒ごとに、Firebase Realtime Database の `chordlines/rec/<合言葉>/<記録の番号>/<かたまり>` へ、記録を書きこむ。通信が切れても、つながったら、同じかたまりを送り直す（抜けも重なりもない）。送れないまま閉じたら、端末に控えを残し、次に同じリンクで開いたとき、自動で送る。
 - **だれも読めない**（ルールに `.read` がない）。書けるのは、合言葉を知っている端末が、新しいかたまりを足すことだけ（消す・書きかえるは、できない）。1かたまり 20万文字まで。
-- Mac で `python3 tools/game_lab/rec_cloud.py fetch` を動かすと、管理者の鍵で読んで、`~/Library/Application Support/ChordToy/sessions/` に、1回の遊び = 1ファイル（`日時_種類_呼び名_番号_cloud.jsonl`）で受け取る。そのまま `analyze_sessions.py` で分析できる（`fetch --analyze` で、続けて分析も）。
+- Mac の常駐ブリッジが、1分ごとに管理者の鍵で読んで、`~/Library/Application Support/ChordToy/sessions/` に、1回の遊び = 1ファイル（`日時_種類_呼び名_番号_cloud.jsonl`）で受け取り、分析のレポート（`report.md`）も作り直す（**自動**。手で `python3 tools/game_lab/rec_cloud.py fetch` もできる）。
 
 ### 一度だけの準備
 **ユーザーの作業（Firebase の画面。約15分）**
@@ -45,10 +45,15 @@ URL に `?rec=...` を付けたときだけ動く。**ふだんの遊びでは�
 - 決めておく: `…/?rec=novice&pid=B01&k=合言葉` / `…/?rec=expert&pid=E01&k=合言葉`（`setup` が、そのまま出す）
 - 合言葉の入ったリンクは、**公開の場（SNS・公開のページ）に貼らない**。研究が終わったら、`python3 tools/game_lab/rec_cloud.py setup --new --apply` で合言葉を替えると、古いリンクからは、送れなくなる。
 
-### 集める・消す
-- `python3 tools/game_lab/rec_cloud.py fetch` … 何度動かしてもよい（同じ記録は、上書き。途中の記録も、そこまで受け取れる）。
+### 集める（自動）・消す
+- **自動**: 常駐ブリッジ（Mac にログインしている間、いつも動いている）が、**1分ごとに Firebase を見て、新しい記録だけを受け取る**（`tools/rec_collect.py` の `AutoCollector`）。受け取ったら、`~/Library/Application Support/ChordToy/sessions/` に書き、**分析のレポート `report.md` も作り直す**。ブリッジのログ（`~/Library/Logs/chordtoy_bridge.log`）に「遊びの記録を受け取りました: …」と出る。
+  - 受け取りずみのかたまりは覚えておいて（`sessions/.cloud/`）、読み直さない。終わった記録（「終わる」を押したもの）は、もう見に行かない（無料枠のダウンロード量を守るため）。
+  - Mac が眠っている・電源が切れている間は、Firebase に溜まっていて、次に起きたとき受け取る。
+  - 止める・戻す: `python3 tools/game_lab/rec_cloud.py auto off` / `auto on`（5分以内に効く）。
+  - フォルダを開く: `open ~/Library/Application\ Support/ChordToy/sessions`。レポートは同じフォルダの `report.md`。
+- **手で**: `python3 tools/game_lab/rec_cloud.py fetch`（自動と同じ受け取りを、いますぐ。`--analyze` で続けて分析）。
 - `fetch --delete` … 受け取ったものを、Firebase から消す（受け取ってから消す）。
-- `python3 tools/game_lab/rec_cloud.py status` … 合言葉・`game/cloud.json` の URL・Firebase につながるか・記録の数。
+- `python3 tools/game_lab/rec_cloud.py status` … 合言葉・自動の受け取りの on/off と最後の時刻・`game/cloud.json` の URL・Firebase につながるか・記録の数。
 
 ### 気をつけること
 - 記録は、Google の Firebase（データベースを作るときに選んだ地域）に置かれる。**参加者に、「操作の記録が、インターネット上の開発者のデータベースに送られる」ことを、先に伝える**（始める前の画面の説明にも出る）。名前・声・映像・入力した文字は、もともと記録しない。質問の自由記述（迷ったところ・観察メモ）は、そのまま入る。
@@ -97,5 +102,7 @@ URL に `?rec=...` を付けたときだけ動く。**ふだんの遊びでは�
 - ゲーム側: `game/js/net/recorder.js`（`?rec` の読み取り・選ぶ画面・イベントの記録・送る・保存・質問）。`app.js` が、`createRecorder(app)` で足す（`?rec` がなければ `null`）。`begin()` は、選ぶまで始めない。
 - ブリッジ側: `tools/rhythm_server.py` の `SessionLog`・`/api/telemetry`（POST: 1回 400KB まで・1行 6000 バイトまで・1回 3000 行まで・ファイルは 30MB・400 個まで。ホスト名と JSON の確認つき。GET: 受けられるか・保存先）。保存先は環境変数 `CHORDTOY_SESSIONS` で変えられる。
 - Firebase へ送る道: `recorder.js` の `sink`（`cloud` / `bridge` / `file` / `deciding`）・`_flushCloud`（かたまり `c000000…`。失敗したら、同じ中身で送り直す）・`_recoverPending`（控えの残り `r<時刻><2けた>`）・`finish`（残りを送りきる。送りきれなければ、ファイルに保存）。Mac 側: `tools/game_lab/rec_cloud.py`（`login`・`setup`・`fetch`・`status`。ルールの文 `rules_json`・その読み `rule_allows`・組み立て `assemble`）。鍵の読み書きは `tools/cloud_sync.py` を、そのまま使う。
-- テスト: `tools/host_tests/test_telemetry.py`（受け口 23 件）・`test_recorder_ui.py`（本物の Chrome・本物のマウス・指。ブリッジを通した記録・質問・メモリ・保存・スマホ・分析まで 42 件）・**`test_recorder_cloud.py`（にせの Firebase。ルール・組み立て・送る・送り直し・終わる・受け取る・分析・消す・合言葉が違う・控えの自動送信・スマホ。56 件）**。
-- **未確認**: **本物の Firebase**（ルールの文の書き方・`setup --apply` でルールを書きこむ道〔REST の `.settings/rules`〕・サービスアカウントでの読み取り）/ **本物の iPhone（Safari）から Firebase へ書きこめるか**（PUT と CORS）/ 画面を閉じる瞬間の送り（keepalive）が効くか（効かなくても、控えが残り、次に開いたとき送る）/ 本物の参加者での使い心地・質問の文面 / 実際に取った記録で、分析の数字が使えるか（人工の記録でだけ確認ずみ）。
+- 自動の受け取り: `tools/rec_collect.py`（`Reader`・`assemble`・`Collector`〔少しずつ受け取る。`sessions/.cloud/state.json` と、かたまりの控え〕・`AutoCollector`〔1分ごと。鍵がない・auto off なら何もしない。失敗したら間をあける〕・`write_report`）。`midi_bridge.py` が起動のときに始める。`chordtoy_agent.sh` が `rec_collect.py` と `analyze_sessions.py` を、常駐のコピーに持っていく。
+- テスト: `tools/host_tests/test_telemetry.py`（受け口 23 件）・`test_recorder_ui.py`（本物の Chrome・本物のマウス・指。ブリッジを通した記録・質問・メモリ・保存・スマホ・分析まで 42 件）・**`test_recorder_cloud.py`（にせの Firebase。ルール・組み立て・送る・送り直し・終わる・受け取る・分析・消す・合言葉が違う・控えの自動送信・スマホ・自動の受け取り。69 件）**。`test_bridge.py`・`test_game_server.py` は、起動するブリッジが本物の鍵を読まないように、`CHORDTOY_CLOUD`・`CHORDTOY_REC`・`CHORDTOY_SESSIONS` を一時フォルダに向ける。
+- **本物の Firebase で確認ずみ（2026-12-03）**: 鍵で読める・`setup --apply` でルールを書きこめる（読み直して一致）・ルールの効き方 13 項目（合言葉つきの新しいかたまり 200・同じ中身の送り直し 200・違う中身・消す・合言葉違い・文字でない・名前の変なかたまり・番号の変な記録・記録の階層への書きこみ・記録を読む〔すべて 401〕・ライブラリを読む 200・ライブラリに書く 401）。
+- **未確認**: **本物の iPhone（Safari）から Firebase へ書きこめるか**（PUT と CORS）/ 画面を閉じる瞬間の送り（keepalive）が効くか（効かなくても、控えが残り、次に開いたとき送る）/ 本物の参加者での使い心地・質問の文面 / 実際に取った記録で、分析の数字が使えるか（人工の記録でだけ確認ずみ）。

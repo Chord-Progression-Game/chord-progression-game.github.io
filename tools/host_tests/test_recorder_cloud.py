@@ -12,6 +12,8 @@ Mac で受け取る道具（tools/game_lab/rec_cloud.py）のテスト。Firebas
   ⑦ 合言葉が違う（ルールでことわられる）→ ファイルに切りかえる・終わるとき、ファイルを保存する（説明つき）
   ⑧ 送れないまま閉じる → 手もとに控え → 次に開くと、自動で送る（r…のかたまり）→ 受け取ると、1つの記録にまとまる
   ⑨ スマホ（指）でも、送れる・終わりの知らせが画面に収まる
+  ⑩ 自動で受け取る（tools/rec_collect.py の AutoCollector。常駐ブリッジの中で1分ごと）: 新しいかたまりだけ読む・終わった記録は見に行かない・
+     名前があとで決まる・分析のレポートを作り直す・状態のファイル・auto off で止まる・鍵がなければ何もしない
 実行:  python3 tools/host_tests/test_recorder_cloud.py
 Chrome がなければ、①だけ。
 """
@@ -32,6 +34,7 @@ from chrome_driver import ChromeSession, chrome_available  # noqa: E402
 from game_driver import serve, drag_piece_to_slot, center, click  # noqa: E402
 from mock_firebase import MockFirebase  # noqa: E402
 import rec_cloud  # noqa: E402
+import rec_collect  # noqa: E402
 
 KEY = "TestKey123abc"
 SECRET = "RECSECRET"
@@ -195,7 +198,7 @@ def scenario_cloud(ch, port, mock, tmp):
     ok("⑥ 先頭に、送り先（sink）と合言葉つきの印（合言葉そのものは入れない）", lines and lines[0].get("keyed") == 1 and KEY not in json.dumps(lines[0]), str(lines[:1]))
     ok("⑥ 質問の答えも届く", any(d["e"] == "survey" and d.get("lost") == "ヒントの意味" for d in lines))
     paths2 = rec_cloud.fetch(reader, out, log=lambda *a: None)
-    check("⑥ もう一度受け取っても、ファイルは増えない", len(os.listdir(out)), len(paths2))
+    check("⑥ もう一度受け取っても、ファイルは増えない", len([f for f in os.listdir(out) if f.endswith(".jsonl")]), len(paths2))
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "game_lab", "analyze_sessions.py"), mine[0]], capture_output=True, text=True, timeout=60) if mine else None
     ok("⑥ 分析の道具が読める（初心者 C01・丸サ進行）", r is not None and r.returncode == 0 and "初心者 C01" in r.stdout and "maru_sa" in r.stdout, (r.stdout[:600] + r.stderr[-300:]) if r else "")
     rec_cloud.fetch(reader, out, delete=True, log=lambda *a: None)
@@ -278,8 +281,70 @@ def scenario_phone(ch, port, mock):
     check("ページのエラー（スマホ）", ch.eval("JSON.stringify(window.__errors || [])"), "[]")
 
 
+
+# ---------------------------------------------------------------- ⑩ 自動で受け取る
+def scenario_auto(tmp):
+    mock = MockFirebase(secret=SECRET)
+    try:
+        cfg = os.path.join(tmp, "auto_cloud.json")
+        with open(cfg, "w", encoding="utf-8") as f:
+            json.dump({"url": mock.url, "path": "chordlines/library", "secret": SECRET}, f)
+        recp = os.path.join(tmp, "auto_rec.json")
+        rec_collect.save_rec_config({"key": KEY}, recp)
+        out = os.path.join(tmp, "auto_sessions")
+        logs = []
+        ac = rec_collect.AutoCollector(out, config_path=cfg, rec_config_path=recp, allow_local=True, log=logs.append)
+        base = "%s/%s/abcdefghij12" % (rec_cloud.REC_PATH, KEY)
+        L = lambda d: json.dumps(d, ensure_ascii=False)  # noqa: E731
+        mock.set_value(base + "/c000001", L({"t": 50, "e": "board", "slot": 0, "id": "Ⅰ", "prev": None, "src": "player"}))
+        r1 = ac.run_once()
+        files = sorted(f for f in os.listdir(out) if f.endswith(".jsonl"))
+        check("⑩ 先頭の行がまだでも、受け取る（名前は仮）", [len(r1["written"]), files], [1, ["00000000-000000_x_p_abcdefghij12_cloud.jsonl"]])
+        mock.set_value(base + "/c000000", L({"t": 0, "e": "session", "cohort": "novice", "pid": "A01", "at": "2026-12-03T01:00:00Z"}))
+        mock.gets.clear()
+        ac.run_once()
+        files = sorted(f for f in os.listdir(out) if f.endswith(".jsonl"))
+        ok("⑩ 先頭の行が届いたら、名前が決まる（仮の名前のファイルは消える）", len(files) == 1 and "_novice_A01_abcdefghij12_cloud.jsonl" in files[0], str(files))
+        got_chunks = [p for p, sh in mock.gets if not sh and p.count("/") == 4]
+        check("⑩ 新しいかたまりだけ読む（c000000 だけ。c000001 は読み直さない）", got_chunks, [base + "/c000000"])
+        ok("⑩ 新しい記録が来たら、分析のレポートを作り直す", os.path.exists(os.path.join(out, "report.md")) and "初心者 A01" in open(os.path.join(out, "report.md"), encoding="utf-8").read())
+        st = json.load(open(os.path.join(out, ".cloud", "status.json"), encoding="utf-8"))
+        ok("⑩ 状態のファイル（最後に受け取った時刻・エラーなし）", st.get("last_ok") and not st.get("last_error"), str(st))
+        mock.gets.clear()
+        r = ac.run_once()
+        check("⑩ 何も変わっていなければ、何も書かない・かたまりを読まない", [r["written"], [p for p, sh in mock.gets if not sh]], [[], []])
+        mock.set_value(base + "/c000002", L({"t": 90, "e": "end_rec", "n": 3}))
+        ac.run_once()
+        lines = [json.loads(x) for x in open(os.path.join(out, files[0]), encoding="utf-8").read().splitlines()]
+        check("⑩ 続きが届くと、ファイルに足される（session・board・end_rec）", [d["e"] for d in lines], ["session", "board", "end_rec"])
+        mock.gets.clear()
+        ac.run_once()
+        check("⑩ 終わった記録（end_rec）は、もう見に行かない（その記録のかたまりの一覧も読まない）", [p for p, sh in mock.gets if p.startswith(base)], [])
+        ok("⑩ 受け取ったことを、ブリッジのログに書く（ファイル名と行の数）", any("受け取りました" in x and "A01" in x for x in logs), str(logs[-3:]))
+        rec_collect.save_rec_config({"key": KEY, "auto": False}, recp)
+        check("⑩ auto off: 何もしない", [ac.enabled(), ac.run_once()], [False, None])
+        ac2 = rec_collect.AutoCollector(os.path.join(tmp, "auto2"), config_path=os.path.join(tmp, "nothing.json"), rec_config_path=os.path.join(tmp, "nothing_rec.json"), allow_local=True, log=logs.append)
+        check("⑩ 鍵がなければ、何もしない（Firebase に行かない）", [ac2.enabled(), ac2.run_once(), os.path.exists(os.path.join(tmp, "auto2"))], [False, None, False])
+        rec_collect.save_rec_config({"key": KEY}, recp)
+        mock.stop()
+        ac.reader = None
+        r = ac.run_once()
+        ok("⑩ Firebase につながらないとき: 止まらずに、エラーを状態に残す", r is None and ac.last_error, ac.last_error)
+        ac.start(); time.sleep(0.3); ac.stop()
+        ok("⑩ 動かす・止める（スレッド）", True)
+    finally:
+        try:
+            mock.stop()
+        except Exception:  # noqa: BLE001
+            pass
+
 def main():
     scenario_rules()
+    tmp0 = tempfile.mkdtemp()
+    try:
+        scenario_auto(tmp0)
+    finally:
+        shutil.rmtree(tmp0, ignore_errors=True)
     if not chrome_available():
         print("test_recorder_cloud: Chrome がないので、①だけ。checks=%d fails=%d" % (checks, fails))
         return 1 if fails else 0

@@ -36,6 +36,7 @@ class MockFirebase(object):
         self.stream_clients = 0
         self.rules = None                   # 鍵なしの書きこみを、許すかを決める関数 (path, 前の値, 新しい値) → bool（本物のルールのまね。tools/game_lab/rec_cloud.py の rule_allows）
         self.rejected = 0                   # ルールで、ことわった数
+        self.gets = []                      # 読んだパスの記録（(パス, shallow か)。少しずつ受け取るテスト用）
         mock = self
 
         class H(BaseHTTPRequestHandler):
@@ -75,6 +76,7 @@ class MockFirebase(object):
                     return self._stream(path)
                 with mock.cond:
                     val = mock._tree(path)
+                    mock.gets.append((path, (q.get("shallow") or [""])[0] == "true"))
                 if (q.get("shallow") or [""])[0] == "true" and isinstance(val, dict):
                     val = {k: True for k in val}
                 self._send(200, val)

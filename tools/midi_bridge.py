@@ -481,6 +481,12 @@ def run_bridge(args):
             ui_cloud = cloud_sync.CloudSync(ui_library)                                # 公開ページ（GitHub Pages）のゲームへも、リアルタイムで送る（設定したときだけ。docs/cloud_setup.md）
             ui_library.listeners.append(ui_cloud.notify)
             ui_cloud.start()
+            try:
+                import rec_collect
+                ui_rec = rec_collect.AutoCollector(rhythm_server.default_sessions_dir())  # 遊びの記録を、被験者の端末から（Firebase 経由で）、1分ごとに自動で受け取る（鍵があるときだけ。docs/play_recording.md）
+                ui_rec.start()
+            except ImportError:
+                pass
             # 画面から呼ばれる関数。中身は、下（send_line などを作ったあと）で入れる
             ui_server = rhythm_server.start_in_thread(
                 args.ui_port, lambda lines: ui_queue.put((lines, 0.15)), events=ui_hub,
