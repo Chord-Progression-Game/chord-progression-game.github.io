@@ -338,6 +338,7 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 .result-btns { display: flex; gap: 0.6rem; margin-top: 0.8rem; position: sticky; bottom: -1.3rem; padding: 0.6rem 0 1.3rem; background: var(--panel); }       /* 結果が長くても（メロディの表）、ボタンは、いつも見える */
 .result-btns button { flex: 1; border: 1px solid var(--line); background: var(--panel-2); border-radius: var(--r); padding: 0.75rem 0.8rem; font-size: 0.96rem; font-weight: 700; transition: background 0.12s, color 0.12s; }
 .result-btns button.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
+.result-btns button.accent { border-color: var(--accent); color: var(--accent); }          /* 「盤面を見る・編集する」: 黄色のふちで、目立たせる（2026-12-03。被験者の提案） */
 .result-btns button:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); }
 
 /* クリアしたあと（結果の画面を閉じて、盤面を見る・さわっているとき） */
@@ -646,6 +647,7 @@ body.edit-pick #tray .pc { outline: 1px dashed var(--accent); outline-offset: 1p
 
 /* 技のスタンプも、押せる（技の詳細）*/
 .stamp { pointer-events: auto; cursor: pointer; }
+body.placing .stamp { pointer-events: none !important; }          /* 駒を選んでいる・動かしているあいだは、技の札が、盤へのタップ・落とす先を、じゃましない（ui/input.js の _syncPlacing。2026-12-03）。点の理由の札（.fx-card）は、盤にかけない場所に出て、押すと消える（第16弾のご依頼。選んだ駒はそのまま）ので、通さない */
 
 /* 公開ページ（https）: ブリッジがないので、実機のボタンは出さない */
 .web-only #btn-device, .web-only #btn-device-hud { display: none; }

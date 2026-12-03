@@ -116,7 +116,7 @@ export class Screens {
       box.append(h('div', { class: 'rt', style: { '--c': ins.color } }, h('b', {}, `${trickTitle(ins)}`, sub ? h('small', {}, sub) : null, h('small', {}, `+${ins.total}`)), h('span', { style: { color: 'var(--dim)', fontWeight: '700' } }, ins.chords.join(' → ')), h('span', {}, ...richNodes(ins.reason))));
     }
     const btns = clear($('#result-btns'));
-    for (const b of buttons) btns.append(h('button', { class: b.primary ? 'primary' : '', onclick: () => { if (this.overlay === 'result') b.onClick(); } }, b.label));         // 結果の画面が見えているときだけ、効く（閉じたあとの、古いボタンで、状態がこわれないように）
+    for (const b of buttons) btns.append(h('button', { class: b.primary ? 'primary' : b.accent ? 'accent' : '', onclick: () => { if (this.overlay === 'result') b.onClick(); } }, b.label));         // 結果の画面が見えているときだけ、効く（閉じたあとの、古いボタンで、状態がこわれないように）
     this.show('hud', 'result');
   }
 }

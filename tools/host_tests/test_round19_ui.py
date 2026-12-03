@@ -80,9 +80,10 @@ def scenario_iphone(ch, port, label):
     check("%s: 振動の仕組みは、iPhone のスイッチ（ios-touch）" % label, ch.eval("__app.haptics.mode"), "ios-touch")
     n_cards = ch.eval("document.querySelectorAll('#tray .pc').length")
     n_sw = ch.eval("document.querySelectorAll('#tray .pc > input.hx-sw').length")
-    ok("%s: 下の駒の1つ1つに、スイッチが1つずつ（%d枚）" % (label, n_cards), n_cards > 10 and n_cards == n_sw, [n_cards, n_sw])
-    ok("%s: スイッチは、ほぼ透明（0.004。目に見えない）・駒いっぱい・支援技術には見せない・switch 属性つき" % label, ch.eval("""(() => { const s = document.querySelector('#tray .pc > input.hx-sw'), c = s.parentElement, a = s.getBoundingClientRect(), b = c.getBoundingClientRect();
-        return parseFloat(getComputedStyle(s).opacity) > 0 && parseFloat(getComputedStyle(s).opacity) <= 0.005 && Math.abs(a.width - b.width) < 8 && Math.abs(a.height - b.height) < 8 && s.getAttribute('aria-hidden') === 'true' && s.hasAttribute('switch') && s.type === 'checkbox'; })()"""))
+    ok("%s: 下の駒には、スイッチを置かない（%d枚。iPhone のスイッチは、横になぞる指を奪って、トレイが動かなかった。2026-12-03）" % (label, n_cards), n_cards > 10 and n_sw == 0, [n_cards, n_sw])
+    ok("%s: 駒の上を指で押すと、指の先は駒そのもの（入力の部品ではない）" % label, ch.eval("""(() => { const c = document.querySelector('#tray .pc'), r = c.getBoundingClientRect(); const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!el && el.tagName !== 'INPUT' && !!el.closest('.pc'); })()"""))
+    ok("%s: 盤のスイッチは、ほぼ透明（0.004。目に見えない）・支援技術には見せない・switch 属性つき" % label, ch.eval("""(() => { const s = document.querySelector('input.hx-board');
+        return !!s && parseFloat(getComputedStyle(s).opacity) > 0 && parseFloat(getComputedStyle(s).opacity) <= 0.005 && s.getAttribute('aria-hidden') === 'true' && s.hasAttribute('switch') && s.type === 'checkbox'; })()"""))
     ok("%s: 盤のスイッチは、あるが、ふだんは、さわれない（キャンバスが、盤の上の操作を受ける）" % label, ch.eval("""(() => { const b = document.querySelector('input.hx-board'); if (!b) return false; const p = __app.scene.slotToScreen(2, 0.4); const el = document.elementFromPoint(p.x, p.y);
         return getComputedStyle(b).pointerEvents === 'none' && el === document.querySelector('#gl') && !b.classList.contains('on'); })()"""))
     # --- 駒を指でさわる: 選ばれる + スイッチが切りかわる（= 触覚）+ 盤のスイッチが、さわれるようになる
@@ -91,13 +92,13 @@ def scenario_iphone(ch, port, label):
     ch.tap(x, y); time.sleep(0.4)
     check("%s: 駒をタップ → 選ばれる（これまでどおり）" % label, ch.eval("[__app.input.armed, __app.game.board.every((v) => v === null)]"), [v7, True])
     st = hx(ch)
-    check("%s: 駒のスイッチが、1回、切りかわった（指で、直接さわった）" % label, [st["card"], st["board"]], [1, 0])
+    check("%s: 駒を選んだだけでは、スイッチは切りかわらない（駒にスイッチはない）" % label, [st["card"], st["board"]], [0, 0])
     ok("%s: 駒を選んだので、盤のスイッチが、さわれる" % label, st["active"] and ch.eval("""(() => { const p = __app.scene.slotToScreen(2, 0.4); const el = document.elementFromPoint(p.x, p.y); return el && el.classList.contains('hx-board'); })()"""))
     # --- 盤をタップ: 置かれる + スイッチが切りかわる
     sx, sy = ch.eval("(() => { const p = __app.scene.slotToScreen(2, 0.4); return [p.x, p.y]; })()")
     ch.tap(sx, sy); time.sleep(0.5)
     check("%s: 盤をタップ → 3番に置かれる・選びは、おわる" % label, ch.eval("[__app.game.board[2], __app.input.armed]"), [v7, None])
-    check("%s: 盤のスイッチも、1回、切りかわった（置いた指が、さわった）" % label, [hx(ch)["card"], hx(ch)["board"]], [1, 1])
+    check("%s: 盤のスイッチが、1回、切りかわった（置いた指が、さわった = 触覚）" % label, [hx(ch)["card"], hx(ch)["board"]], [0, 1])
     time.sleep(0.5)
     ok("%s: 置いたあと、盤のスイッチは、さわれなくなる（ふだんの操作にもどる）" % label, not hx(ch)["active"] and ch.eval("""(() => { const p = __app.scene.slotToScreen(5, 0.4); return document.elementFromPoint(p.x, p.y) === document.querySelector('#gl'); })()"""))
     # --- 同じ駒をもう一度さわると、選びが、はずれる
@@ -146,11 +147,11 @@ def scenario_iphone(ch, port, label):
     ok("%s: 「振動」OFF → スイッチは、すべて、見えなくなる（hx-off）" % label, ch.eval("document.body.classList.contains('hx-off') && [...document.querySelectorAll('.hx-sw')].every((s) => getComputedStyle(s).display === 'none')"))
     ch.eval("document.querySelector('#vm-haptics').scrollIntoView({ block: 'center' })"); time.sleep(0.3)
     ch.tap(*center(ch, '#vm-haptics')); time.sleep(0.4)
-    ok("%s: 「振動」ON → もどる" % label, ch.eval("!document.body.classList.contains('hx-off') && [...document.querySelectorAll('#tray .pc > .hx-sw')].every((s) => getComputedStyle(s).display !== 'none')"))
+    ok("%s: 「振動」ON → もどる" % label, ch.eval("!document.body.classList.contains('hx-off') && document.querySelectorAll('.hx-sw').length > 0 && [...document.querySelectorAll('.hx-sw')].every((s) => getComputedStyle(s).display !== 'none')"))
     # --- 駒を作りなおしても（ステージを変えても）、スイッチは、ある
     ch.eval("__app.startStage(__stages.find((s) => s.id === 't01'), 'tutorial')"); time.sleep(0.9)
     n_cards = ch.eval("document.querySelectorAll('#tray .pc').length")
-    check("%s: チュートリアルの駒にも、スイッチがある（1つずつ）" % label, ch.eval("document.querySelectorAll('#tray .pc > input.hx-sw').length"), n_cards)
+    check("%s: チュートリアルの駒にも、スイッチは置かない" % label, [ch.eval("document.querySelectorAll('#tray .pc > input.hx-sw').length"), n_cards > 3], [0, True])
     ok("%s: 横にはみ出さない" % label, ch.eval("document.documentElement.scrollWidth <= window.innerWidth + 1"))
 
 

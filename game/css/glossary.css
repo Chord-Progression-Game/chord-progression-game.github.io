@@ -19,7 +19,7 @@
 .gl-ex { margin: 0 0 0.5rem; font-size: 0.9rem; line-height: 1.6; color: var(--dim); }
 .gl-close { display: block; text-align: right; color: var(--dim); font-size: 0.72rem; font-weight: 700; }
 
-@media (max-width: 900px) and (min-height: 521px), (max-height: 520px) and (max-width: 1000px) {
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait), (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
   .gl-pop { padding: 0.75rem 0.9rem 0.6rem; }
   .gl-short { font-size: 0.96rem; }
   .gl-term, button.gl-term { padding: 0 0.08em; }

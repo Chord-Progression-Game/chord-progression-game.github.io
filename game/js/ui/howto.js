@@ -3,8 +3,9 @@
 //   図は、HTML と CSS だけ（画像ファイルなし）。色は、ゲームの駒の色（トニック = 黄・サブドミナント = 青・ドミナント = 赤）。動きは、css/howto.css。
 //   画面の部品だけ。開く・閉じるときの状態は、呼ぶ側（app.js）が決める（取り込みの画面と同じやり方）。
 import { h, clear } from './dom.js';
-import { buildArt } from './slideart.js';
+import { buildArt, chip } from './slideart.js';
 import { richNodes } from './richtext.js';
+import { FIGURE_INFO } from '../core/figuremap.js';
 
 // ---- 図の部品 ----
 const pc = (name, fn = 'T', cls = '') => h('span', { class: `ht-pc ${fn} ${cls}` }, name);
@@ -28,6 +29,17 @@ const seekArt = () => h('div', { class: 'ht-seek' },
   h('div', { class: 'ht-seek-track' }, ...Array.from({ length: 8 }, (_, i) => h('i', {}, String(i + 1))), h('span', { class: 'ht-seek-fill' }), h('span', { class: 'ht-seek-thumb' }, h('em', {}, '◀◀'))),
   h('div', { class: 'ht-seek-cap' }, 'つかんで動かす = 巻き戻し・早送り'));
 
+// 駒の人型（ポーズ）の一覧（2026-12-03。被験者の指摘「3Dモデルのポーズが、どのイメージを表しているのか、いつでも見たい」）。
+//   ctx = { icons（姿勢 → 絵の URL）, table（駒の表。例の駒の色）}。絵がまだ作られていないときは、絵なし（文字だけ）
+const POSE_ORDER = ['hips', 'think', 'arabesque', 'surprise', 'armsup', 'tiptoe', 'sneak', 'cool', 'leap', 'dive', 'handstand', 'pray', 'cartwheel'];
+const poseGrid = (ctx = {}) => h('div', { class: 'ht-poses' }, ...POSE_ORDER.map((pose) => {
+  const f = FIGURE_INFO[pose], url = ctx.icons && ctx.icons[pose];
+  return h('div', { class: 'ht-pose', dataset: { pose } },
+    h('span', { class: 'ic' }, url ? h('img', { src: url, alt: '', draggable: 'false' }) : null),
+    h('div', { class: 'tx' }, h('b', {}, f.feel), h('small', {}, f.name),
+      h('div', { class: 'ex' }, ...(f.ex.length ? f.ex.map((n) => chip(ctx, n)) : [h('small', {}, 'aug など（自作コード）')]))));
+}));
+
 // ---- ページ ----
 //   title: 見出し / lead: 1行の説明 / art: 図を作る関数 / notes: 短い説明（3つまで）
 export const HOWTO_PAGES = [
@@ -42,15 +54,23 @@ export const HOWTO_PAGES = [
   },
   {
     id: 'names', title: 'コードの名前の読み方',
-    lead: '駒の名前は、2段あります。上の段は「度数」・下の段は「コードの名前」です。',
+    lead: '駒の名前は、2つあります。上のローマ数字は「度数」・下のアルファベットは「コードの名前」です。',
     art: () => art(
       buildArt({ kind: 'scale', hi: [1, 4, 5, 6] }),
       row(...[['Ⅰ', 'C', 'T'], ['Ⅳ', 'F', 'SD'], ['Ⅴ', 'G', 'D'], ['Ⅵm', 'Am', 'T']].map(([a, b, fn]) => pc2(a, b, fn))),
-      row(tag('上の段 = 度数'), tag('下の段 = コードの名前（Key = C）'))),
-    notes: ['上の段（度数）: ドレミの何番目の音を、コードの土台（ルート）にするか。Ⅰ = ド・Ⅱ = レ・Ⅲ = ミ・Ⅳ = ファ・Ⅴ = ソ・Ⅵ = ラ・Ⅶ = シ。♭がつくと、半音下です（♭Ⅵ = ラ♭）。',
-      '下の段（コードの名前）: いまのキー（C = ド）での名前です。キーが変わると、下の段だけ変わって、上の段は変わりません。曲の「形」は、上の段で見ます。',
+      row(tag('上のローマ数字 = 度数'), tag('下のアルファベット = コードの名前（Key = C）'))),
+    notes: ['上のローマ数字（度数）: ドレミの何番目の音を、コードの土台（ルート）にするか。Ⅰ = ド・Ⅱ = レ・Ⅲ = ミ・Ⅳ = ファ・Ⅴ = ソ・Ⅵ = ラ・Ⅶ = シ。♭がつくと、半音下です（♭Ⅵ = ラ♭）。',
+      '下のアルファベット（コードの名前）: いまのキー（C = ド）での名前です。キーが変わると、アルファベットだけ変わって、ローマ数字は変わりません。曲の「形」は、ローマ数字で見ます。',
       'コードの種類と、性格: Ⅰ = 安定・すっきり（ⅠM7 も、同じ仲間）・m = 暗い（マイナー）・7 = 緊張する（セブンス）・M7 = おしゃれで浮遊感のある（メジャーセブンス。Ⅰ の人型の「安定・すっきり」とは、別の色づけ）・sus4 = 宙ぶらりん・dim = 不安定・aug = ふわふわ・♭5 = 5度の音が半音下。',
       '青い下線の言葉は、タップすると、用語の説明が出ます（どこかをタップすると消えます）。'],
+  },
+  {
+    id: 'poses', title: '駒の人型（ポーズ）の意味',
+    lead: '駒の上の白い人型は、そのコードの「性格」を、ポーズで表しています。色は「働き」です（黄 = 安定・青 = 広がり・赤 = 緊張・紫 = 色づけ）。',
+    art: (ctx) => art(poseGrid(ctx)),
+    notes: ['ポーズの言葉は、聴いたときの感じの目安です。同じコードでも、前後のつながりで聞こえ方は変わります。',
+      'Ⅵm 系は「考える人」。Ⅴ7 のあとに置くと、Ⅰ に行くと思わせて外す『偽終止』になります。',
+      'ゲームの中の人型も、同じポーズです。迷ったら、このページで、確かめてください。'],
   },
   {
     id: 'place', title: '駒をおく',
@@ -146,8 +166,8 @@ export const HOWTO_PAGES = [
 ];
 
 export class HowTo {
-  constructor({ root, onOpen = () => {}, onClose = () => {}, canOpen = () => true, pages = HOWTO_PAGES }) {
-    Object.assign(this, { root, onOpen, onClose, canOpen, pages });
+  constructor({ root, onOpen = () => {}, onClose = () => {}, canOpen = () => true, pages = HOWTO_PAGES, getContext = () => ({}) }) {
+    Object.assign(this, { root, onOpen, onClose, canOpen, pages, getContext });
     this.isOpen = false;
     this.index = 0;
     root.addEventListener('click', (e) => { if (e.target === root) this.close(); });          // 外側（暗いところ）をクリックしても、閉じる
@@ -191,7 +211,7 @@ export class HowTo {
         h('button', { class: 'chip', id: 'ht-close', onclick: () => this.close() }, '閉じる')),
       h('div', { class: 'ht-body' },
         h('p', { class: 'ht-lead' }, ...richNodes(p.lead)),                          // 用語は、青い下線（タップで説明）。全部の出現（richtext.js の LINK_ALL）
-        p.art(),
+        p.art(this.getContext()),
         h('ul', { class: 'ht-notes' }, ...p.notes.map((n) => h('li', {}, ...richNodes(n))))),
       h('div', { class: 'ht-foot' },
         h('button', { class: 'chip', id: 'ht-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1) }, '◀ まえ'),

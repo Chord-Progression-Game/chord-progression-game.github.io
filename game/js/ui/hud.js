@@ -11,6 +11,11 @@ import { listExtras } from '../core/scorediff.js';
 import { slidesFor } from '../game/tutorial_slides.js';
 import { richNodes, richInto } from './richtext.js';
 
+// 技の札（スタンプ）は、出てから少しのあいだ、クリックを受けない（2026-12-03）。
+//   盤をタップして駒を置くと、技が決まって、札が、指の下（盤の上の段）に出ることがある。そのタップのクリックが、出たばかりの札に当たって、
+//   置いただけなのに、技の説明の画面が開いていた（スマホの縦の短い画面で再現）。わざと札を押すのは、出てから 0.45秒より、あと
+export const STAMP_CLICK_GUARD_MS = 450;
+
 // 技の表示名: 「王道進行」のように、よく知られた名前があれば、それを大きく。「？」（小節の頭の Ⅴ）は、「？ 小節頭のⅤ」
 export function trickTitle(ins) { return ins.warn ? `？ ${ins.title}` : (ins.sub && !ins.variant ? ins.sub : ins.name); }
 export function trickSub(ins) { return ins.warn ? '' : (ins.variant || (ins.sub ? ins.name : '')); }
@@ -225,7 +230,7 @@ export class HUD {
         lastGroup = g;
       }
       const card = this.makeCard(id);
-      if (this.onCard) this.onCard(card);                                              // iPhone の振動: 駒に、本物のスイッチを足す（app.js が決める）
+      if (this.onCard) this.onCard(card);                                              // 駒を作ったときの知らせ（以前は、iPhone の振動のスイッチを足していた。2026-12-03 から使っていない: app.js のコメント）
       tray.append(card);
       this.cards.set(id, card);
     }
@@ -364,7 +369,8 @@ export class HUD {
     const layer = this.el.stamp;
     while (layer.children.length >= 1) layer.removeChild(layer.firstChild);       // 新しい技のスタンプが、前のを置き換える
     const sub = trickSub(ins), title = trickTitle(ins);
-    const el = h('div', { class: 'stamp', style: { '--c': ins.color }, title: 'クリックで、この技の詳しい説明', onclick: () => this.openDetail(ins) },
+    const born = performance.now();
+    const el = h('div', { class: 'stamp', style: { '--c': ins.color }, title: 'クリックで、この技の詳しい説明', onclick: () => { if (performance.now() - born >= STAMP_CLICK_GUARD_MS) this.openDetail(ins); } },
       h('div', { class: 'kicker' }, 'トリック', first ? h('em', {}, '初めて') : null),
       h('div', { class: `name${[...title].length >= 9 ? ' long' : ''}` }, title),
       h('div', { class: 'meta' }, sub ? h('span', { class: 'sub' }, sub) : null,
@@ -378,7 +384,8 @@ export class HUD {
   showOddity(o) {
     const layer = this.el.stamp;
     while (layer.children.length >= 1) layer.removeChild(layer.firstChild);
-    const el = h('div', { class: 'stamp warn', style: { '--c': o.color }, title: 'クリックで、「？」の説明', onclick: () => this.openDetail(o) },
+    const born = performance.now();
+    const el = h('div', { class: 'stamp warn', style: { '--c': o.color }, title: 'クリックで、「？」の説明', onclick: () => { if (performance.now() - born >= STAMP_CLICK_GUARD_MS) this.openDetail(o); } },
       h('div', { class: 'kicker' }, 'うーん…'),
       h('div', { class: 'name' }, '？'),
       h('div', { class: 'meta' }, h('span', { class: 'sub' }, `${o.startPos + 1}番の ${o.chords[0]}（冒頭のドミナント）`), h('span', { class: 'pts neg' }, signed(o.total))));

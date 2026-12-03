@@ -72,6 +72,12 @@ const FinishShader = {
     }`,
 };
 
+// カメラから盤のまん中までの距離 = camDist × EYE_RATIO（カメラは、盤の上 0.74・手前 0.62 の向き）。PC の標準（12.6）での距離が BASE_EYE。
+//   霧は、そこから FOG_GAP_NEAR 奥で始まり、FOG_GAP_FAR 奥で背景の色になる（PC では、これまでの 20〜40 と同じ）
+const EYE_RATIO = Math.hypot(0.74, 0.62);
+const BASE_EYE = 12.6 * EYE_RATIO;
+const FOG_GAP_NEAR = 20 - BASE_EYE, FOG_GAP_FAR = 40 - BASE_EYE;
+
 export class SceneManager {
   constructor(canvas) {
     this.canvas = canvas;
@@ -190,6 +196,7 @@ export class SceneManager {
     const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ map: floorTexture(), roughness: 0.95, metalness: 0 }));
     floor.rotation.x = -Math.PI / 2; floor.position.y = -0.42; floor.receiveShadow = true;
     scene.add(floor);
+    this.floor = floor;
   }
 
   _initBoard() {
@@ -320,8 +327,20 @@ export class SceneManager {
       zoom = fit.zoom; downPx = fit.shiftPx; shiftX = fit.shiftX;
     }
     this.camDist = d0 * zoom;
+    this._fitFog();
     if (Math.abs(downPx) > 0.5 || Math.abs(shiftX) > 0.5) this.camera.setViewOffset(w, h, -Math.round(shiftX), -Math.round(downPx), w, h); else this.camera.clearViewOffset();      // 画像全体を、下・右へずらす（遠近は、変えない）
     this.camera.updateProjectionMatrix();
+  }
+
+  // 霧（奥を、背景の色に溶かす）を、カメラから盤までの距離に合わせる（2026-12-03）。
+  //   以前は、固定（20〜40）。PC（カメラの距離 12.6）では、盤の奥だけにかかるが、スマホの縦持ちは、盤の幅が入るようにカメラを引く（390×844 で 31）ので、盤まで霧に沈んで、半分ほど暗くなっていた。
+  //   縦の短い画面のメロディのモードでは、さらに引いて（48）、盤が霧の外 = 背景の色になり、真っ黒に見えた（被験者の指摘「駒を置くと盤が暗くなる」）。
+  //   盤のまん中からの近さで決める: PC では、これまでと同じ 20〜40。床も、遠くから見たとき、ふちが見えないように、同じ割合で広げる
+  _fitFog() {
+    const eye = this.camDist * EYE_RATIO;
+    if (this.scene && this.scene.fog) { this.scene.fog.near = eye + FOG_GAP_NEAR; this.scene.fog.far = eye + FOG_GAP_FAR; }
+    this.camera.far = Math.max(80, eye + FOG_GAP_FAR + 20);
+    if (this.floor) this.floor.scale.setScalar(Math.max(1, eye / BASE_EYE));
   }
 
   // 盤（板の四隅と、駒の高さ）を、いまのカメラの姿勢で画面に映したときの、上と下の位置（px）から、領域の中に収まる引き具合（zoom ≧ 1）と、まん中に置くためのずらし量（px）を求める

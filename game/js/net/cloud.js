@@ -149,6 +149,7 @@ export async function loadCloudConfig(fetchFn = (...a) => fetch(...a), search = 
   try {
     const q = new URLSearchParams(search);
     const over = q.get('cloud');
+    if (over === 'off') return null;                          // ?cloud=off: game/cloud.json（本物の公開ライブラリ）を読まない（テスト用。2026-12-03 に、本物の URL を書いてから）
     if (over) { const c = parseCloudConfig({ url: over, path: q.get('cloudpath') || undefined }, { allowLocal: true }); if (c && /^http:/.test(c.url)) return c; }
   } catch (e) { /* 無視 */ }
   try {

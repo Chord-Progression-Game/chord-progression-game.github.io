@@ -82,6 +82,8 @@ echo "== 第16弾: チュートリアルの説明（絵つきのスライド・�
 python3 tools/host_tests/test_round18_ui.py
 echo "== 第17弾の画面（iPhone の振動のスイッチ・ヒント既定 ON・スライドのポップアップ・用語の説明・弱進行）=="
 python3 tools/host_tests/test_round19_ui.py
+echo "== 第22弾: 被験者の記録から見つけた不具合（iPhone のトレイのスワイプ・スマホで盤が霧に沈む・黒鍵の位置・札のゴーストクリック・スライドの駒の絵・人型の意味のページ）=="
+python3 tools/host_tests/test_round22_ui.py
 echo "== 第14弾: 遊びの記録（開発用 ?rec=...）。ブリッジの受け口・本物の Chrome での記録・質問・保存・分析 =="
 python3 tools/host_tests/test_telemetry.py
 python3 tools/host_tests/test_recorder_ui.py

@@ -1713,6 +1713,17 @@ export async function run(t) {
     for (const c of base) t.eq(`人型: ${c.name} → ${want[c.name]}`, FM.poseForChord(c), want[c.name]);
     t.eq('人型: 「→」は、人型なし', FM.poseForChord(table.byId(table.repeatId)), null);
     t.eq('人型: 空は、人型なし', FM.poseForChord(null), null);
+    // 使い方の「駒の人型」のページ（2026-12-03）: 姿勢ごとの、ひとことの感じ（feel）と、例の駒（ex）。例の駒は、ほんとうにその姿勢になる
+    for (const [pose, f] of Object.entries(FM.FIGURE_INFO)) {
+      t.ok(`人型の意味: ${pose} に、ひとことの感じ（feel）がある`, typeof f.feel === 'string' && f.feel.length >= 3 && f.feel.length <= 18);
+      t.ok(`人型の意味: ${pose} の例の駒は、配列`, Array.isArray(f.ex));
+      for (const n of f.ex) {
+        const c = table.byName(n);
+        t.ok(`人型の意味: ${pose} の例 ${n} は、駒の表にある`, !!c);
+        if (c) t.eq(`人型の意味: ${pose} の例 ${n} は、その姿勢になる`, FM.poseForChord(c), pose);
+      }
+    }
+    t.eq('人型の意味: 例の駒がない姿勢は、側転（aug 系 = 自作コードだけ）だけ', Object.entries(FM.FIGURE_INFO).filter(([, f]) => !f.ex.length).map(([p]) => p), ['cartwheel']);
     // 自作コードの種類（自動で決まる）
     const fake = (type, rootPc, semitones, fn = 'X') => ({ isRepeat: false, type, rootPc, semitones, fn, name: 'テスト' });
     t.eq('人型: aug → 側転（ご指定 4枚目）', FM.poseForChord(fake('aug', 0, [0, 4, 8])), 'cartwheel');

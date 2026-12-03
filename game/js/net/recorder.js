@@ -408,6 +408,10 @@ export class Recorder {
     else { warn = true; text = `メモリ ${this.all.length} 行（「保存」でファイルに）`; }
     sv.textContent = text;
     this.badge.classList.toggle('mem', !this.ended && warn);
+    // 「保存」（ファイルに書き出す）は、送り先がないとき（file）だけ。Firebase・ブリッジへ自動で送っているときは出さない
+    //   （2026-12-03: 被験者が、自動で送っているのに「保存」を押して、LINE のブラウザでダウンロードの確認が出ていた）
+    const sb = this.badge.querySelector('[data-rec="save"]');
+    if (sb) sb.hidden = this.sink !== 'file' || this.ended;
   }
 
   // 遊んだあとの短い質問（観察する人が、いっしょに答えてもよい）

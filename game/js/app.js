@@ -114,7 +114,9 @@ async function main() {
   const haptics = new Haptics({ touch: isTouchDevice, enabled: save.haptics !== false, ios: iosTry ? makeIosTicker(document) : null, iosTouch: iosLayer });
   app.haptics = haptics; app.iosLayer = iosLayer;
   { const op = new URLSearchParams(location.search).get('hxop'); if (iosLayer && op !== null && op !== '' && Number.isFinite(Number(op))) document.documentElement.style.setProperty('--hx-op', String(Math.max(0, Math.min(1, Number(op))))); }          // ?hxop=0.02 など: スイッチの透明度を変える（動作確認用。はじめは 0.004 = 見えない）
-  if (iosLayer) hud.onCard = (card) => iosLayer.decorateCard(card);                          // 下の駒（トレイ）に、スイッチを足す（駒を作るたびに）
+  // 下の駒（トレイ）には、スイッチを置かない（2026-12-03）。以前は、駒の1つ1つに重ねていたが、iPhone のスイッチは、指の横の動きを「つまみを動かす操作」として受け取るので、
+  //   トレイを横になぞってもスクロールせず、ゲームには、駒をつかんで動かしたように届いた（被験者の記録: 横に大きくなぞった操作が 20回以上・トレイは一度も動かず。2人目の「駒をつかんでしまう」）。
+  //   振動は、盤のスイッチ（駒を選んだあと、盤をさわって置くとき）と、音量のメニューの「ここをさわる」で出る
   let lastPlayerAt = -1e9;                                                         // プレイヤー（指・マウス）が、最後に、盤の駒を動かした時刻。技・「？」・クリアの震えは、その直後（同じ操作の結果）だけ
   const playerRecently = () => performance.now() - lastPlayerAt < 250;
   app.recorder = createRecorder(app);                                                      // 遊びの記録（開発用）: URL に ?rec=... を付けたときだけ。ふだんは null（docs/play_recording.md）
@@ -615,7 +617,7 @@ async function main() {
       paragraphs: stage.outro, tricks: game.analysis.instances,
       buttons: [
         { label: next ? `次へ ▶ ${next.title}` : 'フリープレイへ ▶', primary: true, onClick: () => (next ? startStage(next, 'tutorial') : startStage(FREE_STAGE, 'free')) },
-        { label: '盤面を見る・編集する', onClick: () => { screens.hide('result'); app.state = 'play'; showClearBar(stage, next); } },     // 結果を閉じて、盤面を見たり、いじったりする
+        { label: '盤面を見る・編集する', accent: true, onClick: () => { screens.hide('result'); app.state = 'play'; showClearBar(stage, next); } },     // 結果を閉じて、盤面を見たり、いじったりする
         { label: 'もう一度', onClick: () => startStage(stage, 'tutorial') },
         { label: 'チュートリアルを選ぶ', onClick: showStages },
       ],
@@ -673,7 +675,7 @@ async function main() {
       tricks: game.analysis.instances,
       buttons: [
         { label: 'もう一度', primary: true, onClick: () => startStage(CHALLENGE_STAGE, 'challenge') },
-        { label: '盤面を見る・編集する', onClick: () => { screens.hide('result'); app.state = 'play'; showClearBar(CHALLENGE_STAGE, null, { kind: 'challenge', title: '⏱ タイムアタック終了', note: '盤面は自由にさわれます（記録は、終わったときのまま）', nextLabel: 'もう一度 ▶' }); } },     // 結果を閉じて、盤面を見たり、いじったりする（チュートリアルと同じ）
+        { label: '盤面を見る・編集する', accent: true, onClick: () => { screens.hide('result'); app.state = 'play'; showClearBar(CHALLENGE_STAGE, null, { kind: 'challenge', title: '⏱ タイムアタック終了', note: '盤面は自由にさわれます（記録は、終わったときのまま）', nextLabel: 'もう一度 ▶' }); } },     // 結果を閉じて、盤面を見たり、いじったりする（チュートリアルと同じ）
         { label: 'タイトルへ', onClick: showTitle },
       ],
     });
@@ -696,7 +698,7 @@ async function main() {
       tricks: e.result.instances,
       buttons: [
         { label: next ? `次へ ▶ ${next.title}` : 'チャレンジステージを選ぶ ▶', primary: true, onClick: () => (next ? startStage(next, 'trial') : showTrials()) },
-        { label: '盤面を見る・編集する', onClick: () => { screens.hide('result'); app.state = 'play'; showClearBar(e.stage, next, { kind: 'trial', title: '✓ チャレンジクリア', note: '盤面は自由にさわれます（記録は、提出したときのまま）', nextLabel: next ? `つぎへ ▶ ${next.title}` : 'チャレンジステージを選ぶ ▶' }); } },
+        { label: '盤面を見る・編集する', accent: true, onClick: () => { screens.hide('result'); app.state = 'play'; showClearBar(e.stage, next, { kind: 'trial', title: '✓ チャレンジクリア', note: '盤面は自由にさわれます（記録は、提出したときのまま）', nextLabel: next ? `つぎへ ▶ ${next.title}` : 'チャレンジステージを選ぶ ▶' }); } },
         { label: 'もう一度', onClick: () => startStage(e.stage, 'trial') },
         { label: 'チャレンジステージを選ぶ', onClick: showTrials },
       ],
@@ -1076,6 +1078,7 @@ async function main() {
 
   // ============================================================ 使い方（動く図で、操作と機能を説明する。タイトルの「使い方」・上のバーの「？」・? キー）
   const howto = new HowTo({
+    getContext: () => ({ table, icons: app.poseIcons || {} }),          // 「駒の人型」のページの絵と、例の駒の色
     root: $('#howto'), canOpen: () => ['play', 'title', 'stages'].includes(app.state) && !libImport.isOpen,          // 取り込みの画面が開いているときは、開かない（タイトル・ステージ選択の上には、重ねる画面は1つだけ）
     onOpen: () => {
       app.howtoPrev = app.state;
@@ -1093,7 +1096,7 @@ async function main() {
   // ============================================================ チュートリアルの説明（スライド。絵つき・1枚ずつ。ステージの始まりと、「ガイド」を押したときに開く）
   const slides = new TutorialSlides({
     root: $('#slides'), canOpen: () => app.state === 'play' && game.mode === 'tutorial',
-    getContext: () => ({ table, icons: app.poseIcons || {}, poseFor: poseForChord }),
+    getContext: () => ({ table, icons: app.poseIcons || {}, poseFor: poseForChord, play: (notes) => { if (app.engine) app.engine.auditionNotes(notes, { duration: 0.9 }); } }),          // play: 図のドレミ・鍵盤をタップしたとき、その音を鳴らす
     onOpen: () => {
       app.slidesPrev = app.state;
       if (app.input) app.input.cancel();

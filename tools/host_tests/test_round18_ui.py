@@ -223,7 +223,7 @@ def scenario_howto_names(ch, port, label):
     check("%s: 使い方の2ページ目は、「コードの名前の読み方」" % label, ch.eval("document.querySelector('.ht-card h3').textContent"), "コードの名前の読み方")
     check("%s: 図: 度数（Ⅰ〜Ⅶ・ドレミ）7つ・2段の駒4つ（Ⅰ/C・Ⅳ/F・Ⅴ/G・Ⅵm/Am）" % label, ch.eval("JSON.stringify([document.querySelectorAll('.ht-art .sl-deg').length, [...document.querySelectorAll('.ht-art .ht-pc.two')].map((e) => e.textContent)])"), '[7,["ⅠC","ⅣF","ⅤG","ⅥmAm"]]')
     check("%s: 説明は4つ（度数・コードの名前・コードの種類と性格・青い下線の用語）" % label, ch.eval("document.querySelectorAll('.ht-notes li').length"), 4)
-    check("%s: 全ページは 11 / 2 ページ目 = 「2 / 11」" % label, ch.eval("document.querySelector('.ht-count').textContent"), "2 / 11")
+    check("%s: 全ページは 12 / 2 ページ目 = 「2 / 12」" % label, ch.eval("document.querySelector('.ht-count').textContent"), "2 / 12")
     ch.eval("__app.howto.close()")
 
 

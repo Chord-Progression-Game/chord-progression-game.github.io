@@ -115,14 +115,31 @@
 .sl-deg.on > b { color: var(--accent); }
 .sl-scale-cap { grid-column: 1 / -1; text-align: center; color: var(--dim); font-size: 0.82rem; font-weight: 700; }
 .sl-scale-cap:empty { display: none; }
+/* タップで音が鳴る（2026-12-03）: ボタンの既定の見た目を消して、押せることが分かるように */
+button.sl-deg { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button.sl-deg:active { transform: translateY(1px); background: #3a3428; }
+.sl-key.tap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.sl-key.tap:active { filter: brightness(0.85); }
+/* 下の駒の列の図: ゲームの下の駒と同じ見た目（働きの色の帯・人型の絵・ローマ数字・アルファベット。2026-12-03） */
+.sl-pcard { display: inline-flex; flex-direction: column; align-items: center; flex: none; width: 4.4rem; padding: 0.35rem 0.2rem 0.3rem; border: 1px solid var(--line); border-top: 4px solid var(--T); border-radius: 3px; background: var(--panel-2); color: var(--text); line-height: 1.15; }
+.sl-pcard.SD { border-top-color: var(--SD); } .sl-pcard.D { border-top-color: var(--D); } .sl-pcard.X { border-top-color: var(--X); } .sl-pcard.R { border-top-color: var(--R); }
+.sl-pcard .ic { width: 2.3rem; height: 2.3rem; border-radius: 3px; background: var(--T); display: grid; place-items: center; overflow: hidden; }
+.sl-pcard.SD .ic { background: var(--SD); } .sl-pcard.D .ic { background: var(--D); } .sl-pcard.X .ic { background: var(--X); } .sl-pcard.R .ic { background: var(--R); }
+.sl-pcard .ic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.sl-pcard > b { margin-top: 0.3rem; font-size: 1.05rem; font-weight: 800; white-space: nowrap; }
+.sl-pcard > b.long { font-size: 0.86rem; }
+.sl-pcard > small { margin-top: 0.1rem; font-size: 0.72rem; font-weight: 700; color: var(--dim); }
 
 /* 鍵盤 */
 .sl-keys { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
 .sl-keyrow { position: relative; display: flex; gap: 2px; width: min(100%, 26rem); height: 7.4rem; }
 .sl-key { position: relative; flex: 1 1 0; background: #e9e3d2; border-radius: 0 0 4px 4px; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0.3rem; color: #5b564a; font-size: 0.78rem; font-weight: 800; }
-.sl-key.black { position: absolute; top: 0; flex: none; width: calc(100% / 8 * 0.6); left: calc(100% / 8 * var(--x) + 100% / 8 * 0.7); height: 62%; background: #25221d; border-radius: 0 0 3px 3px; z-index: 1; padding: 0; }
+/* 黒鍵: --x = 左はしの位置（白鍵いくつぶん）。ド♯ = 0.65（ドとレの境目 1.0 の少し左に、まん中が来る）。
+   2026-12-03 に直した: 以前は「+ 0.7」を足していて、黒鍵が、鍵盤 0.7 本ぶん右にずれていた（ド♯が、レの白鍵の上に乗っていた。被験者の指摘）。
+   印のついた黒鍵（.on）は、となりの印のついた白鍵と、同じ黄色にしない（裏コードのスライドで、レ♭が、黄色のレに重なって消えていた）: 濃い山吹色 + 黒いふち */
+.sl-key.black { position: absolute; top: 0; flex: none; width: calc(100% / 8 * 0.6); left: calc(100% / 8 * var(--x)); height: 62%; background: #25221d; border-radius: 0 0 3px 3px; z-index: 1; padding: 0; }
 .sl-key.on { background: var(--accent); color: var(--bg); }
-.sl-key.black.on { background: var(--accent); }
+.sl-key.black.on { background: #b9821a; box-shadow: 0 0 0 2px #25221d; }
 .sl-key > em { position: absolute; top: -1.3rem; left: 50%; transform: translateX(-50%); font: 800 0.78rem var(--num); font-style: normal; color: var(--accent); }
 .sl-key.black > em { top: -1.3rem; }
 .sl-keycap { color: var(--text); font-size: 0.95rem; font-weight: 800; }
@@ -149,7 +166,7 @@ body.has-slides .panel-head > b#guide-label::after { content: " ▶"; }
 
 /* ---- スマホ（縦持ち・横持ち）: パソコンと同じ、ポップアップ（2026-12-01 夜のご指定。以前は全面だった）。
    うしろの、実際に操作する画面が、暗い背景として見える（.modal の背景）。文字は読める大きさ。「つぎへ ▶」は、おや指で押せる大きさ ---- */
-@media (max-width: 900px) and (min-height: 521px), (max-height: 520px) and (max-width: 1000px) {
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait), (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
   #slides.modal { align-items: center; justify-content: center; padding: calc(0.6rem + env(safe-area-inset-top)) calc(0.6rem + env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom)) calc(0.6rem + env(safe-area-inset-left)); box-sizing: border-box; }
   #slides .card.sl-card { width: 100%; max-width: 34rem; height: auto; max-height: 100%; border-radius: 8px; border: 1px solid var(--line-2); border-top: 5px solid var(--accent); padding: 0; overflow: hidden; }
   .sl-head { padding: 0.55rem 0.8rem 0.45rem; gap: 0.5rem; flex-wrap: wrap; }
@@ -178,7 +195,7 @@ body.has-slides .panel-head > b#guide-label::after { content: " ▶"; }
   .sl-key > em { font-size: 0.7rem; }
   .sl-notes { gap: 1rem; }
 }
-@media (max-width: 900px) and (min-height: 521px) {                  /* 縦持ち: 点は上、ボタンは下の段。ポップアップは、画面のまん中に */
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {                  /* 縦持ち: 点は上、ボタンは下の段。ポップアップは、画面のまん中に */
   .sl-body { justify-content: flex-start; }
   .sl-art { min-height: 10rem; justify-content: center; }
   .sl-fig { width: 5.2rem; height: 5.2rem; }
@@ -187,13 +204,13 @@ body.has-slides .panel-head > b#guide-label::after { content: " ▶"; }
   .sl-foot .chip.primary { flex: 1; }
   .sl-foot .chip.listen { flex: 0 0 auto; }
 }
-@media (max-width: 900px) and (min-height: 521px) and (max-height: 760px) {      /* 縦持ちの、小さい画面（iPhone SE など）: 人型・階段を、少し小さく */
+@media (max-width: 900px) and (min-height: 521px) and (max-height: 760px), (max-width: 900px) and (orientation: portrait) and (max-height: 760px) {      /* 縦持ちの、小さい画面（iPhone SE など）: 人型・階段を、少し小さく */
   .sl-fig { width: 4.2rem; height: 4.2rem; }
   .sl-story.stairs .sl-actor { margin-bottom: calc(var(--lift, 0rem) * 0.7); }
   .sl-art { min-height: 8rem; }
   .sl-text { font-size: 1.02rem; }
 }
-@media (max-height: 520px) and (max-width: 1000px) {                  /* 横持ち: ポップアップを、横に広く。絵（左）と文（右）を、2列に並べて、せまい高さにおさめる */
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {                  /* 横持ち: ポップアップを、横に広く。絵（左）と文（右）を、2列に並べて、せまい高さにおさめる */
   #slides .card.sl-card { max-width: min(52rem, 100%); }
   .sl-head { flex-wrap: nowrap; padding-top: 0.4rem; padding-bottom: 0.35rem; }
   .sl-foot { flex-wrap: nowrap; padding-top: 0.4rem; padding-bottom: 0.45rem; }

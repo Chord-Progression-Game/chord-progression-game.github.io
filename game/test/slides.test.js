@@ -159,7 +159,8 @@ export async function run(t) {
     const nt = buildArt({ kind: 'notes', cols: [{ title: 'Ⅴ7', notes: ['ソ', 'シ', 'レ', 'ファ'] }, { title: 'Ⅱ♭7', notes: ['レ♭', 'ファ', 'ラ♭', 'シ'] }] }, ctx);
     t.eq('構成音: 共通の音（ファ・シ）だけに、印', [...nt.querySelectorAll('.sl-note.shared')].map((n) => n.textContent).sort(), ['シ', 'シ', 'ファ', 'ファ']);
     const tr = buildArt({ kind: 'tray', names: ['Ⅰ', 'Ⅳ'], symbols: true, label: false }, ctx);
-    t.eq('下の駒の列（symbols）: 駒の下に、コードの名前（C・F）', [...tr.querySelectorAll('.sl-chip small')].map((n) => n.textContent), ['C', 'F']);
+    t.eq('下の駒の列（symbols）: 駒の下に、コードの名前（C・F）', [...tr.querySelectorAll('.sl-pcard small')].map((n) => n.textContent), ['C', 'F']);
+    t.eq('下の駒の列: ゲームの駒と同じ見た目（人型の絵の入れ物・ローマ数字）（2026-12-03）', [...tr.querySelectorAll('.sl-pcard')].map((n) => [n.dataset.chord, !!n.querySelector('.ic'), n.querySelector('b').textContent]), [['Ⅰ', true, 'Ⅰ'], ['Ⅳ', true, 'Ⅳ']]);
   }
 
   // ============ 表示の部品（TutorialSlides）============
@@ -178,7 +179,7 @@ export async function run(t) {
     t.eq('開いたとき、onOpen が1回', log, [['open', 'x1']]);
     t.ok('1枚目: 「まえ」は押せない・「つぎへ ▶」・お手本を聴くボタンがある', root.querySelector('#sl-prev').disabled && root.querySelector('#sl-next').textContent === 'つぎへ ▶' && !!root.querySelector('#sl-listen'));
     ts.next();
-    t.ok('つぎへ: 2枚目・図も変わる（Ⅳ）', ts.index === 1 && root.querySelector('.sl-text').textContent === 'に。' && !!root.querySelector('.sl-chip[data-chord="Ⅳ"]') && !root.querySelector('#sl-prev').disabled);
+    t.ok('つぎへ: 2枚目・図も変わる（Ⅳ）', ts.index === 1 && root.querySelector('.sl-text').textContent === 'に。' && !!root.querySelector('[data-chord="Ⅳ"]') && !root.querySelector('#sl-prev').disabled);
     ts.go(-5); t.ok('まえへ（範囲の外）は、1枚目でとまる', ts.index === 0);
     ts.go(99); t.ok('さきへ（範囲の外）は、最後の1枚でとまる', ts.index === 2);
     t.ok('最後の1枚: ボタンは「▶ はじめる」・案内の文（ヒント・ガイド）が出る', root.querySelector('#sl-next').textContent === '▶ はじめる' && !!root.querySelector('.sl-lastnote'));

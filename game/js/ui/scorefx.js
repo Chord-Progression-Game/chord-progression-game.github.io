@@ -67,16 +67,20 @@ export class ScoreFx {
   // クリック・タップで、すぐに消す。押した瞬間に、見えなくする（'gone'）。そのあとの、ボタンを離す・click は、札が受ける（下の盤に、とどかない）。
   //   札を、押した瞬間に DOM から外すと、離した指の先が盤になり、盤をさわったことになりかねない。そこで、見えなくするだけにして、指を離したあと（click・pointerup・pointercancel）に、外す。
   //   マウスは、見えなくなった札には、離したときの知らせが届かないので、押してから 0.15秒で、外す（短いクリックなら、その前に、離している）
+  //   2026-12-03: 出たばかりの札（0.35秒以内）に、札を押していない指の「離す・click」が届いたときは、消さない（盤をタップして置いた指の click が、
+  //   そのタップで出た札に当たることがある = ゴーストクリック。技の札〔hud.js の STAMP_CLICK_GUARD_MS〕と同じ問題）
   _bindDismiss(card, entry) {
     const kill = () => this._drop(entry);
+    const born = performance.now();
+    const fresh = () => !card.classList.contains('gone') && performance.now() - born < 350;
     card.addEventListener('pointerdown', (e) => {
       e.stopPropagation(); e.preventDefault();
       card.classList.add('gone');
       clearTimeout(entry.t3); entry.t3 = setTimeout(kill, 150);
     });
-    card.addEventListener('pointerup', (e) => { e.stopPropagation(); setTimeout(kill, 80); });
-    card.addEventListener('pointercancel', () => setTimeout(kill, 80));
-    card.addEventListener('click', (e) => { e.stopPropagation(); kill(); });
+    card.addEventListener('pointerup', (e) => { e.stopPropagation(); if (!fresh()) setTimeout(kill, 80); });
+    card.addEventListener('pointercancel', () => { if (!fresh()) setTimeout(kill, 80); });
+    card.addEventListener('click', (e) => { e.stopPropagation(); if (!fresh()) kill(); });
     card.addEventListener('dblclick', (e) => e.stopPropagation());
     card.addEventListener('contextmenu', (e) => { e.preventDefault(); kill(); });
   }

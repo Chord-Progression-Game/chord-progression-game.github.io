@@ -170,6 +170,7 @@ export class Input {
     clearTimeout(this._lp);
     const p = this.pending;
     this.drag = { id: p.id, from: p.from, slot: p.slot, half: p.half === undefined ? null : p.half };
+    this._syncPlacing();
     this.pending = null;
     if (this.armed !== null) this.setArmed(null);
     this.ghost.replaceChildren(this.hud.makeCard(p.id));
@@ -238,6 +239,7 @@ export class Input {
     const t = this.dropTarget(e), slot = t.slot;
     const toEdit = !!this.onEditDrop && this.overEditButton(e);
     this.drag = null;
+    this._syncPlacing();
     this.markEditDrop(false);
     this.ghost.classList.add('hidden'); this.ghost.style.opacity = '0.92';
     this.scene.setPreview(-1, null); this.scene.setHover(-1, false);
@@ -265,6 +267,7 @@ export class Input {
     this.pending = null;
     if (this.drag) { if (this.drag.from === 'board') this.showBoardPieces(this.drag.slot); this.drag = null; this.ghost.classList.add('hidden'); this.scene.setPreview(-1, null); this.scene.setHover(-1, false); }
     this.markEditDrop(false);
+    this._syncPlacing();
   }
 
   cancel() {
@@ -280,8 +283,19 @@ export class Input {
     this.setArmed(null);
   }
 
+  // 駒を置こうとしているあいだ（選んでいる・持ち上げて動かしている）は、盤にかぶさる技の札（スタンプ）が、指・マウスを受けない（下の盤へ通す。css/game.css の body.placing。点の理由の札は、押すと消える = 通さない）。
+  //   2026-12-03: スマホの縦の短い画面で、盤の上の段に出た技の札が、置こうとしたタップを受けて、技の説明が開いていた（駒は置かれない）。選んでいないときは、札を押すと、これまでどおり説明が開く
+  //   置いたあとは、少しあと（0.4秒）にもどす: 駒は、指を置いた瞬間（pointerdown）に置かれる。すぐにもどすと、指を離したあとの click が、札に当たって、説明が開いた
+  _syncPlacing() {
+    if (typeof document === 'undefined' || !document.body) return;
+    clearTimeout(this._placingOff);
+    if (this.armed !== null || !!this.drag) document.body.classList.add('placing');
+    else this._placingOff = setTimeout(() => { if (this.armed === null && !this.drag) document.body.classList.remove('placing'); }, 400);
+  }
+
   setArmed(id, e = null) {
     this.armed = id;
+    this._syncPlacing();
     this.hud.setArmed(id);
     if (this.onArmedChange) this.onArmedChange(id !== null);                     // iPhone の振動: 駒を選んでいるあいだだけ、盤のスイッチを、さわれるようにする
     if (id === null) { this.scene.setPreview(-1, null); this.scene.setHover(-1, false); this.canvas.style.cursor = 'default'; this._armedGhost(false); return; }

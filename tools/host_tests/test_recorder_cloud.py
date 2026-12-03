@@ -159,6 +159,7 @@ def scenario_cloud(ch, port, mock, tmp):
     click(ch, x, y)
     time.sleep(0.3)
     start_free(ch)
+    check("② Firebase へ自動で送っているときは、印に「保存」ボタンを出さない（被験者が押して、ダウンロードの確認が出ていた）", ch.eval("document.querySelector('#rec-badge [data-rec=save]').hidden"), True)
     for i, n in enumerate(["ⅣM7", "Ⅲ7", "Ⅵm7", "Ⅰ7"]):
         drag_piece_to_slot(ch, n, i)
         time.sleep(0.4)
@@ -214,6 +215,7 @@ def scenario_wrong_key(ch, port, mock):
     drag_piece_to_slot(ch, "Ⅰ", 0)
     ok("⑦ 3回ことわられると、ファイルに切りかえる（印: メモリ）", wait(ch, "__app.recorder.sink === 'file' && document.querySelector('#rec-badge .sv').textContent.includes('メモリ')", 14), ch.eval("__app.recorder.sink"))
     ok("⑦ にせの Firebase が、ことわった", mock.rejected >= 3, str(mock.rejected))
+    check("⑦ ファイルに切りかわったら、「保存」ボタンが出る", ch.eval("document.querySelector('#rec-badge [data-rec=save]').hidden"), False)
     check("⑦ 何も書かれていない", mock._tree("%s/WrongKey999" % rec_cloud.REC_PATH), None)
     ch.eval("window.__dl = null; __app.recorder._download = (lines, name) => { window.__dl = { n: lines.length, name }; };")
     x, y = center(ch, '#rec-badge [data-rec="end"]')

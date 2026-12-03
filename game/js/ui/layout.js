@@ -1,10 +1,11 @@
 // 画面の大きさ・向きの判定と、スマホ向けの配置の補助（2026-11-23）。game/css/mobile.css と、同じ条件で動く。
-//   縦持ち = 幅 900px 以下で、高さ 521px 以上（iPhone・iPad の縦持ち）/ 横持ち = 高さ 520px 以下で、幅 1000px 以下（iPhone など）。PC の窓を細くしても、この配置になる
+//   縦持ち = 幅 900px 以下で、高さ 521px 以上（iPhone・iPad の縦持ち）。または、幅 900px 以下の縦長（高さ 520px 以下でも。2026-12-03: 文字を大きくした iPhone の 317×516 が、横持ちになっていた）/
+//   横持ち = 高さ 520px 以下で、幅 1000px 以下の、横長（iPhone など）。PC の窓を細くしても、この配置になる
 import { $ } from './dom.js';
 
-export const PHONE_QUERY = '(max-width: 900px) and (min-height: 521px), (max-height: 520px) and (max-width: 1000px)';
+export const PHONE_QUERY = '(max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait), (max-height: 520px) and (max-width: 1000px) and (orientation: landscape)';
 export const isPhone = () => window.matchMedia(PHONE_QUERY).matches;
-export const isPortraitPhone = () => window.matchMedia('(max-width: 900px) and (min-height: 521px)').matches;
+export const isPortraitPhone = () => window.matchMedia('(max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait)').matches;
 export const isTouchDevice = () => window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0 && /iPhone|iPad|iPod|Android/.test(navigator.userAgent);
 
 // 上のバーの、横になぞる入れ物（overflow-x: auto）の中に、ふきだし（音のメニュー・音量のメニュー）を置くと、iPhone（Safari）では、入れ物の外が切り取られて、見えなくなる。

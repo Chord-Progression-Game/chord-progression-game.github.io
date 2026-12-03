@@ -4,7 +4,8 @@
      ・文字は、読める大きさ（本文 13〜14px 以上）。押すところは、指で押せる大きさ（およそ 40px 以上）
      ・盤（3D）が主役。左右の説明（ガイド・技の一覧）は、ふだんはしまって、ボタンで開く（シート）
      ・トレイ（駒の置き場）は、下に固定。横になぞって動かす。駒は、タップで選んで盤をタップ / 2回タップで次の場所 / 上へなぞって持ち上げる / 長押しでメニュー
-   画面の判定（JS の isPhone と同じ）: 縦持ち = 幅 900px 以下で、高さ 521px 以上（iPad の縦持ち・細くした PC の窓も、この配置。2026-11-23 に、幅 700px から広げた）/ 横持ち = 高さ 520px 以下で、幅 1000px 以下 */
+   画面の判定（JS の isPhone と同じ）: 縦持ち = 幅 900px 以下で、高さ 521px 以上（iPad の縦持ち・細くした PC の窓も、この配置。2026-11-23 に、幅 700px から広げた）/ 横持ち = 高さ 520px 以下で、幅 1000px 以下
+   2026-12-03: 縦長（portrait）なら、高さ 520px 以下でも縦持ち / 横持ちは横長（landscape）のときだけ。ご本人の iPhone（文字を大きくした表示: 317×516）が、横持ちの配置になって、右の列が盤を覆っていた */
 
 .phone-only { display: none; }
 html { -webkit-text-size-adjust: 100%; }
@@ -24,9 +25,9 @@ canvas#gl { height: 100vh; height: 100dvh; }
 }
 
 /* =====================================================================
-   縦持ち（幅 900px 以下で、高さ 521px 以上）
+   縦持ち（幅 900px 以下で、高さ 521px 以上。または、幅 900px 以下の縦長）
    ===================================================================== */
-@media (max-width: 900px) and (min-height: 521px) {
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
   html { font-size: 14px; }
   :root { --seek-h: 2.8rem; }                                                           /* シークバー: 上のバーの下の、画面いっぱいの1行（高さ 2.6rem + すきま 0.2rem）*/
   .phone-only { display: inline-flex; }
@@ -147,9 +148,9 @@ canvas#gl { height: 100vh; height: 100dvh; }
 }
 
 /* =====================================================================
-   横持ち（高さ 520px 以下で、幅 1000px 以下）
+   横持ち（高さ 520px 以下で、幅 1000px 以下の、横長）
    ===================================================================== */
-@media (max-height: 520px) and (max-width: 1000px) {
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
   html { font-size: 12.5px; }
   :root { --seek-h: 2.2rem; }                                                           /* シークバー: 上のバーの下。左のガイド・右の得点の列のあいだ（高さ 2rem + すきま 0.2rem）*/
   .phone-only { display: inline-flex; }
@@ -247,7 +248,7 @@ body.is-phone[data-screen="splash"] #stamp-layer { display: none; }
 body.is-phone.side-open #stamp-layer, body.is-phone.side-open #toasts,
 body.is-phone.guide-open #stamp-layer, body.is-phone.guide-open #toasts { visibility: hidden; }
 
-@media (max-width: 900px) and (min-height: 521px), (max-height: 520px) and (max-width: 1000px) {
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait), (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
   /* 音のメニュー・音量のメニュー: 画面の下から出るシート。「とじる」ボタンつき（外をタップでも閉じる） */
   .sm-close { display: inline-flex; align-items: center; margin-left: auto; min-height: 2.45rem; padding: 0.2rem 0.8rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel-2); font-size: 0.82rem; font-weight: 700; }
   .soundmenu .sm-head { align-items: center; }
@@ -260,7 +261,7 @@ body.is-phone.guide-open #stamp-layer, body.is-phone.guide-open #toasts { visibi
   .cl-sw.auto { width: auto; min-width: 3rem; }
 }
 
-@media (max-width: 900px) and (min-height: 521px) {
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
   /* ステージ選択・メロディ選択の見出し: 「もどる」が折り返さない。見出しの下の説明は、次の行へ */
   #stages header { flex-wrap: wrap; row-gap: 0.4rem; }
   #stages h2 small { display: block; margin-left: 0; margin-top: 0.1rem; font-size: 0.82rem; }
@@ -282,10 +283,23 @@ body.is-phone.guide-open #stamp-layer, body.is-phone.guide-open #toasts { visibi
   .mr-foot { flex-direction: column; align-items: center; gap: 0; min-height: 1.7rem; font-size: 0.62rem; }
   .mr-pts { white-space: nowrap; line-height: 1.15; }
   .mr-no { font-size: 0.62rem; }
+
+  /* ---- 2026-12-03: 盤の場所を守る（被験者の指摘「メロディーにコードをつけるで、駒を置くと盤が暗くなる」）----
+     駒を置くと、点の欄に「+150」「メロディ +150」が出て、「技 ▾」が2行目に落ち、欄が約34px 伸びていた → 盤の場所がせまくなり、カメラを引きすぎて、盤が霧に沈んだ（真っ黒）。
+     点の欄は、折り返さない（高さを一定に）。小さな札は、欄の中で2行まで。メロディのモードでは、「メロディ +N」の札は出さない（メロディの帯に、同じ点がある） */
+  .score-card { flex-wrap: nowrap; min-height: 3rem; box-sizing: border-box; }
+  .score-num { flex: none; white-space: nowrap; }
+  .score-meta { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; row-gap: 0.15rem; max-height: 3rem; overflow: hidden; }          /* 2行ぶん（札 19px × 2 + すきま）。3行目は出さない */
+  #btn-side-toggle { flex: none; }
+  body.melody-mode #melody-chip { display: none; }
+  /* メロディの帯: 題名は、上のバーと同じなので出さない。相性・点と、採点のボタンを、1行に */
+  .mr-title { display: none; }
+  .mr-head { flex-wrap: nowrap; }
+  .mr-stat { order: 0; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
 
 /* 横持ち（高さ 520px 以下）: メロディの帯は、左の上に、小さく（右の列の得点・技の一覧をよける）。押すボタンは、28px 以上 */
-@media (max-height: 520px) and (max-width: 1000px) {
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
   #melody-roll { left: 0.8rem; right: 15.8rem; top: calc(var(--topbar-h, 3.4rem) + 0.1rem + var(--seek-h)); transform: none; width: auto; padding: 0.2rem 0.5rem 0.25rem; }
   .mr-head { gap: 0.5rem; margin-bottom: 0.15rem; flex-wrap: nowrap; }
   .mr-label { display: none; }
@@ -317,7 +331,7 @@ body.is-phone.guide-open #stamp-layer, body.is-phone.guide-open #toasts { visibi
 }
 
 /* スマホ: 小さな補助の文字・ボタンを、読める・押せる大きさに（9.5px 未満の文字・28px 未満のボタンをなくす）*/
-@media (max-width: 900px) and (min-height: 521px), (max-height: 520px) and (max-width: 1000px) {
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait), (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
   .bpm span { font-size: 0.72rem; }
   .bpm .mini { min-width: 2.3rem; min-height: 2.3rem; }
   .pc .tag { font-size: 0.76rem; }
@@ -331,7 +345,7 @@ body.is-phone.guide-open #stamp-layer, body.is-phone.guide-open #toasts { visibi
 }
 
 /* コードの編集画面（スマホ）: 下の「追加する・閉じる」の欄が、画面の下にぴったりつくように（カードの下の余白に、下の内容が、のぞかないように）*/
-@media (max-width: 900px) and (min-height: 521px) {
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
   .modal .cl-card { padding-bottom: 0; }
   .cl-foot { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
 }
@@ -340,7 +354,7 @@ body.is-phone.guide-open #stamp-layer, body.is-phone.guide-open #toasts { visibi
    2026-11-25 追加: シークバー（演奏の位置。ドラッグで巻き戻し・早送り）
    ===================================================================== */
 /* 縦持ち: 上のバーの下の、画面いっぱいの1行。指でつかみやすいよう、押せる高さは 2.6rem（見える帯は 1.9rem）*/
-@media (max-width: 900px) and (min-height: 521px) {
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
   #seekbar { left: 0.6rem; right: 0.6rem; transform: none; width: auto; top: calc(var(--topbar-h, 5.8rem) + 0.2rem); height: 2.6rem; }
   body.melody-mode #seekbar { width: auto; }
   .sk-track { top: 0.35rem; bottom: 0.35rem; }
@@ -351,7 +365,7 @@ body.is-phone.guide-open #stamp-layer, body.is-phone.guide-open #toasts { visibi
   #seekbar::before { content: ""; position: absolute; left: 0; right: 0; top: -0.3rem; bottom: -0.3rem; }       /* 指でつかめる範囲を、見える帯より、上下に少し広く */
 }
 /* 横持ち: 上のバーの下。左のガイドの欄・右の得点の列のあいだ（ガイドが開いているときは、その右）*/
-@media (max-height: 520px) and (max-width: 1000px) {
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
   #seekbar { left: 0.8rem; right: 15.8rem; transform: none; width: auto; top: calc(var(--topbar-h, 3.4rem) + 0.1rem); height: 2rem; }
   body.melody-mode #seekbar { width: auto; }
   body.guide-open #seekbar { left: 23.8rem; }
@@ -375,3 +389,26 @@ body.is-phone .fx-card.dock::before { font-size: 0.6rem; top: -0.92rem; }
 @media (orientation: landscape) { body.is-phone .fx-card { max-width: 10.8rem; font-size: 0.62rem; padding: 0.12rem 0.32rem 0.16rem; } body.is-phone .fx-line .pt { font-size: 0.78rem; min-width: 2rem; } body.is-phone .fx-line .nm { flex-basis: 4rem; min-width: 4rem; } }
 body.is-phone .score-delta { font-size: 1.2rem; }
 body.is-phone.side-open #score-fx, body.is-phone.guide-open #score-fx { visibility: hidden; }
+
+/* ---- 縦の短い画面（縦長で、高さ 620px 以下: 文字を大きくした iPhone の 317×516・iPhone SE など。2026-12-03）----
+   上のバー・シークバー・点の欄・下の駒で、縦の場所が足りない。盤の場所を残すために、少しずつ低くする */
+@media (max-width: 900px) and (orientation: portrait) and (max-height: 620px) {
+  .pc, #tray .pcadd { height: 5.7rem; }
+  .pc[data-pose] .ic { width: 1.9rem; height: 1.9rem; margin-top: 0.25rem; }
+  /* メロディのモード: 帯を低く（音の棒を細く・列ごとの点は出さない。◎○△× は残す）・点の欄の数字を小さく・シークバーは出さない（帯に、再生位置の線がある） */
+  body.melody-mode .mr-grid { --rowh: min(0.2rem, calc(2.4rem / var(--rows))); }
+  body.melody-mode .mr-notes { height: calc(var(--rows) * var(--rowh) + 0.25rem); }
+  body.melody-mode .mn { height: 0.34rem; }
+  body.melody-mode .mr-pts { display: none; }
+  body.melody-mode .mr-foot { min-height: 1rem; }
+  body.melody-mode .mr-head { margin-bottom: 0.15rem; }
+  body.melody-mode #btn-melody-done { min-height: 2rem; padding: 0.2rem 0.6rem; }
+  body.melody-mode .score-card { min-height: 2.5rem; padding-top: 0.15rem; padding-bottom: 0.15rem; }
+  body.melody-mode .score-num b { font-size: 1.5rem; }
+  body.melody-mode #seekbar { display: none; }
+  body.melody-mode { --seek-h: 0px; }
+}
+/* とても細い縦長の画面（幅 360px 以下: 文字を大きくした iPhone の 317 など）: 点の欄の小さな札は、2行まで（COMBO・種類）。「ジャッジ +N」は、「技 ▾」の一覧で見る（2026-12-03） */
+@media (max-width: 360px) and (orientation: portrait) {
+  #sense-chip { display: none !important; }
+}

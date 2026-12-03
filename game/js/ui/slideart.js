@@ -7,7 +7,9 @@
 //     notes  … コードの構成音を、積んで見せる。2つのコードで共通の音に印（裏コードなど）
 //     tray   … 下の駒の列（駒の名前の一覧。コードの名前も出せる）
 //   どの図も、駒の働きの色（トニック = 黄・サブドミナント = 青・ドミナント = 赤）は、ゲームの駒と同じ。人型の絵は、ゲームの駒の上の人型と同じ姿勢（ctx.icons。なければ、省略）
-//   ctx: { table（駒の表。名前 → 働き・姿勢）, icons（姿勢 → 小さな絵の URL）, poseFor（駒 → 姿勢の名前）}
+//   ctx: { table（駒の表。名前 → 働き・姿勢）, icons（姿勢 → 小さな絵の URL）, poseFor（駒 → 姿勢の名前）, play（MIDI の音の配列 → 鳴らす。なければ、鳴らさない）}
+//   2026-12-03（被験者の記録・指摘）: 下の駒の列の図は、ゲームの駒と同じ見た目（働きの色の帯・人型の絵・ローマ数字・アルファベット）にした（以前は、色つきの四角だけで「駒の画像ではなく分かりにくい」）。
+//     ドレミ・鍵盤の図は、タップすると、その音が鳴る（初心者の記録で、図の音をくり返しタップしていた）
 import { h } from './dom.js';
 
 const FN = (chord) => (chord && chord.fn) || 'T';
@@ -19,6 +21,18 @@ export function chip(ctx, name, { sub = null, dim = false, cls = '' } = {}) {
   const fn = name === '→' ? 'R' : FN(c);
   const symbol = sub !== null ? sub : (ctx.showSymbol && c && c.symbol ? c.symbol : null);
   return h('span', { class: `sl-chip ${fn}${dim ? ' dim' : ''}${name.length >= 5 ? ' long' : ''}${cls ? ` ${cls}` : ''}`, dataset: { chord: name } }, h('b', {}, name), symbol ? h('small', {}, symbol) : null);
+}
+
+// ゲームの下の駒と同じ見た目の駒（働きの色の帯・人型の絵・ローマ数字・アルファベット）。symbol: アルファベット（コードの名前）も出す
+export function pieceCard(ctx, name, { symbol = false } = {}) {
+  const c = chordOf(ctx, name);
+  const fn = name === '→' ? 'R' : FN(c);
+  const p = c && ctx.poseFor ? ctx.poseFor(c) : null;
+  const url = p && ctx.icons ? ctx.icons[p] : null;
+  return h('span', { class: `sl-pcard ${fn}`, dataset: { chord: name, pose: p || '' } },
+    h('span', { class: 'ic' }, url ? h('img', { src: url, alt: '', draggable: 'false' }) : null),
+    h('b', { class: name.length >= 5 ? 'long' : '' }, name),
+    symbol && c && c.symbol ? h('small', {}, c.symbol) : null);
 }
 
 // 人型の小さな絵（その駒の姿勢）。絵がないときは null
@@ -91,21 +105,24 @@ function houseIcon(dim) {
 // ---------------------------------------------------------------- ドレミと度数
 //   hi: 印をつける度数（1〜7）/ steps: [[ドの高さからの半音, ローマ数字]]
 const DEGREES = [['ド', 'Ⅰ'], ['レ', 'Ⅱ'], ['ミ', 'Ⅲ'], ['ファ', 'Ⅳ'], ['ソ', 'Ⅴ'], ['ラ', 'Ⅵ'], ['シ', 'Ⅶ']];
-function scale(spec) {
+const DEGREE_SEMI = [0, 2, 4, 5, 7, 9, 11];
+function scale(spec, ctx = {}) {
   const hi = new Set(spec.hi || []);
-  return h('div', { class: 'sl-scale' },
-    ...DEGREES.map(([solfa, roman], k) => h('div', { class: `sl-deg${hi.has(k + 1) ? ' on' : ''}`, dataset: { deg: String(k + 1) } }, h('b', {}, roman), h('span', {}, solfa))),
-    h('div', { class: 'sl-scale-cap' }, spec.caption || ''));
+  const tap = typeof ctx.play === 'function';
+  return h('div', { class: `sl-scale${tap ? ' tap' : ''}` },
+    ...DEGREES.map(([solfa, roman], k) => h(tap ? 'button' : 'div', { type: tap ? 'button' : null, class: `sl-deg${hi.has(k + 1) ? ' on' : ''}`, dataset: { deg: String(k + 1) }, title: tap ? `${solfa}（${roman}）を鳴らす` : null, onclick: tap ? () => ctx.play([60 + DEGREE_SEMI[k]]) : null }, h('b', {}, roman), h('span', {}, solfa))),
+    h('div', { class: 'sl-scale-cap' }, spec.caption || (tap ? 'タップすると、その音が鳴ります' : '')));
 }
 
 // ---------------------------------------------------------------- 鍵盤（1オクターブ + ド）
 //   hi: 印をつける音（ドからの半音。0〜12）/ labels: 白鍵の下に、音名を出す / arrow: 印をつけた2つの鍵盤を、矢印でつなぐ（hi の順）
 const WHITE = [0, 2, 4, 5, 7, 9, 11, 12], BLACK = [[1, 0.65], [3, 1.65], [6, 3.65], [8, 4.65], [10, 5.65]];
 const SOLFA = { 0: 'ド', 2: 'レ', 4: 'ミ', 5: 'ファ', 7: 'ソ', 9: 'ラ', 11: 'シ', 12: 'ド' };
-function keys(spec) {
+function keys(spec, ctx = {}) {
   const hi = spec.hi || [];
   const order = (pc) => hi.indexOf(pc);
-  const mk = (pc, black, left) => h('div', { class: `sl-key${black ? ' black' : ''}${hi.includes(pc) ? ' on' : ''}`, style: black ? { '--x': left } : null, dataset: { pc: String(pc) } },
+  const tap = typeof ctx.play === 'function';
+  const mk = (pc, black, left) => h('div', { class: `sl-key${black ? ' black' : ''}${hi.includes(pc) ? ' on' : ''}${tap ? ' tap' : ''}`, style: black ? { '--x': left } : null, dataset: { pc: String(pc) }, onclick: tap ? () => ctx.play([60 + pc]) : null },
     hi.includes(pc) ? h('em', {}, String(order(pc) + 1)) : null, !black && spec.labels !== false ? h('span', {}, SOLFA[pc] || '') : null);
   return h('div', { class: 'sl-keys' },
     h('div', { class: 'sl-keyrow' }, ...WHITE.map((pc) => mk(pc, false)), ...BLACK.map(([pc, x]) => mk(pc, true, x))),
@@ -125,10 +142,9 @@ function notes(spec) {
 
 // ---------------------------------------------------------------- 下の駒の列
 //   names: 駒の名前の一覧 / symbols: コードの名前（C・Am など）も出す / label: 左の見出し（false で出さない）/ caption: 下の説明
-function tray(spec, ctx0) {
-  const ctx = { ...ctx0, showSymbol: !!spec.symbols };
+function tray(spec, ctx) {
   return h('div', { class: 'sl-trayart' },
-    h('div', { class: 'sl-tray' }, spec.label === false ? null : h('small', {}, spec.label || '下の駒'), ...(spec.names || []).map((n) => chip(ctx, n))),
+    h('div', { class: 'sl-tray' }, spec.label === false ? null : h('small', {}, spec.label || '下の駒'), ...(spec.names || []).map((n) => pieceCard(ctx, n, { symbol: !!spec.symbols }))),
     spec.caption ? h('div', { class: 'sl-traycap' }, spec.caption) : null);
 }
 
