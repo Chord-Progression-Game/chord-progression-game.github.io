@@ -1,25 +1,45 @@
 // 遊びの記録（開発用）。URL に ?rec=novice（初心者）/ expert（経験者）/ 1（始める前に選ぶ）を付けたときだけ動く。ふだんの遊びでは、何もしない。
 //   ・ゲームの出来事（駒・判定・点・ヒント・画面）と、画面の操作（クリック・キー・指やマウスの動き・画面の大きさ）を、時刻つきで、1行ずつ（JSONL）残す
 //   ・名前・声・映像・入力した文字は、記録しない。参加者の呼び名（B01 など）は、観察する人が付ける
-//   ・保存: ブリッジ（http://127.0.0.1:8765/game/）から開いたときは、ブリッジが ~/Library/Application Support/ChordToy/sessions/ に書く（リポジトリの外）。
-//     公開ページ（https。ブリッジなし）では、画面の隅の「保存」で、ファイルに書き出す。保存しないまま閉じたときは、次に開いたとき、保存を勧める
+//   ・送り先（sink）は、次の3つのどれか:
+//     cloud  … URL に記録用の合言葉 &k=…（tools/game_lab/rec_cloud.py setup が作る）があり、game/cloud.json に Firebase の URL があるとき。
+//              2秒ごとに、Firebase Realtime Database の chordlines/rec/<合言葉>/<sid>/<c000000…> へ、まとめて送る（被験者それぞれの端末から、自動で）。
+//              Mac で tools/game_lab/rec_cloud.py fetch を動かすと、sessions/ にまとめて受け取れる。読むのは、鍵を持つ Mac だけ（ルールで、だれも読めない）
+//     bridge … ブリッジ（http://127.0.0.1:8765/game/）から開いたとき。ブリッジが ~/Library/Application Support/ChordToy/sessions/ に書く（リポジトリの外）
+//     file   … どちらもないとき（公開ページ・合言葉なし）。メモリに持つだけ。終わるとき・画面の隅の「保存」で、ファイルに書き出す。保存しないまま閉じたときは、次に開いたとき、保存を勧める
 //   ・分析は tools/game_lab/analyze_sessions.py。使い方・記録の中身は docs/play_recording.md
 import { bridgeAvailable } from './device.js';
+import { loadCloudConfig } from './cloud.js';
 import { $, h } from '../ui/dom.js';
 
 export const RECORDER_VERSION = 1;
+export const REC_CLOUD_PATH = 'chordlines/rec';
+export const REC_KEY_OK = /^[A-Za-z0-9_-]{8,40}$/;
 const COHORTS = { novice: '初心者', expert: '経験者', dev: '開発' };
 const KEY_PENDING = 'chordlines.rec.pending';
 const FLUSH_MS = 2000, MOVE_MS = 90, HOVER_MS = 400, STATE_MS = 250, PERF_MS = 10000;
+const CHUNK_LINES = 800, CHUNK_CHARS = 150000;            // 1回に送る量（Firebase のルールでは、1かたまり 200000 文字まで）
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// ?rec=... の読み取り。記録しないときは null
+// ?rec=... の読み取り。記録しないときは null。k = 記録用の合言葉（あれば、Firebase へ送る）
 export function recordingRequest(search = (typeof location !== 'undefined' ? location.search : '')) {
   const q = new URLSearchParams(search);
   if (!q.has('rec')) return null;
   const v = q.get('rec');
   const cohort = v === 'novice' || v === 'expert' || v === 'dev' ? v : null;
   const pid = (q.get('pid') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 12);
-  return { cohort, pid };
+  const k = q.get('k') || '';
+  return { cohort, pid, key: REC_KEY_OK.test(k) ? k : '' };
+}
+
+// 行の配列 → 送るかたまり（JSONL の文字）。大きすぎたら、行を減らす
+function packLines(lines, from) {
+  let n = Math.min(CHUNK_LINES, lines.length - from), text = '';
+  for (;;) {
+    text = lines.slice(from, from + n).map((l) => JSON.stringify(l)).join('\n');
+    if (text.length <= CHUNK_CHARS || n <= 1) return { n, text };
+    n = Math.ceil(n / 2);
+  }
 }
 
 const rid = (n = 12) => { const a = new Uint8Array(n); if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(a); else a.forEach((_, i) => { a[i] = Math.random() * 256; }); return [...a].map((x) => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); };
@@ -57,9 +77,38 @@ export class Recorder {
     this.sid = rid(12);
     this.t0 = 0;
     this.all = []; this.buf = []; this.delivered = 0;
-    this.inflight = false; this.failures = 0; this.noBridge = !bridgeAvailable();
+    this.inflight = false; this.failures = 0;
+    // 送り先: 合言葉があれば、game/cloud.json を読むまで「確かめ中」（decide）。なければ、すぐ決まる
+    this.sink = req.key ? 'deciding' : (bridgeAvailable() ? 'bridge' : 'file');
+    this.cloud = null; this.chunkNo = 0; this.out = null; this.denied = 0; this.cloudNote = '';
+    this.closing = false; this.pendingSaved = false; this.recovered = 0;
     this.lastTotal = null; this.lastSig = ''; this.lastSt = {};
     this.pointer = { down: false, moveAt: 0, hoverAt: 0, x: -99, y: -99 };
+  }
+
+  get noBridge() { return this.sink !== 'bridge'; }
+
+  // 送り先を決める（合言葉があるときだけ、game/cloud.json を読む）。決まらなければ、ブリッジかファイル
+  async decide() {
+    if (this.sink !== 'deciding') return this.sink;
+    let cfg = null;
+    try { cfg = await loadCloudConfig(); } catch (err) { cfg = null; }
+    if (cfg) { this.cloud = { base: `${cfg.url}/${REC_CLOUD_PATH}/${this.req.key}` }; this._setSink('cloud'); this._recoverPending(); }
+    else { this.cloudNote = '（自動で送る設定が、まだありません）'; this._setSink(bridgeAvailable() ? 'bridge' : 'file', 'no-cloud-config'); }
+    return this.sink;
+  }
+
+  _setSink(to, why = '') {
+    const from = this.sink;
+    this.sink = to;
+    if (this.ready && from !== to) this.log('sink', { to, from, why });
+    this._noteGate(); this._badgeState();
+  }
+
+  _undelivered() {
+    if (this.sink === 'cloud') return (this.out ? this.out.n : 0) + this.buf.length;
+    if (this.sink === 'bridge' || this.sink === 'deciding') return this.buf.length;
+    return Math.max(0, this.all.length - this.delivered);
   }
 
   // ---------------------------------------------------------------- 始める前の画面（起動の画面に差しこむ）
@@ -67,7 +116,9 @@ export class Recorder {
     this.splash = splash;
     document.body.classList.add('rec-wait');
     const pend = this._pending();
-    const note = h('p', { class: 'rec-note' }, '記録つきで遊びます（開発用）。この遊びの操作（クリック・駒の置き方・点数・画面の大きさ）が記録されます。名前・声・映像は記録しません。');
+    const note = h('p', { class: 'rec-note' }, '');
+    this.gateNote = note;
+    this._noteGate();
     const pid = h('input', { class: 'rec-pid', type: 'text', maxlength: '12', placeholder: '参加者の呼び名（例: B01。空でもよい）', value: this.pid, autocomplete: 'off' });
     const go = (cohort) => { this.pid = pid.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 12); this.start(cohort); gate.remove(); };
     const gate = h('div', { id: 'rec-gate' },
@@ -76,12 +127,29 @@ export class Recorder {
       h('div', { class: 'rec-pick' },
         h('button', { type: 'button', dataset: { cohort: 'novice' }, onclick: () => go('novice') }, '初心者として始める'),
         h('button', { type: 'button', dataset: { cohort: 'expert' }, onclick: () => go('expert') }, '経験者として始める')));
-    if (pend) gate.append(h('div', { class: 'rec-pend' }, `前の記録（${pend.length} 行）が、保存されないまま残っています。`,
-      h('button', { type: 'button', onclick: () => { this._download(pend, 'chordlines-rec-pending'); this._clearPending(); } }, '保存する'),
-      h('button', { type: 'button', onclick: () => { this._clearPending(); gate.querySelector('.rec-pend').remove(); } }, '捨てる')));
     const start = splash.querySelector('#btn-start');
     splash.insertBefore(gate, start || null);
+    // 前の記録の残り: 合言葉つき（Firebase へ送れる）ものは、送り先が決まったら、自動で送る（_recoverPending）。それ以外は、保存か捨てるかを選ぶ
+    if (pend && !(pend.cloud && this.req.key && pend.cloud.key === this.req.key)) {
+      const box = h('div', { class: 'rec-pend', id: 'rec-pend' }, `前の記録（${pend.lines.length} 行）が、保存されないまま残っています。`,
+        h('button', { type: 'button', onclick: () => { this._download(pend.lines, 'chordlines-rec-pending'); this._clearPending(); box.remove(); } }, '保存する'),
+        h('button', { type: 'button', onclick: () => { this._clearPending(); box.remove(); } }, '捨てる'));
+      gate.append(box);
+      if (this.cohort) splash.insertBefore(box, start || null);              // 種類が決まっていて、選ぶ画面を出さないときも、案内は残す
+    }
     if (this.cohort) { gate.remove(); this.start(this.cohort); }              // ?rec=novice のように、種類が決まっていれば、すぐ始める
+    if (this.sink === 'deciding') this.decided = this.decide();
+  }
+
+  _noteGate() {
+    if (!this.gateNote) return;
+    const where = {
+      cloud: '記録は、開発者のデータベース（Google の Firebase）へ、自動で送られます。',
+      bridge: '記録は、このパソコンに保存されます。',
+      file: `記録は、この端末の中にだけ残ります${this.cloudNote}。終わったら、記録のファイルを保存してください。`,
+      deciding: '',
+    }[this.sink] || '';
+    this.gateNote.textContent = '記録つきで遊びます（開発用）。この遊びの操作（クリック・駒の置き方・点数・画面の大きさ）が記録されます。名前・声・映像は記録しません。' + where;
   }
 
   // ---------------------------------------------------------------- 記録を始める
@@ -91,7 +159,7 @@ export class Recorder {
     this.t0 = performance.now();
     document.body.classList.remove('rec-wait'); document.body.classList.add('rec-on');
     const app = this.app, sc = app.scene;
-    this.log('session', { v: RECORDER_VERSION, sid: this.sid, cohort, pid: this.pid, at: new Date().toISOString(), ua: (navigator.userAgent || '').slice(0, 160), w: innerWidth, h: innerHeight, dpr: window.devicePixelRatio || 1, touch: !!(window.matchMedia && matchMedia('(pointer: coarse)').matches), lang: navigator.language || '', path: location.pathname, figures: !!sc.figuresOn, bridge: !this.noBridge });
+    this.log('session', { v: RECORDER_VERSION, sid: this.sid, cohort, pid: this.pid, at: new Date().toISOString(), ua: (navigator.userAgent || '').slice(0, 160), w: innerWidth, h: innerHeight, dpr: window.devicePixelRatio || 1, touch: !!(window.matchMedia && matchMedia('(pointer: coarse)').matches), lang: navigator.language || '', path: location.pathname, figures: !!sc.figuresOn, bridge: !this.noBridge, sink: this.sink, keyed: this.req.key ? 1 : 0 });
     this._mountBadge();
     this._attachGame();
     this._attachDom();
@@ -101,7 +169,7 @@ export class Recorder {
 
   // 1行を残す。t = 始めてからの時間（ミリ秒）
   log(e, data = {}) {
-    if (this.ended) return;
+    if (this.ended || this.closing) return;
     const line = Object.assign({ t: this.t0 ? Math.round(performance.now() - this.t0) : 0, e }, data);
     this.all.push(line); this.buf.push(line);
     if (this.all.length > 60000) this.all.splice(0, 5000);
@@ -198,10 +266,13 @@ export class Recorder {
   }
 
   // ---------------------------------------------------------------- 送る・保存する
-  // ブリッジがあれば、2秒ごとに送る。なければ（公開ページ）、メモリに持つだけ（「保存」で、ファイルへ）
+  // 2秒ごとに呼ばれる。送り先ごとに: ブリッジ（POST /api/telemetry）/ Firebase（PUT。かたまりごと）/ ファイル（何もしない。「保存」で書き出す）
+  //   戻り値: 送れたら true
   async flush(sync = false) {
-    if (!this.ready || this.inflight || !this.buf.length || this.noBridge) return;
-    const lines = this.buf.splice(0, 800);
+    if (!this.ready || this.inflight) return false;
+    if (this.sink === 'cloud') return this._flushCloud(sync);
+    if (this.sink !== 'bridge' || !this.buf.length) return false;
+    const lines = this.buf.splice(0, CHUNK_LINES);
     const body = JSON.stringify({ sid: this.sid, cohort: this.cohort, pid: this.pid, lines });
     this.inflight = true;
     try {
@@ -209,17 +280,76 @@ export class Recorder {
       const j = await res.json().catch(() => ({}));
       if (!res.ok || !j.ok) throw new Error('save failed');
       this.failures = 0; this.delivered += lines.length; this._badgeState();
+      return true;
     } catch (err) {
       this.buf.unshift(...lines);
-      if (++this.failures >= 4) { this.noBridge = true; this._badgeState(); }       // ブリッジが受けとらない（古い版・止まっている）: 送るのをやめる。「保存」で、ファイルに
+      if (++this.failures >= 4) this._setSink('file', 'bridge-failed');         // ブリッジが受けとらない（古い版・止まっている）: 送るのをやめる。「保存」で、ファイルに
+      return false;
     } finally { this.inflight = false; }
+  }
+
+  // Firebase へ。かたまり（c000000, c000001 …）の中身は、失敗してやり直すときも、同じにする（ルールが「同じ中身の上書き」だけを許すので、二重に届いても、こわれない）
+  async _flushCloud(sync = false) {
+    if (!this.out) {
+      if (!this.buf.length) return true;
+      const { n, text } = packLines(this.buf, 0);
+      this.out = { id: 'c' + String(this.chunkNo++).padStart(6, '0'), n, text, lines: this.buf.splice(0, n) };
+    }
+    const o = this.out;
+    this.inflight = true;
+    try {
+      const body = JSON.stringify(o.text);
+      const res = await fetch(`${this.cloud.base}/${this.sid}/${o.id}.json`, { method: 'PUT', body, keepalive: sync && body.length < 60000 });
+      if (!res.ok) { const e = new Error('http ' + res.status); e.status = res.status; throw e; }
+      this.out = null; this.delivered += o.n; this.failures = 0; this.denied = 0;
+      if (this.pendingSaved) this._savePending();                         // 手もとの控えも、送れた分だけ減らす
+      return true;
+    } catch (err) {
+      this.failures++;
+      if (err && (err.status === 401 || err.status === 403)) this.denied++;
+      if (this.denied >= 3) { this.cloudNote = '（送り先にことわられました）'; this._setSink('file', 'cloud-denied'); }   // 合言葉が違う・ルールが未設定: ファイルに切りかえる
+      return false;
+    } finally { this.inflight = false; this._badgeState(); }
+  }
+
+  // 前に送りきれなかった残り（手もとの控え）を、同じ記録（sid）の続きとして送る（r…のかたまり）。分析の道具が、重なった行を除く
+  async _recoverPending() {
+    const p = this._pending();
+    if (!p || !p.cloud || !this.cloud || p.cloud.key !== this.req.key || !/^[a-z0-9]{12}$/.test(p.cloud.sid || '')) return false;
+    const stamp = Date.now().toString(36);
+    let i = 0, part = 0;
+    try {
+      while (i < p.lines.length && part < 99) {
+        const { n, text } = packLines(p.lines, i);
+        const res = await fetch(`${this.cloud.base}/${p.cloud.sid}/r${stamp}${String(part).padStart(2, '0')}.json`, { method: 'PUT', body: JSON.stringify(text) });
+        if (!res.ok) return false;
+        i += n; part++;
+      }
+    } catch (err) { return false; }
+    this._clearPending();
+    this.recovered = p.lines.length;
+    if (this.ready) this.log('recovered', { sid: p.cloud.sid, n: p.lines.length });
+    if (this.gateNote) this.gateNote.after(h('p', { class: 'rec-note rec-sent' }, `前回の記録の残り（${p.lines.length} 行）を送りました。`));
+    return true;
+  }
+
+  // 終わるとき: 残りを送りきる（つながらなければ、少し待って、何度か）
+  async _drain() {
+    if (this.decided) await this.decided;
+    for (let i = 0; i < 8 && this._undelivered() > 0 && (this.sink === 'bridge' || this.sink === 'cloud'); i++) {
+      while (this.inflight) await sleep(80);
+      if (this._undelivered() === 0) break;
+      const ok = await this.flush();
+      if (!ok) await sleep(1200);
+    }
   }
 
   // ファイルに書き出す（JSONL）
   save() {
     this.log('save', { n: this.all.length });
     this._download(this.all, `chordlines-rec-${this.cohort || 'x'}-${this.pid || 'p'}-${this.sid.slice(0, 6)}`);
-    this.delivered = this.all.length; this._clearPending(); this._badgeState();
+    if (this.sink === 'file') { this.delivered = this.all.length; this._clearPending(); }
+    this._badgeState();
   }
   _download(lines, name) {
     const blob = new Blob([lines.map((l) => JSON.stringify(l)).join('\n') + '\n'], { type: 'application/x-ndjson' });
@@ -227,11 +357,31 @@ export class Recorder {
     a.href = URL.createObjectURL(blob); a.download = name + '.jsonl'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
+  // 手もとの控え（localStorage）。画面をかくす・閉じるときに書く
+  //   Firebase へ送っているとき: まだ送れていない行だけ（{ v: 2, cloud: { key, sid }, lines }）。全部送れていれば、控えは消す
+  //   ファイルのとき: 全部の行（最後の 8000 行）
   _savePending() {
-    if (!this.noBridge && this.buf.length === 0) return;                // ブリッジに届いている
-    try { localStorage.setItem(KEY_PENDING, JSON.stringify(this.all.slice(-8000))); } catch (err) { /* 保存できなくても、遊びは続ける */ }
+    try {
+      if (this.sink === 'cloud' || (this.sink === 'deciding' && this.req.key)) {
+        const rest = (this.out ? this.out.lines : []).concat(this.buf);
+        if (!rest.length) { if (this.pendingSaved) { this._clearPending(); this.pendingSaved = false; } return; }
+        localStorage.setItem(KEY_PENDING, JSON.stringify({ v: 2, cloud: { key: this.req.key, sid: this.sid }, lines: rest.slice(-8000) }));
+        this.pendingSaved = true;
+        return;
+      }
+      if (this.sink === 'bridge' && this.buf.length === 0) return;          // ブリッジに届いている
+      localStorage.setItem(KEY_PENDING, JSON.stringify(this.all.slice(-8000)));
+    } catch (err) { /* 保存できなくても、遊びは続ける */ }
   }
-  _pending() { try { const v = JSON.parse(localStorage.getItem(KEY_PENDING) || 'null'); return Array.isArray(v) && v.length ? v : null; } catch (err) { return null; } }
+  // → { lines, cloud } か null。古い形（行の配列）も読む
+  _pending() {
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY_PENDING) || 'null');
+      if (Array.isArray(v)) return v.length ? { lines: v, cloud: null } : null;
+      if (v && Array.isArray(v.lines) && v.lines.length) return { lines: v.lines, cloud: v.cloud && typeof v.cloud === 'object' ? v.cloud : null };
+      return null;
+    } catch (err) { return null; }
+  }
   _clearPending() { try { localStorage.removeItem(KEY_PENDING); } catch (err) { /* なにもしない */ } }
 
   // ---------------------------------------------------------------- 画面の隅の印・終わりの質問
@@ -248,33 +398,66 @@ export class Recorder {
   _badgeState() {
     if (!this.badge) return;
     const sv = this.badge.querySelector('.sv');
-    sv.textContent = this.ended ? '記録は終わりました' : this.noBridge ? `メモリ ${this.all.length} 行（「保存」でファイルに）` : `ブリッジに保存 ${this.delivered} 行`;
-    this.badge.classList.toggle('mem', !this.ended && this.noBridge);
+    const left = this._undelivered();
+    let text, warn = false;
+    if (this.ended) text = this.sink === 'cloud' && left === 0 ? '記録は終わりました（送りました）' : this.sink === 'bridge' && left === 0 ? '記録は終わりました（このパソコンに保存）' : '記録は終わりました';
+    else if (this.closing) text = '残りを送っています…';
+    else if (this.sink === 'cloud') { warn = this.failures > 0 && left > 0; text = warn ? `送れていない ${left} 行（つながるのを待っています）` : `送信ずみ ${this.delivered} 行`; }
+    else if (this.sink === 'bridge') text = `ブリッジに保存 ${this.delivered} 行`;
+    else if (this.sink === 'deciding') text = '送り先を確かめています';
+    else { warn = true; text = `メモリ ${this.all.length} 行（「保存」でファイルに）`; }
+    sv.textContent = text;
+    this.badge.classList.toggle('mem', !this.ended && warn);
   }
 
   // 遊んだあとの短い質問（観察する人が、いっしょに答えてもよい）
   openSurvey() {
-    if (this.ended || this.survey) return;
+    if (this.ended || this.survey || this.closing) return;
     this.log('survey_open');
     const scale = (key, label, lo, hi) => h('div', { class: 'rs-q' }, h('p', {}, label),
       h('div', { class: 'rs-scale' }, h('small', {}, lo), ...[1, 2, 3, 4, 5].map((n) => h('label', {}, h('input', { type: 'radio', name: key, value: String(n) }), String(n))), h('small', {}, hi)));
     const text = (key, label) => h('div', { class: 'rs-q' }, h('p', {}, label), h('textarea', { name: key, maxlength: '300', rows: '2' }));
+    const submit = { cloud: '送って、記録を終わる', bridge: '記録を終わる', deciding: '送って、記録を終わる' }[this.sink] || '記録を終わって、ファイルに保存する';
     const form = h('form', { id: 'rec-survey', onsubmit: (ev) => { ev.preventDefault(); this.finish(form); } },
       h('b', {}, '遊んでみて、どうでしたか？（答えたいところだけで、かまいません）'),
       scale('why', '点が上がった（下がった）理由は、分かりましたか？', '分からなかった', 'よく分かった'),
       scale('fun', '楽しかったですか？', 'つまらない', '楽しい'),
       text('lost', '迷ったところ・分からなかったところは？'),
       text('note', '観察メモ（観察する人が書く）'),
-      h('div', { class: 'rs-act' }, h('button', { type: 'submit' }, '送って、記録を終わる'), h('button', { type: 'button', onclick: () => { form.remove(); this.survey = null; this.log('survey_cancel'); } }, 'もどる')));
+      this.sink === 'file' ? h('p', { class: 'rs-note' }, 'このあと、記録のファイルを保存する確認が出ます。保存しないと、分析できません（この端末の外へは、送られていません）。') : null,
+      h('div', { class: 'rs-act' }, h('button', { type: 'submit' }, submit), h('button', { type: 'button', onclick: () => { form.remove(); this.survey = null; this.log('survey_cancel'); } }, 'もどる')));
     this.survey = form;
     document.body.appendChild(form);
   }
-  finish(form) {
+  async finish(form) {
+    if (this.closing || this.ended) return;
     const val = (k) => { const el = form.querySelector(`[name=${k}]:checked`) || form.querySelector(`textarea[name=${k}]`); return el ? el.value : ''; };
     this.log('survey', { why: val('why') ? +val('why') : null, fun: val('fun') ? +val('fun') : null, lost: val('lost').slice(0, 300), note: val('note').slice(0, 300) });
     this.log('end_rec', { n: this.all.length + 1 });
     form.remove(); this.survey = null;
-    this.flush().then(() => { this.ended = true; this.timers.forEach(clearInterval); this._badgeState(); this.save(); });
+    this.closing = true; this._badgeState();
+    this.timers.forEach(clearInterval);
+    await this._drain();
+    this.ended = true; this.closing = false;
+    const left = this._undelivered();
+    if (this.sink === 'cloud' && left === 0) {
+      this._clearPending(); this.pendingSaved = false;
+      this._notice('記録を送りました。ありがとうございました。このページは、閉じてかまいません。');
+    } else if (this.sink === 'bridge' && left === 0) {
+      this._notice('記録は、このパソコンに保存しました。');
+    } else {
+      this._notice(this.sink === 'file'
+        ? '記録のファイルを保存します。保存したファイルを、開発者に渡してください（保存しないと、分析できません）。'
+        : '記録を送りきれませんでした。かわりに、記録のファイルを保存します。保存したファイルを、開発者に渡してください。');
+      this.save();
+    }
+    this._badgeState();
+  }
+  _notice(msg) {
+    const old = document.getElementById('rec-done');
+    if (old) old.remove();
+    const box = h('div', { id: 'rec-done', role: 'status' }, h('p', {}, msg), h('button', { type: 'button', onclick: () => box.remove() }, '閉じる'));
+    document.body.appendChild(box);
   }
 
   // テスト・分析のために、いま持っている記録を返す

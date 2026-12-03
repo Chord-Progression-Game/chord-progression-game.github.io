@@ -34,6 +34,8 @@ class MockFirebase(object):
         self.puts = []                      # (時刻, パス) 書きこみの記録
         self.fail_puts = 0                  # 正の数なら、その回数だけ、書きこみを 503 で、ことわる（失敗のテスト用）
         self.stream_clients = 0
+        self.rules = None                   # 鍵なしの書きこみを、許すかを決める関数 (path, 前の値, 新しい値) → bool（本物のルールのまね。tools/game_lab/rec_cloud.py の rule_allows）
+        self.rejected = 0                   # ルールで、ことわった数
         mock = self
 
         class H(BaseHTTPRequestHandler):
@@ -72,7 +74,9 @@ class MockFirebase(object):
                 if "text/event-stream" in (self.headers.get("Accept") or ""):
                     return self._stream(path)
                 with mock.cond:
-                    val = mock.data.get(path)
+                    val = mock._tree(path)
+                if (q.get("shallow") or [""])[0] == "true" and isinstance(val, dict):
+                    val = {k: True for k in val}
                 self._send(200, val)
 
             def _stream(self, path):
@@ -119,9 +123,7 @@ class MockFirebase(object):
 
             def _write(self, delete=False):
                 path, q = self._path()
-                ok = (q.get("auth") or [""])[0] == mock.secret or (q.get("access_token") or [""])[0] in mock.tokens
-                if not ok:
-                    return self._send(401, {"error": "Permission denied"})
+                admin = (q.get("auth") or [""])[0] == mock.secret or (q.get("access_token") or [""])[0] in mock.tokens
                 if mock.fail_puts > 0:
                     mock.fail_puts -= 1
                     return self._send(503, {"error": "unavailable"})
@@ -131,7 +133,15 @@ class MockFirebase(object):
                     val = None if delete else json.loads(body)
                 except ValueError:
                     return self._send(400, {"error": "bad json"})
+                if not admin:
+                    with mock.cond:
+                        old = mock._tree(path)
+                    if mock.rules is None or not mock.rules(path, old, val):
+                        mock.rejected += 1
+                        return self._send(401, {"error": "Permission denied"})
                 with mock.cond:
+                    for k in [k for k in mock.data if k.startswith(path + "/")]:      # 下の階層も、置きかえる（消す）
+                        del mock.data[k]
                     if val is None:
                         mock.data.pop(path, None)
                     else:
@@ -171,6 +181,25 @@ class MockFirebase(object):
             return r.returncode == 0
         except Exception:  # noqa: BLE001
             return False
+
+    def _tree(self, path):
+        """ 本物の GET と同じく、下の階層をまとめた値（そのパスの値がなければ、下の階層の値を、入れ子の辞書にする）"""
+        if path in self.data:
+            return self.data[path]
+        pre = path + "/" if path else ""
+        out = {}
+        for k, v in self.data.items():
+            if not k.startswith(pre):
+                continue
+            parts = k[len(pre):].split("/")
+            d = out
+            for part in parts[:-1]:
+                d = d.setdefault(part, {})
+                if not isinstance(d, dict):
+                    break
+            else:
+                d[parts[-1]] = v
+        return out or None
 
     def value(self, path):
         with self.cond:

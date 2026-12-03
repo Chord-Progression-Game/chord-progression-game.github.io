@@ -10,12 +10,51 @@ URL に `?rec=...` を付けたときだけ動く。**ふだんの遊びでは�
 3. 参加者に、**操作が記録されること**（名前・声・映像は記録されないこと）を、先に伝える。
 4. ふつうに遊んでもらう。画面の左下に「● 記録中 初心者 B01 …」の小さな印が出る。声に出しながら遊んでもらう（つぶやき）・画面収録（QuickTime など）を、あわせて使うと、記録の意味が読みやすい。
 5. 終わったら、印の「**終わる**」を押す → 短い質問（点の理由は分かったか 1〜5 / 楽しかったか 1〜5 / 迷ったところ / 観察メモ）→「送って、記録を終わる」。答えは、記録に入る。
+   - 送り先がブリッジか Firebase なら、残りを送りきって終わる（ダウンロードは出ない）。送り先がないとき（公開ページで合言葉なし）だけ、記録のファイルを保存する確認が出る（**保存しないと、分析できない**）。
 6. 分析: `python3 tools/game_lab/analyze_sessions.py`（既定の保存先の、すべて）/ `python3 tools/game_lab/analyze_sessions.py 記録.jsonl` / `--out report.md` / `--cohort novice`。
 
 ## どこに保存されるか
 - **ブリッジから開いたとき**（`http://127.0.0.1:8765/game/` と、そこを中継する `8800`）: ブリッジが、2秒ごとに受けとって、`~/Library/Application Support/ChordToy/sessions/`（**リポジトリの外**。commit されない）に、1回の遊び = 1ファイル（`日時_種類_呼び名_番号.jsonl`）で書く。画面の印は「ブリッジに保存 N 行」。
 - **公開ページ・スマホ（ブリッジなし）**: ブラウザのメモリに持つ。印の「**保存**」で、ファイル（`.jsonl`）に書き出す（印は「メモリ N 行（「保存」でファイルに）」。黄色）。保存しないまま閉じると、次に `?rec=...` で開いたとき、「前の記録が、保存されないまま残っています」と出る（localStorage に、最後の 8000 行を残している）。
 - 同じ Wi-Fi のスマホ（`sh tools/game.sh lan`）は、`/api/` が使えないので、「保存」で書き出す。
+- **合言葉つきのリンク（`&k=…`）で開いたとき**: 被験者の端末から、Firebase へ自動で送る（次の節）。印は「送信ずみ N 行」。
+
+## 被験者それぞれの端末から、自動で集める（Firebase。2026-12-03）
+ユーザーの依頼:「被験者それぞれの端末で行うので、自動的にデータが送られてくるようにしたい」。
+
+### しくみ
+- 被験者は、**合言葉（`k`）つきのリンク**で、公開ページを開くだけ（例: `https://chord-progression-game.github.io/?rec=1&k=合言葉`）。
+- ゲーム（`game/js/net/recorder.js`）が、2秒ごとに、Firebase Realtime Database の `chordlines/rec/<合言葉>/<記録の番号>/<かたまり>` へ、記録を書きこむ。通信が切れても、つながったら、同じかたまりを送り直す（抜けも重なりもない）。送れないまま閉じたら、端末に控えを残し、次に同じリンクで開いたとき、自動で送る。
+- **だれも読めない**（ルールに `.read` がない）。書けるのは、合言葉を知っている端末が、新しいかたまりを足すことだけ（消す・書きかえるは、できない）。1かたまり 20万文字まで。
+- Mac で `python3 tools/game_lab/rec_cloud.py fetch` を動かすと、管理者の鍵で読んで、`~/Library/Application Support/ChordToy/sessions/` に、1回の遊び = 1ファイル（`日時_種類_呼び名_番号_cloud.jsonl`）で受け取る。そのまま `analyze_sessions.py` で分析できる（`fetch --analyze` で、続けて分析も）。
+
+### 一度だけの準備
+**ユーザーの作業（Firebase の画面。約15分）**
+1. `docs/cloud_setup.md` の「1. プロジェクトを作る」「2. Realtime Database を作る」をする。最後に出る**データベースの URL** をコピーする。
+2. 同じ文書の「4. 書きこむための鍵をもらう」で、**サービスアカウントの鍵（JSON のファイル）**をダウンロードする（ダウンロードのフォルダのままでよい。GitHub のフォルダには置かない）。
+3. Claude に、**URL** と、**鍵のファイルの名前**を伝える（中身は貼らない）。
+
+**Claude の作業（コマンド。ユーザーが自分でしてもよい）**
+4. `python3 tools/game_lab/rec_cloud.py login --url データベースのURL --key-file ~/Downloads/鍵のファイル.json` … この Mac に、鍵を保存する（`~/Library/Application Support/ChordToy/cloud.json`。自分だけが読める）。リズム・コード編集の画面の「つなぐ」と同じ保存先。
+5. `python3 tools/game_lab/rec_cloud.py setup --apply` … 記録用の合言葉を作り（`~/Library/Application Support/ChordToy/rec.json`）、Firebase のルールを書きこみ、被験者に渡すリンクを出す。`--apply` がうまくいかないときは、`--apply` なしで出るルールを、Firebase の「ルール」のタブに、ぜんぶ貼って「公開」を押す。
+6. `game/cloud.json` の `url` に、データベースの URL を書いて、commit・push（公開ページが、送り先を知る。**URL は公開されてよい**。合言葉・鍵は書かない）。
+7. 確かめる: 自分のスマホで、リンクを開いて少し遊び、「終わる」→ Mac で `python3 tools/game_lab/rec_cloud.py fetch` → ファイルが1つ増える。
+
+### 被験者に渡すリンク
+- 始める前に、初心者か経験者かを選ぶ: `…/?rec=1&k=合言葉`
+- 決めておく: `…/?rec=novice&pid=B01&k=合言葉` / `…/?rec=expert&pid=E01&k=合言葉`（`setup` が、そのまま出す）
+- 合言葉の入ったリンクは、**公開の場（SNS・公開のページ）に貼らない**。研究が終わったら、`python3 tools/game_lab/rec_cloud.py setup --new --apply` で合言葉を替えると、古いリンクからは、送れなくなる。
+
+### 集める・消す
+- `python3 tools/game_lab/rec_cloud.py fetch` … 何度動かしてもよい（同じ記録は、上書き。途中の記録も、そこまで受け取れる）。
+- `fetch --delete` … 受け取ったものを、Firebase から消す（受け取ってから消す）。
+- `python3 tools/game_lab/rec_cloud.py status` … 合言葉・`game/cloud.json` の URL・Firebase につながるか・記録の数。
+
+### 気をつけること
+- 記録は、Google の Firebase（データベースを作るときに選んだ地域）に置かれる。**参加者に、「操作の記録が、インターネット上の開発者のデータベースに送られる」ことを、先に伝える**（始める前の画面の説明にも出る）。名前・声・映像・入力した文字は、もともと記録しない。質問の自由記述（迷ったところ・観察メモ）は、そのまま入る。
+- 無料の範囲（Spark プラン: 保存 1GB・ダウンロード 月 10GB）で足りる見込み。1回の遊びの記録は、数百 KB〜1MB くらい（15分の遊びの見積もり。実測ではない）。
+- 合言葉を知っていれば、だれでも書きこめる（大きさの上限つき）。読めない・消せない。
+- 送り先がない（`game/cloud.json` の URL が空・合言葉なし・合言葉が違う）ときは、これまでどおり「ファイルに保存」になる（印が黄色の「メモリ」・始める前の説明に、そう出る）。
 
 ## 何を記録するか（1行 = 1つの出来事。JSON。`t` = 始めてからのミリ秒、`e` = 種類）
 | e | 中身 |
@@ -57,5 +96,6 @@ URL に `?rec=...` を付けたときだけ動く。**ふだんの遊びでは�
 ## 作り（直すとき）
 - ゲーム側: `game/js/net/recorder.js`（`?rec` の読み取り・選ぶ画面・イベントの記録・送る・保存・質問）。`app.js` が、`createRecorder(app)` で足す（`?rec` がなければ `null`）。`begin()` は、選ぶまで始めない。
 - ブリッジ側: `tools/rhythm_server.py` の `SessionLog`・`/api/telemetry`（POST: 1回 400KB まで・1行 6000 バイトまで・1回 3000 行まで・ファイルは 30MB・400 個まで。ホスト名と JSON の確認つき。GET: 受けられるか・保存先）。保存先は環境変数 `CHORDTOY_SESSIONS` で変えられる。
-- テスト: `tools/host_tests/test_telemetry.py`（受け口 23 件）・`test_recorder_ui.py`（本物の Chrome・本物のマウス・指。ブリッジを通した記録・質問・メモリ・保存・スマホ・分析まで 41 件）。
-- **未確認**: 本物の iPhone（Safari）での記録・保存（「保存」のダウンロード）/ 本物の参加者での使い心地・質問の文面 / 実際に取った記録で、分析の数字が使えるか（人工の記録でだけ確認ずみ）。
+- Firebase へ送る道: `recorder.js` の `sink`（`cloud` / `bridge` / `file` / `deciding`）・`_flushCloud`（かたまり `c000000…`。失敗したら、同じ中身で送り直す）・`_recoverPending`（控えの残り `r<時刻><2けた>`）・`finish`（残りを送りきる。送りきれなければ、ファイルに保存）。Mac 側: `tools/game_lab/rec_cloud.py`（`login`・`setup`・`fetch`・`status`。ルールの文 `rules_json`・その読み `rule_allows`・組み立て `assemble`）。鍵の読み書きは `tools/cloud_sync.py` を、そのまま使う。
+- テスト: `tools/host_tests/test_telemetry.py`（受け口 23 件）・`test_recorder_ui.py`（本物の Chrome・本物のマウス・指。ブリッジを通した記録・質問・メモリ・保存・スマホ・分析まで 42 件）・**`test_recorder_cloud.py`（にせの Firebase。ルール・組み立て・送る・送り直し・終わる・受け取る・分析・消す・合言葉が違う・控えの自動送信・スマホ。56 件）**。
+- **未確認**: **本物の Firebase**（ルールの文の書き方・`setup --apply` でルールを書きこむ道〔REST の `.settings/rules`〕・サービスアカウントでの読み取り）/ **本物の iPhone（Safari）から Firebase へ書きこめるか**（PUT と CORS）/ 画面を閉じる瞬間の送り（keepalive）が効くか（効かなくても、控えが残り、次に開いたとき送る）/ 本物の参加者での使い心地・質問の文面 / 実際に取った記録で、分析の数字が使えるか（人工の記録でだけ確認ずみ）。

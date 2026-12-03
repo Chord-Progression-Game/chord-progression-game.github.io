@@ -717,6 +717,14 @@ body.rec-wait #btn-start { display: none; }
 #rec-survey .rs-scale small { color: var(--faint); font-size: 0.7rem; }
 #rec-survey textarea { width: 100%; box-sizing: border-box; padding: 0.5rem; border: 1px solid var(--line-2); border-radius: 3px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.88rem; resize: vertical; }
 #rec-survey .rs-act { display: flex; gap: 0.6rem; }
+#rec-survey .rs-note { margin: 0; font-size: 0.8rem; line-height: 1.5; color: #f2c14e; }
+#rec-gate .rec-sent { color: var(--text); }
+#splash > .rec-pend { font-size: 0.78rem; color: var(--dim); display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; justify-content: center; margin: 0 auto 1rem; }
+#splash > .rec-pend button { padding: 0.3rem 0.6rem; border: 1px solid var(--line-2); border-radius: 3px; background: var(--panel-2); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
+/* 記録を終えたときの知らせ（送りました・ファイルに保存します） */
+#rec-done { position: fixed; left: 50%; bottom: 2.4rem; transform: translateX(-50%); z-index: 61; width: min(26rem, calc(100vw - 2rem)); box-sizing: border-box; display: flex; align-items: center; gap: 0.8rem; padding: 0.8rem 1rem; border: 1px solid var(--line-2); border-radius: 4px; background: var(--panel); color: var(--text); box-shadow: 0.22rem 0.22rem 0 rgba(0, 0, 0, 0.55); }
+#rec-done p { margin: 0; flex: 1; font-size: 0.88rem; line-height: 1.5; }
+#rec-done button { flex: none; padding: 0.4rem 0.8rem; border: 1px solid var(--line-2); border-radius: 3px; background: var(--panel-2); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
 
 /* ---------- 点が動いた理由（駒の頭の上の札・得点の横の増減。2026-12-01 夜）---------- */
 /* 駒を置く・外す・動かしたとき、その駒の頭の上に、「+点数 理由」が出る（ui/scorefx.js）。層は、盤の操作の邪魔をしない（pointer-events: none）。札だけ、クリック・タップで消せる */

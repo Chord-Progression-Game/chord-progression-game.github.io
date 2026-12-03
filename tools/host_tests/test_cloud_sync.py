@@ -178,6 +178,8 @@ def main():
         check("サービスアカウントのキー: トークンは、使いまわす（期限の前は、新しく、もらわない）", mock4.token_requests, n_tok)
         saved = json.load(open(os.path.join(tmp, "cloud4.json"), encoding="utf-8"))
         check("サービスアカウントのキー: 保存するのは、必要な部分だけ（extra は捨てる）・自分だけが読める（600）", ["extra" not in saved["service_account"], oct(stat.S_IMODE(os.stat(os.path.join(tmp, "cloud4.json")).st_mode))], [True, "0o600"])
+        sync4b = cloud_sync.CloudSync(lib, config_path=os.path.join(tmp, "cloud4.json"), allow_local=True)
+        check("サービスアカウントのキー: ブリッジを立ち上げ直しても、保存した鍵を読める", [sync4b.configured(), sync4b.status()["auth"]], [True, "service_account"])
         check("サービスアカウントのキー: 状態の表示・エラーに、秘密鍵・トークンが、出ない", [("BEGIN" in json.dumps(sync4.status(), ensure_ascii=False)), ("TOKEN-" in json.dumps(sync4.status(), ensure_ascii=False))], [False, False])
         jwt = cloud_sync.make_jwt(cloud_sync.check_service_account(sa, True))
         h, c, g = jwt.split(".")

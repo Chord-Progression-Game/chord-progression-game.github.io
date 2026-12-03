@@ -85,6 +85,8 @@ python3 tools/host_tests/test_round19_ui.py
 echo "== 第14弾: 遊びの記録（開発用 ?rec=...）。ブリッジの受け口・本物の Chrome での記録・質問・保存・分析 =="
 python3 tools/host_tests/test_telemetry.py
 python3 tools/host_tests/test_recorder_ui.py
+echo "== 遊びの記録を、被験者の端末から Firebase へ自動で送る・Mac で受け取る（にせの Firebase）=="
+python3 tools/host_tests/test_recorder_cloud.py
 echo "== 公開ページ（https。ブリッジなし）: リズム・コード編集の内容の取り込み =="
 python3 tools/host_tests/test_pages_ui.py
 echo "== 全端末への共有（にせの Firebase）: ブリッジが書く側・ゲームが読む側 =="

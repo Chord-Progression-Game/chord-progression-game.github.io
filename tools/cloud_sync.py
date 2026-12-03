@@ -149,7 +149,8 @@ class CloudSync(object):
             path = check_path(d.get("path"))
             secret, sa = d.get("secret"), d.get("service_account")
             if isinstance(sa, dict):
-                self.cfg = {"url": url, "path": path, "service_account": check_service_account(sa, self.allow_local)}
+                # 保存した形には "type" がない（必要な部分だけ保存するため）。読むときに補う（2026-12-03 に直した。以前は、ブリッジを立ち上げ直すと、鍵が読めなかった）
+                self.cfg = {"url": url, "path": path, "service_account": check_service_account(dict(sa, type="service_account"), self.allow_local)}
             elif isinstance(secret, str) and secret.strip():
                 self.cfg = {"url": url, "path": path, "secret": secret.strip()}
             else:
