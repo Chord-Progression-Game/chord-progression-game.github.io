@@ -7,7 +7,7 @@
 import { h, clear } from './dom.js';
 import { richNodes } from './richtext.js';
 import { buildWidgets } from './theorywidgets.js';
-import { CHAPTERS, COURSE_TITLE, chapterById, taskCount } from '../game/theory_course.js';
+import { CHAPTERS, COURSE_TITLE, chapterById, taskCount, hasDoTask } from '../game/theory_course.js';
 import { GLOSSARY, noteOf } from '../game/glossary.js';
 
 const noteText = (n) => `※ ${GLOSSARY[n] ? noteOf(n) : n}`;
@@ -131,6 +131,7 @@ export class TheoryCourse {
     this._persist();
     this.onEvent('th_card', { id: card.id });
     const wasDone = !!t.tasks[card.id];
+    const hasDo = hasDoTask(card);                         // やってみる課題（クイズ・組み立てなど）がある1枚では、「聴いてみる」は課題に数えない（theory_course.js の taskCount と同じ決まり）
     this.pending = 0;
     const token = ++this.cardToken;
     const ctx = {
@@ -140,7 +141,8 @@ export class TheoryCourse {
       play: (notes, opts) => this.play(notes, opts),
       seq: (steps, opts) => this.seq(steps, opts),
       stopSeq: () => this.stopSeq(),
-      task: () => {
+      task: (kind = 'do') => {
+        if (kind === 'listen' && hasDo) return () => {};
         this.pending++;
         let fired = false;
         return () => {
@@ -156,6 +158,7 @@ export class TheoryCourse {
     const body = h('div', { class: 'th-body' });
     if (card.summary) body.append(h('div', { class: 'th-summary' }, h('b', { class: 'th-sumhead' }, `第${c.no}章のまとめ`), h('ul', {}, ...card.summary.map((s) => h('li', {}, ...richNodes(s))))));
     if (card.text) body.append(h('p', { class: card.summary ? 'th-text after' : 'th-text' }, ...richNodes(card.text)));
+    if (card.notice) body.append(h('div', { class: 'th-notice', role: 'note' }, ...richNodes(card.notice)));          // ことわり書き（「ここから先は、英語の音名で書きます」など）
     if (card.notes && card.notes.length) body.append(h('ul', { class: 'th-notes' }, ...card.notes.map((n) => h('li', {}, ...richNodes(noteText(n))))));
     if (card.art) body.append(buildWidgets(card.art, ctx));
     if (card.finale) body.append(h('div', { class: 'th-finale' }, h('button', { class: 'chip', id: 'th-back-home', onclick: () => this.home() }, '☰ 目次にもどる')));          // 「チュートリアルへ ▶」は、下の欄の右（同じボタンを2つ出さない）

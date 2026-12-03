@@ -6,9 +6,15 @@ import { h, clear } from './dom.js';
 import { buildArt, chip } from './slideart.js';
 import { richNodes } from './richtext.js';
 import { FIGURE_INFO } from '../core/figuremap.js';
+import { pieceEl } from './piece.js';
 
 // ---- 図の部品 ----
-const pc = (name, fn = 'T', cls = '') => h('span', { class: `ht-pc ${fn} ${cls}` }, name);
+// 駒: 3D の駒の絵（盤の駒と同じ見た目。2026-12-04 のご指定）。駒の表は、ページを描くときに受けとる（render の getContext）。表にない名前は、働きの色の四角
+let TABLE = null;
+const pc = (name, fn = 'T', cls = '') => {
+  const c = TABLE && TABLE.byName ? TABLE.byName(name) : null;
+  return c ? pieceEl(c, { symbol: '', cls: `ht-pc ${cls}` }) : h('span', { class: `ht-pc ${fn} ${cls}` }, name);
+};
 const cell = (n, content = null, cls = '', i = n - 1) => h('div', { class: `ht-cell ${cls}`, style: { '--i': i } }, h('i', {}, n), content);
 // 8つの場所（盤）。items: { 番号(1〜): [名前, 働き] または 'target'（空きの目印）または null }
 const board = (items = {}, { run = false, cols = 8, extra = [] } = {}) => h('div', { class: `ht-board${run ? ' run' : ''}`, style: { '--cols': cols } },
@@ -19,7 +25,10 @@ const board = (items = {}, { run = false, cols = 8, extra = [] } = {}) => h('div
     return cell(k + 1, null, it === 'rest' ? 'rest' : 'empty');
   }), ...extra);
 // 2段の駒（上 = 度数・下 = コードの名前）
-const pc2 = (top, bottom, fn = 'T') => h('span', { class: `ht-pc ${fn} two` }, h('b', {}, top), h('small', {}, bottom));
+const pc2 = (top, bottom, fn = 'T') => {
+  const c = TABLE && TABLE.byName ? TABLE.byName(top) : null;
+  return c ? pieceEl(c, { symbol: bottom, cls: 'ht-pc two' }) : h('span', { class: `ht-pc ${fn} two` }, h('b', {}, top), h('small', {}, bottom));
+};
 const tray = (names) => h('div', { class: 'ht-tray' }, ...names.map(([n, fn]) => pc(n, fn)));
 const tag = (text, cls = '') => h('span', { class: `ht-tag ${cls}` }, text);
 const row = (...kids) => h('div', { class: 'ht-row' }, ...kids);
@@ -206,12 +215,14 @@ export class HowTo {
 
   render() {
     const p = this.pages[this.index], last = this.index === this.pages.length - 1;
+    const ctx = this.getContext() || {};
+    TABLE = ctx.table || null;
     const card = h('div', { class: 'card ht-card', role: 'dialog', 'aria-label': '使い方', dataset: { page: p.id } },
       h('div', { class: 'ht-head' }, h('b', {}, '使い方'), h('h3', {}, p.title), h('span', { class: 'ht-count' }, `${this.index + 1} / ${this.pages.length}`),
         h('button', { class: 'chip', id: 'ht-close', onclick: () => this.close() }, '閉じる')),
       h('div', { class: 'ht-body' },
         h('p', { class: 'ht-lead' }, ...richNodes(p.lead)),                          // 用語は、青い下線（タップで説明）。全部の出現（richtext.js の LINK_ALL）
-        p.art(this.getContext()),
+        p.art(ctx),
         h('ul', { class: 'ht-notes' }, ...p.notes.map((n) => h('li', {}, ...richNodes(n))))),
       h('div', { class: 'ht-foot' },
         h('button', { class: 'chip', id: 'ht-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1) }, '◀ まえ'),

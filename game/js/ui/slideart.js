@@ -11,15 +11,19 @@
 //   2026-12-03（被験者の記録・指摘）: 下の駒の列の図は、ゲームの駒と同じ見た目（働きの色の帯・人型の絵・ローマ数字・アルファベット）にした（以前は、色つきの四角だけで「駒の画像ではなく分かりにくい」）。
 //     ドレミ・鍵盤の図は、タップすると、その音が鳴る（初心者の記録で、図の音をくり返しタップしていた）
 import { h } from './dom.js';
+import { pieceEl } from './piece.js';
 
 const FN = (chord) => (chord && chord.fn) || 'T';
 const chordOf = (ctx, name) => (ctx.table && ctx.table.byName ? ctx.table.byName(name) : null);
 
-// 駒（働きの色の小さな四角）。大きい字 = 度数の名前・その下の小さな字 = コードの名前（sub で指定。ctx.showSymbol なら、駒の表の記号）
-export function chip(ctx, name, { sub = null, dim = false, cls = '' } = {}) {
+// 駒。3D の駒の絵（盤の駒と同じ見た目。ui/piece.js）+ 板の上の文字。大きい字 = 度数の名前・その下の小さな字 = コードの名前（sub で指定。ctx.showSymbol なら、駒の表の記号）
+//   2026-12-04 のご指定: 色の四角ではなく、3D の駒の絵に。駒の表にない名前・絵が作れないとき（WebGL なし）は、働きの色の四角
+//   pose: 人型の姿勢を決めて描く（場面の「考える人」など）
+export function chip(ctx, name, { sub = null, dim = false, cls = '', pose = null } = {}) {
   const c = chordOf(ctx, name);
   const fn = name === '→' ? 'R' : FN(c);
   const symbol = sub !== null ? sub : (ctx.showSymbol && c && c.symbol ? c.symbol : null);
+  if (c) return pieceEl(c, { name, symbol: symbol || '', dim, pose, cls: `sl-chip${name.length >= 5 ? ' long' : ''}${cls ? ` ${cls}` : ''}` });
   return h('span', { class: `sl-chip ${fn}${dim ? ' dim' : ''}${name.length >= 5 ? ' long' : ''}${cls ? ` ${cls}` : ''}`, dataset: { chord: name } }, h('b', {}, name), symbol ? h('small', {}, symbol) : null);
 }
 
@@ -83,8 +87,7 @@ function story(spec, ctx0) {
       const up = spec.stairs ? { style: { '--lift': `${(it.step ?? i / 2) * 1.15}rem` } } : {};
       root.append(h('div', { class: `sl-actor${it.dim ? ' dim' : ''}`, ...up },
         it.say ? h('div', { class: 'sl-say' }, it.say) : null,
-        figure(ctx, it.c, it.pose),
-        chip(ctx, it.c, { sub: it.sub, dim: false }),
+        ...actorPiece(ctx, it),
         it.note ? h('small', { class: 'sl-cap' }, it.note) : null));
     } else if (it.gap) {
       root.append(h('div', { class: 'sl-break' }));
@@ -93,6 +96,13 @@ function story(spec, ctx0) {
     }
   });
   return root;
+}
+
+// 場面の役者: 3D の駒の絵（人型も、その姿勢で、駒の上に）。絵が作れないとき（色の四角）は、これまでどおり、人型の小さな絵 + 四角
+function actorPiece(ctx, it) {
+  const pc = chip(ctx, it.c, { sub: it.sub, dim: false, pose: it.pose || null, cls: 'actor' });
+  if (pc.classList.contains('pz') && !pc.classList.contains('flat')) return [pc];
+  return [figure(ctx, it.c, it.pose), pc];
 }
 
 function houseIcon(dim) {

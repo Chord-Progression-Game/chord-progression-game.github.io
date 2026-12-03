@@ -10,6 +10,9 @@ import { poseForChord } from '../core/figuremap.js';
 import { listExtras } from '../core/scorediff.js';
 import { slidesFor } from '../game/tutorial_slides.js';
 import { richNodes, richInto } from './richtext.js';
+import { pieceEl } from './piece.js';
+// ガイドの手順の、置く駒の絵（文に駒の名前があるので、読み上げでは飛ばす）
+const stepPiece = (chord) => { const el = pieceEl(chord, { cls: 'step-pz' }); el.setAttribute('aria-hidden', 'true'); return el; };
 
 // 技の札（スタンプ）は、出てから少しのあいだ、クリックを受けない（2026-12-03）。
 //   盤をタップして駒を置くと、技が決まって、札が、指の下（盤の上の段）に出ることがある。そのタップのクリックが、出たばかりの札に当たって、
@@ -201,7 +204,8 @@ export class HUD {
     }
     guide.steps.forEach((st, i) => {
       const cls = st.done ? 'step done' : (guide.next === st ? 'step now' : 'step');
-      this.stepBox.append(h('div', { class: cls }, h('span', { class: 'n' }, st.done ? '✓' : String(i + 1)), h('span', {}, st.text)));
+      const chord = st.id !== undefined && st.id !== null ? this.table.byId(st.id) : null;                         // 置く駒の絵（3D の駒。2026-12-04 のご指定）
+      this.stepBox.append(h('div', { class: cls }, h('span', { class: 'n' }, st.done ? '✓' : String(i + 1)), chord ? stepPiece(chord) : null, h('span', {}, st.text)));
     });
   }
 

@@ -7,8 +7,8 @@ import {
   parseNote, midiOf, nameOf, namesOfKey, whiteNote, isBlack, interval, stepWord, buildScale, stepsOf, MAJOR, NATURAL_MINOR,
   lowerDegrees, rotate, diatonicChord, chordSuffix, describeChord, voiceForPlay, diatonicByName, DIATONIC_TRIADS, DIATONIC_SEVENTHS, note, pcOf,
 } from '../js/core/theory.js';
-import { CHAPTERS, CARD_COUNT, taskCount } from '../js/game/theory_course.js';
-import { WIDGET_KINDS } from '../js/ui/theorywidgets.js';
+import { CHAPTERS, CARD_COUNT, taskCount, hasDoTask } from '../js/game/theory_course.js';
+import { WIDGET_KINDS, buildWidgets, progSteps } from '../js/ui/theorywidgets.js';
 import { GLOSSARY, splitRich } from '../js/game/glossary.js';
 
 export async function run(t) {
@@ -90,7 +90,7 @@ export async function run(t) {
   }
 
   // ============ 中身 ============
-  t.eq('6つの章（ご指定の順: 音名と音程 → スケール → さまざまなスケール → ダイアトニックコード → 4和音 → コード進行）', CHAPTERS.map((c) => c.title), ['音名と音程', 'スケールの基本', 'さまざまなスケール', 'ダイアトニックコード', '4和音のダイアトニックコード', 'コード進行とは']);
+  t.eq('6つの章（章の名前は、ご指定のとおり。2026-12-04 の2回目）', CHAPTERS.map((c) => c.title), ['音名と音程', 'スケールとインターバル', '色々なスケール', 'ダイアトニックコード（トライアド）', 'ダイアトニック（4和音）', 'コード進行とは']);
   t.ok('1枚の id は、ぜんぶちがう・全部で 30枚以上', new Set(CHAPTERS.flatMap((c) => c.cards.map((x) => x.id))).size === CARD_COUNT && CARD_COUNT >= 30);
   t.ok('どの章も、最後の1枚が「まとめ」（箇条書き 3〜5）', CHAPTERS.every((c) => { const l = c.cards[c.cards.length - 1]; return l.summary && l.summary.length >= 3 && l.summary.length <= 5 && c.cards.slice(0, -1).every((x) => !x.summary); }));
   const sum = (id) => CHAPTERS.find((c) => c.id === id).cards.slice(-1)[0].summary.join(' ');
@@ -132,7 +132,7 @@ export async function run(t) {
     }
     t.eq('クイズの形（選び・答え・正解の説明・まちがいのヒント）', bad, 0);
     const ans = (id, i) => { const it = quiz(id)[i]; return it.options[it.answer]; };
-    t.eq('クイズの答え ①: ソ = G・ヘ = ファ・A = イ（計算と同じ）', [ans('c1-2', 0), ans('c1-2', 1), ans('c1-2', 2)], [nameOf(P('G4'), 'letter'), nameOf(P('F4')), nameOf(P('A4'), 'iroha')]);
+    t.eq('クイズの答え ①: ソ = G・B = シ・イ = A（計算と同じ）', [ans('c1-2', 0), ans('c1-2', 1), ans('c1-2', 2)], [nameOf(P('G4'), 'letter'), nameOf(P('B4')), nameOf(P('A4'), 'letter')]);
     t.eq('クイズの答え ①: ド → ソ・レ → ファ・ミ → ミ の度', [ans('c1-4', 0), ans('c1-4', 1), ans('c1-4', 2)], [`${iv('C4', 'G4').deg}度`, `${iv('D4', 'F4').deg}度`, `${iv('E4', 'E4').deg}度`]);
     t.eq('クイズの答え ①: ミ → ファ・ファ → ソ・シ → ド', [ans('c1-5', 0), ans('c1-5', 1), ans('c1-5', 2)], [stepWord(iv('E4', 'F4').semis), stepWord(iv('F4', 'G4').semis), stepWord(iv('B4', 'C5').semis)]);
     t.eq('クイズの答え ④: Em の 3度・F の種類・Bm(♭5) の 5度', [ans('c4-3', 0), ans('c4-3', 1), ans('c4-5', 0)], [`${diatonicByName('Ⅲm').third}つ`, diatonicByName('Ⅳ').quality === 'major' ? 'メジャーコード' : 'マイナーコード', `${diatonicByName('Ⅶm(♭5)').fifth}つ`]);
@@ -156,5 +156,86 @@ export async function run(t) {
     t.eq('図の音が、鍵盤の中におさまる・コード進行の名前が、ダイアトニックコード', bad, 0);
   }
   t.eq('コードの聴きくらべの名前が、計算と同じ（C・Dm / CM7・G7）', [arts(allCards.find((c) => c.id === 'c4-3'))[0].chords.map((x) => describeChord(x.notes.map(P)).symbol), arts(allCards.find((c) => c.id === 'c5-2'))[0].chords.map((x) => describeChord(x.notes.map(P)).symbol)], [['C', 'Dm'], ['CM7', 'G7']]);
-  t.eq('順番の聴きくらべ（⑥）: 3つとも、同じ4つのコード（Ⅰ・Ⅳ・Ⅴ・Ⅵm）の並べかえ', arts(allCards.find((c) => c.id === 'c6-2'))[0].items.map((it) => [...it.cells].sort().join(',')), Array(3).fill(['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm'].sort().join(',')));
+  t.eq('順番の聴きくらべ（⑥）: 2つ目は、ご指定の Ⅳ → Ⅴ → Ⅵm → Ⅲm（シリアスな響きでループする）', arts(allCards.find((c) => c.id === 'c6-2'))[0].items.map((it) => [it.cells.join(' '), it.note]), [['Ⅰ Ⅴ Ⅵm Ⅳ', '明るさと切なさが、交互に来る'], ['Ⅳ Ⅴ Ⅵm Ⅲm', 'シリアスな響きでループする'], ['Ⅵm Ⅳ Ⅴ Ⅰ', '切なく始まって、明るく着く']]);
+  await round24(t, { P, allCards, arts });
+}
+
+// ============ 2026-12-04 の2回目のご指摘（英語の音名・始まりの音から組み立てる・押した音を消さない・ばらして聴く音・「→」・課題の数え方）============
+async function round24(t, { P, allCards, arts }) {
+  // 英語の音名: 第1章の「音名の3つの言い方」（ことわり書き）から先は、ドレミを使わない（移動ド・固定ドの1枚と、まとめの「ドレミ・CDE・ハニホ」を除く）
+  const SOLFA_TOKEN = /(^|[\s・（「、。→＝])(ド|レ|ミ|ファ|ソ|ラ|シ)(♯|♭)?(?=[\s・）」、。→＝]|$)/;
+  const texts = (c) => [c.title, c.text, c.notice, ...(c.notes || []), ...(c.summary || []), ...arts(c).flatMap((a) => [a.label, a.done, ...(a.chords || []).map((x) => x.label), ...(a.scales || []).map((x) => x.label), ...(a.targets || []).map((x) => x.prompt), ...(a.items || []).flatMap((it) => [it.q, it.ok, it.ng, it.label, it.note, ...(it.options || [])])])].filter((x) => typeof x === 'string');
+  const order = allCards.map((c) => c.id);
+  const after = order.slice(order.indexOf('c1-2') + 1).filter((id) => id !== 'c2-6' && id !== 'c2-7');                       // 移動ド・固定ドの1枚と、そのまとめ（「ド」と呼ぶこと自体が中身）
+  const bad = after.filter((id) => texts(allCards.find((c) => c.id === id)).some((x) => SOLFA_TOKEN.test(x)));
+  t.eq('「音名の3つの言い方」から先の文は、英語の音名（ドレミは、移動ド・固定ドの1枚だけ）', bad, []);
+  const c12 = allCards.find((c) => c.id === 'c1-2');
+  t.ok('「音名の3つの言い方」に、ここから先は英語の音名で書く、のことわり書き', !!c12.notice && /英語/.test(c12.notice) && /C・D・E・F・G・A・B/.test(c12.notice));
+  t.ok('問題の文は、それだけで意味が通る（「Ⅴ のコードは？」に「C メジャーキーのダイアトニックコードで」がつく）', ['c4-6', 'c5-4'].every((id) => arts(allCards.find((c) => c.id === id)).find((a) => a.kind === 'quiz').items.every((it) => /C メジャーキーのダイアトニックコードで/.test(it.q))));
+  // 課題の数え方: やってみる課題（クイズなど）がある1枚は、それだけを数える（聴く図は、数えない）
+  const tc = (id) => taskCount(allCards.find((c) => c.id === id));
+  t.eq('課題の数: クイズのある1枚は 1（聴く図は数えない）・聴くだけの1枚は 1・何もない1枚は 0', [tc('c2-6'), tc('c3-5'), tc('c4-3'), tc('c4-5'), tc('c5-2'), tc('c2-1'), tc('c6-2'), tc('c1-3'), tc('c1-7')], [1, 1, 1, 1, 1, 1, 1, 0, 0]);
+  t.ok('やってみる課題の判定（クイズ・組み立て・「○○ を押してみよう」はある / 聴くだけの1枚はない）', hasDoTask(allCards.find((c) => c.id === 'c2-6')) && hasDoTask(allCards.find((c) => c.id === 'c2-2')) && hasDoTask(allCards.find((c) => c.id === 'c1-6')) && !hasDoTask(allCards.find((c) => c.id === 'c6-2')));
+  // 「→」は、前のコードを、もう一度鳴らす（のばさない）。空きは休み
+  {
+    const st = progSteps(['Ⅰ', '→', 'Ⅳ', null, '→']);
+    t.ok('「→」のマス: 前と同じコードの音を、もう一度鳴らす（1マスずつ・のばさない）', JSON.stringify(st[1].notes) === JSON.stringify(st[0].notes) && st[0].notes.length >= 3 && st.every((x) => x.dur < x.next));
+    t.ok('空きのマスは休み・空きのあとの「→」も休み（前のコードが鳴っていない）', st[3].notes.length === 0 && st[4].notes.length === 0 && st[2].notes.length >= 3);
+  }
+  // 図を、にせの ctx で動かす（音を鳴らした記録をとる）
+  const fake = () => {
+    const log = { play: [], seq: [], stop: 0, done: 0 };
+    const ctx = { table: null, rich: (s) => [s], log: () => {}, play: (n, o) => { log.play.push([...n]); return true; }, seq: (steps) => { log.seq.push(steps.map((x) => x.notes)); return 1; }, stopSeq: () => { log.stop++; }, task: () => () => { log.done++; } };
+    return { ctx, log };
+  };
+  const mount = (spec, ctx) => { const el = buildWidgets(spec, ctx); document.body.append(el); return el; };
+  const key = (el, m) => el.querySelector(`.tk-key[data-midi="${m}"]`).click();
+  {
+    // 組み立て: 始まりの音（C）から押す。最後の C を押しても、その音が鳴るだけ（完成の音で上書きしない）
+    const { ctx, log } = fake();
+    const el = mount({ kind: 'build', tonic: 'C4', pattern: 'major', from: 'A3', to: 'D5' }, ctx);
+    const read = () => el.querySelector('.tk-read').textContent;
+    t.ok('組み立て: はじめは、始まりの音 C を押す案内', /始まりの音 C/.test(read()) && !el.querySelector('.tk-key.on'));
+    key(el, 62);
+    t.ok('組み立て: 始まりの音でない鍵盤（D）は、ちがうと出る', /始まりの音は C/.test(read()) && log.done === 0);
+    for (const m of [60, 62, 64, 65, 67, 69, 71]) key(el, m);
+    const seqBefore = log.seq.length, stopBefore = log.stop;
+    key(el, 72);
+    t.ok('組み立て: 最後の C を押すと、その C が鳴る・自動で全体を鳴らし直さない（音を止めない）', JSON.stringify(log.play[log.play.length - 1]) === '[72]' && log.seq.length === seqBefore && log.stop === stopBefore);
+    t.ok('組み立て: 8つ押すと、できた（課題 ✓）・「できたスケールを聴く」が出る', log.done === 1 && el.querySelector('.tw-build').classList.contains('is-done') && el.querySelector('.tb-listen').style.display !== 'none');
+    el.remove();
+  }
+  {
+    // 音程: 2つ目に押した鍵盤も、そのまま鳴る（あとから別の音を鳴らさない）
+    const { ctx, log } = fake();
+    const el = mount({ kind: 'interval', mode: 'plain', from: 'C4', to: 'C5' }, ctx);
+    key(el, 60); key(el, 67);
+    t.ok('音程: 2つ目の鍵盤（G）も、押したときに鳴る・自動で鳴らし直さない', JSON.stringify(log.play) === '[[60],[67]]' && log.seq.length === 0 && log.stop === 0);
+    el.querySelector('.th-btn.play').click();
+    t.ok('音程: 「2つの音を聴く」で、低い音 → 高い音 → いっしょに', JSON.stringify(log.seq[0]) === '[[60],[67],[60,67]]');
+    el.remove();
+  }
+  {
+    // コード: 鳴らす音は、鍵盤に出している音そのもの（C = C4・E4・G4。ベースや、オクターブ下の音を足さない）。ばらして聴くも同じ音
+    const { ctx, log } = fake();
+    const el = mount({ kind: 'chord', chords: [{ notes: ['C4', 'E4', 'G4'], label: 'C' }, { notes: ['G4', 'B4', 'D5', 'F5'], label: 'G7' }], from: 'C4', to: 'G5', listen: true }, ctx);
+    el.querySelectorAll('.th-btn.play')[0].click();
+    t.eq('コード: C は C4・E4・G4 だけ（鍵盤と同じ高さ）', log.play[log.play.length - 1], [60, 64, 67]);
+    el.querySelector('.th-arp').click();
+    t.eq('コード: ばらして聴くも、C4 → E4 → G4 の3つだけ', log.seq[log.seq.length - 1], [[60], [64], [67]]);
+    el.querySelectorAll('.th-btn.play')[1].click(); el.querySelector('.th-arp').click();
+    t.eq('コード: G7 をばらすと G4 → B4 → D5 → F5', log.seq[log.seq.length - 1], [[67], [71], [74], [77]]);
+    el.remove();
+  }
+  {
+    // ダイアトニックコード（Ⅰ〜Ⅶ）: Ⅱ を押すと Dm（D4・F4・A4）。ばらして聴くも同じ
+    const { ctx, log } = fake();
+    const el = mount({ kind: 'chords', size: 4, tonic: 'C4' }, ctx);
+    el.querySelector('.tc-pad[data-deg="1"]').click();
+    t.eq('Ⅰ〜Ⅶ: ⅠM7 は C4・E4・G4・B4', log.play[log.play.length - 1], [60, 64, 67, 71]);
+    el.querySelector('.th-arp').click();
+    t.eq('Ⅰ〜Ⅶ: ばらして聴く（ⅠM7）も、同じ4つの音', log.seq[log.seq.length - 1], [[60], [64], [67], [71]]);
+    t.ok('Ⅰ〜Ⅶ: 押すと、その駒（ⅠM7）が出る', !!el.querySelector('.tc-pz .pz[data-chord="ⅠM7"]'));
+    el.remove();
+  }
 }

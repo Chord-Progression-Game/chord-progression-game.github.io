@@ -144,11 +144,12 @@ export async function run(t) {
   {
     const ctx = { table, icons: { surprise: 'data:image/png;base64,AAAA' }, poseFor: poseForChord };
     const st = buildArt({ kind: 'story', items: [{ c: 'Ⅴ7', say: 'そわそわ' }, { arrow: 'strong', text: 'ぐいっ' }, { house: 'Ⅰ', say: 'ほっ' }] }, ctx);
-    t.ok('場面: Ⅴ7 の人型は、駒の姿勢（surprise）の絵', !!st.querySelector('.sl-actor img.sl-fig[data-pose="surprise"]'));
+    t.ok('場面: Ⅴ7 は、3D の駒の絵（人型は、駒の姿勢 surprise）。絵が作れない環境では、人型の小さな絵 + 四角', !!(st.querySelector('.sl-actor .sl-chip.pz[data-chord="Ⅴ7"][data-pose="surprise"] img') || st.querySelector('.sl-actor img.sl-fig[data-pose="surprise"]')));
+    t.ok('場面: 3D の駒の絵があるときは、人型の小さな絵を重ねて出さない（人型が2つにならない）', !st.querySelector('.sl-actor .sl-chip.pz:not(.flat)') || !st.querySelector('.sl-actor img.sl-fig'));
     t.ok('場面: ひとこと・矢印（強い）・家の絵', st.querySelectorAll('.sl-say').length === 2 && !!st.querySelector('.sl-arrow.strong') && !!st.querySelector('.sl-house svg'));
     t.ok('場面: 駒の色は、働き（Ⅴ7 = D・Ⅰ = T）', st.querySelector('.sl-chip[data-chord="Ⅴ7"]').classList.contains('D') && st.querySelector('.sl-chip[data-chord="Ⅰ"]').classList.contains('T'));
     const noIcon = buildArt({ kind: 'story', items: [{ c: 'Ⅰ' }] }, { table, icons: {}, poseFor: poseForChord });
-    t.ok('人型の絵がないとき（icons が空）は、絵なしで、駒だけ（エラーにしない）', !noIcon.querySelector('img') && !!noIcon.querySelector('.sl-chip'));
+    t.ok('人型の小さな絵がないとき（icons が空）も、駒は出る（エラーにしない。人型の小さな絵は出さない）', !noIcon.querySelector('img.sl-fig') && !!noIcon.querySelector('.sl-chip'));
     const bd = buildArt({ kind: 'board', cells: { 2: 'ⅣM7', 3: 'Ⅴ7' }, ghost: { 4: 'Ⅰ' }, mark: [4], flags: { 4: 'フレーズの終わり', 8: 'フレーズの終わり' }, badge: { 2: '？ −100' }, braces: [[3, 2, '終止', 'trick']], cols: 8 }, ctx);
     t.ok('盤: 8つの場所・駒2つ・置いてほしい駒1つ・縁取り1つ・旗2つ・札1つ・かっこ1つ', bd.querySelectorAll('.sl-cell').length === 8 && bd.querySelectorAll('.sl-cell.has').length === 2 && bd.querySelectorAll('.sl-cell.ghost').length === 1 && bd.querySelectorAll('.sl-cell.mark').length === 1 && bd.querySelectorAll('.sl-flag').length === 2 && bd.querySelectorAll('.sl-badge').length === 1 && bd.querySelectorAll('.sl-brace').length === 1);
     t.ok('盤: 8番の旗は、右にそろえる（はみ出さない）・1番の旗は、左にそろえる', bd.querySelector('.sl-cell[data-slot="8"] .sl-flag').classList.contains('at-r'));

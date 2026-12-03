@@ -86,6 +86,7 @@ echo "== 第22弾: 被験者の記録から見つけた不具合（iPhone のト
 python3 tools/host_tests/test_round22_ui.py
 echo "== 第23弾: 音楽理論の基礎（6つの章・鍵盤・クイズ・組み立て・コード・コード進行）・機能の案内（はじめての吹き出し）・振動の確認ページの K（PC・スマホ縦・横）=="
 python3 tools/host_tests/test_round23_ui.py
+python3 tools/host_tests/test_round24_ui.py
 echo "== 第14弾: 遊びの記録（開発用 ?rec=...）。ブリッジの受け口・本物の Chrome での記録・質問・保存・分析 =="
 python3 tools/host_tests/test_telemetry.py
 python3 tools/host_tests/test_recorder_ui.py

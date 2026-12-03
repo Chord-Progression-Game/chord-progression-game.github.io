@@ -766,7 +766,9 @@ async function main() {
     $('#btn-howto-title').addEventListener('click', () => howto.open());
     $('#btn-howto').addEventListener('click', () => howto.open());
     $('#btn-unlock').addEventListener('click', () => { save.unlockAll = !save.unlockAll; writeSave(save); hud.toast(save.unlockAll ? '全ステージを開きました（デモ用）' : '元に戻しました'); });
-    $('#btn-reset').addEventListener('click', () => { if (confirm('進み具合（クリア・図鑑・ベスト・メロディの記録）をすべてリセットしますか？\n（保存したプリセットと、つくったメロディ・自作コード・取り込んだリズムは残ります）')) { const keep = { presets: save.presets, library: save.library, chordbook: save.chordbook, userMelody: save.userMelody, userMelodyOn: save.userMelodyOn, volume: save.volume, volumeSet: save.volumeSet, mix: save.mix, help: save.help, haptics: save.haptics, hints: save.hints }; Object.assign(save, resetSave(), keep); writeSave(save); hud.toast('リセットしました（プリセット・メロディ・自作コード・取り込んだリズムは残してあります）'); showTitle(); } });
+    // 進み具合のリセット: クリア・図鑑・ベスト・メロディの記録・音楽理論の基礎の進み具合・機能の案内（はじめての人への吹き出し）を、はじめにもどす（展示で、次の人に、はじめからの案内が出る。2026-12-04 のご指定）
+    //   保存の中の、残すもの（keep）以外は、全部消す（以前は Object.assign で上書きしただけで、はじめの形にないキー〈tours・theory〉が残っていた）
+    $('#btn-reset').addEventListener('click', () => { if (confirm('進み具合（クリア・図鑑・ベスト・メロディの記録・音楽理論の基礎・機能の案内の表示）をすべてリセットしますか？\n（保存したプリセットと、つくったメロディ・自作コード・取り込んだリズムは残ります）')) { const keep = { presets: save.presets, library: save.library, chordbook: save.chordbook, userMelody: save.userMelody, userMelodyOn: save.userMelodyOn, volume: save.volume, volumeSet: save.volumeSet, mix: save.mix, help: save.help, haptics: save.haptics, hints: save.hints }; for (const k of Object.keys(save)) delete save[k]; Object.assign(save, resetSave(), keep); writeSave(save); hud.toast('リセットしました（機能の案内も、もう一度出ます。プリセット・メロディ・自作コード・取り込んだリズムは残してあります）'); showTitle(); } });
     $('#btn-menu').addEventListener('click', openPause);
     $$('#pause [data-act]').forEach((b) => b.addEventListener('click', () => {
       if (app.state !== 'pause') return;                         // メニューが開いているときだけ（見えていないボタンが、押されても、何も起きない）

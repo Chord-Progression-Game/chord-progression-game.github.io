@@ -97,7 +97,7 @@ def scenario_slides(ch, port, label, touch):
     check("%s: 1枚目・「1 / 4」・ステージ t01" % label, ch.eval("JSON.stringify([document.querySelector('.sl-count').textContent, document.querySelector('.sl-card').dataset.stage])"), '["1 / 4","t01"]')
     check("%s: 1枚目の文は、ご指定のとおり" % label, slide_text(ch), T01[0])
     ok("%s: 1枚目の絵: 人型（そわそわ）・ひとこと・矢印・家" % label, ch.eval("!!document.querySelector('.sl-story .sl-say') && !!document.querySelector('.sl-story .sl-arrow') && !!document.querySelector('.sl-story .sl-house svg') && !!document.querySelector('.sl-story .sl-chip[data-chord=\"Ⅴ7\"]')"))
-    ok("%s: 人型の絵（駒の上の人型と同じ姿勢の、小さな絵）が出ている" % label, ch.eval("(() => { const i = document.querySelector('.sl-story img.sl-fig'); return !!i && i.dataset.pose === 'surprise' && i.complete && i.naturalWidth > 10; })()"))
+    ok("%s: 人型の絵（駒の上の人型と同じ姿勢。2026-12-04 から、3D の駒の絵）が出ている" % label, ch.eval("(() => { const p = document.querySelector('.sl-story .sl-chip.pz[data-pose]'); const i = p ? p.querySelector('img') : document.querySelector('.sl-story img.sl-fig'); const pose = p ? p.dataset.pose : i && i.dataset.pose; return !!i && pose === 'surprise' && i.complete && i.naturalWidth > 10; })()"))
     ok("%s: 遊ぶ画面の上に重なる（盤の操作・演奏は、うしろ）" % label, ch.eval("document.querySelector('#slides').getBoundingClientRect().width >= window.innerWidth - 2"))
     # --- つぎへ・まえへ
     press(ch, "#sl-next", touch)

@@ -78,6 +78,62 @@ const EYE_RATIO = Math.hypot(0.74, 0.62);
 const BASE_EYE = 12.6 * EYE_RATIO;
 const FOG_GAP_NEAR = 20 - BASE_EYE, FOG_GAP_FAR = 40 - BASE_EYE;
 
+// 1つの駒（働きの色の板・度数の名前・上の人型）を作る。盤（SceneManager._makePiece）と、平らな画面に出す駒の絵（render/pieceicons.js）で、同じものを使う
+//   half: 分割したマスの、半分の駒 / figures: 人型をのせるか（false なら、働きの形）/ light: 指で遊ぶ端末の軽い人型 / label: 板の上の文字を描くか / pose: 人型の姿勢（省くと、その駒の姿勢）
+export function buildPieceGroup(chord, { half = false, figures = true, light = false, label: withLabel = true, pose = null } = {}) {                                            // half: 分割したマスの、半分の駒（幅 0.62。文字・形は、小さく）
+  const g = new THREE.Group();
+  const col = new THREE.Color(chord.color || FN_COLORS[chord.fn] || FN_COLORS.X);        // 自作コード・編集したコードは、選んだ色
+  const tileCol = col.clone().multiplyScalar(0.8);
+  const tile = new THREE.Mesh(new RoundedBoxGeometry(half ? 0.62 : 1.34, 0.22, 1.34, 4, 0.09),
+    new THREE.MeshStandardMaterial({ color: tileCol, roughness: 0.6, metalness: 0, emissive: col, emissiveIntensity: 0.0 }));
+  tile.position.y = 0.11; tile.castShadow = true; tile.receiveShadow = true;
+  g.add(tile);
+  const label = new THREE.Mesh(half ? new THREE.PlaneGeometry(0.9, 0.45) : new THREE.PlaneGeometry(1.2, 0.6), new THREE.MeshBasicMaterial({ map: pieceLabelTexture(chord.name, chord.isRepeat ? '' : chord.symbol), transparent: true, toneMapped: false }));
+  label.rotation.x = -Math.PI / 2; label.position.set(0, 0.225, 0.3);
+  if (withLabel) g.add(label); else { label.geometry.dispose(); label.material.map.dispose(); label.material.dispose(); }
+  if (figures && !chord.isRepeat && !chord.shape) {                         // 駒の上の人型（自分で形を選んだ駒と「→」は、これまでどおりの形）
+    const fig = new Figure({ seed: Math.random() * 6, detail: light ? 'low' : 'high' });
+    fig.setPose(pose || poseForChord(chord), { snap: true });
+    fig.group.scale.setScalar(half ? FIGURE_SCALE * 0.55 : FIGURE_SCALE);
+    fig.group.position.set(0, 0.22, half ? -0.3 : -0.27);
+    g.add(fig.group);
+    g.userData = { tile, shape: fig.group, figure: fig, shapeBaseY: 0.22, label, spin: 0 };
+    return g;
+  }
+  const shapeMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, metalness: 0, emissive: col, emissiveIntensity: 0 });
+  const key = chord.shape || ({ T: 'sphere', SD: 'cube', D: 'cone', R: 'arrow' }[chord.fn] || 'octa');       // 形: 自分で選んだ形があれば、それ。なければ、働きの形
+  let shape, h, spin = 1;
+  switch (key) {
+    case 'sphere': shape = new THREE.Mesh(new THREE.SphereGeometry(0.34, 36, 24), shapeMat); h = 0.34; spin = 0.2; break;
+    case 'cube': shape = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.56, 0.56, 4, 0.09), shapeMat); shape.rotation.y = Math.PI / 4; h = 0.28; break;
+    case 'cone': shape = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.8, 4), shapeMat); shape.rotation.y = Math.PI / 4; h = 0.4; break;
+    case 'cylinder': shape = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.62, 36), shapeMat); h = 0.31; break;
+    case 'ring': shape = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.1, 18, 44), shapeMat); h = 0.42; break;
+    case 'star': {                                                  // 星: 立てた、厚みのある星
+      const st = new THREE.Shape();
+      for (let i = 0; i < 10; i++) { const r = i % 2 === 0 ? 0.44 : 0.19, a = Math.PI / 2 + (i * Math.PI) / 5; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i === 0) st.moveTo(x, y); else st.lineTo(x, y); }
+      st.closePath();
+      const geo = new THREE.ExtrudeGeometry(st, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 });
+      geo.translate(0, 0, -0.08);
+      shape = new THREE.Mesh(geo, shapeMat); h = 0.44; spin = 0.6; break;
+    }
+    case 'arrow': {                                                 // 「→」: 板の上に寝かせた、平たい矢印
+      const a = new THREE.Shape();
+      a.moveTo(-0.42, -0.09); a.lineTo(0.12, -0.09); a.lineTo(0.12, -0.24); a.lineTo(0.44, 0); a.lineTo(0.12, 0.24); a.lineTo(0.12, 0.09); a.lineTo(-0.42, 0.09); a.closePath();
+      const geo = new THREE.ExtrudeGeometry(a, { depth: 0.14, bevelEnabled: false });
+      geo.rotateX(-Math.PI / 2);
+      shape = new THREE.Mesh(geo, shapeMat); h = 0; spin = 0; break;
+    }
+    default: shape = new THREE.Mesh(new THREE.OctahedronGeometry(0.42), shapeMat); shape.scale.y = 1.25; h = 0.46;
+  }
+  if (half) { shape.scale.multiplyScalar(0.55); h *= 0.55; }
+  shape.position.set(0, 0.22 + h, half ? -0.3 : -0.27); shape.castShadow = true;
+  g.add(shape);
+  g.userData = { tile, shape, shapeBaseY: shape.position.y, label, spin };
+  return g;
+}
+
+
 export class SceneManager {
   constructor(canvas) {
     this.canvas = canvas;
@@ -415,58 +471,7 @@ export class SceneManager {
   }
 
   // ---------------------------------------------------------------- 駒
-  _makePiece(chord, { half = false } = {}) {                                            // half: 分割したマスの、半分の駒（幅 0.62。文字・形は、小さく）
-    const g = new THREE.Group();
-    const col = new THREE.Color(chord.color || FN_COLORS[chord.fn] || FN_COLORS.X);        // 自作コード・編集したコードは、選んだ色
-    const tileCol = col.clone().multiplyScalar(0.8);
-    const tile = new THREE.Mesh(new RoundedBoxGeometry(half ? 0.62 : 1.34, 0.22, 1.34, 4, 0.09),
-      new THREE.MeshStandardMaterial({ color: tileCol, roughness: 0.6, metalness: 0, emissive: col, emissiveIntensity: 0.0 }));
-    tile.position.y = 0.11; tile.castShadow = true; tile.receiveShadow = true;
-    g.add(tile);
-    const label = new THREE.Mesh(half ? new THREE.PlaneGeometry(0.9, 0.45) : new THREE.PlaneGeometry(1.2, 0.6), new THREE.MeshBasicMaterial({ map: pieceLabelTexture(chord.name, chord.isRepeat ? '' : chord.symbol), transparent: true, toneMapped: false }));
-    label.rotation.x = -Math.PI / 2; label.position.set(0, 0.225, 0.3);
-    g.add(label);
-    if (this.figuresOn && !chord.isRepeat && !chord.shape) {                         // 駒の上の人型（自分で形を選んだ駒と「→」は、これまでどおりの形）
-      const fig = new Figure({ seed: Math.random() * 6, detail: this.light ? 'low' : 'high' });
-      fig.setPose(poseForChord(chord), { snap: true });
-      fig.group.scale.setScalar(half ? FIGURE_SCALE * 0.55 : FIGURE_SCALE);
-      fig.group.position.set(0, 0.22, half ? -0.3 : -0.27);
-      g.add(fig.group);
-      g.userData = { tile, shape: fig.group, figure: fig, shapeBaseY: 0.22, label, spin: 0 };
-      return g;
-    }
-    const shapeMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, metalness: 0, emissive: col, emissiveIntensity: 0 });
-    const key = chord.shape || ({ T: 'sphere', SD: 'cube', D: 'cone', R: 'arrow' }[chord.fn] || 'octa');       // 形: 自分で選んだ形があれば、それ。なければ、働きの形
-    let shape, h, spin = 1;
-    switch (key) {
-      case 'sphere': shape = new THREE.Mesh(new THREE.SphereGeometry(0.34, 36, 24), shapeMat); h = 0.34; spin = 0.2; break;
-      case 'cube': shape = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.56, 0.56, 4, 0.09), shapeMat); shape.rotation.y = Math.PI / 4; h = 0.28; break;
-      case 'cone': shape = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.8, 4), shapeMat); shape.rotation.y = Math.PI / 4; h = 0.4; break;
-      case 'cylinder': shape = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.62, 36), shapeMat); h = 0.31; break;
-      case 'ring': shape = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.1, 18, 44), shapeMat); h = 0.42; break;
-      case 'star': {                                                  // 星: 立てた、厚みのある星
-        const st = new THREE.Shape();
-        for (let i = 0; i < 10; i++) { const r = i % 2 === 0 ? 0.44 : 0.19, a = Math.PI / 2 + (i * Math.PI) / 5; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i === 0) st.moveTo(x, y); else st.lineTo(x, y); }
-        st.closePath();
-        const geo = new THREE.ExtrudeGeometry(st, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 });
-        geo.translate(0, 0, -0.08);
-        shape = new THREE.Mesh(geo, shapeMat); h = 0.44; spin = 0.6; break;
-      }
-      case 'arrow': {                                                 // 「→」: 板の上に寝かせた、平たい矢印
-        const a = new THREE.Shape();
-        a.moveTo(-0.42, -0.09); a.lineTo(0.12, -0.09); a.lineTo(0.12, -0.24); a.lineTo(0.44, 0); a.lineTo(0.12, 0.24); a.lineTo(0.12, 0.09); a.lineTo(-0.42, 0.09); a.closePath();
-        const geo = new THREE.ExtrudeGeometry(a, { depth: 0.14, bevelEnabled: false });
-        geo.rotateX(-Math.PI / 2);
-        shape = new THREE.Mesh(geo, shapeMat); h = 0; spin = 0; break;
-      }
-      default: shape = new THREE.Mesh(new THREE.OctahedronGeometry(0.42), shapeMat); shape.scale.y = 1.25; h = 0.46;
-    }
-    if (half) { shape.scale.multiplyScalar(0.55); h *= 0.55; }
-    shape.position.set(0, 0.22 + h, half ? -0.3 : -0.27); shape.castShadow = true;
-    g.add(shape);
-    g.userData = { tile, shape, shapeBaseY: shape.position.y, label, spin };
-    return g;
-  }
+  _makePiece(chord, { half = false } = {}) { return buildPieceGroup(chord, { half, figures: this.figuresOn, light: this.light }); }       // 駒の形は buildPieceGroup（駒の絵 render/pieceicons.js も、同じものを使う）
 
   // half: このマスは分割されている（前半の駒として、左に、半分の大きさで置く）
   setPiece(slot, chord, { animate = true, half = false } = {}) {

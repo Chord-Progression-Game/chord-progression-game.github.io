@@ -196,14 +196,12 @@
 .g7-cell small { color: var(--dim); font-size: 0.74rem; }
 .g7-cell.on { background: var(--text); color: var(--bg); border-color: var(--text); }
 .g7-cell.on small { color: var(--bg); }
-.tw-clist { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: 0.35rem; }
-.tl-chip { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; padding: 0.45rem 0.1rem; border: 1px solid var(--line-2); border-top-width: 3px; border-radius: 4px; background: var(--panel); color: var(--text); font: inherit; line-height: 1.2; }
-.tl-chip b { font-size: 0.95rem; }
-.tl-chip small { color: var(--accent); font-weight: 800; font-size: 0.78rem; }
-.tl-chip span { color: var(--dim); font-size: 0.64rem; font-weight: 700; }
-.tl-chip.major { border-top-color: var(--accent); }
-.tl-chip.minor { border-top-color: #66a0dc; }
-.tl-chip.hit { background: #2f2b22; }
+.tw-clist { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: 0.4rem; }
+.tl-chip { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.3rem 0.1rem 0.4rem; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; line-height: 1.2; cursor: pointer; }
+.tl-chip .pz { --pz-w: min(4.8rem, 100%); }
+.tl-chip > span:last-child { color: var(--dim); font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
+.tl-chip.hit { background: #2f2b22; border-color: var(--accent); }
+.tl-chip.hit .pz { transform: translateY(-0.2rem); filter: brightness(1.15); }
 
 /* ---- コード進行 ---- */
 .tp-row { display: flex; flex-direction: column; gap: 0.4rem; padding-top: 0.55rem; border-top: 1px solid var(--line); }
@@ -211,22 +209,32 @@
 .tp-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .tp-note { color: var(--dim); font-size: 0.85rem; font-weight: 700; }
 .tp-row.tried .th-btn.play { border-color: var(--ok); }
-.tp-cells { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0.25rem; }
-.tp-chip { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 2.7rem; padding: 0.15rem 0.1rem; border-radius: 3px; background: var(--T); color: #1c1a17; line-height: 1.1; transition: transform 0.1s; }
-.tp-chip.SD { background: var(--SD); color: #fff; }
-.tp-chip.D { background: var(--D); color: #fff; }
-.tp-chip.R { background: var(--R); color: #1c1a17; }
-.tp-chip b { font-size: 0.95rem; white-space: nowrap; }
-.tp-chip small { font-size: 0.66rem; opacity: 0.85; white-space: nowrap; }
-.tp-chip.hit, .tp-slot.hit { outline: 3px solid var(--text); outline-offset: 1px; transform: translateY(-2px); }
-.tp-cells.compose .tp-slot { min-height: 3.3rem; padding: 0; border: 1px dashed var(--line-2); border-radius: 4px; background: var(--panel); display: flex; align-items: center; justify-content: center; }
-.tp-slot.has { border-style: solid; }
-.tp-slot.has .tp-chip { width: 100%; height: 100%; }
+.tp-cells { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0.25rem; justify-items: center; align-items: end; }
+.tp-cells .pz { --pz-w: min(5.2rem, 100%); }
+.tp-cells.compose { align-items: stretch; }
+.tp-cells.compose .tp-slot { min-height: 5.4rem; width: 100%; padding: 0.15rem; border: 1px dashed var(--line-2); border-radius: 6px; background: var(--panel); display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; }
+.tp-slot.has { border-style: solid; cursor: pointer; }
+.tp-slot.hit { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.tp-slot.hit .pz { transform: translateY(-0.25rem); filter: brightness(1.18) drop-shadow(0 0 0.35rem rgba(255, 226, 150, 0.85)); }
 .tp-slot i { color: var(--faint); font: 600 0.85rem var(--num); font-style: normal; }
-.tp-palette { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: center; }
-.tp-pick { padding: 0; border: 0; background: none; }
-.tp-pick .tp-chip { min-width: 3.6rem; padding: 0.3rem 0.45rem; }
-.tp-pick:active .tp-chip { transform: translateY(1px); }
+.tp-palette { display: flex; flex-wrap: wrap; gap: 0.3rem; justify-content: center; }
+.tp-pick { padding: 0.1rem; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; }
+.tp-pick:hover { border-color: var(--line-2); background: var(--panel); }
+.tp-pick .pz { --pz-w: 4.9rem; }
+.tp-pick:active .pz { transform: translateY(2px); }
+
+/* ---- 駒の絵のある、コードの説明（Ⅰ〜Ⅶ のボタンを押したとき）---- */
+.tc-info.with-pz { display: flex; align-items: flex-start; gap: 0.8rem; }
+.tc-info.with-pz .tc-pz { flex: none; }
+.tc-info.with-pz .tc-pz .pz { --pz-w: 5.6rem; }
+.tc-info.with-pz .tc-txt { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.tc-info.with-pz > .th-cap { margin: 0; }
+
+/* ---- ことわり書き（「ここから先は、英語の音名で書きます」）---- */
+.th-notice { padding: 0.6rem 0.8rem; border: 1px solid var(--accent); border-left-width: 4px; border-radius: 4px; background: rgba(233, 185, 63, 0.1); font-weight: 700; line-height: 1.6; }
+/* ---- 移動ドと固定ド: 音名の段 ---- */
+.mv-h.nm { color: var(--text); }
+.mv-c.nm { color: var(--accent); }
 
 /* ================================================================ 機能の案内（コーチマーク）*/
 #coach { position: fixed; inset: 0; z-index: 90; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -284,8 +292,9 @@ body.coach-on #toasts { visibility: hidden; }
   .st-step small { font-size: 0.58rem; }
   .st-stairs { height: 10rem; gap: 0.15rem; }
   .st-step { height: calc(2.1rem + var(--h) * 0.5rem); }
-  .tp-chip b { font-size: 0.8rem; }
-  .tp-chip small { font-size: 0.58rem; }
+  .tp-cells.compose .tp-slot { min-height: 4.4rem; }
+  .tp-pick .pz { --pz-w: 3.5rem; }
+  .tc-info.with-pz .tc-pz .pz { --pz-w: 4.4rem; }
   .cm-bubble { max-width: calc(100vw - 20px); }
 }
 @media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {        /* 横持ち: 鍵盤を低く。本文はスクロール */
@@ -299,3 +308,6 @@ body.coach-on #toasts { visibility: hidden; }
   .st-stairs { height: 8.5rem; }
   .st-step { height: calc(1.9rem + var(--h) * 0.4rem); }
 }
+/* 「聴いた: 1 / 3」の数（2026-12-04 の2回目。どこまでで「できた」かを見せる）*/
+.th-heard.ok { color: var(--ok); font-weight: 800; }
+.tw-prog > .th-row + .tp-row { border-top: 0; padding-top: 0.1rem; }

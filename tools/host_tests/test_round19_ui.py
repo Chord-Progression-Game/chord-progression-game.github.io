@@ -278,7 +278,7 @@ def scenario_slides(ch, port, label, phone):
 def scenario_weak(ch, port):
     open_game(ch, port, audio=False)
     ch.eval("__app.startStage(__stages.find((s) => s.id === 't02'), 'tutorial')"); time.sleep(0.9)
-    check("弱進行（チュートリアル）: 手順は、2つだけ（1番に Ⅳ・2番に Ⅰ）・Ⅱm は、駒にない", ch.eval("[[...document.querySelectorAll('#guide-body .steps .step')].map((e) => e.textContent.replace(/^\\d+/, '')), !!document.querySelector('#tray .pc[data-id=\"%d\"]')]" % cid(ch, "Ⅱm")), [["番に「Ⅳ」を置こう", "番に「Ⅰ」を置こう"], False])
+    check("弱進行（チュートリアル）: 手順は、2つだけ（1番に Ⅳ・2番に Ⅰ）・Ⅱm は、駒にない", ch.eval("[[...document.querySelectorAll('#guide-body .steps .step')].map((e) => e.querySelector(':scope > span:last-child').textContent.replace(/^\\d+/, '')), !!document.querySelector('#tray .pc[data-id=\"%d\"]')]" % cid(ch, "Ⅱm")), [["番に「Ⅳ」を置こう", "番に「Ⅰ」を置こう"], False])
     ch.eval("__app.game.place(0, __app.table.byName('Ⅳ').id)"); time.sleep(0.3)
     ch.eval("__app.game.place(1, __app.table.byName('Ⅰ').id)"); time.sleep(0.8)
     check("弱進行（チュートリアル）: Ⅳ → Ⅰ だけで、クリア（Ⅰ のあとの Ⅱm は、いらない）", ch.eval("__app.game.cleared"), True)
