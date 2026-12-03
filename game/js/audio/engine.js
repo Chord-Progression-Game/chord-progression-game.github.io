@@ -309,6 +309,9 @@ export class AudioEngine {
     this.events.push({ type: 'stop', time: t });
   }
 
+  // 演奏していないときに鳴らした試聴の音（予約ずみも）を、すっと消す（「音楽理論の基礎」で、次の音を鳴らす前・1枚を変えたとき。2026-12-04）。演奏中は、何もしない（stop を使う）
+  silence(tc = 0.04) { if (!this.playing) this._cutSession(tc); }
+
   // 鳴っている音（これから鳴る予約ずみの音も）を、すっと消して、あたらしい「演奏ごとの出口」にする（止めたとき・シークバーをつかんだとき）
   _cutSession(tc = 0.04) {
     if (!this.session) return;

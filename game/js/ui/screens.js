@@ -3,7 +3,7 @@ import { $, $$, h, clear } from './dom.js';
 import { trickTitle, trickSub } from './hud.js';
 import { richNodes } from './richtext.js';
 
-const NAMES = ['splash', 'title', 'stages', 'hud', 'pause', 'presets', 'studio', 'chordlab', 'trickdetail', 'libimport', 'howto', 'slides', 'result'];
+const NAMES = ['splash', 'title', 'stages', 'hud', 'pause', 'presets', 'studio', 'chordlab', 'trickdetail', 'libimport', 'howto', 'slides', 'theory', 'result'];
 
 export class Screens {
   constructor() {

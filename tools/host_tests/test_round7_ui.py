@@ -125,7 +125,7 @@ def main():
             ch.eval("__app.showTitle()")
             time.sleep(0.5)
             check("タイトルのメニュー: 順番と名前", ch.eval("[...document.querySelectorAll('#title .menu button')].map(b => b.querySelector('span').firstChild.textContent)"),
-                  ["チュートリアル", "チュートリアルを選ぶ", "メロディーにコードをつける", "チャレンジステージ", "フリープレイ", "タイムアタック", "対戦"])
+                  ["音楽理論の基礎", "チュートリアル", "チュートリアルを選ぶ", "メロディーにコードをつける", "チャレンジステージ", "フリープレイ", "タイムアタック", "対戦"])          # 2026-12-04: いちばん上に「音楽理論の基礎」
             click(ch, *center(ch, '#title .menu button[data-act=challenge]'))
             time.sleep(0.6)
             check("タイムアタック: 見出しは TIME ATTACK・タイマーがある", ch.eval("[document.querySelector('#stage-no').textContent, document.querySelector('#stage-title').textContent, !document.querySelector('#timer').classList.contains('hidden')]"), ["TIME ATTACK", "タイムアタック", True])

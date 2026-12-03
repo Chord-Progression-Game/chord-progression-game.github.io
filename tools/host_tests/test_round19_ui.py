@@ -167,10 +167,10 @@ def scenario_no_switch(ch, port, label, query="", want_mode=None, ios=False):
 
 # ---------------------------------------------------------------- ② ヒントは、はじめから ON
 def scenario_hints(ch, port):
-    ch.open("http://127.0.0.1:%d/index.html?slides=0" % port, auto_query=False)                 # hints= を付けない: 本物の、はじめの状態
+    ch.open("http://127.0.0.1:%d/index.html?slides=0&tour=0" % port, auto_query=False)                 # hints= を付けない: 本物の、はじめの状態
     ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
     ch.eval("localStorage.removeItem('chordlines.v1')")
-    ch.open("http://127.0.0.1:%d/index.html?slides=0" % port, auto_query=False)
+    ch.open("http://127.0.0.1:%d/index.html?slides=0&tour=0" % port, auto_query=False)
     ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
     ch.eval("__app.begin(false).then(() => true)")
     ch.wait_for("__app.state === 'title'", timeout=90)
@@ -189,7 +189,7 @@ def scenario_hints(ch, port):
     ok("ヒント: 駒を1つ置くと、次の候補の札（3Dの透けた札）が出る", ch.eval("__app.scene.ghosts.length") > 0)
     click(ch, *center(ch, '#btn-hint')); time.sleep(0.4)
     check("ヒント: 上の「ヒント」を押すと、OFF（候補は、消える）", ch.eval("[__app.game.hintsOn, __app.scene.ghosts.length]"), [False, 0])
-    ch.open("http://127.0.0.1:%d/index.html?slides=0" % port, auto_query=False)
+    ch.open("http://127.0.0.1:%d/index.html?slides=0&tour=0" % port, auto_query=False)
     ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
     ch.eval("__app.begin(false).then(() => true)")
     ch.wait_for("__app.state === 'title'", timeout=90)
@@ -197,7 +197,7 @@ def scenario_hints(ch, port):
     check("ヒント: OFF にした好みは、読み込み直しても、残る", ch.eval("[__app.game.hintsOn, __app.save.hints]"), [False, False])
     click(ch, *center(ch, '#btn-hint')); time.sleep(0.4)
     check("ヒント: もういちど押すと ON にもどり、その好みも、保存される", ch.eval("[__app.game.hintsOn, JSON.parse(localStorage.getItem('chordlines.v1')).hints]"), [True, True])
-    ch.open("http://127.0.0.1:%d/index.html?slides=0&hints=0" % port, auto_query=False)
+    ch.open("http://127.0.0.1:%d/index.html?slides=0&hints=0&tour=0" % port, auto_query=False)
     ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
     ch.eval("__app.begin(false).then(() => true)")
     ch.wait_for("__app.state === 'title'", timeout=90)

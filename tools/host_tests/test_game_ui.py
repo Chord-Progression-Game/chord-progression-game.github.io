@@ -56,8 +56,8 @@ def main():
             check("音量: はじめは 50%（保存がまっさらのとき。出音は、これまでの 25% と同じ）。バーを動かすまで「決めた」印はない", ch.eval("[__app.save.volume, __app.save.volumeSet, document.querySelector('#sound-state').textContent]"), [50, False, "50%"])
             check("クリアの画面が出るまでの時間: 5〜10秒（盤面を見てもらう。2026-11-23 に、7〜14秒から短くした）", ch.eval("__app.clearDelayMs() >= 5000 && __app.clearDelayMs() <= 10000"), True)
             ch.eval("__app.clearDelayOverride = 500")                     # テストでは、短くする
-            check("タイトル: メニューは7つ（学ぶ・選ぶ・合わせる・挑む・遊ぶ・競う。対戦は準備中で押せない）", ch.eval("[document.querySelectorAll('#title .menu button').length, document.querySelector('#title .menu button[data-act=versus]').disabled, !!document.querySelector('#title .menu button[data-act=melody]')]"), [7, True, True])
-            check("タイトル: メニューの順番と名前（チュートリアル・チュートリアルを選ぶ・メロディーにコードをつける・チャレンジステージ・フリープレイ・タイムアタック・対戦）", ch.eval("[...document.querySelectorAll('#title .menu button')].map(b => b.querySelector('span').firstChild.textContent)"), ["チュートリアル", "チュートリアルを選ぶ", "メロディーにコードをつける", "チャレンジステージ", "フリープレイ", "タイムアタック", "対戦"])
+            check("タイトル: メニューは8つ（知る・学ぶ・選ぶ・合わせる・挑む・遊ぶ・競う。対戦は準備中で押せない）", ch.eval("[document.querySelectorAll('#title .menu button').length, document.querySelector('#title .menu button[data-act=versus]').disabled, !!document.querySelector('#title .menu button[data-act=melody]')]"), [8, True, True])
+            check("タイトル: メニューの順番と名前（音楽理論の基礎〈2026-12-04〉・チュートリアル・チュートリアルを選ぶ・メロディーにコードをつける・チャレンジステージ・フリープレイ・タイムアタック・対戦）", ch.eval("[...document.querySelectorAll('#title .menu button')].map(b => b.querySelector('span').firstChild.textContent)"), ["音楽理論の基礎", "チュートリアル", "チュートリアルを選ぶ", "メロディーにコードをつける", "チャレンジステージ", "フリープレイ", "タイムアタック", "対戦"])
             check("タイトル: 図鑑は27個（つながり4・終止7・固有進行13・借用和音2・内声1）", ch.eval("document.querySelectorAll('#collection-title .col-dot').length"), 27)
             check("タイトル: 実機は未接続（画面の盤で遊ぶ）", ch.eval("document.querySelector('#device-state').textContent.includes('未接続')"), True)
             click(ch, *center(ch, '#title .menu button[data-act=tutorial]'))

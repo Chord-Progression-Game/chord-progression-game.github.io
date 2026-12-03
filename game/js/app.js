@@ -45,6 +45,8 @@ import { ScoreFx } from './ui/scorefx.js';
 import { Haptics, makeIosTicker, makeIosSwitchLayer, isIosDevice } from './ui/haptics.js';
 import { scoreDelta } from './core/scorediff.js';
 import { $, $$, h } from './ui/dom.js';
+import { TheoryCourse } from './ui/theorycourse.js';
+import { CoachMarks } from './ui/coachmarks.js';
 
 // 固有進行は 1番から始める。Ⅴ・Ⅲ7・Ⅰ7 などを 1番（冒頭）に置くと「？」になるので、デモでは避ける
 const DEMO_SEQUENCES = [
@@ -431,6 +433,9 @@ async function main() {
     if (libImport.isOpen) libImport.close();
     if (howto.isOpen) howto.close();
     if (slides.isOpen) slides.close();
+    if (theory.isOpen) theory.close(true);                      // 音楽理論の基礎（閉じたことは知らせない: 呼んだ側が、次の画面を出す）
+    if (coach.isOpen) coach.end('closed');                      // 機能の案内（見たことにする）
+    clearTimeout(app.tourTimer);
     if (app.glossary) app.glossary.hide();
     if (app.seekbar) app.seekbar.cancel();                      // シークバーをつかんでいたら、そこではなす（演奏が、止まったままにならないように）
     scorefx.clear();
@@ -438,7 +443,7 @@ async function main() {
     closeSheets();
   }
   function closeSheets() { document.body.classList.remove('side-open', 'guide-open'); syncSheetButtons(); }
-  screens.onOverlay = closeSheets;                          // メニュー・結果・編集画面などが出るときは、スマホのシート（技の一覧・ガイド）を閉じる
+  screens.onOverlay = () => { closeSheets(); if (coach.isOpen) coach.end('closed'); };          // メニュー・結果・編集画面などが出るときは、スマホのシート（技の一覧・ガイド）と、機能の案内を閉じる
 
   // 実機の盤に駒が置かれたときの試聴。ESP32 のブザー（アルペジオ）はやめたので、こちらで、そのコードを鳴らす。
   // 演奏中は、ほかのコードとぶつからないよう、engine.audition が小さく・短くする。続けて置かれたときは、うるさくならないよう間引く
@@ -512,6 +517,7 @@ async function main() {
     if (mode === 'melody') hud.toast('メロディが流れます。合う和音を置いてみよう');
     if (mode === 'trial') hud.toast('条件を守って、ノルマの得点をめざそう');
     if (mode === 'tutorial') maybeAutoSlides(stage);                              // チュートリアルの始まり: 説明のスライド（クリアずみでも、毎回。「ガイド」で、いつでも）
+    if (!slides.isOpen) scheduleTour(mode === 'free' ? ['play', 'free'] : ['play'], 'play');          // はじめてのとき: 遊ぶ画面の機能の案内（フリープレイは、その機能も）
   }
 
   // メロディのステージに入る / 出る。帯の表示・盤の見え方（帯のぶん、盤を小さく・下へ）・メロディの音
@@ -554,6 +560,7 @@ async function main() {
     scene.setShift(isPortraitPhone() ? 0 : -1.9);
     renderTitleCollection();
     startDemo();
+    scheduleTour('title', 'title');                               // はじめてのとき: タイトルの機能の案内
   }
 
   function showStages() {
@@ -735,6 +742,7 @@ async function main() {
     window.addEventListener('keydown', (e) => {
       const tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;               // 名前を入力しているときは、ショートカット（スペース・H・M）を、効かせない
+      if (coach.isOpen) return;                                                          // 機能の案内のあいだは、案内が、キーを受ける
       if (e.key === 'Enter' && app.state === 'splash') begin(true);
       if (e.key === ' ' && app.state === 'play' && !e.repeat) { e.preventDefault(); togglePlay(); }
       if ((e.key === 'h' || e.key === 'H') && app.state === 'play') toggleHints();
@@ -745,7 +753,8 @@ async function main() {
     });
     $$('#title .menu button').forEach((b) => b.addEventListener('click', () => {
       const a = b.dataset.act;
-      if (a === 'tutorial') startStage(firstOpenTutorial(), 'tutorial');
+      if (a === 'theory') theory.open();
+      else if (a === 'tutorial') startStage(firstOpenTutorial(), 'tutorial');
       else if (a === 'stages') showStages();
       else if (a === 'free') startStage(FREE_STAGE, 'free');
       else if (a === 'melody') showMelodies();
@@ -763,7 +772,8 @@ async function main() {
       if (app.state !== 'pause') return;                         // メニューが開いているときだけ（見えていないボタンが、押されても、何も起きない）
       const a = b.dataset.act;
       if (a === 'resume') { resumeFromPause(); return; }
-      if (a === 'howto') { resumeFromPause(); howto.open(); return; }                      // メニューから「使い方」: メニューを閉じて（遊ぶ画面にもどって）、使い方を開く（スマホは、上のバーの「？」が、画面の外にあるので、ここからも）
+      if (a === 'howto') { resumeFromPause(); howto.open(); return; }
+      if (a === 'tour') { resumeFromPause(); startTour(game.mode === 'free' ? ['play', 'free'] : ['play'], { force: true }); return; }          // 機能の案内を、もう一度                      // メニューから「使い方」: メニューを閉じて（遊ぶ画面にもどって）、使い方を開く（スマホは、上のバーの「？」が、画面の外にあるので、ここからも）
       screens.hide('pause'); app.paused = false;
       if (a === 'restart') startStage(game.stage, game.mode);
       else if (a === 'stages') (game.mode === 'trial' ? showTrials : game.mode === 'melody' ? showMelodies : showStages)();
@@ -1102,7 +1112,7 @@ async function main() {
       if (app.input) app.input.cancel();
       app.state = 'slides'; hud.clearStamps(); scorefx.clear(); screens.show('hud', 'slides');
     },
-    onClose: () => { screens.hide('slides'); if (app.example) stopExample(true); if (app.slidesPrev === 'play') returnToPlay(); },
+    onClose: () => { screens.hide('slides'); if (app.example) stopExample(true); if (app.slidesPrev === 'play') { returnToPlay(); scheduleTour(['play'], 'play'); } },          // 説明を閉じたら、はじめてのときだけ、機能の案内
     onListen: (stage) => playExample((stage.solution || []).map((x) => x[1]), { bpm: stage.bpm }),
   });
   app.slides = slides;
@@ -1112,6 +1122,100 @@ async function main() {
   // 用語の説明のポップアップ（青い下線の用語をタップ。ui/glossarypop.js）
   app.glossary = new GlossaryPop({ root: $('#gl-layer') });
   hud.onSlides = openSlides;
+
+  // ============================================================ 音楽理論の基礎（タイトルの「知る」。2026-12-04 のご指定: 6つの章で、基礎を学んでから、チュートリアルへ）
+  //   開いているあいだは、タイトルの音楽（デモ）を止めて、鍵盤・和音の音だけを鳴らす（ピアノ）。閉じると、タイトルにもどる（デモが、また始まる）
+  const theoryAudio = {
+    ok: () => !!app.engine && app.engine.ctx.state === 'running',
+    muted: () => !!app.muted,
+    now: () => app.engine.ctx.currentTime,
+    play: (notes, { duration = 1, arpeggio = false } = {}) => app.engine.auditionNotes(notes, { duration, arpeggio }),
+    at: (notes, when, duration) => app.engine.auditionNotes(notes, { when, duration }),
+    stop: () => { if (app.engine) app.engine.silence(); },
+    toggleMute: () => { toggleSound(); return !!app.muted; },
+  };
+  const theory = new TheoryCourse({
+    root: $('#theory'), audio: theoryAudio, getSave: () => save, writeSave: () => writeSave(save), getTable: () => table,
+    canOpen: () => ['title', 'stages'].includes(app.state) && !howto.isOpen && !libImport.isOpen && !coach.isOpen,
+    onOpen: () => {
+      app.theoryPrev = app.state;
+      stopDemo();
+      if (app.engine) { app.engine.stop(); app.engine.setInstrument('piano'); soundMenu.refreshLabel(); }
+      game.clear({ source: 'demo' });
+      app.state = 'theory'; hud.clearStamps(); screens.show('title', 'theory');
+    },
+    onClose: () => { screens.hide('theory'); showTitle(); },
+    onTutorial: () => { screens.hide('theory'); startStage(STAGES[0], 'tutorial'); },
+    onEvent: (type, data) => { if (app.recorder) app.recorder.log(type, data); },
+  });
+  app.theory = theory;
+
+  // ============================================================ 機能の案内（コーチマーク。2026-12-04 のご指定: アイビスペイントの簡易チュートリアルのように、初回だけ、ボタンに吹き出しで説明。そのボタンのほかは暗く）
+  //   title = タイトルではじめて / play = 遊ぶ画面ではじめて（チュートリアルは、説明のスライドを閉じたあと）/ free = フリープレイではじめて（play のつづき）
+  //   どこを押しても、つぎへ。スキップ・Esc で、おわり。見た案内は save.tours に覚える。MENU の「機能の案内」で、もう一度。?tour=0 で、自動では出さない（テスト用）
+  const boardRect = () => {
+    try {
+      const pts = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => scene.slotToScreen(i, 0));
+      const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), cell = Math.abs(pts[1].x - pts[0].x) || 40;
+      return { left: Math.min(...xs) - cell * 0.55, top: Math.min(...ys) - cell * 0.6, width: Math.max(...xs) - Math.min(...xs) + cell * 1.1, height: Math.max(...ys) - Math.min(...ys) + cell * 1.2 };
+    } catch (e) { return null; }
+  };
+  const TOURS = {
+    title: [
+      { target: '#title .menu button[data-act="theory"]', title: '音楽理論の基礎', text: '音楽理論がはじめてなら、ここから。音の名前からコード進行のしくみまでを、鍵盤をさわりながら学べます。' },
+      { target: '#title .menu button[data-act="tutorial"]', title: 'チュートリアル', text: '駒の並べ方と「技」（特徴のあるコードのつながり）を、1つずつ覚えます。' },
+      { target: '#title .menu button[data-act="free"]', title: 'フリープレイ', text: '全部の駒を使って、自由にコード進行を作れます。' },
+      { target: '#btn-howto-title', title: '使い方', text: '操作や機能の説明は、いつでもここから見られます。' },
+    ],
+    play: [
+      { target: boardRect, title: '盤', text: 'ここに、下の駒（コード）を並べます。1番から8番まで、くり返し演奏されます。', pad: 4 },
+      { target: '#tray', title: '駒', text: '駒を押してから、盤の場所を押すと置けます（ドラッグでも置けます）。駒をすばやく2回押すと、次の場所に置かれます。' },
+      { target: '#btn-hint', title: 'ヒント', text: '次に置くとよい駒が、盤の上にうっすら出ます。' },
+      { target: '#seekbar', title: 'シークバー', text: 'いま演奏している位置です。つかんで動かすと、巻き戻し・早送りができます。' },
+      { target: '#btn-play', title: '演奏', text: '演奏を止める・始める（スペースキーでも）。' },
+      { target: '#side .score-card', title: '得点', text: '技が決まると、点が入ります。点が動いた理由は、駒の上の札と「技」の一覧に出ます。' },
+      { target: '#btn-soundmenu', title: '音色', text: 'ピアノ・エレピなどの音色、ドラムのビート、伴奏の形を選べます。' },
+      { target: '#btn-sound', title: '音量', text: '全体・ドラム・伴奏の音量を変えられます。' },
+      { target: '#btn-howto', title: '使い方', text: 'くわしい使い方は、ここから見られます。' },
+      { target: '#btn-menu', title: 'MENU', text: 'やりなおす・タイトルへもどる・この案内をもう一度見る、はここから。' },
+    ],
+    free: [
+      { target: '#btn-presets', title: 'プリセット', text: '気に入ったコード進行を保存して、あとで呼び出せます。' },
+      { target: '#btn-studio', title: 'メロディ', text: 'コード進行に合うメロディを、自動でつけたり、自分で書いたりできます。' },
+      { target: '#btn-chord-new', title: 'コードをつくる', text: '音を選んで、自分だけのコードを作れます（駒の右クリック・長押しでも）。' },
+      { target: boardRect, title: '場所を分ける', text: '置いてある駒の左がわ・右がわに、別の駒を重ねると、1つの場所を前半・後半に分けられます。', pad: 4 },
+    ],
+  };
+  const tourAuto = new URLSearchParams(location.search).get('tour') !== '0';
+  const tourSeen = (id) => !!(save.tours && save.tours[id]);
+  function markTours(id) {
+    if (!id) return;
+    save.tours = { ...(save.tours || {}) };
+    for (const k of String(id).split('+')) save.tours[k] = true;
+    writeSave(save);
+  }
+  const coach = new CoachMarks({ root: $('#coach'), onEnd: (id) => markTours(id), onEvent: (type, d) => { if (app.recorder) app.recorder.log(type, d); } });
+  app.coach = coach;
+  // ids: 案内の名前（配列でつなげる）。force: 見たことがあっても出す（MENU の「機能の案内」）
+  function startTour(ids, { force = false } = {}) {
+    const list = (Array.isArray(ids) ? ids : [ids]).filter((id) => TOURS[id] && (force || !tourSeen(id)));
+    if (!list.length || coach.isOpen || !['play', 'title'].includes(app.state) || screens.overlay) return false;          // 遊ぶ画面・タイトルのときだけ。使い方・取り込みなどが重なっているときも、出さない（タイトルの上の使い方は、state が title のまま。でたらめ操作のテストで見つけた）
+    if (app.input) app.input.cancel();
+    return coach.start(list.join('+'), list.flatMap((id) => TOURS[id]));
+  }
+  // はじめてのときだけ、少し待ってから出す（画面が落ち着いてから）。そのとき、ほかの画面が開いていれば出さない（次の機会に）
+  function scheduleTour(ids, state) {
+    if (!tourAuto) return;
+    const list = (Array.isArray(ids) ? ids : [ids]).filter((id) => !tourSeen(id));
+    if (!list.length) return;
+    clearTimeout(app.tourTimer);
+    app.tourTimer = setTimeout(() => {
+      if (app.state !== state || coach.isOpen || theory.isOpen || howto.isOpen || libImport.isOpen || slides.isOpen) return;
+      if (app.recorder && app.recorder.surveyOpen) return;
+      startTour(list);
+    }, 900);
+  }
+  app.startTour = startTour; app.scheduleTour = scheduleTour;
 
   // ============================================================ 技の詳細（技の枠・「技」の一覧の行・「理由」の「くわしく」を押すと開く）
   const trickDetail = new TrickDetail({

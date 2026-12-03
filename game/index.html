@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="./css/howto.css">
 <link rel="stylesheet" href="./css/slides.css">
 <link rel="stylesheet" href="./css/glossary.css">
+<link rel="stylesheet" href="./css/theory.css">
 <link rel="stylesheet" href="./css/mobile.css">
 <script>window.__errors = []; addEventListener("error", (e) => window.__errors.push(String(e.message || e.error))); addEventListener("unhandledrejection", (e) => window.__errors.push("promise: " + String(e.reason && e.reason.stack || e.reason)));</script>
 <script>
@@ -52,6 +53,7 @@
     <div class="title-left">
       <div class="logo small"><div class="logo-main"><span>CHORD</span><span>LINES<i>.</i></span></div><div class="logo-sub"></div></div>
       <nav class="menu">
+        <button data-act="theory"><b>知る</b><span>音楽理論の基礎<em>音の名前から、コード進行まで</em></span></button>
         <button data-act="tutorial"><b>学ぶ</b><span>チュートリアル<em>技をひとつずつ覚える</em></span></button>
         <button data-act="stages"><b>選ぶ</b><span>チュートリアルを選ぶ<em>好きな技から練習する</em></span></button>
         <button data-act="melody"><b>合わせる</b><span>メロディーにコードをつける<em>流れるメロディーに和音を合わせる</em></span></button>
@@ -151,6 +153,7 @@
       <h3>MENU</h3>
       <button data-act="resume">つづける</button>
       <button data-act="howto">使い方</button>
+      <button data-act="tour">機能の案内</button>
       <button data-act="restart">このステージをやりなおす</button>
       <button data-act="stages" id="pause-stages">チュートリアルを選ぶ</button>
       <button data-act="title">タイトルへ</button>
@@ -176,6 +179,8 @@
   <section id="howto" class="screen modal hidden"></section>
   <!-- チュートリアルの説明（スライド。絵つき。ステージの始まりと、「ガイド」を押したときに開く）。中身は ui/tutorialslides.js が作る -->
   <section id="slides" class="screen modal hidden"></section>
+  <!-- 音楽理論の基礎（6つの章。さわって学ぶ）。中身は ui/theorycourse.js が作る -->
+  <section id="theory" class="screen modal hidden"></section>
   <div id="gl-layer" class="gl-layer hidden" aria-live="polite"></div>
 
   <!-- 結果 -->
@@ -196,6 +201,8 @@
   <div id="chordmenu" class="chordmenu hidden" role="menu"></div>
   <div id="drag-ghost" class="hidden"></div>
   <div id="toasts"></div>
+  <!-- 機能の案内（ボタンに吹き出し。ほかは暗く）。中身は ui/coachmarks.js が作る -->
+  <div id="coach" class="hidden"></div>
 </div>
 
 <script type="module" src="./js/app.js"></script>

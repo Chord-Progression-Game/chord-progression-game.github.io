@@ -1,0 +1,235 @@
+// 「音楽理論の基礎」の画面（タイトルの「知る」）。2026-12-04 のご指定: 6つの章で基礎を学んでから、チュートリアルに入る。
+//   ・目次（6つの章と、進み具合）→ 章の1枚ずつ（文 + さわって学ぶ図）→ まとめ → 次の章 → 最後に「チュートリアルへ」
+//   ・中身は game/theory_course.js・図は ui/theorywidgets.js・音の計算は core/theory.js
+//   ・進み具合は、保存（save.theory = { done: { 章の id: true }, last: { 章の id: 何枚目 }, tasks: { 1枚の id: true } }）
+//   ・画面の部品だけ。開く・閉じるときの状態（タイトルの音楽を止める など）は、呼ぶ側（app.js）が決める（使い方の画面と同じやり方）
+//   ・音は audio（app.js が渡す）: { ok(), muted(), now(), play(MIDI の列, opts) → 鳴らせたか, at(MIDI の列, 時刻, 長さ), stop(), toggleMute() → ミュートか }
+import { h, clear } from './dom.js';
+import { richNodes } from './richtext.js';
+import { buildWidgets } from './theorywidgets.js';
+import { CHAPTERS, COURSE_TITLE, chapterById, taskCount } from '../game/theory_course.js';
+import { GLOSSARY, noteOf } from '../game/glossary.js';
+
+const noteText = (n) => `※ ${GLOSSARY[n] ? noteOf(n) : n}`;
+
+export class TheoryCourse {
+  constructor({ root, audio, getSave = () => ({}), writeSave = () => {}, canOpen = () => true, onOpen = () => {}, onClose = () => {}, onTutorial = () => {}, onEvent = () => {}, getTable = () => null }) {
+    Object.assign(this, { root, audio, getSave, writeSave, canOpen, onOpen, onClose, onTutorial, onEvent, getTable });
+    this.isOpen = false;
+    this.chapter = null;              // null = 目次
+    this.index = 0;
+    this.timers = [];
+    this.seqToken = 0;
+    this.cardToken = 0;               // 1枚を描きなおすたびに、ふえる（前の1枚の課題の知らせを、受けつけない）
+    this.pending = 0;                 // いまの1枚の、まだ終わっていない課題の数
+    root.addEventListener('click', (e) => { if (e.target === root) this.close(); });          // 外側（暗いところ）を押すと、閉じる
+    window.addEventListener('keydown', (e) => {
+      if (!this.isOpen) return;
+      const onButton = e.target && /^(BUTTON|INPUT|A|SELECT|TEXTAREA)$/.test(e.target.tagName);
+      if (e.key === 'Escape') { e.preventDefault(); if (this.chapter) this.home(); else this.close(); }
+      else if (this.chapter && e.key === 'ArrowRight') { e.preventDefault(); this.next(); }
+      else if (this.chapter && e.key === 'ArrowLeft') { e.preventDefault(); this.go(this.index - 1); }
+      else if (this.chapter && e.key === 'Enter' && !onButton) { e.preventDefault(); this.next(); }
+    });
+  }
+
+  // ---- 保存 ----
+  get store() {
+    const s = this.getSave();
+    if (!s.theory || typeof s.theory !== 'object') s.theory = {};
+    const t = s.theory;
+    for (const k of ['done', 'last', 'tasks']) if (!t[k] || typeof t[k] !== 'object') t[k] = {};
+    return t;
+  }
+  _persist() { this.writeSave(this.getSave()); }
+  progress() {
+    const t = this.store;
+    return { done: CHAPTERS.filter((c) => t.done[c.id]).length, total: CHAPTERS.length };
+  }
+  // 次に学ぶ章（まだ終えていない最初の章。全部終えていれば null）
+  nextChapter() { const t = this.store; return CHAPTERS.find((c) => !t.done[c.id]) || null; }
+
+  // ---- 開く・閉じる ----
+  open({ chapter = null, index = null } = {}) {
+    if (!this.isOpen) {
+      if (!this.canOpen()) return false;
+      this.isOpen = true;
+      this.root.classList.remove('hidden');
+      this.onOpen();
+      this.onEvent('th_open', {});
+    }
+    if (chapter) this.start(chapter, index); else this.home();
+    return true;
+  }
+  close(silent = false) {
+    if (!this.isOpen) return;
+    this.stopSeq();
+    this.isOpen = false;
+    this.chapter = null;
+    this.root.classList.add('hidden');
+    clear(this.root);
+    this.onEvent('th_close', {});
+    if (!silent) this.onClose();
+  }
+
+  // ---- 目次 ----
+  home() {
+    this.stopSeq();
+    this.chapter = null;
+    const t = this.store, nx = this.nextChapter();
+    const chapters = h('div', { class: 'th-chapters' }, ...CHAPTERS.map((c) => {
+      const last = t.last[c.id] || 0, done = !!t.done[c.id];
+      const st = done ? '✓ 完了' : last > 0 ? `${last + 1} / ${c.cards.length} まで` : `${c.cards.length}枚`;
+      return h('button', { type: 'button', class: `th-ch${done ? ' done' : ''}${nx === c ? ' next' : ''}`, dataset: { ch: c.id }, style: { '--c': c.color }, onclick: () => this.start(c.id, done ? 0 : null) },
+        h('span', { class: 'no' }, `第${c.no}章`), h('b', { class: 'ttl' }, c.title), h('span', { class: 'sub' }, c.sub), h('span', { class: 'st' }, st));
+    }));
+    const allDone = !nx;
+    const card = h('div', { class: 'card th-card th-home', role: 'dialog', 'aria-label': COURSE_TITLE },
+      h('div', { class: 'th-head' }, h('b', {}, 'BASICS'), h('h3', {}, COURSE_TITLE), this._soundBtn(), h('button', { class: 'chip', id: 'th-close', onclick: () => this.close() }, '✕ とじる')),
+      h('div', { class: 'th-body' },
+        h('p', { class: 'th-lead' }, ...richNodes('音の名前から、コード進行のしくみまでを、6つの章で学びます。鍵盤をさわって音を聴きながら、1枚ずつ進みましょう。終わったら、チュートリアルで駒を並べてみましょう。')),
+        chapters),
+      h('div', { class: 'th-foot' },
+        h('span', { class: 'th-prog' }, `${this.progress().done} / ${CHAPTERS.length} 章 完了`),
+        allDone ? null : h('button', { class: 'chip primary', id: 'th-resume', onclick: () => this.start(nx.id, null) }, (t.last[nx.id] || 0) > 0 ? `つづきから（第${nx.no}章）▶` : `第${nx.no}章から ▶`),
+        h('button', { class: `chip${allDone ? ' primary' : ''}`, id: 'th-tutorial', onclick: () => this.toTutorial() }, 'チュートリアルへ ▶')));
+    clear(this.root).append(card);
+    this._focus(card.querySelector('#th-resume') || card.querySelector('#th-tutorial'));
+  }
+
+  // ---- 章 ----
+  start(id, index = null) {
+    const c = chapterById(id);
+    if (!c) return;
+    this.chapter = c;
+    const t = this.store;
+    this.index = index === null ? Math.min(t.last[c.id] || 0, c.cards.length - 1) : Math.max(0, Math.min(c.cards.length - 1, index));
+    this.onEvent('th_chapter', { ch: c.id, i: this.index });
+    this.render();
+  }
+  go(i) {
+    if (!this.chapter) return;
+    const n = Math.max(0, Math.min(this.chapter.cards.length - 1, i));
+    if (n === this.index) return;
+    this.index = n;
+    this.render();
+  }
+  next() {
+    if (!this.chapter) return;
+    if (this.index < this.chapter.cards.length - 1) { this.go(this.index + 1); return; }
+    const k = CHAPTERS.indexOf(this.chapter);           // 章の最後（まとめ）: 次の章へ。最後の章なら、チュートリアルへ
+    if (k + 1 < CHAPTERS.length) this.start(CHAPTERS[k + 1].id, 0); else this.toTutorial();
+  }
+  toTutorial() { this.onEvent('th_tutorial', {}); this.close(true); this.onTutorial(); }
+
+  render() {
+    this.stopSeq();
+    const c = this.chapter, card = c.cards[this.index], last = this.index === c.cards.length - 1;
+    const t = this.store;
+    t.last[c.id] = Math.max(t.last[c.id] || 0, this.index);
+    if (card.summary) t.done[c.id] = true;                // まとめまで来たら、その章は「完了」
+    this._persist();
+    this.onEvent('th_card', { id: card.id });
+    const wasDone = !!t.tasks[card.id];
+    this.pending = 0;
+    const token = ++this.cardToken;
+    const ctx = {
+      table: this.getTable(),
+      rich: (text) => richNodes(text),
+      log: (type, data) => this.onEvent(`th_${type}`, { card: card.id, ...data }),
+      play: (notes, opts) => this.play(notes, opts),
+      seq: (steps, opts) => this.seq(steps, opts),
+      stopSeq: () => this.stopSeq(),
+      task: () => {
+        this.pending++;
+        let fired = false;
+        return () => {
+          if (fired || token !== this.cardToken) return;
+          fired = true; this.pending = Math.max(0, this.pending - 1);
+          if (this.pending === 0) { t.tasks[card.id] = true; this._persist(); this.onEvent('th_done', { card: card.id }); }
+          this._syncFoot();
+        };
+      },
+    };
+    const k = CHAPTERS.indexOf(c);
+    const nextLabel = last ? (k + 1 < CHAPTERS.length ? `第${k + 2}章へ ▶` : 'チュートリアルへ ▶') : 'つぎへ ▶';
+    const body = h('div', { class: 'th-body' });
+    if (card.summary) body.append(h('div', { class: 'th-summary' }, h('b', { class: 'th-sumhead' }, `第${c.no}章のまとめ`), h('ul', {}, ...card.summary.map((s) => h('li', {}, ...richNodes(s))))));
+    if (card.text) body.append(h('p', { class: card.summary ? 'th-text after' : 'th-text' }, ...richNodes(card.text)));
+    if (card.notes && card.notes.length) body.append(h('ul', { class: 'th-notes' }, ...card.notes.map((n) => h('li', {}, ...richNodes(noteText(n))))));
+    if (card.art) body.append(buildWidgets(card.art, ctx));
+    if (card.finale) body.append(h('div', { class: 'th-finale' }, h('button', { class: 'chip', id: 'th-back-home', onclick: () => this.home() }, '☰ 目次にもどる')));          // 「チュートリアルへ ▶」は、下の欄の右（同じボタンを2つ出さない）
+    const el = h('div', { class: 'card th-card', role: 'dialog', 'aria-label': `${COURSE_TITLE} 第${c.no}章`, dataset: { chapter: c.id, card: card.id, i: String(this.index + 1) }, style: { '--c': c.color } },
+      h('div', { class: 'th-head' },
+        h('b', {}, `第${c.no}章 ${c.title}`), h('h3', {}, card.title), h('span', { class: 'th-count' }, `${this.index + 1} / ${c.cards.length}`),
+        this._soundBtn(), h('button', { class: 'chip', id: 'th-home', onclick: () => this.home(), title: '章の一覧' }, '☰ 目次'), h('button', { class: 'chip', id: 'th-close', onclick: () => this.close(), 'aria-label': 'とじる' }, '✕')),
+      body,
+      h('div', { class: 'th-foot' },
+        h('button', { class: 'chip', id: 'th-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), 'aria-label': 'まえの1枚' }, '◀'),
+        h('div', { class: 'th-dots' }, ...c.cards.map((q, j) => h('button', { class: `th-dot${j === this.index ? ' on' : ''}${t.tasks[q.id] ? ' ok' : ''}`, 'aria-label': `${j + 1}枚目: ${q.title}`, onclick: () => this.go(j) }))),
+        h('span', { class: 'th-task', 'aria-live': 'polite' }),
+        h('button', { class: 'chip primary', id: 'th-next', onclick: () => this.next() }, nextLabel)));
+    this.wasDone = wasDone;
+    clear(this.root).append(el);
+    this._syncFoot();
+    el.querySelector('.th-body').scrollTop = 0;
+    this._focus(el.querySelector('#th-next'));
+  }
+
+  // 下の欄: 課題が残っていれば「やってみよう」・終われば「✓」。課題の残るあいだは、「つぎへ」を目立たせない（押すことはできる）
+  _syncFoot() {
+    const card = this.chapter ? this.chapter.cards[this.index] : null;
+    const box = this.root.querySelector('.th-task'), nx = this.root.querySelector('#th-next');
+    if (!card || !box) return;
+    const total = taskCount(card);
+    const ok = this.pending === 0 || !!this.store.tasks[card.id];
+    box.className = `th-task${total ? (this.pending === 0 ? ' ok' : '') : ' none'}`;
+    box.textContent = !total ? '' : this.pending === 0 ? '✓ できました' : this.wasDone ? '✓ 前にできました' : 'やってみよう';
+    if (nx) nx.classList.toggle('soft', !ok);
+    const dot = this.root.querySelector(`.th-dot:nth-child(${this.index + 1})`); if (dot && this.pending === 0 && total) dot.classList.add('ok');
+  }
+
+  _soundBtn() {
+    const muted = this.audio.muted();
+    return h('button', { class: `chip th-sound${muted ? ' muted' : ''}`, title: '音を出す・止める（M キー）', 'aria-pressed': muted ? 'false' : 'true', onclick: (e) => {
+      const m = this.audio.toggleMute(); e.currentTarget.classList.toggle('muted', m); e.currentTarget.textContent = m ? '音: OFF' : '音: ON'; e.currentTarget.setAttribute('aria-pressed', m ? 'false' : 'true');
+    } }, muted ? '音: OFF' : '音: ON');
+  }
+  _focus(el) { if (el) { try { el.focus({ preventScroll: true }); } catch (e) { /* 何もしない */ } } }
+  _mutedHint() {
+    const b = this.root.querySelector('.th-sound');
+    if (b) { b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); }
+  }
+
+  // ---- 音 ----
+  play(notes, { duration = 1.0, arpeggio = false } = {}) {
+    if (!this.audio.ok()) return false;
+    if (this.audio.muted()) { this._mutedHint(); return false; }
+    this.audio.play(notes, { duration, arpeggio });
+    return true;
+  }
+  // 手順 = [{ notes, dur（音の長さ）, next（次の手順までの時間。なければ dur）, onStart }]。光（onStart）は、音がなくても進める
+  seq(steps, { onEnd = null } = {}) {
+    this.stopSeq();
+    const token = this.seqToken;
+    const can = this.audio.ok() && !this.audio.muted();
+    if (!can && this.audio.muted()) this._mutedHint();
+    const now = can ? this.audio.now() : 0;
+    const t0 = now + 0.06;
+    let t = 0;
+    for (const s of steps) {
+      if (can && s.notes && s.notes.length) this.audio.at(s.notes, t0 + t, Math.max(0.2, s.dur || 0.6));
+      const ms = (0.06 + t) * 1000;
+      if (s.onStart) this.timers.push(setTimeout(() => { if (token === this.seqToken) s.onStart(); }, ms));
+      t += s.next !== undefined ? s.next : (s.dur || 0);
+    }
+    this.timers.push(setTimeout(() => { if (token === this.seqToken && onEnd) onEnd(); }, (0.06 + t) * 1000 + 60));
+    return t;
+  }
+  stopSeq() {
+    this.seqToken++;
+    for (const x of this.timers) clearTimeout(x);
+    this.timers = [];
+    if (this.audio.ok()) this.audio.stop();
+  }
+}

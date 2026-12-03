@@ -25,8 +25,10 @@
   .ops .overlay { margin-top: 0.5rem; min-height: 2.8rem; }
   .hiddensw { position: fixed; left: 0; top: 0; width: 2px; height: 2px; margin: 0; opacity: 0.01; }
   .hrow { display: flex; gap: 0.4rem; overflow-x: auto; margin-top: 0.5rem; padding-bottom: 0.3rem; touch-action: pan-x; }
-  .hrow .sq { position: relative; flex: none; width: 5rem; height: 4rem; border: 2px solid var(--accent); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--accent); }
+  .klabel { margin: 0.7rem 0 0; }
+  .hrow .sq { position: relative; flex: none; width: 4.2rem; height: 3.6rem; border: 2px solid var(--accent); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: 800; color: var(--accent); }
   .hrow .sq.plain { border-style: dashed; color: var(--text, #eee); border-color: #888; }
+  .hrow .sq.lab { border-color: #86c79a; color: #86c79a; -webkit-user-select: none; user-select: none; }
   .hrow .sq input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0.02; }
   code { color: var(--text); }
   #ua { word-break: break-all; font: 0.74rem/1.4 ui-monospace, Menlo, monospace; }
@@ -94,13 +96,22 @@
   <p>点線の中は、ふつうの文字（ラベル）です。スイッチ本体は、画面のすみの見えない場所にあります。<b>点線の中を、指で、さわって</b>ください。これが震えるなら、ゲームの駒にスイッチを重ねずに（＝駒の列を横になぞる操作を、じゃましないで）、駒を選んだときの振動を出せます（2026-12-03 に追加）。</p>
   <label class="overlay" for="swJ">ここをさわる（ラベル）</label><input type="checkbox" switch id="swJ" class="hiddensw" aria-label="J" tabindex="-1"><div class="log"></div></div>
 
-<div class="card" id="cK"><h2><span class="k">K</span>スイッチの上から、横になぞる（列が動くか）</h2>
-  <p>下の列は、横に動かせます。<b>黄色の四角（1〜4）</b>には、透明なスイッチがかぶせてあります（以前のゲームの駒と同じ）。<b>点線の四角（5〜8）</b>は、ふつうの四角です。それぞれの上から、<b>横になぞって</b>、列が動くかを見てください。黄色から動かないなら、ゲームで「駒の列が動かない・駒をつかむ」原因は、これです（2026-12-03 に追加）。</p>
-  <div class="hrow" id="rowK">
-    <div class="sq" data-k="sw">1<input type="checkbox" switch aria-label="K1"></div><div class="sq" data-k="sw">2<input type="checkbox" switch aria-label="K2"></div><div class="sq" data-k="sw">3<input type="checkbox" switch aria-label="K3"></div><div class="sq" data-k="sw">4<input type="checkbox" switch aria-label="K4"></div>
-    <div class="sq plain" data-k="plain">5</div><div class="sq plain" data-k="plain">6</div><div class="sq plain" data-k="plain">7</div><div class="sq plain" data-k="plain">8</div>
-    <div class="sq plain" data-k="plain">9</div><div class="sq plain" data-k="plain">10</div>
-  </div><div class="log"></div></div>
+<div class="card" id="cK"><h2><span class="k">K</span>横になぞって、列が動くか（3つの列）</h2>
+  <p>2026-12-04 に作り直しました（前の版は、点線の四角が画面の右の外にあって、黄色の四角から列を動かせないと、見えませんでした）。下の3つの列を、それぞれ<b>四角の上から、横になぞって</b>ください。列が動いたか・押したときに震えたかを、下の行が書きます。</p>
+  <p class="klabel"><b>K1</b> 点線 = ふつうの四角（くらべるため。動くはず）</p>
+  <div class="hrow" id="rowK1" data-row="K1">
+    <div class="sq plain">1</div><div class="sq plain">2</div><div class="sq plain">3</div><div class="sq plain">4</div><div class="sq plain">5</div><div class="sq plain">6</div><div class="sq plain">7</div><div class="sq plain">8</div>
+  </div>
+  <p class="klabel"><b>K2</b> 黄色 = 透明なスイッチをかぶせた四角（以前のゲームの駒と同じ。動かないかもしれない）</p>
+  <div class="hrow" id="rowK2" data-row="K2">
+    <div class="sq">1<input type="checkbox" switch aria-label="K2-1"></div><div class="sq">2<input type="checkbox" switch aria-label="K2-2"></div><div class="sq">3<input type="checkbox" switch aria-label="K2-3"></div><div class="sq">4<input type="checkbox" switch aria-label="K2-4"></div><div class="sq">5<input type="checkbox" switch aria-label="K2-5"></div><div class="sq">6<input type="checkbox" switch aria-label="K2-6"></div><div class="sq">7<input type="checkbox" switch aria-label="K2-7"></div><div class="sq">8<input type="checkbox" switch aria-label="K2-8"></div>
+  </div>
+  <p class="klabel"><b>K3</b> 緑 = ラベルの四角（J と同じ方法。スイッチは、見えない場所に1つ）。<b>動いて、押すと震える</b>なら、ゲームの駒に使えます</p>
+  <div class="hrow" id="rowK3" data-row="K3">
+    <label class="sq lab" for="swK3">1</label><label class="sq lab" for="swK3">2</label><label class="sq lab" for="swK3">3</label><label class="sq lab" for="swK3">4</label><label class="sq lab" for="swK3">5</label><label class="sq lab" for="swK3">6</label><label class="sq lab" for="swK3">7</label><label class="sq lab" for="swK3">8</label>
+  </div>
+  <input type="checkbox" switch id="swK3" class="hiddensw" aria-label="K3" tabindex="-1">
+  <div class="log"></div></div>
 
 <div class="card">
   <h2>どう伝えるか</h2>
@@ -108,7 +119,7 @@
   <li>震えた方法の、記号（A〜I。ぜんぶ震えなければ「なし」）。</li>
   <li>C（本物のスイッチ）が、震えたか。</li>
   <li>J（ラベルの文字）が、震えたか。</li>
-  <li>K: 黄色の四角（スイッチあり）から横になぞって、列が動いたか。点線の四角からは、動いたか。</li></ol>
+  <li>K: K1（点線）・K2（黄色）・K3（緑）の、それぞれの列が、横になぞって動いたか。K3 は、押したときに震えたか。</li></ol>
   <p>この結果で、ゲームの振動を、どう作るかを、決めます（C だけ震える → 駒や場所に、本物のスイッチを、かぶせる方法を、ためせます）。</p>
 </div>
 
@@ -164,11 +175,15 @@
   });
   // J: ラベルを指でさわる → 見えない場所のスイッチが切りかわる
   $('#swJ').addEventListener('change', function () { log('cJ', 'ラベルから、スイッチが切りかわった（' + ($('#swJ').checked ? 'オン' : 'オフ') + '）'); });
-  // K: どこから、なぞりはじめたか → 列が動いたか
-  var rowK = $('#rowK'), fromK = '', movedK = false;
-  rowK.addEventListener('touchstart', function (e) { var sq = e.target.closest ? e.target.closest('.sq') : null; fromK = sq ? sq.getAttribute('data-k') : ''; movedK = false; }, { passive: true });
-  rowK.addEventListener('scroll', function () { if (!movedK) { movedK = true; log('cK', '列が動いた（なぞりはじめ: ' + (fromK === 'sw' ? '黄色 = スイッチの上' : fromK === 'plain' ? '点線 = ふつうの四角' : '列のすきま') + '）'); } }, { passive: true });
-  rowK.addEventListener('touchend', function () { if (!movedK && fromK) log('cK', '列は動かなかった（なぞりはじめ: ' + (fromK === 'sw' ? '黄色 = スイッチの上' : '点線 = ふつうの四角') + '）'); }, { passive: true });
+  // K: 3つの列（K1 ふつう・K2 スイッチ・K3 ラベル）。なぞりはじめた列が動いたか / K3 は、押したときにスイッチが切りかわったか（= 震える仕組みが動いたか）
+  document.querySelectorAll('#cK .hrow').forEach(function (row) {
+    var name = row.getAttribute('data-row'), moved = false, started = false;
+    row.addEventListener('touchstart', function () { moved = false; started = true; }, { passive: true });
+    row.addEventListener('scroll', function () { if (started && !moved) { moved = true; log('cK', name + ': 列が動いた'); } }, { passive: true });
+    row.addEventListener('touchend', function () { if (started && !moved) log('cK', name + ': 列は動かなかった（押しただけ、なら、それでよい）'); started = false; }, { passive: true });
+  });
+  $('#swK3').addEventListener('change', function () { log('cK', 'K3: ラベルを押して、スイッチが切りかわった（震えたか、見てください）'); });
+  document.querySelectorAll('#rowK2 input').forEach(function (sw) { sw.addEventListener('change', function () { log('cK', 'K2: スイッチが切りかわった'); }); });
   // C・D: 本物のスイッチ（指で、直接）
   ['C', 'D'].forEach(function (k) {
     var sw = $('#sw' + k);
