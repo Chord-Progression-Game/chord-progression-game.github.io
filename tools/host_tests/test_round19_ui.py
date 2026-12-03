@@ -238,7 +238,7 @@ def scenario_slides(ch, port, label, phone):
     check("%s: 用語（完全4度）を押す → 説明のポップアップ" % label, ch.eval("[__app.glossary.isOpen, __app.glossary.id, document.querySelector('.gl-pop .gl-name').textContent.startsWith('完全4度')]"), [True, "p4", True])
     pr = jeval(ch, "(() => { const r = document.querySelector('.gl-pop').getBoundingClientRect(); return [r.x, r.y, r.right, r.bottom, window.innerWidth, window.innerHeight]; })()")
     ok("%s: ポップアップは、画面の中" % label, pr[0] >= 0 and pr[1] >= 0 and pr[2] <= pr[4] and pr[3] <= pr[5], pr)
-    ok("%s: 説明に、ドから数えた例（ファ・半音5つぶん）がある" % label, "ファ" in ch.eval("document.querySelector('.gl-pop .gl-short').textContent") and "半音5つ" in ch.eval("document.querySelector('.gl-pop .gl-short').textContent"))
+    ok("%s: 説明に、C から数えた例（C から F・半音5つぶん。英語の音名）がある" % label, "C から F" in ch.eval("document.querySelector('.gl-pop .gl-short').textContent") and "半音5つ" in ch.eval("document.querySelector('.gl-pop .gl-short').textContent"))
     nx, ny = center(ch, '#sl-next')
     if phone:
         ch.tap(nx, ny)

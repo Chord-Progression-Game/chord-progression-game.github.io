@@ -48,7 +48,7 @@ export async function run(t) {
 
   // ============ 度数・コードの名前の説明（t00・使い方） ============
   const t00 = slidesFor('t00');
-  t.ok('t00: 度数（ディグリー）の説明がある', t00.some((s) => /度数（ディグリー）/.test(s.text) && /Ⅰ = ド/.test(s.text)));
+  t.ok('t00: 度数（ディグリー）の説明がある（英語の音名で。キーが C なら Ⅰ = C）', t00.some((s) => /度数（ディグリー）/.test(s.text) && /Ⅰ = C/.test(s.text)));
   t.ok('t00: コードの名前（C・F・G・Am）の説明がある', t00.some((s) => /コードの名前/.test(s.text) && /Ⅰ = C/.test(s.text) && /Ⅵm = Am/.test(s.text)));
   t.ok('t00: コードの性格（Ⅰ = 安定・すっきり・m・7・M7 = おしゃれで浮遊感・sus4）の説明がある。「おしゃれ」は、M7 の行だけ（Ⅰ の行・Ⅰ の人型には、結びつけない。2026-12-01 夜・12-02 のご指摘）', t00.some((s) => /Ⅰ = 安定・すっきり/.test(s.text) && /m = /.test(s.text) && /7 = /.test(s.text) && /M7 = おしゃれで浮遊感/.test(s.text) && /sus4 = /.test(s.text) && !/Ⅰ = [^\n]*おしゃれ/.test(s.text)));
   t.ok('t00: 性格の絵の1人目は、Ⅰ（安定・すっきり）。ⅠM7 の「おしゃれ」は、ない', (() => { const sl = t00.find((x) => /安定・すっきり/.test(x.text)); const it = sl.art.items; return it[0].c === 'Ⅰ' && it[0].say === '安定・すっきり' && !it.some((x) => x.say === 'おしゃれ'); })());
@@ -81,7 +81,7 @@ export async function run(t) {
     const all = ids.flatMap((id) => GLOSSARY[id].match.map((m) => [m, id]));
     t.ok('用語集: 探す言葉が、2つの用語にまたがらない（同じ言葉は、1つの用語だけ）', new Set(all.map((x) => x[0])).size === all.length);
     t.ok('用語集: ※の1行（note）は、短い（60字まで）', ids.every((id) => !GLOSSARY[id].note || GLOSSARY[id].note.length <= 60));
-    t.ok('用語集: 完全5度・完全4度は、距離（半音7つ・5つ）と、ドからソ・ファの例で説明している', /ソ/.test(GLOSSARY.p5.short) && /半音7つ/.test(GLOSSARY.p5.short) && /ファ/.test(GLOSSARY.p4.short) && /半音5つ/.test(GLOSSARY.p4.short));
+    t.ok('用語集: 完全5度・完全4度は、距離（半音7つ・5つ）と、C から G・F の例で説明している（英語の音名）', /C から G/.test(GLOSSARY.p5.short) && /半音7つ/.test(GLOSSARY.p5.short) && /C から F/.test(GLOSSARY.p4.short) && /半音5つ/.test(GLOSSARY.p4.short));
     t.ok('用語集: 強進行・弱進行の説明は、スライドと同じ言い方', /完全5度下がる（＝完全4度上がる）/.test(GLOSSARY.strong.short) && /完全4度下がる（＝完全5度上がる）/.test(GLOSSARY.weak.short));
     const whole = (x) => (x.bracket ? `『${x.text}』` : x.text);                  // 『』つきの用語は、『』をつけて、もとの文字にもどす
     const tk = (txt, seen) => splitRich(txt, seen).filter((x) => x.type === 'term').map((x) => x.id + (x.bracket ? '[]' : ''));
@@ -108,7 +108,7 @@ export async function run(t) {
       const nn = sl.notes || [];
       t.ok(`${st.id} #${i + 1}: ※は、3つまで。用語集の id か、短い文（60字まで）`, nn.length <= 3 && nn.every((n) => (GLOSSARY[n] ? true : (typeof n === 'string' && n.length <= 60 && n.length >= 6))));
     });
-    t.ok('t02 の2枚目に、完全4度・完全5度の※がある（初心者は「完全5度」を知らない。2026-12-01 夜のご指摘）', (() => { const n = slidesFor('t02')[1].notes; return n.includes('p4') && n.includes('p5') && /ソ/.test(noteOf('p5')) && /ファ/.test(noteOf('p4')); })());
+    t.ok('t02 の2枚目に、完全4度・完全5度の※がある（初心者は「完全5度」を知らない。2026-12-01 夜のご指摘）', (() => { const n = slidesFor('t02')[1].notes; return n.includes('p4') && n.includes('p5') && /G/.test(noteOf('p5')) && /F/.test(noteOf('p4')); })());
     t.ok('新しい用語の※: ルート（t02）・キー（t00）・終止（t01）・M7（t01）・フレーズ（t01）・ドミナント（t01）・固有進行（t05）・解決（t06）・半音（t08）・長三和音（t11）', [['t02', 'root'], ['t00', 'key'], ['t01', 'cadence'], ['t01', 'maj7'], ['t01', 'phrase'], ['t01', 'dominant'], ['t05', 'named'], ['t06', 'resolve'], ['t08', 'semitone'], ['t11', 'major']].every(([sid, id]) => slidesFor(sid).some((sl) => (sl.notes || []).includes(id))));
   }
 
@@ -154,7 +154,7 @@ export async function run(t) {
     t.ok('盤: 8つの場所・駒2つ・置いてほしい駒1つ・縁取り1つ・旗2つ・札1つ・かっこ1つ', bd.querySelectorAll('.sl-cell').length === 8 && bd.querySelectorAll('.sl-cell.has').length === 2 && bd.querySelectorAll('.sl-cell.ghost').length === 1 && bd.querySelectorAll('.sl-cell.mark').length === 1 && bd.querySelectorAll('.sl-flag').length === 2 && bd.querySelectorAll('.sl-badge').length === 1 && bd.querySelectorAll('.sl-brace').length === 1);
     t.ok('盤: 8番の旗は、右にそろえる（はみ出さない）・1番の旗は、左にそろえる', bd.querySelector('.sl-cell[data-slot="8"] .sl-flag').classList.contains('at-r'));
     const sc = buildArt({ kind: 'scale', hi: [1, 4, 5, 6] }, ctx);
-    t.ok('度数: 7つ（Ⅰ〜Ⅶ・ドレミ）・印は4つ（Ⅰ・Ⅳ・Ⅴ・Ⅵ）', sc.querySelectorAll('.sl-deg').length === 7 && sc.querySelectorAll('.sl-deg.on').length === 4 && [...sc.querySelectorAll('.sl-deg')].map((d) => d.textContent).join('|') === 'Ⅰド|Ⅱレ|Ⅲミ|Ⅳファ|Ⅴソ|Ⅵラ|Ⅶシ');
+    t.ok('度数: 7つ（Ⅰ〜Ⅶ・英語の音名 C〜B）・印は4つ（Ⅰ・Ⅳ・Ⅴ・Ⅵ）', sc.querySelectorAll('.sl-deg').length === 7 && sc.querySelectorAll('.sl-deg.on').length === 4 && [...sc.querySelectorAll('.sl-deg')].map((d) => d.textContent).join('|') === 'ⅠC|ⅡD|ⅢE|ⅣF|ⅤG|ⅥA|ⅦB');
     const ky = buildArt({ kind: 'keys', hi: [5, 4], caption: 'ファ → ミ' }, ctx);
     t.ok('鍵盤: 白鍵8・黒鍵5・印は2つ（ファ・ミ）', ky.querySelectorAll('.sl-key:not(.black)').length === 8 && ky.querySelectorAll('.sl-key.black').length === 5 && ky.querySelectorAll('.sl-key.on').length === 2);
     const nt = buildArt({ kind: 'notes', cols: [{ title: 'Ⅴ7', notes: ['ソ', 'シ', 'レ', 'ファ'] }, { title: 'Ⅱ♭7', notes: ['レ♭', 'ファ', 'ラ♭', 'シ'] }] }, ctx);

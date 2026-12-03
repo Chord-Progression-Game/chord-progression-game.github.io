@@ -285,9 +285,9 @@ def scenario_slides(ch, port, label, touch=False):
 def scenario_poses(ch, port, label):
     open_game(ch, port)
     ch.eval("__app.howto.open(2)"); time.sleep(0.5)
-    r = jeval(ch, """(() => { const c = document.querySelector('.ht-card'); return { page: c && c.dataset.page, tiles: document.querySelectorAll('.ht-pose').length, imgs: document.querySelectorAll('.ht-pose .ic img').length,
+    r = jeval(ch, """(() => { const c = document.querySelector('.ht-card'); return { page: c && c.dataset.page, tiles: document.querySelectorAll('.ht-pose').length, imgs: [...document.querySelectorAll('.ht-pose')].filter((t) => t.querySelector('img')).length,
       chips: document.querySelectorAll('.ht-pose .ex .sl-chip').length, words: [...document.querySelectorAll('.ht-pose .tx > b')].every((b) => b.textContent.length >= 3) }; })()""")
-    check("%s ⑤ 使い方の3ページ目は「駒の人型（ポーズ）の意味」・13の姿勢・絵・ひとこと" % label, [r["page"], r["tiles"], r["imgs"], r["words"]], ["poses", 13, 13, True])
+    check("%s ⑤ 使い方の3ページ目は「駒の人型（ポーズ）の意味」・13の姿勢・絵（例の 3D の駒か、人型の絵）・ひとこと" % label, [r["page"], r["tiles"], r["imgs"], r["words"]], ["poses", 13, 13, True])
     ok("%s ⑤ 例の駒（ゲームの色）がつく" % label, r["chips"] >= 14, str(r))
     ok("%s ⑤ 横にはみ出さない" % label, ch.eval("(() => { const c = document.querySelector('.ht-card'); return document.documentElement.scrollWidth <= window.innerWidth + 1 && c.getBoundingClientRect().right <= window.innerWidth + 1; })()"))
     ch.eval("__app.howto.close()"); time.sleep(0.3)

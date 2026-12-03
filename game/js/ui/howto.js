@@ -3,14 +3,14 @@
 //   図は、HTML と CSS だけ（画像ファイルなし）。色は、ゲームの駒の色（トニック = 黄・サブドミナント = 青・ドミナント = 赤）。動きは、css/howto.css。
 //   画面の部品だけ。開く・閉じるときの状態は、呼ぶ側（app.js）が決める（取り込みの画面と同じやり方）。
 import { h, clear } from './dom.js';
-import { buildArt, chip } from './slideart.js';
+import { buildArt, chip, pieceCard } from './slideart.js';
 import { richNodes } from './richtext.js';
 import { FIGURE_INFO } from '../core/figuremap.js';
 import { pieceEl } from './piece.js';
 
 // ---- 図の部品 ----
 // 駒: 3D の駒の絵（盤の駒と同じ見た目。2026-12-04 のご指定）。駒の表は、ページを描くときに受けとる（render の getContext）。表にない名前は、働きの色の四角
-let TABLE = null;
+let TABLE = null, CTX = null;
 const pc = (name, fn = 'T', cls = '') => {
   const c = TABLE && TABLE.byName ? TABLE.byName(name) : null;
   return c ? pieceEl(c, { symbol: '', cls: `ht-pc ${cls}` }) : h('span', { class: `ht-pc ${fn} ${cls}` }, name);
@@ -29,7 +29,9 @@ const pc2 = (top, bottom, fn = 'T') => {
   const c = TABLE && TABLE.byName ? TABLE.byName(top) : null;
   return c ? pieceEl(c, { symbol: bottom, cls: 'ht-pc two' }) : h('span', { class: `ht-pc ${fn} two` }, h('b', {}, top), h('small', {}, bottom));
 };
-const tray = (names) => h('div', { class: 'ht-tray' }, ...names.map(([n, fn]) => pc(n, fn)));
+// 下の駒の列（ゲームのトレイと同じ、カードの見た目。盤の上の駒は 3D の駒の絵 = pc）
+const card = (n, fn) => (CTX && CTX.table ? pieceCard(CTX, n) : pc(n, fn));
+const tray = (names) => h('div', { class: 'ht-tray' }, ...names.map(([n, fn]) => card(n, fn)));
 const tag = (text, cls = '') => h('span', { class: `ht-tag ${cls}` }, text);
 const row = (...kids) => h('div', { class: 'ht-row' }, ...kids);
 const art = (...kids) => h('div', { class: 'ht-art' }, ...kids);
@@ -41,12 +43,12 @@ const seekArt = () => h('div', { class: 'ht-seek' },
 // 駒の人型（ポーズ）の一覧（2026-12-03。被験者の指摘「3Dモデルのポーズが、どのイメージを表しているのか、いつでも見たい」）。
 //   ctx = { icons（姿勢 → 絵の URL）, table（駒の表。例の駒の色）}。絵がまだ作られていないときは、絵なし（文字だけ）
 const POSE_ORDER = ['hips', 'think', 'arabesque', 'surprise', 'armsup', 'tiptoe', 'sneak', 'cool', 'leap', 'dive', 'handstand', 'pray', 'cartwheel'];
+// 例の駒（3D の駒の絵。人型は、そのポーズ）+ ひとこと。例の駒がないポーズ（aug など）は、人型の絵だけ（2026-12-05: 人型の絵と、駒の上の人型が、2つ並んでいたのをやめた）
 const poseGrid = (ctx = {}) => h('div', { class: 'ht-poses' }, ...POSE_ORDER.map((pose) => {
   const f = FIGURE_INFO[pose], url = ctx.icons && ctx.icons[pose];
   return h('div', { class: 'ht-pose', dataset: { pose } },
-    h('span', { class: 'ic' }, url ? h('img', { src: url, alt: '', draggable: 'false' }) : null),
-    h('div', { class: 'tx' }, h('b', {}, f.feel), h('small', {}, f.name),
-      h('div', { class: 'ex' }, ...(f.ex.length ? f.ex.map((n) => chip(ctx, n)) : [h('small', {}, 'aug など（自作コード）')]))));
+    h('div', { class: 'ex' }, ...(f.ex.length ? f.ex.slice(0, 2).map((n) => chip(ctx, n)) : [h('span', { class: 'ic' }, url ? h('img', { src: url, alt: '', draggable: 'false' }) : null)])),
+    h('div', { class: 'tx' }, h('b', {}, f.feel), h('small', {}, f.name), f.ex.length ? null : h('small', { class: 'nx' }, 'aug など（自作コード）')));
 }));
 
 // ---- ページ ----
@@ -68,8 +70,8 @@ export const HOWTO_PAGES = [
       buildArt({ kind: 'scale', hi: [1, 4, 5, 6] }),
       row(...[['Ⅰ', 'C', 'T'], ['Ⅳ', 'F', 'SD'], ['Ⅴ', 'G', 'D'], ['Ⅵm', 'Am', 'T']].map(([a, b, fn]) => pc2(a, b, fn))),
       row(tag('上のローマ数字 = 度数'), tag('下のアルファベット = コードの名前（Key = C）'))),
-    notes: ['上のローマ数字（度数）: ドレミの何番目の音を、コードの土台（ルート）にするか。Ⅰ = ド・Ⅱ = レ・Ⅲ = ミ・Ⅳ = ファ・Ⅴ = ソ・Ⅵ = ラ・Ⅶ = シ。♭がつくと、半音下です（♭Ⅵ = ラ♭）。',
-      '下のアルファベット（コードの名前）: いまのキー（C = ド）での名前です。キーが変わると、アルファベットだけ変わって、ローマ数字は変わりません。曲の「形」は、ローマ数字で見ます。',
+    notes: ['上のローマ数字（度数）: キーのスケールの何番目の音を、コードの土台（ルート）にするか。キーが C なら Ⅰ = C・Ⅱ = D・Ⅲ = E・Ⅳ = F・Ⅴ = G・Ⅵ = A・Ⅶ = B。♭がつくと、半音下です（♭Ⅵ = A♭）。',
+      '下のアルファベット（コードの名前）: いまのキー（C）での名前です。キーが変わると、アルファベットだけ変わって、ローマ数字は変わりません。曲の「形」は、ローマ数字で見ます。',
       'コードの種類と、性格: Ⅰ = 安定・すっきり（ⅠM7 も、同じ仲間）・m = 暗い（マイナー）・7 = 緊張する（セブンス）・M7 = おしゃれで浮遊感のある（メジャーセブンス。Ⅰ の人型の「安定・すっきり」とは、別の色づけ）・sus4 = 宙ぶらりん・dim = 不安定・aug = ふわふわ・♭5 = 5度の音が半音下。',
       '青い下線の言葉は、タップすると、用語の説明が出ます（どこかをタップすると消えます）。'],
   },
@@ -89,17 +91,17 @@ export const HOWTO_PAGES = [
         board({ 1: ['Ⅰ', 'T'], 2: 'target' }),
         h('div', { class: 'ht-gap' }),
         tray([['Ⅰ', 'T'], ['Ⅳ', 'SD'], ['Ⅴ7', 'D'], ['Ⅵm', 'T'], ['Ⅱm7', 'SD']]),
-        h('div', { class: 'ht-fly' }, pc('Ⅴ7', 'D'))),
+        h('div', { class: 'ht-fly' }, card('Ⅴ7', 'D'))),
       row(tag('① ドラッグ'), tag('② 押す → 押す'), tag('③ ダブルクリック'))),
     notes: ['① 駒をつかんで、場所までドラッグして、はなします。', '② 駒を押して、置きたい場所を押します（スマホはこちらが楽です）。', '③ 下の駒をダブルクリック（2回タップ）すると、盤のいちばん右の駒の、つぎの場所に置かれます。置いた駒は、持ち上げて動かす・盤の外に出すと、はずれます。'],
   },
   {
     id: 'rest', title: '「→」と、休み',
-    lead: '「→」は、前の和音をのばします。空きの場所は、休みです。',
+    lead: '「→」は、前と同じ和音を、もう一度鳴らします。空きの場所は、休みです。',
     art: () => art(
       board({ 1: ['Ⅰ', 'T'], 2: ['→', 'R'], 3: 'rest', 4: ['Ⅳ', 'SD'] }, { cols: 4 }),
-      h('div', { class: 'ht-wave' }, h('span', { class: 'long' }, 'Ⅰ をのばす（2マス）'), h('span', { class: 'gap' }, '休み'), h('span', { class: 'one' }, 'Ⅳ'))),
-    notes: ['「→」の駒は、すぐ左の和音を、もう1マス、のばします。', '空きの場所は、和音が鳴らない休み。ドラムは、そのまま鳴ります。', '同じ駒を2つ続けても、「→」と同じ扱いで、点は同じです。'],
+      h('div', { class: 'ht-wave' }, h('span', { class: 'long' }, 'Ⅰ を2回（2マス）'), h('span', { class: 'gap' }, '休み'), h('span', { class: 'one' }, 'Ⅳ'))),
+    notes: ['「→」の駒は、すぐ左と同じ和音を、つぎのマスで、もう一度鳴らします（同じ和音が続きます）。', '空きの場所は、和音が鳴らない休み。ドラムは、そのまま鳴ります。空きのすぐあとの「→」も、休みです。', '同じ駒を2つ続けても、「→」と同じ扱いで、点は同じです。'],
   },
   {
     id: 'play', title: '演奏と、ループ',
@@ -150,7 +152,7 @@ export const HOWTO_PAGES = [
     lead: '駒は、むずかしさ（Lv.）の順にならんでいます。自分のコードも作れます。',
     art: () => art(
       h('div', { class: 'ht-lv' },
-        ...[['Lv.1', [['Ⅰ', 'T'], ['Ⅳ', 'SD'], ['Ⅴ', 'D'], ['Ⅵm', 'T']]], ['Lv.2', [['ⅠM7', 'T'], ['Ⅱm', 'SD'], ['Ⅴ7', 'D']]], ['Lv.3', [['Ⅱm7', 'SD'], ['Ⅲ7', 'D']]], ['…', []]].map(([lv, ps]) => h('div', { class: 'col' }, h('b', {}, lv), ...ps.map(([n, fn]) => pc(n, fn)))),
+        ...[['Lv.1', [['Ⅰ', 'T'], ['Ⅳ', 'SD'], ['Ⅴ', 'D'], ['Ⅵm', 'T']]], ['Lv.2', [['ⅠM7', 'T'], ['Ⅱm', 'SD'], ['Ⅴ7', 'D']]], ['Lv.3', [['Ⅱm7', 'SD'], ['Ⅲ7', 'D']]], ['…', []]].map(([lv, ps]) => h('div', { class: 'col' }, h('b', {}, lv), ...ps.map(([n, fn]) => card(n, fn)))),
         h('div', { class: 'col mine' }, h('b', {}, '自作'), h('span', { class: 'ht-plus' }, '＋'))),
       h('div', { class: 'ht-roll' }, ...[[6, 4, 1], [6, 3, 0], [6, 2, 0], [6, 1, 0], [52, 3, 1], [52, 2, 0], [52, 1, 0], [52, 0, 0]].map(([x, r, root]) => h('i', { class: root ? 'root' : '', style: { '--x': x, '--r': r } })), h('span', {}, '音を置いて、コードを作る'))),
     notes: ['「＋」か、駒を右クリック（スマホは長押し）で、コードの編集画面が開きます（フリープレイ）。', '自作したコードも、技・ジャッジ・ヒントの対象になります。', 'コードの難しさの加点は、技に使った駒にだけ、つきます。'],
@@ -169,8 +171,8 @@ export const HOWTO_PAGES = [
     lead: 'タイトルから、遊びかたを選びます。',
     art: () => art(
       h('div', { class: 'ht-modes' },
-        ...[['学ぶ', 'チュートリアル', '技をひとつずつ'], ['選ぶ', 'チュートリアルを選ぶ', '好きな技から練習'], ['合わせる', 'メロディーにコードをつける', 'メロディに和音を'], ['挑む', 'チャレンジステージ', '条件を守って、ノルマへ'], ['遊ぶ', 'フリープレイ', '全部の駒で自由に'], ['競う', 'タイムアタック', '90秒で高得点']].map(([a, b, c]) => h('div', { class: 'm' }, h('b', {}, a), h('span', {}, b, h('em', {}, c)))))),
-    notes: ['はじめてなら、「学ぶ」から。技の見つけかたを、ひとつずつ覚えられます。', '実機（駒を読み取る盤）をつなぐと、本物の駒を置いて遊べます（パソコンで、ブリッジを動かしているとき）。', 'この説明は、いつでも、タイトルの「使い方」か、上のバーの「？」から見られます。'],
+        ...[['知る', '音楽理論の基礎', '音の名前から、コード進行まで'], ['学ぶ', 'チュートリアル', '技をひとつずつ'], ['選ぶ', 'チュートリアルを選ぶ', '好きな技から練習'], ['合わせる', 'メロディーにコードをつける', 'メロディに和音を'], ['挑む', 'チャレンジステージ', '条件を守って、ノルマへ'], ['遊ぶ', 'フリープレイ', '全部の駒で自由に'], ['競う', 'タイムアタック', '90秒で高得点']].map(([a, b, c]) => h('div', { class: 'm' }, h('b', {}, a), h('span', {}, b, h('em', {}, c)))))),
+    notes: ['はじめてなら、「知る」（音楽理論の基礎）で基礎を学んでから、「学ぶ」（チュートリアル）へ。技の見つけかたを、ひとつずつ覚えられます。', '実機（駒を読み取る盤）をつなぐと、本物の駒を置いて遊べます（パソコンで、ブリッジを動かしているとき）。', 'この説明は、いつでも、タイトルの「使い方」か、上のバーの「？」から見られます。'],
   },
 ];
 
@@ -216,7 +218,7 @@ export class HowTo {
   render() {
     const p = this.pages[this.index], last = this.index === this.pages.length - 1;
     const ctx = this.getContext() || {};
-    TABLE = ctx.table || null;
+    TABLE = ctx.table || null; CTX = ctx;
     const card = h('div', { class: 'card ht-card', role: 'dialog', 'aria-label': '使い方', dataset: { page: p.id } },
       h('div', { class: 'ht-head' }, h('b', {}, '使い方'), h('h3', {}, p.title), h('span', { class: 'ht-count' }, `${this.index + 1} / ${this.pages.length}`),
         h('button', { class: 'chip', id: 'ht-close', onclick: () => this.close() }, '閉じる')),

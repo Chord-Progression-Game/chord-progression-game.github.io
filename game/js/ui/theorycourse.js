@@ -141,6 +141,7 @@ export class TheoryCourse {
       play: (notes, opts) => this.play(notes, opts),
       seq: (steps, opts) => this.seq(steps, opts),
       stopSeq: () => this.stopSeq(),
+      seqActive: () => this.seqActive(),
       task: (kind = 'do') => {
         if (kind === 'listen' && hasDo) return () => {};
         this.pending++;
@@ -205,15 +206,19 @@ export class TheoryCourse {
   }
 
   // ---- 音 ----
+  // 音を、すぐ鳴らす（鍵盤・コードのボタン）。手順（seq）が鳴っている途中なら、それを止めてから（押した音が、流れている音にまぎれないように）
   play(notes, { duration = 1.0, arpeggio = false } = {}) {
     if (!this.audio.ok()) return false;
     if (this.audio.muted()) { this._mutedHint(); return false; }
+    if (this.seqActive()) this.stopSeq();
     this.audio.play(notes, { duration, arpeggio });
     return true;
   }
+  seqActive() { return performance.now() < (this.seqUntil || 0); }
   // 手順 = [{ notes, dur（音の長さ）, next（次の手順までの時間。なければ dur）, onStart }]。光（onStart）は、音がなくても進める
-  seq(steps, { onEnd = null } = {}) {
-    this.stopSeq();
+  //   keep: いま鳴っている音を止めない（押したばかりの鍵盤の音を残したまま、続きを予約する。音程の「2つの音を、いっしょに」）
+  seq(steps, { onEnd = null, keep = false } = {}) {
+    this.stopSeq({ keep });
     const token = this.seqToken;
     const can = this.audio.ok() && !this.audio.muted();
     if (!can && this.audio.muted()) this._mutedHint();
@@ -227,12 +232,14 @@ export class TheoryCourse {
       t += s.next !== undefined ? s.next : (s.dur || 0);
     }
     this.timers.push(setTimeout(() => { if (token === this.seqToken && onEnd) onEnd(); }, (0.06 + t) * 1000 + 60));
+    this.seqUntil = performance.now() + (0.06 + t) * 1000;
     return t;
   }
-  stopSeq() {
+  stopSeq({ keep = false } = {}) {
     this.seqToken++;
     for (const x of this.timers) clearTimeout(x);
     this.timers = [];
-    if (this.audio.ok()) this.audio.stop();
+    this.seqUntil = 0;
+    if (!keep && this.audio.ok()) this.audio.stop();
   }
 }

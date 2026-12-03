@@ -113,21 +113,22 @@ function houseIcon(dim) {
 }
 
 // ---------------------------------------------------------------- ドレミと度数
-//   hi: 印をつける度数（1〜7）/ steps: [[ドの高さからの半音, ローマ数字]]
+//   hi: 印をつける度数（1〜7）/ solfa: 音名をドレミで（ふだんは英語 C D E…）
 const DEGREES = [['ド', 'Ⅰ'], ['レ', 'Ⅱ'], ['ミ', 'Ⅲ'], ['ファ', 'Ⅳ'], ['ソ', 'Ⅴ'], ['ラ', 'Ⅵ'], ['シ', 'Ⅶ']];
 const DEGREE_SEMI = [0, 2, 4, 5, 7, 9, 11];
+const LETTERS7 = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];                    // 音名は英語（キーが C のとき。2026-12-05: このゲームは CDE で書く）。solfa: true なら、ドレミ
 function scale(spec, ctx = {}) {
   const hi = new Set(spec.hi || []);
   const tap = typeof ctx.play === 'function';
   return h('div', { class: `sl-scale${tap ? ' tap' : ''}` },
-    ...DEGREES.map(([solfa, roman], k) => h(tap ? 'button' : 'div', { type: tap ? 'button' : null, class: `sl-deg${hi.has(k + 1) ? ' on' : ''}`, dataset: { deg: String(k + 1) }, title: tap ? `${solfa}（${roman}）を鳴らす` : null, onclick: tap ? () => ctx.play([60 + DEGREE_SEMI[k]]) : null }, h('b', {}, roman), h('span', {}, solfa))),
+    ...DEGREES.map(([solfa, roman], k) => { const nm = spec.solfa ? solfa : LETTERS7[k]; return h(tap ? 'button' : 'div', { type: tap ? 'button' : null, class: `sl-deg${hi.has(k + 1) ? ' on' : ''}`, dataset: { deg: String(k + 1) }, title: tap ? `${nm}（${roman}）を鳴らす` : null, onclick: tap ? () => ctx.play([60 + DEGREE_SEMI[k]]) : null }, h('b', {}, roman), h('span', {}, nm)); }),
     h('div', { class: 'sl-scale-cap' }, spec.caption || (tap ? 'タップすると、その音が鳴ります' : '')));
 }
 
 // ---------------------------------------------------------------- 鍵盤（1オクターブ + ド）
 //   hi: 印をつける音（ドからの半音。0〜12）/ labels: 白鍵の下に、音名を出す / arrow: 印をつけた2つの鍵盤を、矢印でつなぐ（hi の順）
 const WHITE = [0, 2, 4, 5, 7, 9, 11, 12], BLACK = [[1, 0.65], [3, 1.65], [6, 3.65], [8, 4.65], [10, 5.65]];
-const SOLFA = { 0: 'ド', 2: 'レ', 4: 'ミ', 5: 'ファ', 7: 'ソ', 9: 'ラ', 11: 'シ', 12: 'ド' };
+const SOLFA = { 0: 'C', 2: 'D', 4: 'E', 5: 'F', 7: 'G', 9: 'A', 11: 'B', 12: 'C' };          // 白鍵の下の音名（英語。2026-12-05）
 function keys(spec, ctx = {}) {
   const hi = spec.hi || [];
   const order = (pc) => hi.indexOf(pc);

@@ -40,14 +40,29 @@
 .sl-chip.pz { display: inline-block; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; color: #fff; white-space: nowrap; line-height: 1; --pz-w: 4.6rem; }
 .sl-chip.pz.flat { background: var(--pz-c, #e9b93f); border-radius: 0.5rem; }
 .sl-chip.pz.dim { border: 0; background: none; opacity: 0.5; }
-.sl-cell .sl-chip.pz.on-board { width: 74%; height: auto; padding: 0; overflow: visible; --pz-w: 74%; }
+.sl-cell .sl-chip.pz.on-board { width: 64%; height: auto; padding: 0; overflow: visible; --pz-w: 64%; }
+.sl-board:has(.sl-chip.pz) .sl-cell { aspect-ratio: 1 / 1.12; }                    /* 駒の絵の盤: 少し縦長のマスに、駒を下にそろえて立たせる（人型の高さがちがっても、板の高さがそろう）*/
+.sl-cell:has(> .sl-chip.pz) { align-items: flex-end; padding-bottom: 0.18rem; }
 .sl-actor .sl-chip.pz { --pz-w: 5.2rem; }
 .sl-actor.home .sl-chip.pz { --pz-w: 3.8rem; }
 /* 使い方の図（css/howto.css の .ht-pc の四角を、打ち消す） */
 .ht-pc.pz { display: inline-block; min-width: 0; padding: 0; border-radius: 0; background: none; color: #fff; font-size: inherit; --pz-w: 3.4rem; }
-.ht-cell .ht-pc.pz { width: 74%; height: auto; --pz-w: 74%; }
-.ht-pc.pz.two { --pz-w: 5.8rem; padding: 0; }
-.ht-bigcell .ht-pc.pz { height: auto; --pz-w: 2.6rem; }
+.ht-cell .ht-pc.pz { height: auto; width: min(64%, 3.6rem); --pz-w: min(64%, 3.6rem); }            /* howto.css の .ht-cell .ht-pc（width 84%）に勝つように、幅も書く */
+.ht-board:has(.pz) .ht-cell { aspect-ratio: 1 / 1.12; }
+.ht-cell:has(> .pz) { align-items: flex-end; padding-bottom: 0.18rem; }
+.ht-pc.pz.two { --pz-w: 5.6rem; padding: 0; }
+.ht-bigcell:has(.pz) { align-items: end; justify-items: center; }
+.ht-bigcell .ht-pc.pz { height: auto; width: 3.2rem; --pz-w: 3.2rem; }
+/* 使い方の「人型の意味」: 例の駒（2つまで）+ ひとこと */
+.ht-pose .ex { flex: none; margin-top: 0; align-items: flex-end; flex-wrap: nowrap; gap: 0.15rem; }
+.ht-pose .ex .sl-chip.pz { --pz-w: 2.9rem; padding: 0; }
+.ht-pose .tx > small.nx { color: var(--faint); }
+/* 使い方の「下の駒」の段: ゲームのトレイと同じカード（小さめ）*/
+.ht-lv .col .sl-pcard { width: auto; padding: 0.25rem 0.1rem 0.2rem; }
+.ht-lv .col .sl-pcard .ic { width: 1.9rem; height: 1.9rem; }
+.ht-lv .col .sl-pcard > b { font-size: 0.86rem; margin-top: 0.15rem; }
+.ht-tray .sl-pcard { width: 3.9rem; }
+.ht-fly .sl-pcard { box-shadow: 0 0 0 2px var(--bg), 0 0.4rem 1rem rgba(0, 0, 0, 0.5); }
 /* ガイドの手順（パソコンの左の欄）: 置く駒の絵 */
 #guide-body .step .step-pz { --pz-w: 2.5rem; margin: -0.2rem 0; }
 /* スライドの場面の駒: スマホでは小さく（縦の小さい画面でも、スクロールしないで読めるように。以前の人型の絵 .sl-fig と同じくらいの高さ）*/
@@ -61,4 +76,16 @@
 @media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
   .sl-actor .sl-chip.pz { --pz-w: 3.2rem; }
   .sl-actor.home .sl-chip.pz { --pz-w: 2.8rem; }
+}
+
+/* 音楽理論の基礎: 駒を、下（板）でそろえる（人型の高さがちがっても、板が1列にならぶ。2026-12-05 のご指摘「上下にガタガタ」）*/
+.tl-chip { justify-content: flex-end; }
+.tp-palette { align-items: flex-end; }
+.tp-pick { display: inline-flex; align-items: flex-end; justify-content: center; }
+.tp-cells.compose .tp-slot { align-items: flex-end; padding-bottom: 0.25rem; }
+/* 使い方の「下の駒」の列: スマホ縦では、6枚が1列に入る大きさ */
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
+  .ht-tray .sl-pcard { width: 3.15rem; padding: 0.25rem 0.1rem 0.2rem; }
+  .ht-tray .sl-pcard .ic { width: 1.8rem; height: 1.8rem; }
+  .ht-tray .sl-pcard > b { font-size: 0.82rem; }
 }

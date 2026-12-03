@@ -118,7 +118,7 @@ function playScale(ctx, kb, notes, onEnd = null) {
 const namesRow = (notes, cls = '') => h('div', { class: `tk-names ${cls}` }, ...notes.map((x) => h('span', {}, nm(x))));
 
 // コードを鳴らす。鍵盤に出している音と、同じ高さ・同じ音だけ（2026-12-04 のご指摘: 以前は、1オクターブ下のベースを足していた）。
-//   arp: ばらして（下の音から1つずつ。前の音は、のばしたまま）/ kb: 鳴らす音の鍵盤を光らせる（なければ null）
+//   arp: ばらして（下の音から1つずつ）→ 最後に、全部を同時に（2026-12-05 のご指定）/ kb: 鳴らす音の鍵盤を光らせる（なければ null）
 function hearChord(ctx, kb, notes, arp = false) {
   const ms = notes.map((x) => (typeof x === 'number' ? x : midiOf(x)));
   if (!arp) {
@@ -127,7 +127,8 @@ function hearChord(ctx, kb, notes, arp = false) {
     if (kb) ms.forEach((m) => kb.flash(m, 'hit', 500));
     return;
   }
-  ctx.seq(ms.map((m, i) => ({ notes: [m], dur: (ms.length - i) * ARP_S + 0.9, next: ARP_S, onStart: () => { if (kb) kb.flash(m, 'hit', 420); } })));
+  ctx.seq([...ms.map((m, i) => ({ notes: [m], dur: 0.62, next: i === ms.length - 1 ? ARP_S + 0.42 : ARP_S, onStart: () => { if (kb) kb.flash(m, 'hit', 420); } })),
+    { notes: ms, dur: 1.6, onStart: () => { if (kb) ms.forEach((m) => kb.flash(m, 'hit', 900)); } }]);
 }
 
 // コースのコードの名前 → 駒の表のコード（駒の絵に使う）。ゲームに駒がない形（Ⅶm(♭5) の3和音）は、同じルートの駒（Ⅶm7-5）を写して、名前だけ変える
@@ -211,6 +212,10 @@ function intervalWidget(spec, ctx) {
     ctx.play([m], { duration: 0.9 }); kb.flash(m);
     if (a === null || b !== null) { a = m; b = null; } else b = m;
     render();
+    const p = pair();
+    if (p && p[0] !== p[1]) {                      // 2つ目を押したら、押した音のあとに、2つを同時に（2026-12-05 のご指定。押した音は止めない = keep）
+      ctx.seq([{ notes: [], dur: 0, next: 0.8 }, { notes: p, dur: 1.3, onStart: () => p.forEach((x) => kb.flash(x, 'hit', 800)) }], { keep: true });
+    }
   } });
   const render = () => {
     kb.clear();
@@ -542,8 +547,8 @@ function chords(spec, ctx) {
     cur = deg;
     const notes = diatonicChord(tonic, deg, size), d = describeChord(notes, deg);
     markChord(kb, notes);
-    clear(info).append(h('div', { class: 'tc-pz' }, coursePiece(ctx, d.roman)),
-      h('div', { class: 'tc-txt' }, h('b', { class: 'tc-name' }, `${d.roman}（${d.symbol}）`), h('span', { class: 'tc-notes' }, notesText(notes)), countLines(notes)));
+    clear(info).append(h('div', { class: 'tc-pzname' }, coursePiece(ctx, d.roman), h('b', { class: 'tc-name' }, `${d.roman}（${d.symbol}）`)),         // 駒は、コードの名前の真上（2026-12-05 のご指定）
+      h('span', { class: 'tc-notes' }, notesText(notes)), countLines(notes));
     hearChord(ctx, kb, notes, arp);
     seen.add(deg);
     pads.querySelectorAll('button').forEach((b) => { const k = Number(b.dataset.deg); b.classList.toggle('on', k === deg); b.classList.toggle('tried', seen.has(k)); });

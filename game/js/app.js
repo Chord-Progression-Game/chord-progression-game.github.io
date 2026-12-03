@@ -1090,7 +1090,7 @@ async function main() {
 
   // ============================================================ 使い方（動く図で、操作と機能を説明する。タイトルの「使い方」・上のバーの「？」・? キー）
   const howto = new HowTo({
-    getContext: () => ({ table, icons: app.poseIcons || {} }),          // 「駒の人型」のページの絵と、例の駒の色
+    getContext: () => ({ table, icons: app.poseIcons || {}, poseFor: poseForChord }),          // 「駒の人型」のページの絵・例の駒・下の駒のカードの人型の絵
     root: $('#howto'), canOpen: () => ['play', 'title', 'stages'].includes(app.state) && !libImport.isOpen,          // 取り込みの画面が開いているときは、開かない（タイトル・ステージ選択の上には、重ねる画面は1つだけ）
     onOpen: () => {
       app.howtoPrev = app.state;

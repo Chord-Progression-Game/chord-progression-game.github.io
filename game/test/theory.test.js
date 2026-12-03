@@ -90,7 +90,7 @@ export async function run(t) {
   }
 
   // ============ 中身 ============
-  t.eq('6つの章（章の名前は、ご指定のとおり。2026-12-04 の2回目）', CHAPTERS.map((c) => c.title), ['音名と音程', 'スケールとインターバル', '色々なスケール', 'ダイアトニックコード（トライアド）', 'ダイアトニック（4和音）', 'コード進行とは']);
+  t.eq('6つの章（章の名前は、ご指定のとおり。2026-12-04 の2回目）', CHAPTERS.map((c) => c.title), ['音名と音程', 'スケールとインターバル', '色々なスケール', 'ダイアトニックコード（トライアド）', 'ダイアトニックコード（4和音）', 'コード進行とは']);
   t.ok('1枚の id は、ぜんぶちがう・全部で 30枚以上', new Set(CHAPTERS.flatMap((c) => c.cards.map((x) => x.id))).size === CARD_COUNT && CARD_COUNT >= 30);
   t.ok('どの章も、最後の1枚が「まとめ」（箇条書き 3〜5）', CHAPTERS.every((c) => { const l = c.cards[c.cards.length - 1]; return l.summary && l.summary.length >= 3 && l.summary.length <= 5 && c.cards.slice(0, -1).every((x) => !x.summary); }));
   const sum = (id) => CHAPTERS.find((c) => c.id === id).cards.slice(-1)[0].summary.join(' ');
@@ -185,7 +185,7 @@ async function round24(t, { P, allCards, arts }) {
   // 図を、にせの ctx で動かす（音を鳴らした記録をとる）
   const fake = () => {
     const log = { play: [], seq: [], stop: 0, done: 0 };
-    const ctx = { table: null, rich: (s) => [s], log: () => {}, play: (n, o) => { log.play.push([...n]); return true; }, seq: (steps) => { log.seq.push(steps.map((x) => x.notes)); return 1; }, stopSeq: () => { log.stop++; }, task: () => () => { log.done++; } };
+    const ctx = { table: null, rich: (s) => [s], log: () => {}, play: (n, o) => { log.play.push([...n]); return true; }, seq: (steps, o = {}) => { log.seq.push(steps.map((x) => x.notes)); log.keep = !!o.keep; if (!o.keep) log.stop++; return 1; }, stopSeq: () => { log.stop++; }, seqActive: () => false, task: () => () => { log.done++; } };
     return { ctx, log };
   };
   const mount = (spec, ctx) => { const el = buildWidgets(spec, ctx); document.body.append(el); return el; };
@@ -210,9 +210,9 @@ async function round24(t, { P, allCards, arts }) {
     const { ctx, log } = fake();
     const el = mount({ kind: 'interval', mode: 'plain', from: 'C4', to: 'C5' }, ctx);
     key(el, 60); key(el, 67);
-    t.ok('音程: 2つ目の鍵盤（G）も、押したときに鳴る・自動で鳴らし直さない', JSON.stringify(log.play) === '[[60],[67]]' && log.seq.length === 0 && log.stop === 0);
+    t.ok('音程: 2つ目の鍵盤（G）も、押したときに鳴る・そのあと2つを同時に（押した音は止めない）', JSON.stringify(log.play) === '[[60],[67]]' && JSON.stringify(log.seq) === '[[[],[60,67]]]' && log.stop === 0 && log.keep === true);
     el.querySelector('.th-btn.play').click();
-    t.ok('音程: 「2つの音を聴く」で、低い音 → 高い音 → いっしょに', JSON.stringify(log.seq[0]) === '[[60],[67],[60,67]]');
+    t.ok('音程: 「2つの音を聴く」で、低い音 → 高い音 → いっしょに', JSON.stringify(log.seq[1]) === '[[60],[67],[60,67]]');
     el.remove();
   }
   {
@@ -222,9 +222,9 @@ async function round24(t, { P, allCards, arts }) {
     el.querySelectorAll('.th-btn.play')[0].click();
     t.eq('コード: C は C4・E4・G4 だけ（鍵盤と同じ高さ）', log.play[log.play.length - 1], [60, 64, 67]);
     el.querySelector('.th-arp').click();
-    t.eq('コード: ばらして聴くも、C4 → E4 → G4 の3つだけ', log.seq[log.seq.length - 1], [[60], [64], [67]]);
+    t.eq('コード: ばらして聴く: C4 → E4 → G4 のあと、3つを同時に（余計な音なし）', log.seq[log.seq.length - 1], [[60], [64], [67], [60, 64, 67]]);
     el.querySelectorAll('.th-btn.play')[1].click(); el.querySelector('.th-arp').click();
-    t.eq('コード: G7 をばらすと G4 → B4 → D5 → F5', log.seq[log.seq.length - 1], [[67], [71], [74], [77]]);
+    t.eq('コード: G7 をばらすと G4 → B4 → D5 → F5 → 4つ同時', log.seq[log.seq.length - 1], [[67], [71], [74], [77], [67, 71, 74, 77]]);
     el.remove();
   }
   {
@@ -234,8 +234,8 @@ async function round24(t, { P, allCards, arts }) {
     el.querySelector('.tc-pad[data-deg="1"]').click();
     t.eq('Ⅰ〜Ⅶ: ⅠM7 は C4・E4・G4・B4', log.play[log.play.length - 1], [60, 64, 67, 71]);
     el.querySelector('.th-arp').click();
-    t.eq('Ⅰ〜Ⅶ: ばらして聴く（ⅠM7）も、同じ4つの音', log.seq[log.seq.length - 1], [[60], [64], [67], [71]]);
-    t.ok('Ⅰ〜Ⅶ: 押すと、その駒（ⅠM7）が出る', !!el.querySelector('.tc-pz .pz[data-chord="ⅠM7"]'));
+    t.eq('Ⅰ〜Ⅶ: ばらして聴く（ⅠM7）も、同じ4つの音 → 同時に', log.seq[log.seq.length - 1], [[60], [64], [67], [71], [60, 64, 67, 71]]);
+    t.ok('Ⅰ〜Ⅶ: 押すと、その駒（ⅠM7）が、コードの名前の真上に出る', !!el.querySelector('.tc-pzname .pz[data-chord="ⅠM7"] + .tc-name'));
     el.remove();
   }
 }

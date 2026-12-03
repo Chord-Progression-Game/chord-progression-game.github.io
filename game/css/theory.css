@@ -224,10 +224,9 @@
 .tp-pick:active .pz { transform: translateY(2px); }
 
 /* ---- 駒の絵のある、コードの説明（Ⅰ〜Ⅶ のボタンを押したとき）---- */
-.tc-info.with-pz { display: flex; align-items: flex-start; gap: 0.8rem; }
-.tc-info.with-pz .tc-pz { flex: none; }
-.tc-info.with-pz .tc-pz .pz { --pz-w: 5.6rem; }
-.tc-info.with-pz .tc-txt { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.tc-info.with-pz { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; }
+.tc-info.with-pz .tc-pzname { display: inline-flex; flex-direction: column; align-items: center; gap: 0.1rem; }     /* 駒は、コードの名前の真上 */
+.tc-info.with-pz .tc-pzname .pz { --pz-w: 5.6rem; }
 .tc-info.with-pz > .th-cap { margin: 0; }
 
 /* ---- ことわり書き（「ここから先は、英語の音名で書きます」）---- */
@@ -294,7 +293,7 @@ body.coach-on #toasts { visibility: hidden; }
   .st-step { height: calc(2.1rem + var(--h) * 0.5rem); }
   .tp-cells.compose .tp-slot { min-height: 4.4rem; }
   .tp-pick .pz { --pz-w: 3.5rem; }
-  .tc-info.with-pz .tc-pz .pz { --pz-w: 4.4rem; }
+  .tc-info.with-pz .tc-pzname .pz { --pz-w: 4.4rem; }
   .cm-bubble { max-width: calc(100vw - 20px); }
 }
 @media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {        /* 横持ち: 鍵盤を低く。本文はスクロール */
@@ -311,3 +310,8 @@ body.coach-on #toasts { visibility: hidden; }
 /* 「聴いた: 1 / 3」の数（2026-12-04 の2回目。どこまでで「できた」かを見せる）*/
 .th-heard.ok { color: var(--ok); font-weight: 800; }
 .tw-prog > .th-row + .tp-row { border-top: 0; padding-top: 0.1rem; }
+/* 目次の下の欄（スマホ縦）: 進み具合を1段目に、ボタン2つを2段目に（「第1章から ▶」が2行に折れないように）*/
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
+  .th-home .th-foot .th-prog { flex-basis: 100%; order: -1; text-align: center; }
+  .th-foot .chip { white-space: nowrap; }
+}
