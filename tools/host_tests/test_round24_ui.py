@@ -141,7 +141,13 @@ window.__solve = async () => {
       w.querySelectorAll('.tc-pad').forEach((b) => b.click());
     } else if (a.kind === 'grid7') {
       w.querySelectorAll('.g7-cell').forEach((b) => b.click());
-    } else if (['scale', 'relative', 'prog', 'chord', 'stairs', 'movable'].includes(a.kind)) {
+    } else if (a.kind === 'ivtable') {
+      [...w.querySelectorAll('.iv-cell')].slice(0, a.need || 6).forEach((b) => b.click());
+    } else if (a.kind === 'fnintro') {
+      w.querySelectorAll('.fn-col').forEach((b) => b.click());
+    } else if (a.kind === 'fnmap') {
+      w.querySelectorAll('.fm-pick').forEach((b) => b.click());
+    } else if (['scale', 'relative', 'prog', 'chord', 'stairs', 'movable', 'resolve'].includes(a.kind)) {
       w.querySelectorAll('.th-btn.play').forEach((b) => b.click());
     }
   }
@@ -173,7 +179,7 @@ def run_pc(port):
         go(ch, "c1", 1)
         ok("① 「音名の3つの言い方」に、ことわり書き（ここから先は、英語の音名）", "英語" in ch.eval("(document.querySelector('#theory .th-notice') || {}).textContent || ''"))
         check("① 鍵盤の文字は、はじめから英語（C）", ch.eval("document.querySelector('#theory .tk-key[data-midi=\"60\"] .lb').textContent"), "C")
-        go(ch, "c1", 5)
+        go(ch, "c1", 4)
         check("① 黒鍵の名前も英語（C♯ / D♭）", ch.eval("document.querySelector('#theory .tk-bname').textContent"), "C♯\nD♭")
         # ---- ② 押した鍵盤は、そのまま鳴る ----
         go(ch, "c1", 2)
@@ -253,7 +259,7 @@ def run_pc(port):
             go(ch, cid, i)
             ch.eval("__mess(%d, 24)" % (1000 + k)); time.sleep(0.15)
             if k % 2 == 0:                                   # 1つ進んで、もどってから
-                ch.eval("__app.theory.next()"); time.sleep(0.15)
+                ch.eval("__app.theory.go(__app.theory.index + 1)"); time.sleep(0.15)
                 ch.eval("__app.theory.go(%d)" % i); time.sleep(0.15)
                 if card(ch) != xid:
                     go(ch, cid, i)

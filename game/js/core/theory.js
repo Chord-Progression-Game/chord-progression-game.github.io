@@ -64,6 +64,71 @@ export function interval(a, b) {
 export const stepWord = (semis) => (semis === 1 ? '半音' : semis === 2 ? '全音' : null);
 export const stepChar = (semis) => (semis === 1 ? '半' : semis === 2 ? '全' : String(semis));
 
+// ---------------------------------------------------------------- 音程の名前（長・短・完全・増・減。2026-12-07 のご指定）
+//   名前は「度」（音名がいくつ離れているか + 1）と「半音の数」で決まる。
+//   ・完全 = 1・4・5・8度の基準（半音 0・5・7・12）/ 長 = 2・3・6・7度の基準（半音 2・4・9・11）/ 短 = 長より半音1つせまい
+//   ・増 = 完全か長より半音1つ広い / 減 = 完全か短より半音1つせまい（2・3・6・7度の減は、長より半音2つせまい）
+//   同じ高さの音でも、♯ で書くか ♭ で書くかで、度が変わり、名前も変わる（C → D♯ = 増2度・C → E♭ = 短3度）
+export const QUALITY_NAME = Object.freeze({ dim: '減', min: '短', perf: '完全', maj: '長', aug: '増' });
+const BASE_SEMIS = Object.freeze([0, 2, 4, 5, 7, 9, 11]);            // 度 1〜7 の、基準（完全か長）の半音の数
+export const isPerfectDegree = (deg) => [1, 4, 5].includes(((deg - 1) % 7) + 1);
+export const baseSemis = (deg) => BASE_SEMIS[(deg - 1) % 7] + 12 * Math.floor((deg - 1) / 7);
+// 度と半音の数から、種類（'perf' | 'maj' | 'min' | 'aug' | 'dim'）。二重の増・減・下がる音程は null
+export function intervalQuality(deg, semis) {
+  if (!(deg >= 1) || semis < 0) return null;
+  const d = semis - baseSemis(deg);
+  if (isPerfectDegree(deg)) return d === 0 ? 'perf' : d === 1 ? 'aug' : d === -1 ? 'dim' : null;
+  return d === 0 ? 'maj' : d === -1 ? 'min' : d === 1 ? 'aug' : d === -2 ? 'dim' : null;
+}
+export const intervalLabel = (deg, quality) => `${QUALITY_NAME[quality]}${deg}度`;
+export function intervalName(deg, semis) { const q = intervalQuality(deg, semis); return q ? intervalLabel(deg, q) : null; }
+// 半音の数が同じ（= 鍵盤で同じ距離）で、名前がちがうものの一覧（C から 3つ上 = 短3度・増2度）
+export function namesBySemis(semis, maxDeg = 8) {
+  const out = [];
+  for (let deg = 1; deg <= maxDeg; deg++) { const q = intervalQuality(deg, semis); if (q) out.push({ deg, quality: q, name: intervalLabel(deg, q) }); }
+  return out;
+}
+// root の、deg 度上で、半音が semis 離れた音（♯・♭ は、ここで決まる。C から 3度・半音3つ = E♭・2度・半音3つ = D♯）
+export function noteAbove(root, deg, semis) {
+  const L = root.l + deg - 1, l = L % 7, o = root.o + Math.floor(L / 7);
+  return note(l, midiOf(root) + semis - (12 * (o + 1) + LETTER_PC[l]), o);
+}
+// 音名のついた2つの音（低い音 a・高い音 b）の音程
+export function describeInterval(a, b) {
+  const d = interval(a, b), quality = intervalQuality(d.deg, d.semis);
+  return { deg: d.deg, semis: d.semis, quality, name: quality ? intervalLabel(d.deg, quality) : null };
+}
+// 鍵盤を2つ押したときの、音程の名前。lo < hi（MIDI）。
+//   白鍵どうし: 音名で決まる（F → B = 増4度・B → F = 減5度）。
+//   黒鍵がからむとき: ♯ とも ♭ とも読めるので、「長・短・完全」になる読み方を選ぶ（C → E♭ = 短3度。D♯ と読むと 増2度）。
+//   半音6つ（三全音）は、どう読んでも 増4度か 減5度（どちらも同じ高さ）なので、2つとも返す。
+//   戻り値: { semis, exact（白鍵どうし）, main: [{ an, bn, deg, quality, name }]（2つなら三全音）, alt: [同じ半音の数の別の名前（増・減）], others: [その鍵盤を別の読み方で書いたときの名前（音名つき）] }
+export function describeKeys(lo, hi) {
+  const semis = hi - lo, A = namesOfKey(lo), B = namesOfKey(hi);
+  const exact = A.length === 1 && B.length === 1;
+  const all = [];
+  for (const an of A) for (const bn of B) {
+    const d = interval(an, bn), q = intervalQuality(d.deg, semis);
+    if (q) all.push({ an, bn, deg: d.deg, quality: q, name: intervalLabel(d.deg, q) });
+  }
+  const plain = all.filter((c) => c.quality === 'perf' || c.quality === 'maj' || c.quality === 'min');
+  const uniq = (list) => list.filter((c, i) => list.findIndex((x) => x.name === c.name) === i);
+  const main = exact ? all.slice(0, 1) : plain.length ? [plain[0]] : uniq(all).sort((x, y) => x.deg - y.deg);          // 三全音は、増4度 → 減5度の順
+  const alt = namesBySemis(semis).map((n) => n.name).filter((nm) => !main.some((m) => m.name === nm));         // 別の名前（増・減）の一覧。鍵盤で書ける・書けないは問わない
+  const others = uniq(all.filter((c) => !main.some((m) => m.name === c.name)));                                   // その鍵盤の、もう1つの読み方で書ける別の名前（音名つき）
+  return { semis, exact, main, alt, others };
+}
+// 音程の表: 度ごとに、減・短（完全）・長・増 の半音の数と名前。root の上の音は、♯・♭ のつけ方も決めてある
+export function intervalTable(root = note(0, 0, 4), maxDeg = 8) {
+  const rows = [];
+  for (let deg = 1; deg <= maxDeg; deg++) {
+    const base = baseSemis(deg), perfect = isPerfectDegree(deg);
+    const cells = perfect ? [['dim', base - 1], ['perf', base], ['aug', base + 1]] : [['dim', base - 2], ['min', base - 1], ['maj', base], ['aug', base + 1]];
+    rows.push({ deg, perfect, cells: cells.filter(([, s]) => s >= 0).map(([quality, semis]) => ({ deg, quality, semis, name: intervalLabel(deg, quality), upper: noteAbove(root, deg, semis) })) });
+  }
+  return rows;
+}
+
 // スケール: 始まりの音 tonic から、pattern（半音の数の列）の順に進む。となりの音名を1つずつ使って、♯・♭ を決める（同じ音名を2回使わない）。
 //   戻り値: 始まりの音 + pattern の長さぶん（メジャーなら 8音 = 1オクターブ上の主音まで）
 export function buildScale(tonic, pattern = MAJOR) {
@@ -153,6 +218,14 @@ export function voiceForPlay(notes) {
   }
   return out;
 }
+
+// ---------------------------------------------------------------- コードの働き（機能）。このゲームの駒の色と同じ分け方（core/chords.js の functionOf）
+//   T = トニック（落ち着く・黄）/ SD = サブドミナント（広がる・青）/ D = ドミナント（緊張する・赤）
+export const FUNCTION_OF = Object.freeze({
+  'Ⅰ': 'T', 'Ⅱm': 'SD', 'Ⅲm': 'T', 'Ⅳ': 'SD', 'Ⅴ': 'D', 'Ⅵm': 'T', 'Ⅶm(♭5)': 'D',
+  'ⅠM7': 'T', 'Ⅱm7': 'SD', 'Ⅲm7': 'T', 'ⅣM7': 'SD', 'Ⅴ7': 'D', 'Ⅵm7': 'T', 'Ⅶm7(♭5)': 'D',
+});
+export const FUNCTION_NAME = Object.freeze({ T: 'トニック', SD: 'サブドミナント', D: 'ドミナント' });
 
 // 度数の名前（このゲームの駒の書き方）から、C メジャーの中での和音の音を作る（コード進行の章の、聴く・ならべる用）。
 //   'Ⅰ' 'Ⅱm' 'Ⅲm' 'Ⅳ' 'Ⅴ' 'Ⅵm' 'Ⅶm(♭5)' と、4和音の 'ⅠM7' 'Ⅱm7' 'Ⅲm7' 'ⅣM7' 'Ⅴ7' 'Ⅵm7' 'Ⅶm7(♭5)'

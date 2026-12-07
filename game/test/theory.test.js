@@ -6,9 +6,11 @@
 import {
   parseNote, midiOf, nameOf, namesOfKey, whiteNote, isBlack, interval, stepWord, buildScale, stepsOf, MAJOR, NATURAL_MINOR,
   lowerDegrees, rotate, diatonicChord, chordSuffix, describeChord, voiceForPlay, diatonicByName, DIATONIC_TRIADS, DIATONIC_SEVENTHS, note, pcOf,
+  intervalQuality, intervalName, namesBySemis, noteAbove, describeInterval, describeKeys, intervalTable, FUNCTION_OF, FUNCTION_NAME,
 } from '../js/core/theory.js';
+import { ChordTable } from '../js/core/chords.js';
 import { CHAPTERS, CARD_COUNT, taskCount, hasDoTask } from '../js/game/theory_course.js';
-import { WIDGET_KINDS, buildWidgets, progSteps } from '../js/ui/theorywidgets.js';
+import { WIDGET_KINDS, buildWidgets, progSteps, TEMPO } from '../js/ui/theorywidgets.js';
 import { GLOSSARY, splitRich } from '../js/game/glossary.js';
 
 export async function run(t) {
@@ -90,7 +92,8 @@ export async function run(t) {
   }
 
   // ============ 中身 ============
-  t.eq('6つの章（章の名前は、ご指定のとおり。2026-12-04 の2回目）', CHAPTERS.map((c) => c.title), ['音名と音程', 'スケールとインターバル', '色々なスケール', 'ダイアトニックコード（トライアド）', 'ダイアトニックコード（4和音）', 'コード進行とは']);
+  t.eq('7つの章（章の名前は、ご指定のとおり。2026-12-04 の2回目。2026-12-07 に「コードの働き」を、第5章と「コード進行とは」のあいだに足した）', CHAPTERS.map((c) => c.title), ['音名と音程', 'スケールとインターバル', '色々なスケール', 'ダイアトニックコード（トライアド）', 'ダイアトニックコード（4和音）', 'コードの働き', 'コード進行とは']);
+  t.eq('章の番号は、並びの順（第1章〜第7章）・id は、以前の保存のために、そのまま（c6 = コード進行とは）', [CHAPTERS.map((c) => c.no), CHAPTERS.map((c) => c.id)], [[1, 2, 3, 4, 5, 6, 7], ['c1', 'c2', 'c3', 'c4', 'c5', 'cfn', 'c6']]);
   t.ok('1枚の id は、ぜんぶちがう・全部で 30枚以上', new Set(CHAPTERS.flatMap((c) => c.cards.map((x) => x.id))).size === CARD_COUNT && CARD_COUNT >= 30);
   t.ok('どの章も、最後の1枚が「まとめ」（箇条書き 3〜5）', CHAPTERS.every((c) => { const l = c.cards[c.cards.length - 1]; return l.summary && l.summary.length >= 3 && l.summary.length <= 5 && c.cards.slice(0, -1).every((x) => !x.summary); }));
   const sum = (id) => CHAPTERS.find((c) => c.id === id).cards.slice(-1)[0].summary.join(' ');
@@ -99,8 +102,10 @@ export async function run(t) {
   t.ok('まとめ ③: 全半全全半全全・3・6・7番目・同主調・6番目・平行調', /全・半・全・全・半・全・全/.test(sum('c3')) && /3・6・7番目/.test(sum('c3')) && /同主調/.test(sum('c3')) && /6番目/.test(sum('c3')) && /平行調/.test(sum('c3')));
   t.ok('まとめ ④: 3度ずつ・半音4つか3つか・3度を下げる・減5度', /3度ずつ/.test(sum('c4')) && /半音4つか3つか/.test(sum('c4')) && /半音下げる/.test(sum('c4')) && /減5度/.test(sum('c4')));
   t.ok('まとめ ⑤: 3度ずつ3つ・半音10か11か・4種類', /3度ずつ3つ/.test(sum('c5')) && /半音10か11か/.test(sum('c5')) && /M7・7・m7・mM7/.test(sum('c5')));
-  t.ok('まとめ ⑥: 組み合わせや順番・よく出てくる形・タイミング', /順番/.test(sum('c6')) && /よく出てくる形/.test(sum('c6')) && /タイミング/.test(sum('c6')));
-  t.ok('最後の章の最後の1枚から、チュートリアルへ（finale）', CHAPTERS[5].cards.slice(-1)[0].finale === true);
+  t.ok('まとめ ⑦（コード進行とは）: 組み合わせや順番・よく出てくる形・タイミング', /順番/.test(sum('c6')) && /よく出てくる形/.test(sum('c6')) && /タイミング/.test(sum('c6')));
+  t.ok('最後の章の最後の1枚から、チュートリアルへ（finale）', CHAPTERS[CHAPTERS.length - 1].cards.slice(-1)[0].finale === true && CHAPTERS.slice(0, -1).every((c) => !c.cards.slice(-1)[0].finale));
+  t.ok('まとめ ⑥（コードの働き）: 3つの働き・解決・仲間（トニック・サブドミナント・ドミナント）・代理コード', /トニック/.test(sum('cfn')) && /サブドミナント/.test(sum('cfn')) && /ドミナント/.test(sum('cfn')) && /解決/.test(sum('cfn')) && /代理コード/.test(sum('cfn')));
+  t.ok('まとめ ①（音程の名前）: 完全・長・短・増・減', /完全/.test(sum('c1')) && /長/.test(sum('c1')) && /短/.test(sum('c1')) && /増/.test(sum('c1')) && /減/.test(sum('c1')));
 
   const allCards = CHAPTERS.flatMap((c) => c.cards);
   const arts = (card) => (card.art ? (Array.isArray(card.art) ? card.art : [card.art]) : []);
@@ -158,6 +163,7 @@ export async function run(t) {
   t.eq('コードの聴きくらべの名前が、計算と同じ（C・Dm / CM7・G7）', [arts(allCards.find((c) => c.id === 'c4-3'))[0].chords.map((x) => describeChord(x.notes.map(P)).symbol), arts(allCards.find((c) => c.id === 'c5-2'))[0].chords.map((x) => describeChord(x.notes.map(P)).symbol)], [['C', 'Dm'], ['CM7', 'G7']]);
   t.eq('順番の聴きくらべ（⑥）: 2つ目は、ご指定の Ⅳ → Ⅴ → Ⅵm → Ⅲm（シリアスな響きでループする）', arts(allCards.find((c) => c.id === 'c6-2'))[0].items.map((it) => [it.cells.join(' '), it.note]), [['Ⅰ Ⅴ Ⅵm Ⅳ', '明るさと切なさが、交互に来る'], ['Ⅳ Ⅴ Ⅵm Ⅲm', 'シリアスな響きでループする'], ['Ⅵm Ⅳ Ⅴ Ⅰ', '切なく始まって、明るく着く']]);
   await round24(t, { P, allCards, arts });
+  await round26(t, { P, allCards, arts });
 }
 
 // ============ 2026-12-04 の2回目のご指摘（英語の音名・始まりの音から組み立てる・押した音を消さない・ばらして聴く音・「→」・課題の数え方）============
@@ -202,7 +208,7 @@ async function round24(t, { P, allCards, arts }) {
     const seqBefore = log.seq.length, stopBefore = log.stop;
     key(el, 72);
     t.ok('組み立て: 最後の C を押すと、その C が鳴る・自動で全体を鳴らし直さない（音を止めない）', JSON.stringify(log.play[log.play.length - 1]) === '[72]' && log.seq.length === seqBefore && log.stop === stopBefore);
-    t.ok('組み立て: 8つ押すと、できた（課題 ✓）・「できたスケールを聴く」が出る', log.done === 1 && el.querySelector('.tw-build').classList.contains('is-done') && el.querySelector('.tb-listen').style.display !== 'none');
+    t.ok('組み立て: 8つ押すと、できた（課題 ✓）・「できたスケールを聴く」が出る', log.done === 1 && el.querySelector('.tw-build').classList.contains('is-done') && el.querySelector('.tb-listen').style.visibility !== 'hidden');
     el.remove();
   }
   {
@@ -236,6 +242,183 @@ async function round24(t, { P, allCards, arts }) {
     el.querySelector('.th-arp').click();
     t.eq('Ⅰ〜Ⅶ: ばらして聴く（ⅠM7）も、同じ4つの音 → 同時に', log.seq[log.seq.length - 1], [[60], [64], [67], [71], [60, 64, 67, 71]]);
     t.ok('Ⅰ〜Ⅶ: 押すと、その駒（ⅠM7）が、コードの名前の真上に出る', !!el.querySelector('.tc-pzname .pz[data-chord="ⅠM7"] + .tc-name'));
+    el.remove();
+  }
+}
+
+
+// ============ 2026-12-07: 音程の名前（長・短・完全・増・減）・音程の表・コードの働き・自動演奏の速さ・階段の図 ============
+async function round26(t, { P, allCards, arts }) {
+  const nmL = (n) => nameOf(n, 'letter');
+  const names = (ns, sys = 'solfa') => ns.map((n) => nameOf(n, sys)).join(' ');
+  const std = ['完全1度', '短2度', '長2度', '短3度', '長3度', '完全4度', null, '完全5度', '短6度', '長6度', '短7度', '長7度', '完全8度'];
+  const dn = intervalName;
+  // ---- 名前の決まり（度 + 半音の数）----
+  t.eq('基準: 1度 0・4度 5・5度 7・8度 12 = 完全 / 2度 2・3度 4・6度 9・7度 11 = 長', [dn(1, 0), dn(2, 2), dn(3, 4), dn(4, 5), dn(5, 7), dn(6, 9), dn(7, 11), dn(8, 12)], ['完全1度', '長2度', '長3度', '完全4度', '完全5度', '長6度', '長7度', '完全8度']);
+  t.eq('短 = 長より半音1つせまい（2・3・6・7度）', [dn(2, 1), dn(3, 3), dn(6, 8), dn(7, 10)], ['短2度', '短3度', '短6度', '短7度']);
+  t.eq('増 = 完全・長より半音1つ広い', [dn(1, 1), dn(2, 3), dn(3, 5), dn(4, 6), dn(5, 8), dn(6, 10), dn(7, 12)], ['増1度', '増2度', '増3度', '増4度', '増5度', '増6度', '増7度']);
+  t.eq('減 = 完全・短より半音1つせまい（2・3・6・7度の減は、長より 2つせまい）', [dn(2, 0), dn(3, 2), dn(4, 4), dn(5, 6), dn(6, 7), dn(7, 9), dn(8, 11)], ['減2度', '減3度', '減4度', '減5度', '減6度', '減7度', '減8度']);
+  t.eq('完全の度（1・4・5・8）に 長・短はない・長短の度（2・3・6・7）に 完全はない・二重の増減や下がる音程は名前なし', [intervalQuality(5, 7), intervalQuality(5, 6), intervalQuality(3, 7), intervalQuality(3, 6), intervalQuality(1, -1)], ['perf', 'dim', null, null, null]);
+  t.eq('同じ高さの別の名前: 半音3つ = 増2度・短3度 / 6つ = 増4度・減5度 / 0 = 完全1度・減2度 / 12 = 増7度・完全8度', [3, 6, 0, 12].map((s) => namesBySemis(s).map((x) => x.name)), [['増2度', '短3度'], ['増4度', '減5度'], ['完全1度', '減2度'], ['増7度', '完全8度']]);
+  t.eq('C から: 3度で半音3つ = E♭・2度で半音3つ = D♯・7度で半音9つ = B♭♭（減7度）・4度で半音6つ = F♯・5度で半音6つ = G♭', [noteAbove(P('C4'), 3, 3), noteAbove(P('C4'), 2, 3), noteAbove(P('C4'), 7, 9), noteAbove(P('C4'), 4, 6), noteAbove(P('C4'), 5, 6)].map(nmL), ['E♭', 'D♯', 'B♭♭', 'F♯', 'G♭']);
+  t.eq('音名のついた2つの音の音程: C → E♭ = 短3度・C → D♯ = 増2度・C → G♭ = 減5度・F → B = 増4度・B → 上の F = 減5度', [['C4', 'Eb4'], ['C4', 'D#4'], ['C4', 'Gb4'], ['F4', 'B4'], ['B4', 'F5']].map(([a, b]) => describeInterval(P(a), P(b)).name), ['短3度', '増2度', '減5度', '増4度', '減5度']);
+  {
+    // 鍵盤2つの名前: C4〜C5 の、すべての組み合わせ。黒鍵がからむときは 長・短・完全（半音6つだけ 増4度・減5度）・白鍵どうしは音名で決まる
+    const bad = [];
+    for (let lo = 60; lo <= 72; lo++) for (let hi = lo; hi <= 72; hi++) {
+      const d = describeKeys(lo, hi), semis = hi - lo, names = d.main.map((x) => x.name);
+      if (!d.main.every((c) => midiOf(c.an) === lo && midiOf(c.bn) === hi && interval(c.an, c.bn).semis === semis)) bad.push(['音名', lo, hi]);
+      if (semis === 6) {
+        const want = !isBlack(lo) && !isBlack(hi) ? ['増4度'] : ['増4度', '減5度'];
+        if (JSON.stringify(names) !== JSON.stringify(want)) bad.push(['三全音', lo, hi, names]);
+      } else if (names.length !== 1 || names[0] !== std[semis]) bad.push(['標準', lo, hi, names]);
+    }
+    t.eq('鍵盤2つの音程の名前（C4〜C5 のすべての組み合わせ）: 黒鍵がからむときは 長・短・完全 / 半音6つは 増4度・減5度 / 白鍵の F → B は 増4度', bad, []);
+    t.eq('B → 上の F（白鍵どうしの半音6つ）は 減5度 だけ', describeKeys(71, 77).main.map((x) => x.name), ['減5度']);
+  }
+  {
+    const o = describeKeys(60, 63);
+    t.eq('C → E♭（D♯）: 短3度。D♯ と書くと 増2度（別の読み方の名前）', [o.main.map((x) => `${nmL(x.an)}→${nmL(x.bn)} ${x.name}`), o.others.map((x) => `${nmL(x.an)}→${nmL(x.bn)} ${x.name}`), o.exact], [['C→E♭ 短3度'], ['C→D♯ 増2度'], false]);
+    const w = describeKeys(60, 67);
+    t.eq('C → G（白鍵どうし）: 完全5度・別の読み方はない', [w.main.map((x) => x.name), w.others.length, w.exact], [['完全5度'], 0, true]);
+    t.eq('C♯ → F♯（黒鍵どうし）: 完全4度（D♭ → F♯ と書けば 増3度）', [describeKeys(61, 66).main.map((x) => x.name), describeKeys(61, 66).others.map((x) => x.name)], [['完全4度'], ['増3度']]);
+  }
+  {
+    const tab = intervalTable(P('C4'), 8);
+    t.eq('音程の表: 度ごとの 減・短・完全・長・増（半音の数つき）', tab.map((r) => r.cells.map((c) => `${c.name}:${c.semis}`).join(' ')), [
+      '完全1度:0 増1度:1', '減2度:0 短2度:1 長2度:2 増2度:3', '減3度:2 短3度:3 長3度:4 増3度:5', '減4度:4 完全4度:5 増4度:6',
+      '減5度:6 完全5度:7 増5度:8', '減6度:7 短6度:8 長6度:9 増6度:10', '減7度:9 短7度:10 長7度:11 増7度:12', '減8度:11 完全8度:12 増8度:13']);
+    const up = (deg, name) => nmL(tab[deg - 1].cells.find((c) => c.name === name).upper);
+    t.eq('表の上の音（C から）: 増2度 = D♯・短3度 = E♭・増4度 = F♯・減5度 = G♭・減7度 = B♭♭', [up(2, '増2度'), up(3, '短3度'), up(4, '増4度'), up(5, '減5度'), up(7, '減7度')], ['D♯', 'E♭', 'F♯', 'G♭', 'B♭♭']);
+    const all = tab.flatMap((r) => r.cells);
+    t.ok('半音 0〜12 の、どの距離にも、別の名前（同じ高さ）がある（C → D♯ と C → E♭ のように）', [...Array(13).keys()].every((sm) => all.filter((c) => c.semis === sm).length >= 2));
+  }
+  // ---- 中身: 新しい1枚・並びかえ・A メジャー ----
+  const ids = (id) => CHAPTERS.find((c) => c.id === id).cards.map((c) => c.id);
+  t.eq('第1章の並び: 音程 → 全音と半音 → 黒鍵の名前 → 度 → 長・短・完全 → 増・減 → まとめ（半音と ♯♭ を、度と名前の前に）', ids('c1'), ['c1-1', 'c1-2', 'c1-3', 'c1-5', 'c1-6', 'c1-4', 'c1-8', 'c1-9', 'c1-7']);
+  t.eq('「コードの働き」の章: 6枚（まとめを入れて）・第5章と「コード進行とは」のあいだ', [ids('cfn'), CHAPTERS.map((c) => c.id).indexOf('cfn')], [['cfn-1', 'cfn-2', 'cfn-3', 'cfn-4', 'cfn-5', 'cfn-6'], 5]);
+  const c24 = allCards.find((c) => c.id === 'c2-4'), a24 = arts(c24)[0];
+  t.eq('第2章 4枚目: G ではなく A メジャー（C♯・F♯・G♯ の黒鍵が3つ）', [c24.title, names(buildScale(P(a24.tonic), MAJOR), 'letter')], ['A から始めてみる', 'A B C♯ D E F♯ G♯ A']);
+  t.ok('第2章 4枚目の鍵盤に、A メジャーの音（A4〜A5）がおさまる', midiOf(P(a24.from)) <= midiOf(P('A4')) && midiOf(P(a24.to)) >= midiOf(P('A5')) && /C♯・F♯・G♯/.test(a24.done));
+  // ---- 新しいクイズの答え（計算と合う）----
+  {
+    const quiz = (id) => arts(allCards.find((c) => c.id === id)).find((a) => a.kind === 'quiz').items;
+    const ans = (id, i) => { const it = quiz(id)[i]; return it.options[it.answer]; };
+    t.eq('クイズの答え（長・短・完全）: C → E = 長3度・C → G = 完全5度・D → F = 短3度', [ans('c1-8', 0), ans('c1-8', 1), ans('c1-8', 2)], [describeInterval(P('C4'), P('E4')).name, describeInterval(P('C4'), P('G4')).name, describeInterval(P('D4'), P('F4')).name]);
+    t.eq('クイズの答え（増・減）: C → D♯ = 増2度・C → G♭ = 減5度・C → G♯ = 増5度', [ans('c1-9', 0), ans('c1-9', 1), ans('c1-9', 2)], [describeInterval(P('C4'), P('D#4')).name, describeInterval(P('C4'), P('Gb4')).name, describeInterval(P('C4'), P('G#4')).name]);
+    t.eq('クイズの答え（コードの働き）: Ⅵm = トニック・Ⅳ = サブドミナント・Ⅴ7 = ドミナント / 代理: Ⅰ ← Ⅵm・Ⅳ ← Ⅱm', [ans('cfn-3', 0), ans('cfn-3', 1), ans('cfn-3', 2), ans('cfn-5', 0), ans('cfn-5', 1)],
+      [FUNCTION_NAME[FUNCTION_OF['Ⅵm']], FUNCTION_NAME[FUNCTION_OF['Ⅳ']], 'Ⅴ7', 'Ⅵm', 'Ⅱm']);
+    t.ok('代理のクイズ: Ⅵm は Ⅰ と同じ働き・Ⅱm は Ⅳ と同じ働き', FUNCTION_OF['Ⅵm'] === FUNCTION_OF['Ⅰ'] && FUNCTION_OF['Ⅱm'] === FUNCTION_OF['Ⅳ'] && FUNCTION_OF['Ⅲm'] !== FUNCTION_OF['Ⅳ']);
+  }
+  // ---- 課題の数 ----
+  {
+    const tc = (id) => taskCount(allCards.find((c) => c.id === id));
+    t.eq('課題の数（新しい1枚）: 長・短・完全 1（クイズ）・増・減 1・働き 1（聴く）・解決 1・仲間 1（クイズ。図は数えない）・流れ 1・代理 1（クイズ）・まとめ 0', ['c1-8', 'c1-9', 'cfn-1', 'cfn-2', 'cfn-3', 'cfn-4', 'cfn-5', 'cfn-6'].map(tc), [1, 1, 1, 1, 1, 1, 1, 0]);
+    t.ok('度の1枚・全音と半音・黒鍵は、課題つき（クイズか、押してみよう）/ 音程（距離）の1枚だけ、課題なし', ['c1-4', 'c1-5', 'c1-6'].every((id) => tc(id) >= 1) && tc('c1-3') === 0);
+  }
+  // ---- コードの働き: ゲームの駒の色と同じ分け方 ----
+  const table = new ChordTable(await (await fetch('../data/chords.json')).json());
+  {
+    const game = { 'Ⅶm(♭5)': 'Ⅶm7-5', 'Ⅶm7(♭5)': 'Ⅶm7-5' };
+    const bad = Object.entries(FUNCTION_OF).filter(([nameC, fn]) => { const c = table.byName(game[nameC] || nameC); return !c || c.fn !== fn; }).map(([nameC]) => nameC);
+    t.eq('コードの働き（トニック・サブドミナント・ドミナント）は、ゲームの駒の色と同じ（14個のダイアトニックコード）', bad, []);
+    t.eq('働きの仲間: トニック = Ⅰ・Ⅲm・Ⅵm / サブドミナント = Ⅳ・Ⅱm / ドミナント = Ⅴ・Ⅶm(♭5)', ['T', 'SD', 'D'].map((f) => DIATONIC_TRIADS.filter((n) => FUNCTION_OF[n] === f)), [['Ⅰ', 'Ⅲm', 'Ⅵm'], ['Ⅱm', 'Ⅳ'], ['Ⅴ', 'Ⅶm(♭5)']]);
+  }
+  // ---- 図を、にせの ctx で動かす ----
+  const fake = (withTable = true) => {
+    const log = { play: [], seq: [], dur: [], done: 0, counted: [] };
+    const ctx = { table: withTable ? table : null, rich: (s) => [s], log: () => {}, play: (n) => { log.play.push([...n]); return true; },
+      seq: (steps, o = {}) => { log.seq.push(steps.map((x) => x.notes)); log.dur.push(steps.map((x) => x.dur)); return 1; }, stopSeq: () => {}, seqActive: () => false, task: () => { const f = () => { log.done++; }; return f; } };
+    return { ctx, log };
+  };
+  const mount = (spec, ctx) => { const el = buildWidgets(spec, ctx); document.body.append(el); return el; };
+  {
+    const { ctx, log } = fake();
+    const el = mount({ kind: 'ivtable', cols: 'basic', need: 6 }, ctx);
+    t.eq('音程の表（短・完全・長）: マスは 12（完全1度・短2度・長2度・短3度・長3度・完全4度・完全5度・短6度・長6度・短7度・長7度・完全8度）', [el.querySelectorAll('.iv-cell').length, [...el.querySelectorAll('.iv-cell')].map((c) => c.dataset.name).join(' ')], [12, '完全1度 短2度 長2度 短3度 長3度 完全4度 完全5度 短6度 長6度 短7度 長7度 完全8度']);
+    el.querySelector('.iv-cell[data-name="短3度"]').click();
+    t.eq('音程の表: 「短3度」を押すと、C と E♭ を、低い音 → 高い音 → 同時に', log.seq[log.seq.length - 1], [[60], [63], [60, 63]]);
+    t.ok('音程の表: 結果は「C → E♭ ＝ 短3度（半音3つ）」・鍵盤に C と E♭ の印', /C → E♭ ＝ 短3度（半音3つ）/.test(el.querySelector('.iv-l1').textContent) && el.querySelectorAll('.tk-key.on').length === 2);
+    t.ok('音程の表（短・完全・長）: 増・減の名前は出ない', !el.querySelector('.iv-cell.aug, .iv-cell.dim') && el.querySelectorAll('.iv-cell.twin').length === 0);
+    for (const n of ['長3度', '完全5度', '長7度', '完全8度']) el.querySelector(`.iv-cell[data-name="${n}"]`).click();
+    t.ok('音程の表: 6つ押すと、できた（課題 ✓）', log.done === 0);
+    el.querySelector('.iv-cell[data-name="完全4度"]').click();
+    t.ok('音程の表: 6つ押すと、できた（課題 ✓）', log.done === 1);
+    el.remove();
+  }
+  {
+    const { ctx, log } = fake();
+    const el = mount({ kind: 'ivtable', cols: 'all', need: 6 }, ctx);
+    t.eq('音程の表（減・短・完全・長・増）: マスは 25', el.querySelectorAll('.iv-cell').length, 25);
+    el.querySelector('.iv-cell[data-name="短3度"]').click();
+    t.eq('音程の表: 「短3度」を押すと、同じ高さ（半音3つ）の「増2度」に点線', [...el.querySelectorAll('.iv-cell.twin')].map((c) => c.dataset.name), ['増2度']);
+    t.ok('音程の表: 「同じ高さの別の名前: C → D♯ ＝ 増2度」', /同じ高さの別の名前: C → D♯ ＝ 増2度/.test(el.querySelector('.iv-l3').textContent));
+    el.querySelector('.iv-cell[data-name="増4度"]').click();
+    t.eq('音程の表: 「増4度」→ 同じ高さの「減5度」・C → F♯', [[...el.querySelectorAll('.iv-cell.twin')].map((c) => c.dataset.name), /C → F♯ ＝ 増4度/.test(el.querySelector('.iv-l1').textContent)], [['減5度'], true]);
+    el.remove();
+  }
+  {
+    // 度の1枚: 黒鍵も押せる・度 + 長短の名前
+    const { ctx, log } = fake();
+    const el = mount({ kind: 'interval', mode: 'degree', from: 'C4', to: 'C5', preset: ['C4', 'G4'] }, ctx);
+    const k = (m) => el.querySelector(`.tk-key[data-midi="${m}"]`);
+    t.ok('度の1枚: 黒鍵も押せる（うすくならない）', [...el.querySelectorAll('.tk-key.black')].every((b) => !b.classList.contains('off')));
+    t.ok('度の1枚: はじめの C → G は 完全5度', /C → G ＝ 完全5度/.test(el.querySelector('.iv-l1').textContent) && /度: 5度（C・D・E・F・G の5つめ）／ 半音: 7つ/.test(el.querySelector('.iv-l3').textContent));
+    k(60).click(); k(63).click();
+    t.ok('度の1枚: C → E♭（黒鍵）= 短3度・長3度より半音1つせまい・C・D・E♭ の3つめ・D♯ と書くと 増2度',
+      /C → E♭ ＝ 短3度/.test(el.querySelector('.iv-l1').textContent) && /長3度より半音1つせまい/.test(el.querySelector('.iv-l2').textContent) && /C・D・E♭ の3つめ/.test(el.querySelector('.iv-l3').textContent) && /C → D♯ と書くと 増2度/.test(el.querySelector('.iv-l4').textContent));
+    k(60).click(); k(66).click();
+    t.ok('度の1枚: C → F♯（G♭）= 増4度 ／ 減5度（三全音）', /増4度 ／ 減5度/.test(el.querySelector('.iv-l1').textContent) && /三全音/.test(el.querySelector('.iv-l2').textContent));
+    k(65).click(); k(71).click();
+    t.ok('度の1枚: 白鍵の F → B は 増4度 だけ', /F → B ＝ 増4度/.test(el.querySelector('.iv-l1').textContent));
+    k(62).click(); k(62).click();
+    t.ok('度の1枚: 同じ音 = 完全1度（0度とは言わない）', /D → D ＝ 完全1度/.test(el.querySelector('.iv-l1').textContent) && /0 \+ 1/.test(el.querySelector('.iv-l3').textContent));
+    k(61).click(); k(67).click();
+    t.eq('度の1枚: 黒鍵 C♯ → G も押せる（6つ = 三全音。減5度とも 増4度とも）', /増4度 ／ 減5度/.test(el.querySelector('.iv-l1').textContent), true);
+    el.remove();
+  }
+  {
+    const { ctx, log } = fake();
+    const el = mount({ kind: 'fnintro', items: ['Ⅰ', 'Ⅳ', 'Ⅴ'] }, ctx);
+    t.eq('働きの図: 3つの働き（トニック・サブドミナント・ドミナント）が、駒つきで並ぶ', [...el.querySelectorAll('.fn-col')].map((c) => [c.dataset.fn, c.querySelector('.fn-name').textContent, c.querySelector('.pz').dataset.chord]), [['T', 'トニック', 'Ⅰ'], ['SD', 'サブドミナント', 'Ⅳ'], ['D', 'ドミナント', 'Ⅴ']]);
+    el.querySelectorAll('.fn-col').forEach((c) => c.click());
+    t.ok('働きの図: 3つ聴くと、できた', log.done === 1 && log.play.length === 3 && log.play[2].length >= 3);
+    el.remove();
+    const f2 = fake(); const m = mount({ kind: 'fnmap' }, f2.ctx);
+    t.eq('仲間わけの図: トニック = Ⅰ・Ⅲm・Ⅵm / サブドミナント = Ⅳ・Ⅱm / ドミナント = Ⅴ・Ⅶm(♭5)', [...m.querySelectorAll('.fm-band')].map((b) => [...b.querySelectorAll('.fm-pick')].map((p) => p.dataset.chord).join(' ')), ['Ⅰ Ⅲm Ⅵm', 'Ⅳ Ⅱm', 'Ⅴ Ⅶm(♭5)']);
+    m.querySelectorAll('.fm-pick').forEach((p) => p.click());
+    t.ok('仲間わけの図: 7つ聴くと、できた', f2.log.done === 1 && f2.log.play.length === 7);
+    m.remove();
+    const f3 = fake(); const r = mount({ kind: 'resolve' }, f3.ctx);
+    const btns = r.querySelectorAll('.th-btn.play');
+    btns[0].click();
+    t.eq('解決の図: 「G7 だけ」は G4・B4・D5・F5 を鳴らして止める（B と F に三全音のかっこ）', [f3.log.play[0], !!r.querySelector('.tk-brace')], [[67, 71, 74, 77], true]);
+    btns[1].click();
+    t.eq('解決の図: 「G7 → C（解決）」は G7 のあと C（C4・G4・C5・E5。G はそのまま・B → C・F → E）', f3.log.seq[f3.log.seq.length - 1], [[67, 71, 74, 77], [60, 67, 72, 76]]);
+    t.ok('解決の図: 2つ聴くと、できた', f3.log.done === 1);
+    r.remove();
+    const f4 = fake(); const pr = mount({ kind: 'prog', fn: true, items: [{ cells: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅰ'], label: 'x' }, { cells: ['Ⅰ', 'Ⅴ', 'Ⅰ', '→'], label: 'y' }] }, f4.ctx);
+    t.eq('進行の図（働きつき）: 駒の下に T・SD・D・T（「→」は札なし）', [[...pr.querySelectorAll('.tp-row')[0].querySelectorAll('.tp-fn')].map((x) => x.textContent), [...pr.querySelectorAll('.tp-row')[1].querySelectorAll('.tp-fn')].map((x) => x.textContent)], [['T', 'SD', 'D', 'T'], ['T', 'D', 'T', '']]);
+    pr.remove();
+  }
+  // ---- 階段の図: 全音の段は、半音の段の 2倍 ----
+  {
+    const { ctx } = fake(false);
+    const el = mount({ kind: 'stairs', tonic: 'C4', pattern: 'major', label: 'C' }, ctx);
+    const st = [...el.querySelectorAll('.st-step')];
+    t.eq('階段の図: 段（全・全・半・全・全・全・半）の高さ（--d）= 全音 2・半音 1（半音の2倍）', [st.map((e) => e.classList.contains('whole') ? 'w' : e.classList.contains('half') ? 'h' : '-').join(''), st.map((e) => e.style.getPropertyValue('--d')).join('')], ['-wwhwwwh', '02212221']);
+    t.eq('階段の図: 段の高さの目もり（--h）= C からの半音の数', st.map((e) => e.style.getPropertyValue('--h')).join(' '), '0 2 4 5 7 9 11 12');
+    el.remove();
+  }
+  // ---- 自動演奏の速さ（ほんの少し速く。2026-12-07）----
+  {
+    t.ok('自動演奏の速さ: これまでの約 1.15倍（1.1〜1.25）', TEMPO >= 1.1 && TEMPO <= 1.25);
+    const st = progSteps(['Ⅰ', 'Ⅳ']);
+    t.ok('コード進行の1マス: 1.2秒より短い（約 1.04秒）', Math.abs(st[0].next - 1.2 / TEMPO) < 1e-9 && st[0].next < 1.2);
+    const { ctx, log } = fake(false);
+    const el = mount({ kind: 'scale', scales: [{ label: 'C メジャー', tonic: 'C4', pattern: 'major' }], from: 'C4', to: 'C5', listen: true }, ctx);
+    el.querySelector('.th-btn.play').click();
+    t.ok('スケールの1音: 0.42秒より短い（約 0.37秒）', log.dur[log.dur.length - 1][0] < 0.42 && Math.abs(log.dur[log.dur.length - 1][0] - 0.42 / TEMPO) < 1e-9);
     el.remove();
   }
 }

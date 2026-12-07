@@ -1,5 +1,6 @@
-// 「音楽理論の基礎」の画面（タイトルの「知る」）。2026-12-04 のご指定: 6つの章で基礎を学んでから、チュートリアルに入る。
-//   ・目次（6つの章と、進み具合）→ 章の1枚ずつ（文 + さわって学ぶ図）→ まとめ → 次の章 → 最後に「チュートリアルへ」
+// 「音楽理論の基礎」の画面（タイトルの「知る」）。2026-12-04 のご指定: 基礎を学んでから、チュートリアルに入る（2026-12-07 から 7つの章）。
+//   ・「つぎへ」は、課題が終わるまで押せない（2026-12-07 のご指定。canAdvance / nudge。下の点・目次・◀ は、どの1枚へも動ける）
+//   ・目次（7つの章と、進み具合）→ 章の1枚ずつ（文 + さわって学ぶ図）→ まとめ → 次の章 → 最後に「チュートリアルへ」
 //   ・中身は game/theory_course.js・図は ui/theorywidgets.js・音の計算は core/theory.js
 //   ・進み具合は、保存（save.theory = { done: { 章の id: true }, last: { 章の id: 何枚目 }, tasks: { 1枚の id: true } }）
 //   ・画面の部品だけ。開く・閉じるときの状態（タイトルの音楽を止める など）は、呼ぶ側（app.js）が決める（使い方の画面と同じやり方）
@@ -11,6 +12,9 @@ import { CHAPTERS, COURSE_TITLE, chapterById, taskCount, hasDoTask } from '../ga
 import { GLOSSARY, noteOf } from '../game/glossary.js';
 
 const noteText = (n) => `※ ${GLOSSARY[n] ? noteOf(n) : n}`;
+const NOOP = Object.assign(() => {}, { counted: false });          // 数えない課題（クイズのある1枚の「聴く」）。図は、「聴いた: 1 / 3」の数を出さない
+// 課題の残っている図（光らせる目印）: やってみる課題の図を先に。なければ、終わっていない図の先頭
+const DO_WIDGETS = '.th-art > .tq:not(.is-done), .th-art > .tw-build:not(.is-done), .th-art > .tw-startnote:not(.is-done), .th-art > .tw-lower:not(.is-done), .th-art > .tw-compose:not(.is-done), .th-art > .tw-keys:not(.is-done)';
 
 export class TheoryCourse {
   constructor({ root, audio, getSave = () => ({}), writeSave = () => {}, canOpen = () => true, onOpen = () => {}, onClose = () => {}, onTutorial = () => {}, onEvent = () => {}, getTable = () => null }) {
@@ -22,6 +26,7 @@ export class TheoryCourse {
     this.seqToken = 0;
     this.cardToken = 0;               // 1枚を描きなおすたびに、ふえる（前の1枚の課題の知らせを、受けつけない）
     this.pending = 0;                 // いまの1枚の、まだ終わっていない課題の数
+    this.lockTimer = null;
     root.addEventListener('click', (e) => { if (e.target === root) this.close(); });          // 外側（暗いところ）を押すと、閉じる
     window.addEventListener('keydown', (e) => {
       if (!this.isOpen) return;
@@ -87,7 +92,7 @@ export class TheoryCourse {
     const card = h('div', { class: 'card th-card th-home', role: 'dialog', 'aria-label': COURSE_TITLE },
       h('div', { class: 'th-head' }, h('b', {}, 'BASICS'), h('h3', {}, COURSE_TITLE), this._soundBtn(), h('button', { class: 'chip', id: 'th-close', onclick: () => this.close() }, '✕ とじる')),
       h('div', { class: 'th-body' },
-        h('p', { class: 'th-lead' }, ...richNodes('音の名前から、コード進行のしくみまでを、6つの章で学びます。鍵盤をさわって音を聴きながら、1枚ずつ進みましょう。終わったら、チュートリアルで駒を並べてみましょう。')),
+        h('p', { class: 'th-lead' }, ...richNodes(`音の名前から、コード進行のしくみまでを、${CHAPTERS.length}つの章で学びます。鍵盤をさわって音を聴きながら、1枚ずつ進みましょう。課題を終えると、つぎへ進めます。終わったら、チュートリアルで駒を並べてみましょう。`)),
         chapters),
       h('div', { class: 'th-foot' },
         h('span', { class: 'th-prog' }, `${this.progress().done} / ${CHAPTERS.length} 章 完了`),
@@ -114,8 +119,31 @@ export class TheoryCourse {
     this.index = n;
     this.render();
   }
+  // 先へ進めるか（2026-12-07 のご指定）: 課題のない1枚・課題が終わった1枚・前にできた1枚は、進める。課題が残るあいだは、「つぎへ」（と → キー・Enter）は押せない。
+  //   下の点・目次・◀ は、どの1枚へも動ける（知っている人が、とばせるように）
+  canAdvance() {
+    const card = this.chapter ? this.chapter.cards[this.index] : null;
+    if (!card) return true;
+    return taskCount(card) === 0 || this.pending === 0 || !!this.store.tasks[card.id];
+  }
+  // 押せないときに「つぎへ」を押した: 理由を、ひとこと出して、課題の図を、ひかえめに光らせる（どこをやるのかが、分かるように）
+  nudge() {
+    const card = this.root.querySelector('.th-card');
+    if (!card) return;
+    this.onEvent('th_locked', { card: card.dataset.card });
+    let m = card.querySelector('.th-lockmsg');
+    if (!m) { m = h('div', { class: 'th-lockmsg', role: 'status' }, '上の「やってみよう」を終えると、つぎへ進めます'); card.append(m); }
+    m.classList.remove('show'); void m.offsetWidth; m.classList.add('show');
+    clearTimeout(this.lockTimer); this.lockTimer = setTimeout(() => m.classList.remove('show'), 2800);
+    const targets = [...card.querySelectorAll(DO_WIDGETS)];
+    const list = targets.length ? targets : [...card.querySelectorAll('.th-art > .tw:not(.is-done)')].slice(0, 1);
+    list.forEach((w) => { w.classList.remove('nudge'); void w.offsetWidth; w.classList.add('nudge'); });
+    const first = list[0]; if (first && first.scrollIntoView) { try { first.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* 何もしない */ } }
+    const t = card.querySelector('.th-task'); if (t) { t.classList.remove('nudge'); void t.offsetWidth; t.classList.add('nudge'); }
+  }
   next() {
     if (!this.chapter) return;
+    if (!this.canAdvance()) { this.nudge(); return; }
     if (this.index < this.chapter.cards.length - 1) { this.go(this.index + 1); return; }
     const k = CHAPTERS.indexOf(this.chapter);           // 章の最後（まとめ）: 次の章へ。最後の章なら、チュートリアルへ
     if (k + 1 < CHAPTERS.length) this.start(CHAPTERS[k + 1].id, 0); else this.toTutorial();
@@ -143,7 +171,7 @@ export class TheoryCourse {
       stopSeq: () => this.stopSeq(),
       seqActive: () => this.seqActive(),
       task: (kind = 'do') => {
-        if (kind === 'listen' && hasDo) return () => {};
+        if (kind === 'listen' && hasDo) return NOOP;
         this.pending++;
         let fired = false;
         return () => {
@@ -172,7 +200,7 @@ export class TheoryCourse {
         h('button', { class: 'chip', id: 'th-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), 'aria-label': 'まえの1枚' }, '◀'),
         h('div', { class: 'th-dots' }, ...c.cards.map((q, j) => h('button', { class: `th-dot${j === this.index ? ' on' : ''}${t.tasks[q.id] ? ' ok' : ''}`, 'aria-label': `${j + 1}枚目: ${q.title}`, onclick: () => this.go(j) }))),
         h('span', { class: 'th-task', 'aria-live': 'polite' }),
-        h('button', { class: 'chip primary', id: 'th-next', onclick: () => this.next() }, nextLabel)));
+        h('button', { class: 'chip primary', id: 'th-next', onclick: () => this.next(), title: '', 'aria-disabled': 'false' }, nextLabel)));
     this.wasDone = wasDone;
     clear(this.root).append(el);
     this._syncFoot();
@@ -180,16 +208,22 @@ export class TheoryCourse {
     this._focus(el.querySelector('#th-next'));
   }
 
-  // 下の欄: 課題が残っていれば「やってみよう」・終われば「✓」。課題の残るあいだは、「つぎへ」を目立たせない（押すことはできる）
+  // 下の欄: 課題が残っていれば「やってみよう」・終われば「✓」。課題の残るあいだは、「つぎへ」を押せない（うすい色。押すと、理由が出る）
   _syncFoot() {
     const card = this.chapter ? this.chapter.cards[this.index] : null;
     const box = this.root.querySelector('.th-task'), nx = this.root.querySelector('#th-next');
     if (!card || !box) return;
     const total = taskCount(card);
-    const ok = this.pending === 0 || !!this.store.tasks[card.id];
+    const ok = this.canAdvance();
     box.className = `th-task${total ? (this.pending === 0 ? ' ok' : '') : ' none'}`;
     box.textContent = !total ? '' : this.pending === 0 ? '✓ できました' : this.wasDone ? '✓ 前にできました' : 'やってみよう';
-    if (nx) nx.classList.toggle('soft', !ok);
+    if (nx) {
+      const was = nx.classList.contains('locked');
+      nx.classList.toggle('locked', !ok);
+      nx.setAttribute('aria-disabled', ok ? 'false' : 'true');
+      nx.title = ok ? '' : 'この1枚の課題を終えると、進めます';
+      if (was && ok) { nx.classList.remove('ready'); void nx.offsetWidth; nx.classList.add('ready'); }          // 押せるようになった合図（1回だけ光る）
+    }
     const dot = this.root.querySelector(`.th-dot:nth-child(${this.index + 1})`); if (dot && this.pending === 0 && total) dot.classList.add('ok');
   }
 

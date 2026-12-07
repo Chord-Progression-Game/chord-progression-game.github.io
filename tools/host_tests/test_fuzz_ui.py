@@ -214,7 +214,7 @@ def actions(rng, phone):
         (2, "「ガイド」を押す（チュートリアルは説明）", lambda: js_click('#guide-label')),
         (1, "使い方を、つぎへ・まえへ", lambda: "(() => { if (__app.howto.isOpen) __app.howto.go(__app.howto.index + (Math.random() < 0.5 ? 1 : -1)); return 1; })()"),
         (2, "音楽理論の基礎を開く", lambda: "(() => { __app.theory.open(); return 1; })()"),
-        (2, "音楽理論の基礎: 章を始める", lambda: "(() => { if (__app.theory.isOpen) __app.theory.start('c' + (1 + Math.floor(Math.random() * 6)), Math.floor(Math.random() * 7)); return 1; })()"),
+        (2, "音楽理論の基礎: 章を始める", lambda: "(() => { if (__app.theory.isOpen) __app.theory.start(['c1', 'c2', 'c3', 'c4', 'c5', 'cfn', 'c6'][Math.floor(Math.random() * 7)], Math.floor(Math.random() * 9)); return 1; })()"),
         (2, "音楽理論の基礎: つぎへ・まえへ", lambda: "(() => { if (__app.theory.isOpen) { if (Math.random() < 0.7) __app.theory.next(); else __app.theory.go(__app.theory.index - 1); } return 1; })()"),
         (2, "音楽理論の基礎: 図をさわる", lambda: "(() => { const bs = [...document.querySelectorAll('#theory .tw button')]; if (bs.length) bs[Math.floor(Math.random() * bs.length)].click(); return 1; })()"),
         (1, "音楽理論の基礎: 目次", lambda: "(() => { if (__app.theory.isOpen) __app.theory.home(); return 1; })()"),
