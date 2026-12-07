@@ -142,7 +142,7 @@ window.__solve = async () => {
     } else if (a.kind === 'grid7') {
       w.querySelectorAll('.g7-cell').forEach((b) => b.click());
     } else if (a.kind === 'ivtable') {
-      [...w.querySelectorAll('.iv-cell')].slice(0, a.need || 6).forEach((b) => b.click());
+      [...w.querySelectorAll('button.iv-cell')].slice(0, a.need || 6).forEach((b) => b.click());
     } else if (a.kind === 'fnintro') {
       w.querySelectorAll('.fn-col').forEach((b) => b.click());
     } else if (a.kind === 'fnmap') {

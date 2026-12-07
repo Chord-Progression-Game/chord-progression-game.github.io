@@ -1,5 +1,5 @@
 // 「音楽理論の基礎」の画面（タイトルの「知る」）。2026-12-04 のご指定: 基礎を学んでから、チュートリアルに入る（2026-12-07 から 7つの章）。
-//   ・「つぎへ」は、課題が終わるまで押せない（2026-12-07 のご指定。canAdvance / nudge。下の点・目次・◀ は、どの1枚へも動ける）
+//   ・「つぎへ」と、先の点は、課題が終わるまで押せない（2026-12-07 のご指定。canAdvance / blocker / nudge。◀・前の点・目次は、動ける）
 //   ・目次（7つの章と、進み具合）→ 章の1枚ずつ（文 + さわって学ぶ図）→ まとめ → 次の章 → 最後に「チュートリアルへ」
 //   ・中身は game/theory_course.js・図は ui/theorywidgets.js・音の計算は core/theory.js
 //   ・進み具合は、保存（save.theory = { done: { 章の id: true }, last: { 章の id: 何枚目 }, tasks: { 1枚の id: true } }）
@@ -120,19 +120,43 @@ export class TheoryCourse {
     this.render();
   }
   // 先へ進めるか（2026-12-07 のご指定）: 課題のない1枚・課題が終わった1枚・前にできた1枚は、進める。課題が残るあいだは、「つぎへ」（と → キー・Enter）は押せない。
-  //   下の点・目次・◀ は、どの1枚へも動ける（知っている人が、とばせるように）
+  //   下の点も同じ（2026-12-07 の2回目のご指定）: いまの1枚から、先の1枚へは、そのあいだの1枚（いまの1枚をふくむ）の課題が、すべて終わっていれば、動ける。もどる（◀・前の点）は、いつでも。目次も、動ける
   canAdvance() {
     const card = this.chapter ? this.chapter.cards[this.index] : null;
     if (!card) return true;
     return taskCount(card) === 0 || this.pending === 0 || !!this.store.tasks[card.id];
   }
-  // 押せないときに「つぎへ」を押した: 理由を、ひとこと出して、課題の図を、ひかえめに光らせる（どこをやるのかが、分かるように）
-  nudge() {
+  // k 枚目を、通りすぎてよいか（課題がない・終わっている）。いまの1枚は、いまの状態で決める
+  passable(k) {
+    const card = this.chapter.cards[k];
+    if (!card || taskCount(card) === 0) return true;
+    return k === this.index ? this.canAdvance() : !!this.store.tasks[card.id];
+  }
+  // j 枚目（いまより先）へ行くのを止めている1枚の番号（行けるなら -1）
+  blocker(j) {
+    for (let k = this.index; k < j; k++) if (!this.passable(k)) return k;
+    return -1;
+  }
+  dotGo(j) {
+    const b = j > this.index ? this.blocker(j) : -1;
+    if (b < 0) { this.go(j); return; }
+    if (b === this.index) this.nudge(); else this.nudge(`まだ終わっていない課題が、あります。${b + 1}枚目を、先にやってみましょう`);
+  }
+  _syncDots() {
+    this.root.querySelectorAll('.th-dot').forEach((d, j) => {
+      const lock = j > this.index && this.blocker(j) >= 0;
+      d.classList.toggle('locked', lock);
+      d.setAttribute('aria-disabled', lock ? 'true' : 'false');
+    });
+  }
+  // 押せないときに「つぎへ」（や、先の点）を押した: 理由を、ひとこと出して、課題の図を、ひかえめに光らせる（どこをやるのかが、分かるように）
+  nudge(message = null) {
     const card = this.root.querySelector('.th-card');
     if (!card) return;
     this.onEvent('th_locked', { card: card.dataset.card });
     let m = card.querySelector('.th-lockmsg');
-    if (!m) { m = h('div', { class: 'th-lockmsg', role: 'status' }, '上の「やってみよう」を終えると、つぎへ進めます'); card.append(m); }
+    if (!m) { m = h('div', { class: 'th-lockmsg', role: 'status' }, ''); card.append(m); }
+    m.textContent = message || '上の「やってみよう」を終えると、つぎへ進めます';
     m.classList.remove('show'); void m.offsetWidth; m.classList.add('show');
     clearTimeout(this.lockTimer); this.lockTimer = setTimeout(() => m.classList.remove('show'), 2800);
     const targets = [...card.querySelectorAll(DO_WIDGETS)];
@@ -198,7 +222,7 @@ export class TheoryCourse {
       body,
       h('div', { class: 'th-foot' },
         h('button', { class: 'chip', id: 'th-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), 'aria-label': 'まえの1枚' }, '◀'),
-        h('div', { class: 'th-dots' }, ...c.cards.map((q, j) => h('button', { class: `th-dot${j === this.index ? ' on' : ''}${t.tasks[q.id] ? ' ok' : ''}`, 'aria-label': `${j + 1}枚目: ${q.title}`, onclick: () => this.go(j) }))),
+        h('div', { class: 'th-dots' }, ...c.cards.map((q, j) => h('button', { class: `th-dot${j === this.index ? ' on' : ''}${t.tasks[q.id] ? ' ok' : ''}`, 'aria-label': `${j + 1}枚目: ${q.title}`, onclick: () => this.dotGo(j) }))),
         h('span', { class: 'th-task', 'aria-live': 'polite' }),
         h('button', { class: 'chip primary', id: 'th-next', onclick: () => this.next(), title: '', 'aria-disabled': 'false' }, nextLabel)));
     this.wasDone = wasDone;
@@ -225,6 +249,7 @@ export class TheoryCourse {
       if (was && ok) { nx.classList.remove('ready'); void nx.offsetWidth; nx.classList.add('ready'); }          // 押せるようになった合図（1回だけ光る）
     }
     const dot = this.root.querySelector(`.th-dot:nth-child(${this.index + 1})`); if (dot && this.pending === 0 && total) dot.classList.add('ok');
+    this._syncDots();
   }
 
   _soundBtn() {

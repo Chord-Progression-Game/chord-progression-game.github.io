@@ -10,7 +10,7 @@ import {
 } from '../js/core/theory.js';
 import { ChordTable } from '../js/core/chords.js';
 import { CHAPTERS, CARD_COUNT, taskCount, hasDoTask } from '../js/game/theory_course.js';
-import { WIDGET_KINDS, buildWidgets, progSteps, TEMPO } from '../js/ui/theorywidgets.js';
+import { WIDGET_KINDS, buildWidgets, progSteps, TEMPO, FN_INFO } from '../js/ui/theorywidgets.js';
 import { GLOSSARY, splitRich } from '../js/game/glossary.js';
 
 export async function run(t) {
@@ -305,7 +305,7 @@ async function round26(t, { P, allCards, arts }) {
     const quiz = (id) => arts(allCards.find((c) => c.id === id)).find((a) => a.kind === 'quiz').items;
     const ans = (id, i) => { const it = quiz(id)[i]; return it.options[it.answer]; };
     t.eq('クイズの答え（長・短・完全）: C → E = 長3度・C → G = 完全5度・D → F = 短3度', [ans('c1-8', 0), ans('c1-8', 1), ans('c1-8', 2)], [describeInterval(P('C4'), P('E4')).name, describeInterval(P('C4'), P('G4')).name, describeInterval(P('D4'), P('F4')).name]);
-    t.eq('クイズの答え（増・減）: C → D♯ = 増2度・C → G♭ = 減5度・C → G♯ = 増5度', [ans('c1-9', 0), ans('c1-9', 1), ans('c1-9', 2)], [describeInterval(P('C4'), P('D#4')).name, describeInterval(P('C4'), P('Gb4')).name, describeInterval(P('C4'), P('G#4')).name]);
+    t.eq('クイズの答え（増・減。詳しく扱うのは 減5度・増4度だけ）: 完全5度より半音1つせまい = 減5度（C → G♭）・C → F♯ = 増4度・B → 上の F = 減5度', [ans('c1-9', 0), ans('c1-9', 1), ans('c1-9', 2)], [describeInterval(P('C4'), P('Gb4')).name, describeInterval(P('C4'), P('F#4')).name, describeInterval(P('B4'), P('F5')).name]);
     t.eq('クイズの答え（コードの働き）: Ⅵm = トニック・Ⅳ = サブドミナント・Ⅴ7 = ドミナント / 代理: Ⅰ ← Ⅵm・Ⅳ ← Ⅱm', [ans('cfn-3', 0), ans('cfn-3', 1), ans('cfn-3', 2), ans('cfn-5', 0), ans('cfn-5', 1)],
       [FUNCTION_NAME[FUNCTION_OF['Ⅵm']], FUNCTION_NAME[FUNCTION_OF['Ⅳ']], 'Ⅴ7', 'Ⅵm', 'Ⅱm']);
     t.ok('代理のクイズ: Ⅵm は Ⅰ と同じ働き・Ⅱm は Ⅳ と同じ働き', FUNCTION_OF['Ⅵm'] === FUNCTION_OF['Ⅰ'] && FUNCTION_OF['Ⅱm'] === FUNCTION_OF['Ⅳ'] && FUNCTION_OF['Ⅲm'] !== FUNCTION_OF['Ⅳ']);
@@ -332,6 +332,37 @@ async function round26(t, { P, allCards, arts }) {
     return { ctx, log };
   };
   const mount = (spec, ctx) => { const el = buildWidgets(spec, ctx); document.body.append(el); return el; };
+  // ---- 増・減の1枚: 詳しく扱うのは 減5度（増4度）だけ。ほかの度数の増・減は、「ある」ことだけを、うすく見せる（2026-12-07 の2回目のご指定）----
+  {
+    const c19 = allCards.find((c) => c.id === 'c1-9'), tb = arts(c19)[0];
+    t.eq('増・減の1枚: 表は 4度・5度の2行だけ（減・完全・増の3列）・押せるのは 完全4度・増4度・完全5度・減5度', [tb.rows, tb.cols, tb.focus], [[4, 5], ['dim', 'perf', 'aug'], ['完全4度', '増4度', '完全5度', '減5度']]);
+    t.ok('増・減の1枚の文: 減5度・増4度は出る / 増2度・増5度・長・短の例は出さない（複雑になりすぎるため）', /減5度/.test(c19.text) && /増4度/.test(c19.text) && !/増2度|増5度|減7度|減3度/.test(c19.text + arts(c19)[1].items.map((x) => x.q).join('')));
+    t.ok('増・減の1枚: ほかの度数にも、増・減がある（存在だけ）の、ひとことがある', /ほかの度数にも/.test(tb.more) && /くわしく扱いません/.test(tb.more));
+    const { ctx, log } = fake();
+    const el = mount(tb, ctx);
+    t.eq('増・減の表: 押せるマスは4つ（完全4度・増4度・完全5度・減5度）・うすいマスは2つ（減4度・増5度）', [[...el.querySelectorAll('button.iv-cell')].map((b) => b.dataset.name), [...el.querySelectorAll('.iv-cell.faint')].map((b) => b.dataset.name)], [['完全4度', '増4度', '減5度', '完全5度'], ['減4度', '増5度']]);
+    t.ok('増・減の表: うすいマスは、押せない（ボタンではない）・「ほかの度数にも…」のうすい字がある', [...el.querySelectorAll('.iv-cell.faint')].every((b) => b.tagName !== 'BUTTON') && /ほかの度数にも/.test(el.querySelector('.iv-more').textContent));
+    el.querySelector('button.iv-cell[data-name="減5度"]').click();
+    t.eq('増・減の表: 「減5度」を押すと、C → G♭（半音6つ）・同じ高さの「増4度」に点線', [/C → G♭ ＝ 減5度（半音6つ）/.test(el.querySelector('.iv-l1').textContent), [...el.querySelectorAll('.iv-cell.twin')].map((c) => c.dataset.name), /同じ高さの別の名前: C → F♯ ＝ 増4度/.test(el.querySelector('.iv-l3').textContent)], [true, ['増4度'], true]);
+    el.querySelector('button.iv-cell[data-name="完全5度"]').click();
+    t.ok('増・減の表: 「完全5度」を押しても、うすいマスに点線はつかない（増・減の例は、これだけ）', el.querySelectorAll('.iv-cell.twin').length === 0);
+    el.remove();
+  }
+  // ---- コードの働き: 役割の説明は、ご指定の言葉（2026-12-07 の2回目）----
+  {
+    t.eq('役割の言葉: トニック = 安定・落ち着く・解決感 / サブドミナント = 半安定・浮遊感・次への広がり / ドミナント = 不安定・緊張・トニックへの引力', ['T', 'SD', 'D'].map((f) => FN_INFO[f].words.join('・')), ['安定・落ち着く・解決感', '半安定・浮遊感・次への広がり', '不安定・緊張・トニックへの引力']);
+    const { ctx } = fake();
+    const el = mount({ kind: 'fnintro', items: ['Ⅰ', 'Ⅳ', 'Ⅴ'] }, ctx);
+    t.eq('働きの図: 3つの列に、ご指定の3つの言葉（1つずつ）', [...el.querySelectorAll('.fn-col')].map((c) => [...c.querySelectorAll('.fn-words i')].map((i) => i.textContent).join('・')), ['安定・落ち着く・解決感', '半安定・浮遊感・次への広がり', '不安定・緊張・トニックへの引力']);
+    t.ok('働きの図: 以前の言い方（家・出かける・帰りたくなる）は、出さない', !/家|出かける|帰りたくなる/.test(el.textContent));
+    el.remove();
+    const f2 = fake(); const m = mount({ kind: 'fnmap' }, f2.ctx);
+    t.eq('仲間わけの図: 3つの段の説明も、ご指定の言葉', [...m.querySelectorAll('.fm-lab small')].map((x) => x.textContent), ['安定・落ち着く・解決感', '半安定・浮遊感・次への広がり', '不安定・緊張・トニックへの引力']);
+    m.remove();
+    const txt = CHAPTERS.find((c) => c.id === 'cfn').cards.flatMap((c) => [c.text || '', ...(c.summary || [])]).join(' ');
+    t.ok('「コードの働き」の章の文: 以前のたとえ（家）は、使わない・まとめに、ご指定の3つの言葉がそろっている', !/家/.test(txt) && /トニック（安定・落ち着く・解決感）/.test(txt) && /サブドミナント（半安定・浮遊感・次への広がり）/.test(txt) && /ドミナント（不安定・緊張・トニックへの引力）/.test(txt));
+    t.ok('用語集: トニック・サブドミナント・ドミナント・コードの働き・解決も、同じ言葉', /安定・落ち着く・解決感/.test(GLOSSARY.tonic.short) && /半安定・浮遊感・次への広がり/.test(GLOSSARY.subdominant.short) && /不安定・緊張・トニックへの引力/.test(GLOSSARY.dominant.short) && /安定・落ち着く・解決感/.test(GLOSSARY.harmfunc.short) && /半安定・浮遊感・次への広がり/.test(GLOSSARY.harmfunc.short));
+  }
   {
     const { ctx, log } = fake();
     const el = mount({ kind: 'ivtable', cols: 'basic', need: 6 }, ctx);

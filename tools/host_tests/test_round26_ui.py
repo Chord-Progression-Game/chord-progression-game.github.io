@@ -182,7 +182,7 @@ window.__solve = async () => {
     } else if (a.kind === 'grid7') {
       w.querySelectorAll('.g7-cell').forEach((b) => b.click());
     } else if (a.kind === 'ivtable') {
-      [...w.querySelectorAll('.iv-cell')].slice(0, a.need || 6).forEach((b) => b.click());
+      [...w.querySelectorAll('button.iv-cell')].slice(0, a.need || 6).forEach((b) => b.click());
     } else if (a.kind === 'fnintro') {
       w.querySelectorAll('.fn-col').forEach((b) => b.click());
     } else if (a.kind === 'fnmap') {
@@ -277,10 +277,10 @@ def run_pc(port):
         mclick(ch, '#theory .iv-cell[data-name="短3度"]', 1.8)
         check("① 長・短・完全: 「短3度」を押すと、C と E♭（C4・E♭4）が、低い → 高い → 同時", calls(ch)[n0:], [[60], [63], [60, 63]])
         go(ch, "c1", 7)
-        check("① 増・減の1枚: 表のマスは 25", ch.eval("document.querySelectorAll('#theory .iv-cell').length"), 25)
-        mclick(ch, '#theory .iv-cell[data-name="増2度"]', 0.3)
-        check("① 増・減: 「増2度」を押すと、同じ高さの「短3度」に点線", jeval(ch, "[...document.querySelectorAll('#theory .iv-cell.twin')].map((c) => c.dataset.name)"), ["短3度"])
-        ok("① 増・減: 「C → D♯ ＝ 増2度（半音3つ）」・同じ高さの別の名前 C → E♭ ＝ 短3度", "C → D♯ ＝ 増2度" in ch.eval("document.querySelector('#theory .iv-l1').textContent") and "C → E♭ ＝ 短3度" in ch.eval("document.querySelector('#theory .iv-l3').textContent"))
+        check("① 増・減の1枚（2026-12-07 の2回目）: 押せるマスは 4つ・うすいマスは 2つ（減5度・増4度だけ、くわしく）", [ch.eval("document.querySelectorAll('#theory button.iv-cell').length"), ch.eval("document.querySelectorAll('#theory .iv-cell.faint').length")], [4, 2])
+        mclick(ch, '#theory button.iv-cell[data-name="減5度"]', 0.3)
+        check("① 増・減: 「減5度」を押すと、同じ高さの「増4度」に点線", jeval(ch, "[...document.querySelectorAll('#theory .iv-cell.twin')].map((c) => c.dataset.name)"), ["増4度"])
+        ok("① 増・減: 「C → G♭ ＝ 減5度（半音6つ）」・同じ高さの別の名前 C → F♯ ＝ 増4度", "C → G♭ ＝ 減5度" in ch.eval("document.querySelector('#theory .iv-l1').textContent") and "C → F♯ ＝ 増4度" in ch.eval("document.querySelector('#theory .iv-l3').textContent"))
         # ---- ② 階段 ----
         go(ch, "c2", 2)
         st = jeval(ch, "(() => { const s = [...document.querySelectorAll('#theory .st-step')]; const h = s.map((e) => e.getBoundingClientRect().height); return { rise: h.slice(1).map((v, i) => v - h[i]), cls: s.slice(1).map((e) => e.classList.contains('half') ? 'h' : 'w'), top: s[7].getBoundingClientRect().height }; })()")
@@ -352,9 +352,10 @@ def run_pc(port):
         ch.eval("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))"); time.sleep(0.2)
         check("⑦ → キー・Enter・next() でも、進まない", card(ch), "c1-2")
         mclick(ch, '#theory .th-dot:nth-child(5)', 0.4)
-        check("⑦ 下の点は、どの1枚へも動ける（知っている人が、とばせる）", card(ch), "c1-6")
+        check("⑦ 先の点も、課題が終わるまで押せない（2026-12-07 の2回目のご指定）", card(ch), "c1-2")
+        go(ch, "c1", 3)
         mclick(ch, "#th-prev", 0.3)
-        check("⑦ ◀ も、動ける", card(ch), "c1-5")
+        check("⑦ ◀（もどる）は、動ける", card(ch), "c1-3")
         go(ch, "c1", 0)
         check("⑦ 課題のない1枚（音には名前がある）: 「つぎへ」は押せる", ch.eval("document.querySelector('#th-next').classList.contains('locked')"), False)
         mclick(ch, "#th-next", 0.4)
@@ -462,12 +463,13 @@ def run_phone(port, w, h, label):
         ch.tap(*pos(ch, KEY % 60)); time.sleep(0.15); ch.tap(*pos(ch, KEY % 63)); time.sleep(0.5)
         check("① %s: 指で C → E♭（黒鍵）を押すと、「短3度」" % label, ch.eval("document.querySelector('#theory .iv-l1').textContent"), "C → E♭ ＝ 短3度")
         ok("① %s: 黒鍵が、指で押せる大きさ（幅 16px 以上・高さ 40px 以上）" % label, jeval(ch, "(() => { const r = document.querySelector('#theory .tk-key.black').getBoundingClientRect(); return r.width >= 16 && r.height >= 40; })()") is True)
-        ch.eval("__app.theory.start('c1', 7)"); time.sleep(0.5)
+        ch.eval("__app.theory.start('c1', 6)"); time.sleep(0.5)
         sizes = jeval(ch, "[...document.querySelectorAll('#theory .iv-cell')].map((c) => { const r = c.getBoundingClientRect(); return [c.dataset.name, Math.round(r.width), Math.round(r.height), c.scrollWidth - c.clientWidth]; })")
         small = [s for s in sizes if s[1] < 40 or s[2] < 32 or s[3] > 1]
-        check("① %s: 音程の表のマス（25個）が、指で押せる大きさ（幅 40px・高さ 32px 以上）で、文字が切れない" % label, small, [])
-        ch.tap(*pos(ch, '#theory .iv-cell[data-name="増2度"]')); time.sleep(0.4)
-        ok("① %s: 指で「増2度」を押すと、同じ高さの「短3度」に点線" % label, jeval(ch, "[...document.querySelectorAll('#theory .iv-cell.twin')].map((c) => c.dataset.name)") == ["短3度"])
+        check("① %s: 音程の表のマス（12個）が、指で押せる大きさ（幅 40px・高さ 32px 以上）で、文字が切れない" % label, small, [])
+        ch.eval("__app.theory.start('c1', 7)"); time.sleep(0.5)
+        ch.tap(*pos(ch, '#theory button.iv-cell[data-name="減5度"]')); time.sleep(0.4)
+        ok("① %s: 指で「減5度」を押すと、同じ高さの「増4度」に点線" % label, jeval(ch, "[...document.querySelectorAll('#theory .iv-cell.twin')].map((c) => c.dataset.name)") == ["増4度"])
         ch.eval("__app.theory.start('c2', 2)"); time.sleep(0.5)
         st = jeval(ch, "(() => { const s = [...document.querySelectorAll('#theory .st-step')]; const h = s.map((e) => e.getBoundingClientRect().height); return { rise: h.slice(1).map((v, i) => v - h[i]), cls: s.slice(1).map((e) => e.classList.contains('half') ? 'h' : 'w') }; })()")
         whole = [r for r, c in zip(st["rise"], st["cls"]) if c == "w"]

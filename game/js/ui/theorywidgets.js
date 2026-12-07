@@ -867,14 +867,22 @@ function compose(spec, ctx) {
 }
 
 // ---- ivtable: 音程の表（度 × 減・短・完全・長・増）。マスを押すと、C から、その音程を聴く（2026-12-07 のご指定: 長・短・完全・増・減の、正確な名前と意味）----
-//   cols: 'basic'（短・完全・長）か 'all'（減・短・完全・長・増）。
-//   all では、同じ高さ（半音の数が同じ）の別の名前を、点線でしめす（C → D♯ = 増2度 と C → E♭ = 短3度 は、同じ高さ）
+//   cols: 'basic'（短・完全・長）か 'all'（減・短・完全・長・増）か、種類の配列（例: ['dim', 'perf', 'aug']）。rows: 出す度の一覧（なければ 1〜8度）。
+//   増・減の列があるときは、同じ高さ（半音の数が同じ）の別の名前を、点線でしめす（C → F♯ = 増4度 と C → G♭ = 減5度 は、同じ高さ）
+//   focus: 名前の一覧。あれば、それ以外のマスは、うすい名前だけ（押せない）。2026-12-07 のご指定: 増・減は、減5度（増4度）だけ、くわしく。ほかの度数の増・減は、「ある」ことだけを、うすく見せる
+//   more: 表の下の、ひとこと（うすい字）
+const IV_COLS = { basic: ['min', 'perf', 'maj'], all: ['dim', 'min', 'perf', 'maj', 'aug'] };
 function ivtableWidget(spec, ctx) {
   const done = ctx.task('listen');
   const root = N(spec.root || 'C4'), r = midiOf(root);
-  const all = spec.cols === 'all';
-  const qs = all ? ['dim', 'min', 'perf', 'maj', 'aug'] : ['min', 'perf', 'maj'];
-  const need = spec.need || 6;
+  const qs = Array.isArray(spec.cols) ? spec.cols : IV_COLS[spec.cols] || IV_COLS.basic;
+  const all = qs.includes('dim') || qs.includes('aug');
+  const rowsWanted = spec.rows || [1, 2, 3, 4, 5, 6, 7, 8];
+  const focus = spec.focus ? new Set(spec.focus) : null;
+  const rowsData = intervalTable(root, 8).filter((row) => rowsWanted.includes(row.deg));
+  const isCell = (row, c) => qs.includes(c.quality) && !(row.deg === 8 && c.quality !== 'perf');
+  const activeCount = rowsData.reduce((n, row) => n + row.cells.filter((c) => isCell(row, c) && (!focus || focus.has(c.name))).length, 0);
+  const need = Math.max(1, Math.min(spec.need || 6, activeCount));
   const tried = new Set();
   const kb = makeKeyboard({ from: r, to: r + 12, labels: 'letter', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
   kb.el.classList.add('tk-compact');                       // 低い鍵盤（音程の表の下）。.mini は、ほかの場所の別の部品の名前なので、使わない
@@ -884,9 +892,10 @@ function ivtableWidget(spec, ctx) {
   const cells = [];
   const grid = h('div', { class: `iv-grid${all ? ' all' : ''}`, style: { '--cols': qs.length } },
     h('span', { class: 'iv-h' }), ...qs.map((q) => h('b', { class: `iv-h ${q}` }, QUALITY_NAME[q])),
-    ...intervalTable(root, 8).flatMap((row) => [h('b', { class: 'iv-deg' }, `${row.deg}度`), ...qs.map((q) => {
+    ...rowsData.flatMap((row) => [h('b', { class: 'iv-deg' }, `${row.deg}度`), ...qs.map((q) => {
       const c = row.cells.find((x) => x.quality === q);
       if (!c || (row.deg === 8 && q !== 'perf')) return h('span', { class: 'iv-empty' });
+      if (focus && !focus.has(c.name)) return h('span', { class: `iv-cell faint ${q}`, dataset: { name: c.name } }, h('b', {}, c.name));          // うすい名前だけ（あることを見せる。押せない）
       const el = h('button', { type: 'button', class: `iv-cell ${q}`, dataset: { name: c.name, semis: String(c.semis) }, onclick: () => pick(c) }, h('b', {}, c.name), h('small', {}, `半音${c.semis}`));
       cells.push({ c, el });
       return el;
@@ -909,15 +918,16 @@ function ivtableWidget(spec, ctx) {
     if (tried.size >= need) { done(); doneMark(root_el); }
   };
   l1.textContent = 'マスを押すと、C からの音程が鳴ります';
-  const root_el = h('div', { class: `tw tw-ivtable${all ? ' all' : ''}` }, cnt.el ? h('div', { class: 'th-row' }, h('span', { class: 'th-lab' }, 'マスを押して、聴いてみよう'), cnt.el) : null, grid, kb.el, read);
+  const root_el = h('div', { class: `tw tw-ivtable${all ? ' all' : ''}` }, cnt.el ? h('div', { class: 'th-row' }, h('span', { class: 'th-lab' }, 'マスを押して、聴いてみよう'), cnt.el) : null, grid, spec.more ? h('p', { class: 'iv-more' }, spec.more) : null, kb.el, read);
   return root_el;
 }
 
 // ---- コードの働き（機能）の図 ----
-const FN_INFO = Object.freeze({
-  T: { name: 'トニック', meta: '家', feel: '落ち着く' },
-  SD: { name: 'サブドミナント', meta: '出かける', feel: '広がる' },
-  D: { name: 'ドミナント', meta: '帰りたくなる', feel: '緊張する' },
+//   役割の説明は、ご指定の言葉（2026-12-07 の2回目）: トニック = 安定・落ち着く・解決感 / サブドミナント = 半安定・浮遊感・次への広がり / ドミナント = 不安定・緊張・トニックへの引力
+export const FN_INFO = Object.freeze({
+  T: { name: 'トニック', words: Object.freeze(['安定', '落ち着く', '解決感']) },
+  SD: { name: 'サブドミナント', words: Object.freeze(['半安定', '浮遊感', '次への広がり']) },
+  D: { name: 'ドミナント', words: Object.freeze(['不安定', '緊張', 'トニックへの引力']) },
 });
 // fnintro: 3つの働きを、駒（色つき）で見て、聴く（Ⅰ・Ⅳ・Ⅴ）
 function fnintro(spec, ctx) {
@@ -932,7 +942,7 @@ function fnintro(spec, ctx) {
       ctx.play(voiceForPlay(diatonicByName(name).notes), { duration: 1.8 });
       heard.add(name); el.classList.add('tried'); cnt.set(heard.size); ctx.log('fnintro', { name });
       if (heard.size === names.length) { done(); doneMark(wrap); }
-    } }, h('b', { class: 'fn-name' }, info.name), h('span', { class: 'fn-meta' }, info.meta), coursePiece(ctx, name, 'fn-pz'), h('span', { class: 'fn-feel' }, info.feel), h('small', { class: 'fn-play' }, '▶ 聴く'));
+    } }, h('b', { class: 'fn-name' }, info.name), coursePiece(ctx, name, 'fn-pz'), h('span', { class: 'fn-words' }, ...info.words.map((w) => h('i', {}, w))), h('small', { class: 'fn-play' }, '▶ 聴く'));
     return el;
   });
   const wrap = h('div', { class: 'tw tw-fnintro' }, h('div', { class: 'fn-cols' }, ...cols), cnt.el ? h('div', { class: 'th-row' }, cnt.el) : null);
@@ -953,12 +963,12 @@ function resolveWidget(spec, ctx) {
   const mark = (k, btn) => { heard.add(k); btn.classList.add('tried'); if (heard.size === 2) { done(); doneMark(wrap); } };
   const only = playBtn('G7 だけ', (e) => {
     showG7(); ctx.play(G7, { duration: 2.6 }); mark('g7', e.currentTarget); ctx.log('resolve', { k: 'g7' });
-    lines('G7（G・B・D・F）: 続きが聴きたくなる響き', 'B と F は、半音6つ離れた『三全音』。不安定です', 'このまま止めても、落ち着きません');
+    lines('G7（G・B・D・F）: 不安定・緊張・トニックへの引力', 'B と F は、半音6つ離れた『三全音』。不安定です', 'このまま止めても、落ち着きません（C へ進みたくなります）');
   });
   const both = playBtn('G7 → C（解決）', (e) => {
     mark('c', e.currentTarget); ctx.log('resolve', { k: 'c' });
-    ctx.seq([{ notes: G7, dur: sec(1.5), next: sec(1.6), onStart: () => { showG7(); lines('G7（G・B・D・F）: ドミナント', 'B と F は、半音6つ離れた『三全音』。不安定です', 'このあと、C に進みます'); } },
-      { notes: C, dur: 2.4, onStart: () => { showC(); lines('G7 → C: ほっとする', 'B → C（半音上）・F → E（半音下）・G はそのまま', '不安定な B と F が、C と E におさまる。これが『解決』'); } }]);
+    ctx.seq([{ notes: G7, dur: sec(1.5), next: sec(1.6), onStart: () => { showG7(); lines('G7（G・B・D・F）: ドミナント（不安定・緊張）', 'B と F は、半音6つ離れた『三全音』。不安定です', 'このあと、トニックの C に進みます'); } },
+      { notes: C, dur: 2.4, onStart: () => { showC(); lines('G7 → C: 安定・落ち着く・解決感', 'B → C（半音上）・F → E（半音下）・G はそのまま', '不安定な B と F が、C と E におさまる。これが『解決』'); } }]);
   });
   const wrap = h('div', { class: 'tw tw-resolve' }, h('div', { class: 'th-row wrap' }, only, both), kb.el, read);
   lines('▶ を押して、聴いてみよう');
@@ -974,7 +984,7 @@ function fnmap(spec, ctx) {
   const cnt = counter(total, done);
   const picks = [];
   const bands = groups.map(([fn, names]) => h('div', { class: `fm-band ${fn}` },
-    h('div', { class: 'fm-lab' }, h('b', {}, FN_INFO[fn].name), h('small', {}, FN_INFO[fn].feel)),
+    h('div', { class: 'fm-lab' }, h('b', {}, FN_INFO[fn].name), h('small', {}, FN_INFO[fn].words.join('・'))),
     h('div', { class: 'fm-pieces' }, ...names.map((name) => {
       const el = h('button', { type: 'button', class: 'fm-pick', dataset: { chord: name }, 'aria-label': `${name}（${FN_INFO[fn].name}）を聴く`, onclick: () => {
         picks.forEach((p) => p.classList.toggle('on', p === el));
