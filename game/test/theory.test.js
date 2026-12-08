@@ -305,7 +305,8 @@ async function round26(t, { P, allCards, arts }) {
     const quiz = (id) => arts(allCards.find((c) => c.id === id)).find((a) => a.kind === 'quiz').items;
     const ans = (id, i) => { const it = quiz(id)[i]; return it.options[it.answer]; };
     t.eq('クイズの答え（長・短・完全）: C → E = 長3度・C → G = 完全5度・D → F = 短3度', [ans('c1-8', 0), ans('c1-8', 1), ans('c1-8', 2)], [describeInterval(P('C4'), P('E4')).name, describeInterval(P('C4'), P('G4')).name, describeInterval(P('D4'), P('F4')).name]);
-    t.eq('クイズの答え（増・減。詳しく扱うのは 減5度・増4度だけ）: 完全5度より半音1つせまい = 減5度（C → G♭）・C → F♯ = 増4度・B → 上の F = 減5度', [ans('c1-9', 0), ans('c1-9', 1), ans('c1-9', 2)], [describeInterval(P('C4'), P('Gb4')).name, describeInterval(P('C4'), P('F#4')).name, describeInterval(P('B4'), P('F5')).name]);
+    t.eq('クイズの答え（増・減。詳しく扱うのは 減5度・増4度・増5度だけ）: 完全5度より半音1つせまい = 減5度（C → G♭）・半音1つ広い = 増5度（C → G♯）・C → F♯ = 増4度・B → 上の F = 減5度・Caug の C → G♯ = 増5度', [0, 1, 2, 3, 4].map((i) => ans('c1-9', i)),
+      [describeInterval(P('C4'), P('Gb4')).name, describeInterval(P('C4'), P('G#4')).name, describeInterval(P('C4'), P('F#4')).name, describeInterval(P('B4'), P('F5')).name, describeInterval(P('C4'), P('G#4')).name]);
     t.eq('クイズの答え（コードの働き）: Ⅵm = トニック・Ⅳ = サブドミナント・Ⅴ7 = ドミナント / 代理: Ⅰ ← Ⅵm・Ⅳ ← Ⅱm', [ans('cfn-3', 0), ans('cfn-3', 1), ans('cfn-3', 2), ans('cfn-5', 0), ans('cfn-5', 1)],
       [FUNCTION_NAME[FUNCTION_OF['Ⅵm']], FUNCTION_NAME[FUNCTION_OF['Ⅳ']], 'Ⅴ7', 'Ⅵm', 'Ⅱm']);
     t.ok('代理のクイズ: Ⅵm は Ⅰ と同じ働き・Ⅱm は Ⅳ と同じ働き', FUNCTION_OF['Ⅵm'] === FUNCTION_OF['Ⅰ'] && FUNCTION_OF['Ⅱm'] === FUNCTION_OF['Ⅳ'] && FUNCTION_OF['Ⅲm'] !== FUNCTION_OF['Ⅳ']);
@@ -332,21 +333,34 @@ async function round26(t, { P, allCards, arts }) {
     return { ctx, log };
   };
   const mount = (spec, ctx) => { const el = buildWidgets(spec, ctx); document.body.append(el); return el; };
-  // ---- 増・減の1枚: 詳しく扱うのは 減5度（増4度）だけ。ほかの度数の増・減は、「ある」ことだけを、うすく見せる（2026-12-07 の2回目のご指定）----
+  // ---- 増・減の1枚: 詳しく扱うのは 減5度（増4度）と 増5度だけ。ほかの度数の増・減（と 減4度）は、「ある」ことだけを、うすく見せる（2026-12-07 の2回目・2026-12-08 のご指定）----
   {
-    const c19 = allCards.find((c) => c.id === 'c1-9'), tb = arts(c19)[0];
-    t.eq('増・減の1枚: 表は 4度・5度の2行だけ（減・完全・増の3列）・押せるのは 完全4度・増4度・完全5度・減5度', [tb.rows, tb.cols, tb.focus], [[4, 5], ['dim', 'perf', 'aug'], ['完全4度', '増4度', '完全5度', '減5度']]);
-    t.ok('増・減の1枚の文: 減5度・増4度は出る / 増2度・増5度・長・短の例は出さない（複雑になりすぎるため）', /減5度/.test(c19.text) && /増4度/.test(c19.text) && !/増2度|増5度|減7度|減3度/.test(c19.text + arts(c19)[1].items.map((x) => x.q).join('')));
+    const c19 = allCards.find((c) => c.id === 'c1-9'), tb = arts(c19)[0], qz = arts(c19)[1];
+    t.eq('増・減の1枚: 表は 4度・5度の2行だけ（減・完全・増の3列）・押せるのは 完全4度・増4度・完全5度・減5度・増5度', [tb.rows, tb.cols, tb.focus], [[4, 5], ['dim', 'perf', 'aug'], ['完全4度', '増4度', '完全5度', '減5度', '増5度']]);
+    t.ok('増・減の1枚の文: 減5度・増5度・増4度は出る / 増2度・減7度・減3度・減4度の例は出さない（複雑になりすぎるため）', /減5度/.test(c19.text) && /増5度/.test(c19.text) && /増4度/.test(c19.text) && !/増2度|減7度|減3度|減4度/.test(c19.text + qz.items.map((x) => x.q).join('')));
     t.ok('増・減の1枚: ほかの度数にも、増・減がある（存在だけ）の、ひとことがある', /ほかの度数にも/.test(tb.more) && /くわしく扱いません/.test(tb.more));
+    t.ok('増・減の1枚: ※は 3つ（増音程・減音程 / 三全音 / 増5度）・増5度の用語集の説明に、短6度と aug（オーギュメント）がある', JSON.stringify(c19.notes) === JSON.stringify(['augdimint', 'tritone', 'aug5']) && /短6度/.test(GLOSSARY.aug5.short) && /Caug = C・E・G♯/.test(GLOSSARY.aug5.short) && /オーギュメント/.test(GLOSSARY.aug5.note));
     const { ctx, log } = fake();
     const el = mount(tb, ctx);
-    t.eq('増・減の表: 押せるマスは4つ（完全4度・増4度・完全5度・減5度）・うすいマスは2つ（減4度・増5度）', [[...el.querySelectorAll('button.iv-cell')].map((b) => b.dataset.name), [...el.querySelectorAll('.iv-cell.faint')].map((b) => b.dataset.name)], [['完全4度', '増4度', '減5度', '完全5度'], ['減4度', '増5度']]);
+    t.eq('増・減の表: 押せるマスは5つ（完全4度・増4度・減5度・完全5度・増5度）・うすいマスは1つ（減4度）', [[...el.querySelectorAll('button.iv-cell')].map((b) => b.dataset.name), [...el.querySelectorAll('.iv-cell.faint')].map((b) => b.dataset.name)], [['完全4度', '増4度', '減5度', '完全5度', '増5度'], ['減4度']]);
     t.ok('増・減の表: うすいマスは、押せない（ボタンではない）・「ほかの度数にも…」のうすい字がある', [...el.querySelectorAll('.iv-cell.faint')].every((b) => b.tagName !== 'BUTTON') && /ほかの度数にも/.test(el.querySelector('.iv-more').textContent));
     el.querySelector('button.iv-cell[data-name="減5度"]').click();
     t.eq('増・減の表: 「減5度」を押すと、C → G♭（半音6つ）・同じ高さの「増4度」に点線', [/C → G♭ ＝ 減5度（半音6つ）/.test(el.querySelector('.iv-l1').textContent), [...el.querySelectorAll('.iv-cell.twin')].map((c) => c.dataset.name), /同じ高さの別の名前: C → F♯ ＝ 増4度/.test(el.querySelector('.iv-l3').textContent)], [true, ['増4度'], true]);
+    el.querySelector('button.iv-cell[data-name="増5度"]').click();
+    t.eq('増・減の表: 「増5度」を押すと、C と G♯ を、低い音 → 高い音 → 同時に（C4・G♯4）', log.seq[log.seq.length - 1], [[60], [68], [60, 68]]);
+    t.eq('増・減の表: 「増5度」の結果は C → G♯（半音8つ）・完全5度より半音1つ広い・同じ高さの別の名前は「C → A♭ ＝ 短6度」（表にない名前は、文だけ。点線のマスはなし）',
+      [el.querySelector('.iv-l1').textContent, el.querySelector('.iv-l2').textContent, el.querySelector('.iv-l3').textContent, el.querySelectorAll('.iv-cell.twin').length],
+      ['C → G♯ ＝ 増5度（半音8つ）', '完全5度より半音1つ広い', '同じ高さの別の名前: C → A♭ ＝ 短6度', 0]);
     el.querySelector('button.iv-cell[data-name="完全5度"]').click();
-    t.ok('増・減の表: 「完全5度」を押しても、うすいマスに点線はつかない（増・減の例は、これだけ）', el.querySelectorAll('.iv-cell.twin').length === 0);
+    t.ok('増・減の表: 「完全5度」を押しても、点線も、別の名前の文も出ない（増・減の例は、これだけ）', el.querySelectorAll('.iv-cell.twin').length === 0 && el.querySelector('.iv-l3').textContent === '');
+    el.querySelector('button.iv-cell[data-name="完全4度"]').click();
+    t.ok('増・減の表: 「完全4度」を押しても、別の名前（増3度）は出さない', el.querySelector('.iv-l3').textContent === '');
     el.remove();
+    // 別の名前の文（alias）は、増5度の1枚だけ。ふつうの表（長・短・完全）では、出ない
+    const f3 = fake(); const el3 = mount({ kind: 'ivtable', cols: ['dim', 'perf', 'aug'], rows: [4, 5], focus: ['増5度', '完全5度'], alias: false, need: 1 }, f3.ctx);
+    el3.querySelector('button.iv-cell[data-name="増5度"]').click();
+    t.ok('別の名前の文（alias）は、指定したときだけ（指定がなければ、増5度でも、出ない）', el3.querySelector('.iv-l3').textContent === '');
+    el3.remove();
   }
   // ---- コードの働き: 役割の説明は、ご指定の言葉（2026-12-07 の2回目）----
   {

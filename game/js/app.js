@@ -854,6 +854,7 @@ async function main() {
     const b = $('#btn-sound'); b.classList.toggle('on', !app.muted);
     $('#sound-state').textContent = app.muted ? 'ミュート' : `${save.volume}%`;
     volumeMenu.refresh();
+    if (app.theory) app.theory.syncSound();                    // 音楽理論の基礎の「音: ON / OFF」も、そろえる（M キー・音量のメニューから切りかえたとき）
   }
   function toggleSound() { app.muted = !app.muted; applyVolume(); }
   function setVolume(pct) {
@@ -1128,7 +1129,14 @@ async function main() {
   // ============================================================ 音楽理論の基礎（タイトルの「知る」。2026-12-04 のご指定: 基礎を学んでから、チュートリアルへ。2026-12-07 から 7つの章）
   //   開いているあいだは、タイトルの音楽（デモ）を止めて、鍵盤・和音の音だけを鳴らす（ピアノ）。閉じると、タイトルにもどる（デモが、また始まる）
   const theoryAudio = {
-    ok: () => !!app.engine && app.engine.ctx.state === 'running',
+    // 音が止まっていたら（画面を消す・ほかのアプリへ移る・電話などで止まる）、押した瞬間に、再開する（2026-12-08 の点検: 戻って最初の1回は、鍵盤を押しても、鳴らなかった）。
+    //   止まっているあいだに予約した音は、再開と同時に鳴る
+    ok: () => {
+      if (!app.engine) return false;
+      const c = app.engine.ctx;
+      if (c.state === 'suspended' || c.state === 'interrupted') { c.resume().catch(() => {}); return true; }
+      return c.state === 'running';
+    },
     muted: () => !!app.muted,
     now: () => app.engine.ctx.currentTime,
     play: (notes, { duration = 1, arpeggio = false } = {}) => app.engine.auditionNotes(notes, { duration, arpeggio }),
@@ -1146,7 +1154,7 @@ async function main() {
       game.clear({ source: 'demo' });
       app.state = 'theory'; hud.clearStamps(); screens.show('title', 'theory');
     },
-    onClose: () => { screens.hide('theory'); showTitle(); },
+    onClose: () => { screens.hide('theory'); showTitle(); const b = $('#title .menu button[data-act="theory"]'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { /* 何もしない */ } } },          // 閉じたら、「知る」のボタンにフォーカスを戻す（キーボードで続けられる）
     onTutorial: () => { screens.hide('theory'); startStage(STAGES[0], 'tutorial'); },
     onEvent: (type, data) => { if (app.recorder) app.recorder.log(type, data); },
   });

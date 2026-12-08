@@ -10,7 +10,7 @@ import { h, clear } from './dom.js';
 import {
   parseNote, midiOf, nameOf, namesOfKey, whiteNote, isBlack, interval, stepWord, stepChar, buildScale, stepsOf, PATTERNS,
   lowerDegrees, rotate, diatonicChord, describeChord, thirdWord, fifthWord, seventhWord, voiceForPlay, diatonicByName,
-  ROMAN, SOLFA, LETTERS, LETTER_PC, NAME_SYSTEMS, note, describeKeys, intervalTable, intervalLabel, isPerfectDegree, namesBySemis,
+  ROMAN, SOLFA, LETTERS, LETTER_PC, NAME_SYSTEMS, note, describeKeys, intervalTable, intervalLabel, isPerfectDegree, namesBySemis, noteAbove,
   QUALITY_NAME, FUNCTION_OF,
 } from '../core/theory.js';
 import { pieceEl } from './piece.js';
@@ -207,7 +207,7 @@ function names(spec, ctx) {
 //   degree（2026-12-07 のご指定）: 黒鍵も押せる。度 + 長・短・完全・増・減 の名前（core/theory.js の describeKeys）。結果の欄は、いつも同じ行数（枠が動かない）
 function qualityHint(deg, q) {
   const per = isPerfectDegree(deg);
-  if (q === 'perf') return deg === 1 ? '同じ音どうしは、0度ではなく 1度' : `${deg}度は 1種類だけ（長・短はありません）`;
+  if (q === 'perf') return deg === 1 ? '同じ音どうしは、0度ではなく 1度' : `${deg}度に、長・短はありません`;          // 「1種類だけ」とは言わない（4度・5度には、増・減もある）
   if (q === 'maj') return `${deg}度の広いほう（短${deg}度より半音1つ広い）`;
   if (q === 'min') return `${deg}度のせまいほう（長${deg}度より半音1つせまい）`;
   if (q === 'aug') return `${per ? '完全' : '長'}${deg}度より半音1つ広い`;
@@ -775,11 +775,11 @@ function compose(spec, ctx) {
   const msg = readout();
   const slots = h('div', { class: 'tp-cells compose', style: { '--cols': size } });
   let quiet = 0;                                   // ドラッグを終えた直後（この時刻まで。ブラウザが、すぐあとに出す click を、数えない）は、押した扱いにしない
-  const rest = '下の駒を、上のマスへドラッグしよう（押すと、1番から順に入ります）';
+  const rest = '下の駒を上のマスへドラッグしよう（押すと1番から順に入ります）';
   const chordOf = (i) => (cells[i] === '→' ? diatonicByName([...cells.slice(0, i)].reverse().find((x) => x && x !== '→')) : diatonicByName(cells[i]));
   const hear = (i) => { const c = cells[i] ? chordOf(i) : null; if (c) { ctx.stopSeq(); ctx.play(voiceForPlay(c.notes), { duration: 1.0 }); } };
   const afterPut = () => setRead(msg, ctx, cells.includes(null) ? 'つづけて、駒を選ぼう' : '4つそろいました。「▶ 聴く」で聴いてみよう');
-  const bad0 = () => setRead(msg, ctx, '「→」は、前と同じコードを、もう一度鳴らす駒です。1番目には、ほかのコードを入れましょう', 'ng');
+  const bad0 = () => setRead(msg, ctx, '「→」は、前と同じコードをもう一度鳴らす駒です。1番目には、ほかのコードを入れましょう', 'ng');
   // 下の駒を、i 番目のマスに入れる（先の駒は、おきかわる）
   const putAt = (i, n, how) => {
     if (n === '→' && i === 0) { bad0(); return false; }
@@ -871,6 +871,7 @@ function compose(spec, ctx) {
 //   増・減の列があるときは、同じ高さ（半音の数が同じ）の別の名前を、点線でしめす（C → F♯ = 増4度 と C → G♭ = 減5度 は、同じ高さ）
 //   focus: 名前の一覧。あれば、それ以外のマスは、うすい名前だけ（押せない）。2026-12-07 のご指定: 増・減は、減5度（増4度）だけ、くわしく。ほかの度数の増・減は、「ある」ことだけを、うすく見せる
 //   more: 表の下の、ひとこと（うすい字）
+//   alias: 表にない、同じ高さの別の名前（増5度 = 短6度。表は 4度・5度だけなので、6度の行がない）を、文で出す（2026-12-08 のご指定: 増5度も、くわしく）。増・減のマスだけ。「長・短・完全」になる名前だけ
 const IV_COLS = { basic: ['min', 'perf', 'maj'], all: ['dim', 'min', 'perf', 'maj', 'aug'] };
 function ivtableWidget(spec, ctx) {
   const done = ctx.task('listen');
@@ -904,13 +905,18 @@ function ivtableWidget(spec, ctx) {
     const hi = r + c.semis;
     kb.clear(); kb.mark(r, 'on', ''); kb.mark(hi, 'on', '');
     const twins = cells.filter((x) => x.c.semis === c.semis && x.c.name !== c.name);
+    const outside = spec.alias && (c.quality === 'aug' || c.quality === 'dim')
+      ? namesBySemis(c.semis).filter((n) => (n.quality === 'perf' || n.quality === 'maj' || n.quality === 'min') && n.name !== c.name && !cells.some((x) => x.c.name === n.name))
+        .map((n) => ({ name: n.name, upper: noteAbove(root, n.deg, c.semis) }))
+      : [];
     cells.forEach((x) => { x.el.classList.toggle('on', x.c.name === c.name); x.el.classList.toggle('twin', all && twins.includes(x)); });
     const me = cells.find((x) => x.c.name === c.name);
     if (me) me.el.classList.add('tried');
     tried.add(c.name); cnt.set(Math.min(tried.size, need));
     l1.textContent = `${nm(root)} → ${nm(c.upper)} ＝ ${c.name}（半音${c.semis}つ）`;
     l2.textContent = qualityHint(c.deg, c.quality);
-    l3.textContent = all && twins.length ? `同じ高さの別の名前: ${twins.map((x) => `${nm(root)} → ${nm(x.c.upper)} ＝ ${x.c.name}`).join(' ／ ')}` : (all ? '' : `半音${c.semis}つ。${nm(root)} から ${nm(c.upper)} までの距離です`);
+    const same = [...twins.map((x) => ({ name: x.c.name, upper: x.c.upper })), ...outside];
+    l3.textContent = all && same.length ? `同じ高さの別の名前: ${same.map((x) => `${nm(root)} → ${nm(x.upper)} ＝ ${x.name}`).join(' ／ ')}` : (all ? '' : `半音${c.semis}つ。${nm(root)} から ${nm(c.upper)} までの距離です`);
     ctx.seq([{ notes: [r], dur: sec(0.6), onStart: () => kb.flash(r, 'hit', 520) }, { notes: [hi], dur: sec(0.6), onStart: () => kb.flash(hi, 'hit', 520) },
       { notes: [r, hi], dur: 1.2, onStart: () => { kb.flash(r, 'hit', 900); kb.flash(hi, 'hit', 900); } }]);
     ctx.log('ivtable', { name: c.name });

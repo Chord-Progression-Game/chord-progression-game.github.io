@@ -246,12 +246,14 @@ def run_phone(port, w, h, label):
                   const small = [...card.querySelectorAll('button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 26 && !b.classList.contains('th-dot') && !b.classList.contains('gl-term') && !b.classList.contains('tk-key'); }).map((b) => b.className + ':' + Math.round(b.getBoundingClientRect().height));
                   const tiny = [...card.querySelectorAll('.th-text, .tk-read, .tq-q, .tq-opt, .th-summary li')].filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12).length;
                   const h3 = card.querySelector('.th-head h3'), x = card.querySelector('#th-close');
-                  const headOk = !h3 || !x || h3.getBoundingClientRect().top >= x.getBoundingClientRect().bottom - 4;
+                  const hc = (e) => e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2;
+                  const land = innerWidth > innerHeight;
+                  const headOk = !h3 || !x || (land ? Math.abs(hc(h3) - hc(x)) < 14 : h3.getBoundingClientRect().top >= x.getBoundingClientRect().bottom - 4);                       // 縦持ち: 題は、ボタンの下の1段 / 横持ち（2026-12-08 から）: 題は、ボタンと同じ1行（高さを節約する）
                   const keys = [...card.querySelectorAll('.tk-key:not(.black)')].map((k) => k.getBoundingClientRect().width);
                   return { id: card.dataset.card, over, small, tiny, headOk, kmin: keys.length ? Math.min(...keys) : 99 }; })()""")
                 if r["over"] or r["small"] or r["tiny"] or not r["headOk"] or r["kmin"] < 18:
                     bad.append(r)
-        ok("⑥ %s: どの1枚も、はみ出さない・押すところは 26px 以上・文字は 12px 以上・題は1段（ボタンの下）・白鍵は 18px 以上の幅" % label, not bad, json.dumps(bad[:3], ensure_ascii=False))
+        ok("⑥ %s: どの1枚も、はみ出さない・押すところは 26px 以上・文字は 12px 以上・題の置き場所（縦 = ボタンの下 / 横 = ボタンと同じ1行）・白鍵は 18px 以上の幅" % label, not bad, json.dumps(bad[:3], ensure_ascii=False))
         ch.eval("__app.theory.start('c1', 0)"); time.sleep(0.4)
         ch.eval(SPY)
         mtap(ch, KEY % 67)

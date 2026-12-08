@@ -35,6 +35,7 @@ export class TheoryCourse {
       else if (this.chapter && e.key === 'ArrowRight') { e.preventDefault(); this.next(); }
       else if (this.chapter && e.key === 'ArrowLeft') { e.preventDefault(); this.go(this.index - 1); }
       else if (this.chapter && e.key === 'Enter' && !onButton) { e.preventDefault(); this.next(); }
+      else if (e.key === 'Tab') this._trapTab(e);
     });
   }
 
@@ -89,10 +90,11 @@ export class TheoryCourse {
         h('span', { class: 'no' }, `第${c.no}章`), h('b', { class: 'ttl' }, c.title), h('span', { class: 'sub' }, c.sub), h('span', { class: 'st' }, st));
     }));
     const allDone = !nx;
-    const card = h('div', { class: 'card th-card th-home', role: 'dialog', 'aria-label': COURSE_TITLE },
+    const card = h('div', { class: 'card th-card th-home', role: 'dialog', 'aria-modal': 'true', 'aria-label': COURSE_TITLE },
       h('div', { class: 'th-head' }, h('b', {}, 'BASICS'), h('h3', {}, COURSE_TITLE), this._soundBtn(), h('button', { class: 'chip', id: 'th-close', onclick: () => this.close() }, '✕ とじる')),
       h('div', { class: 'th-body' },
         h('p', { class: 'th-lead' }, ...richNodes(`音の名前から、コード進行のしくみまでを、${CHAPTERS.length}つの章で学びます。鍵盤をさわって音を聴きながら、1枚ずつ進みましょう。課題を終えると、つぎへ進めます。終わったら、チュートリアルで駒を並べてみましょう。`)),
+        h('p', { class: 'th-soundhint' }, '音が出ないときは、端末の音量と消音（マナー）モードを確かめてください。'),          // 音を聴いて学ぶので、いちばん最初に（2026-12-08 の点検: 消音スイッチ・音量で音が出ないとき、気づけない）
         chapters),
       h('div', { class: 'th-foot' },
         h('span', { class: 'th-prog' }, `${this.progress().done} / ${CHAPTERS.length} 章 完了`),
@@ -156,7 +158,8 @@ export class TheoryCourse {
     this.onEvent('th_locked', { card: card.dataset.card });
     let m = card.querySelector('.th-lockmsg');
     if (!m) { m = h('div', { class: 'th-lockmsg', role: 'status' }, ''); card.append(m); }
-    m.textContent = message || '上の「やってみよう」を終えると、つぎへ進めます';
+    const cur = this.chapter ? this.chapter.cards[this.index] : null;
+    m.textContent = message || (cur && !hasDoTask(cur) ? '上の図を押して聴くと、つぎへ進めます' : '上の「やってみよう」を終えると、つぎへ進めます');          // 聴くだけの1枚は、「やってみよう」の枠がない。言い方を、合わせる（2026-12-08 の点検）
     m.classList.remove('show'); void m.offsetWidth; m.classList.add('show');
     clearTimeout(this.lockTimer); this.lockTimer = setTimeout(() => m.classList.remove('show'), 2800);
     const targets = [...card.querySelectorAll(DO_WIDGETS)];
@@ -209,13 +212,15 @@ export class TheoryCourse {
     const k = CHAPTERS.indexOf(c);
     const nextLabel = last ? (k + 1 < CHAPTERS.length ? `第${k + 2}章へ ▶` : 'チュートリアルへ ▶') : 'つぎへ ▶';
     const body = h('div', { class: 'th-body' });
-    if (card.summary) body.append(h('div', { class: 'th-summary' }, h('b', { class: 'th-sumhead' }, `第${c.no}章のまとめ`), h('ul', {}, ...card.summary.map((s) => h('li', {}, ...richNodes(s))))));
-    if (card.text) body.append(h('p', { class: card.summary ? 'th-text after' : 'th-text' }, ...richNodes(card.text)));
-    if (card.notice) body.append(h('div', { class: 'th-notice', role: 'note' }, ...richNodes(card.notice)));          // ことわり書き（「ここから先は、英語の音名で書きます」など）
-    if (card.notes && card.notes.length) body.append(h('ul', { class: 'th-notes' }, ...card.notes.map((n) => h('li', {}, ...richNodes(noteText(n))))));
+    const left = h('div', { class: 'th-left' });                // 文・ことわり・※をまとめる入れ物。ふだんは、ないのと同じ（display: contents）。横持ちのスマホでは、左の段になる（右の段 = 図）
+    if (card.summary) left.append(h('div', { class: 'th-summary' }, h('b', { class: 'th-sumhead' }, `第${c.no}章のまとめ`), h('ul', {}, ...card.summary.map((s) => h('li', {}, ...richNodes(s))))));
+    if (card.text) left.append(h('p', { class: card.summary ? 'th-text after' : 'th-text' }, ...richNodes(card.text)));
+    if (card.notice) left.append(h('div', { class: 'th-notice', role: 'note' }, ...richNodes(card.notice)));          // ことわり書き（「ここから先は、英語の音名で書きます」など）
+    if (card.notes && card.notes.length) left.append(h('ul', { class: 'th-notes' }, ...card.notes.map((n) => h('li', {}, ...richNodes(noteText(n))))));
+    if (left.childNodes.length) body.append(left);
     if (card.art) body.append(buildWidgets(card.art, ctx));
     if (card.finale) body.append(h('div', { class: 'th-finale' }, h('button', { class: 'chip', id: 'th-back-home', onclick: () => this.home() }, '☰ 目次にもどる')));          // 「チュートリアルへ ▶」は、下の欄の右（同じボタンを2つ出さない）
-    const el = h('div', { class: 'card th-card', role: 'dialog', 'aria-label': `${COURSE_TITLE} 第${c.no}章`, dataset: { chapter: c.id, card: card.id, i: String(this.index + 1) }, style: { '--c': c.color } },
+    const el = h('div', { class: 'card th-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${COURSE_TITLE} 第${c.no}章`, dataset: { chapter: c.id, card: card.id, i: String(this.index + 1) }, style: { '--c': c.color } },
       h('div', { class: 'th-head' },
         h('b', {}, `第${c.no}章 ${c.title}`), h('h3', {}, card.title), h('span', { class: 'th-count' }, `${this.index + 1} / ${c.cards.length}`),
         this._soundBtn(), h('button', { class: 'chip', id: 'th-home', onclick: () => this.home(), title: '章の一覧' }, '☰ 目次'), h('button', { class: 'chip', id: 'th-close', onclick: () => this.close(), 'aria-label': 'とじる' }, '✕')),
@@ -240,7 +245,7 @@ export class TheoryCourse {
     const total = taskCount(card);
     const ok = this.canAdvance();
     box.className = `th-task${total ? (this.pending === 0 ? ' ok' : '') : ' none'}`;
-    box.textContent = !total ? '' : this.pending === 0 ? '✓ できました' : this.wasDone ? '✓ 前にできました' : 'やってみよう';
+    box.textContent = !total ? '' : this.pending === 0 ? '✓ できました' : this.wasDone ? '✓ 前にできました' : hasDoTask(card) ? 'やってみよう' : '聴いてみよう';          // 聴くだけの1枚（▶ を押す）は、「聴いてみよう」
     if (nx) {
       const was = nx.classList.contains('locked');
       nx.classList.toggle('locked', !ok);
@@ -254,11 +259,29 @@ export class TheoryCourse {
 
   _soundBtn() {
     const muted = this.audio.muted();
-    return h('button', { class: `chip th-sound${muted ? ' muted' : ''}`, title: '音を出す・止める（M キー）', 'aria-pressed': muted ? 'false' : 'true', onclick: (e) => {
-      const m = this.audio.toggleMute(); e.currentTarget.classList.toggle('muted', m); e.currentTarget.textContent = m ? '音: OFF' : '音: ON'; e.currentTarget.setAttribute('aria-pressed', m ? 'false' : 'true');
-    } }, muted ? '音: OFF' : '音: ON');
+    return h('button', { class: `chip th-sound${muted ? ' muted' : ''}`, title: '音を出す・止める（M キー）', 'aria-pressed': muted ? 'false' : 'true', onclick: () => { this.audio.toggleMute(); this.syncSound(); } }, muted ? '音: OFF' : '音: ON');
+  }
+  // 「音: ON / OFF」のボタンを、いまの状態に合わせる（M キーなど、このボタンの外で切りかえたときも。2026-12-08 の点検: M キーで消しても、ボタンが「音: ON」のままだった）
+  syncSound() {
+    const muted = !!this.audio.muted();
+    this.root.querySelectorAll('.th-sound').forEach((b) => { b.classList.toggle('muted', muted); b.textContent = muted ? '音: OFF' : '音: ON'; b.setAttribute('aria-pressed', muted ? 'false' : 'true'); });
   }
   _focus(el) { if (el) { try { el.focus({ preventScroll: true }); } catch (e) { /* 何もしない */ } } }
+  // Tab（と Shift+Tab）は、カードの中だけで回す（2026-12-08 の点検: 開いているあいだ、うしろの画面のボタンに、フォーカスが逃げていた）。見えないもの・押せないものは、とばす
+  _trapTab(e) {
+    const card = this.root.querySelector('.th-card');
+    if (!card) return;
+    const list = [...card.querySelectorAll('button, input, select, textarea, [href], [tabindex]')].filter((el) => {
+      if (el.disabled || el.getAttribute('tabindex') === '-1') return false;
+      const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+    });
+    if (!list.length) return;
+    const cur = document.activeElement, first = list[0], last = list[list.length - 1];
+    if (!card.contains(cur)) { e.preventDefault(); this._focus(e.shiftKey ? last : first); return; }
+    if (e.shiftKey && cur === first) { e.preventDefault(); this._focus(last); }
+    else if (!e.shiftKey && cur === last) { e.preventDefault(); this._focus(first); }
+  }
   _mutedHint() {
     const b = this.root.querySelector('.th-sound');
     if (b) { b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); }

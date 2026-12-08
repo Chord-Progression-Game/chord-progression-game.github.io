@@ -277,7 +277,7 @@ def run_pc(port):
         mclick(ch, '#theory .iv-cell[data-name="短3度"]', 1.8)
         check("① 長・短・完全: 「短3度」を押すと、C と E♭（C4・E♭4）が、低い → 高い → 同時", calls(ch)[n0:], [[60], [63], [60, 63]])
         go(ch, "c1", 7)
-        check("① 増・減の1枚（2026-12-07 の2回目）: 押せるマスは 4つ・うすいマスは 2つ（減5度・増4度だけ、くわしく）", [ch.eval("document.querySelectorAll('#theory button.iv-cell').length"), ch.eval("document.querySelectorAll('#theory .iv-cell.faint').length")], [4, 2])
+        check("① 増・減の1枚（2026-12-07 の2回目・12-08 に増5度を追加）: 押せるマスは 5つ・うすいマスは 1つ（減5度・増4度・増5度だけ、くわしく。減4度はうすい名前だけ）", [ch.eval("document.querySelectorAll('#theory button.iv-cell').length"), ch.eval("document.querySelectorAll('#theory .iv-cell.faint').length")], [5, 1])
         mclick(ch, '#theory button.iv-cell[data-name="減5度"]', 0.3)
         check("① 増・減: 「減5度」を押すと、同じ高さの「増4度」に点線", jeval(ch, "[...document.querySelectorAll('#theory .iv-cell.twin')].map((c) => c.dataset.name)"), ["増4度"])
         ok("① 増・減: 「C → G♭ ＝ 減5度（半音6つ）」・同じ高さの別の名前 C → F♯ ＝ 増4度", "C → G♭ ＝ 減5度" in ch.eval("document.querySelector('#theory .iv-l1').textContent") and "C → F♯ ＝ 増4度" in ch.eval("document.querySelector('#theory .iv-l3').textContent"))

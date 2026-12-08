@@ -91,6 +91,8 @@ echo "== 第26弾: 音楽理論の基礎（音程の名前・音程の表・階�
 python3 tools/host_tests/test_round26_ui.py
 echo "== 第27弾: 増・減は 減5度（増4度）だけくわしく・コードの働きの役割の言葉・下の点も、課題が終わるまで止める =="
 python3 tools/host_tests/test_round27_ui.py
+echo "== 第28弾: 増5度・オクターブ・Tab キー・音の再開・下の点の当たり・小さい文字の下限（PC・スマホ縦・横）=="
+python3 tools/host_tests/test_round28_ui.py
 echo "== 第14弾: 遊びの記録（開発用 ?rec=...）。ブリッジの受け口・本物の Chrome での記録・質問・保存・分析 =="
 python3 tools/host_tests/test_telemetry.py
 python3 tools/host_tests/test_recorder_ui.py

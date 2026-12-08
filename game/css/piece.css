@@ -35,7 +35,7 @@
 .pz .pz-lb b { font-size: max(19cqw, 9.5px); }
 .pz.mid .pz-lb b { font-size: max(16cqw, 9px); }
 .pz.long .pz-lb b { font-size: max(13cqw, 8.5px); }
-.pz .pz-lb small { font-size: max(11cqw, 7px); }
+.pz .pz-lb small { font-size: max(11cqw, 9px); }          /* コード名（C・Am7）。7px は、スマホで読めなかった（2026-12-08 の点検。9px を下限に）*/
 /* チュートリアルのスライド（css/slides.css の .sl-chip の四角を、打ち消す） */
 .sl-chip.pz { display: inline-block; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; color: #fff; white-space: nowrap; line-height: 1; --pz-w: 4.6rem; }
 .sl-chip.pz.flat { background: var(--pz-c, #e9b93f); border-radius: 0.5rem; }
