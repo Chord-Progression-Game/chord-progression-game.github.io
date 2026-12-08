@@ -102,19 +102,19 @@ def run_pc(port):
         ok("② 『オクターブ』を押すと、説明が開く（8度・半音12つ）", "8度" in popup_text(ch) and "半音12つ" in popup_text(ch), popup_text(ch))
         ch.eval("document.querySelector('#gl-layer').click()"); time.sleep(0.2)
         go(ch, "c1", 6)
-        check("② 「長・短・完全」の1枚: ※は 3つ（長音程・短音程 / 完全音程 / オクターブ）", jeval(ch, "[...document.querySelectorAll('#theory .th-notes li')].map((e) => e.textContent.replace(/^※\\s*/, '').split(':')[0])"), ["長音程・短音程", "完全音程", "オクターブ"])
+        check("② 「長・短・完全」の1枚: 本文が言っているので、※は重ねない（0）・本文に「8度は オクターブ」", [jeval(ch, "document.querySelectorAll('#theory .th-notes li').length"), "8度は オクターブ" in ch.eval("document.querySelector('#theory .th-text').textContent")], [0, True])
         # ---- ① 増4度・増5度の用語 ----
         go(ch, "c1", 7)
         check("① 増・減の1枚の文: 『減5度』『増5度』『増4度』が、青い下線の用語（同じ言葉は、何度出ても、青い）", jeval(ch, "[...new Set([...document.querySelectorAll('#theory .th-text .gl-term')].map((e) => e.textContent).filter((t) => /[減増][45]度/.test(t)))].sort()"), ["増4度", "増5度", "減5度"])
         ch.eval("[...document.querySelectorAll('#theory .th-text .gl-term')].find((e) => e.textContent === '増5度').click()"); time.sleep(0.4)
-        ok("① 『増5度』を押すと、説明が開く（半音8つ・短6度・aug）", all(x in popup_text(ch) for x in ("半音8つ", "短6度", "aug")), popup_text(ch))
+        ok("① 『増5度』を押すと、説明が開く（半音8つ・短6度）。コード（aug）の話は、まだしない", all(x in popup_text(ch) for x in ("半音8つ", "短6度")) and "aug" not in popup_text(ch) and "コード" not in popup_text(ch), popup_text(ch))
         ch.eval("document.querySelector('#gl-layer').click()"); time.sleep(0.2)
         ch.eval("[...document.querySelectorAll('#theory .th-text .gl-term')].find((e) => e.textContent === '増4度').click()"); time.sleep(0.4)
         ok("① 『増4度』を押すと、説明が開く（半音6つ・減5度）", "半音6つ" in popup_text(ch) and "減5度" in popup_text(ch), popup_text(ch))
         ch.eval("document.querySelector('#gl-layer').click()"); time.sleep(0.2)
         # ---- ③ 第4章の5度の1枚 ----
         go(ch, "c4", 4)
-        check("③ 第4章「5度と、Ⅶ のコード」: ※は 1つ（増5度・aug）", jeval(ch, "[...document.querySelectorAll('#theory .th-notes li')].map((e) => /増5度/.test(e.textContent) && /aug/.test(e.textContent))"), [True])
+        check("③ 第4章「5度と、Ⅶ のコード」: ※は なし（aug は、あとの「発展」の1枚ではじめて出す）", jeval(ch, "document.querySelectorAll('#theory .th-notes li').length"), 0)
         # ---- ④ Tab ----
         check("④ カードに、aria-modal がある", ch.eval("document.querySelector('#theory .th-card').getAttribute('aria-modal')"), "true")
         go(ch, "c1", 2)

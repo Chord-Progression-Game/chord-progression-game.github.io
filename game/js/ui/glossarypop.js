@@ -35,7 +35,7 @@ export class GlossaryPop {
     clear(this.root);
     const pop = h('div', { class: 'gl-pop', role: 'dialog', 'aria-label': `${g.term}の説明`, dataset: { gl: id } },
       h('b', { class: 'gl-name' }, g.term, g.read ? h('small', {}, `（${g.read}）`) : null),
-      h('p', { class: 'gl-short' }, g.short),
+      h('p', { class: 'gl-short' }, (g.course && this.doc.body.dataset.overlay === 'theory') ? g.course : g.short),          // 「音楽理論の基礎」の中では、まだ習っていないこと（コード・度数・働き）を出さない説明（course）を使う
       g.example ? h('p', { class: 'gl-ex' }, g.example) : null,
       h('span', { class: 'gl-close' }, 'どこかをタップで閉じる'));
     this.root.append(pop);

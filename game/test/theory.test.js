@@ -305,7 +305,7 @@ async function round26(t, { P, allCards, arts }) {
     const quiz = (id) => arts(allCards.find((c) => c.id === id)).find((a) => a.kind === 'quiz').items;
     const ans = (id, i) => { const it = quiz(id)[i]; return it.options[it.answer]; };
     t.eq('クイズの答え（長・短・完全）: C → E = 長3度・C → G = 完全5度・D → F = 短3度', [ans('c1-8', 0), ans('c1-8', 1), ans('c1-8', 2)], [describeInterval(P('C4'), P('E4')).name, describeInterval(P('C4'), P('G4')).name, describeInterval(P('D4'), P('F4')).name]);
-    t.eq('クイズの答え（増・減。詳しく扱うのは 減5度・増4度・増5度だけ）: 完全5度より半音1つせまい = 減5度（C → G♭）・半音1つ広い = 増5度（C → G♯）・C → F♯ = 増4度・B → 上の F = 減5度・Caug の C → G♯ = 増5度', [0, 1, 2, 3, 4].map((i) => ans('c1-9', i)),
+    t.eq('クイズの答え（増・減。詳しく扱うのは 減5度・増4度・増5度だけ）: 完全5度より半音1つせまい = 減5度（C → G♭）・半音1つ広い = 増5度（C → G♯）・C → F♯ = 増4度・B → 上の F = 減5度・C → G♯ = 増5度', [0, 1, 2, 3, 4].map((i) => ans('c1-9', i)),
       [describeInterval(P('C4'), P('Gb4')).name, describeInterval(P('C4'), P('G#4')).name, describeInterval(P('C4'), P('F#4')).name, describeInterval(P('B4'), P('F5')).name, describeInterval(P('C4'), P('G#4')).name]);
     t.eq('クイズの答え（コードの働き）: Ⅵm = トニック・Ⅳ = サブドミナント・Ⅴ7 = ドミナント / 代理: Ⅰ ← Ⅵm・Ⅳ ← Ⅱm', [ans('cfn-3', 0), ans('cfn-3', 1), ans('cfn-3', 2), ans('cfn-5', 0), ans('cfn-5', 1)],
       [FUNCTION_NAME[FUNCTION_OF['Ⅵm']], FUNCTION_NAME[FUNCTION_OF['Ⅳ']], 'Ⅴ7', 'Ⅵm', 'Ⅱm']);
@@ -338,12 +338,12 @@ async function round26(t, { P, allCards, arts }) {
     const c19 = allCards.find((c) => c.id === 'c1-9'), tb = arts(c19)[0], qz = arts(c19)[1];
     t.eq('増・減の1枚: 表は 4度・5度の2行だけ（減・完全・増の3列）・押せるのは 完全4度・増4度・完全5度・減5度・増5度', [tb.rows, tb.cols, tb.focus], [[4, 5], ['dim', 'perf', 'aug'], ['完全4度', '増4度', '完全5度', '減5度', '増5度']]);
     t.ok('増・減の1枚の文: 減5度・増5度・増4度は出る / 増2度・減7度・減3度・減4度の例は出さない（複雑になりすぎるため）', /減5度/.test(c19.text) && /増5度/.test(c19.text) && /増4度/.test(c19.text) && !/増2度|減7度|減3度|減4度/.test(c19.text + qz.items.map((x) => x.q).join('')));
-    t.ok('増・減の1枚: ほかの度数にも、増・減がある（存在だけ）の、ひとことがある', /ほかの度数にも/.test(tb.more) && /くわしく扱いません/.test(tb.more));
-    t.ok('増・減の1枚: ※は 3つ（増音程・減音程 / 三全音 / 増5度）・増5度の用語集の説明に、短6度と aug（オーギュメント）がある', JSON.stringify(c19.notes) === JSON.stringify(['augdimint', 'tritone', 'aug5']) && /短6度/.test(GLOSSARY.aug5.short) && /Caug = C・E・G♯/.test(GLOSSARY.aug5.short) && /オーギュメント/.test(GLOSSARY.aug5.note));
+    t.ok('増・減の1枚: ほかの度（2度・7度など）にも、増・減がある（存在だけ）の、ひとことがある（「度数」は、ローマ数字のことなので使わない）', /ほかの度（2度・7度など）にも/.test(tb.more) && /くわしく扱いません/.test(tb.more) && !/度数/.test(tb.more));
+    t.ok('増・減の1枚: ※は 三全音 の1つだけ（増音程・減音程・増5度は、本文と表が言っているので、重ねない）・増5度の用語集の説明は、音程だけ（短6度。コード（aug）は、第4章の発展の1枚ではじめて出す）', JSON.stringify(c19.notes) === JSON.stringify(['tritone']) && /短6度/.test(GLOSSARY.aug5.short) && !/aug|オーギュメント|コード|和音/.test(GLOSSARY.aug5.short + GLOSSARY.aug5.note));
     const { ctx, log } = fake();
     const el = mount(tb, ctx);
     t.eq('増・減の表: 押せるマスは5つ（完全4度・増4度・減5度・完全5度・増5度）・うすいマスは1つ（減4度）', [[...el.querySelectorAll('button.iv-cell')].map((b) => b.dataset.name), [...el.querySelectorAll('.iv-cell.faint')].map((b) => b.dataset.name)], [['完全4度', '増4度', '減5度', '完全5度', '増5度'], ['減4度']]);
-    t.ok('増・減の表: うすいマスは、押せない（ボタンではない）・「ほかの度数にも…」のうすい字がある', [...el.querySelectorAll('.iv-cell.faint')].every((b) => b.tagName !== 'BUTTON') && /ほかの度数にも/.test(el.querySelector('.iv-more').textContent));
+    t.ok('増・減の表: うすいマスは、押せない（ボタンではない）・「ほかの度（2度・7度など）にも…」のうすい字がある', [...el.querySelectorAll('.iv-cell.faint')].every((b) => b.tagName !== 'BUTTON') && /ほかの度（2度・7度など）にも/.test(el.querySelector('.iv-more').textContent));
     el.querySelector('button.iv-cell[data-name="減5度"]').click();
     t.eq('増・減の表: 「減5度」を押すと、C → G♭（半音6つ）・同じ高さの「増4度」に点線', [/C → G♭ ＝ 減5度（半音6つ）/.test(el.querySelector('.iv-l1').textContent), [...el.querySelectorAll('.iv-cell.twin')].map((c) => c.dataset.name), /同じ高さの別の名前: C → F♯ ＝ 増4度/.test(el.querySelector('.iv-l3').textContent)], [true, ['増4度'], true]);
     el.querySelector('button.iv-cell[data-name="増5度"]').click();
@@ -465,5 +465,56 @@ async function round26(t, { P, allCards, arts }) {
     el.querySelector('.th-btn.play').click();
     t.ok('スケールの1音: 0.42秒より短い（約 0.37秒）', log.dur[log.dur.length - 1][0] < 0.42 && Math.abs(log.dur[log.dur.length - 1][0] - 0.42 / TEMPO) < 1e-9);
     el.remove();
+  }
+
+  // ---- 2026-12-09: 先走りの説明をしない（ご指定）・異名同音・主音・キー・「発展」の1枚（dim・aug）----
+  {
+    const arts2 = (c) => (c.art ? (Array.isArray(c.art) ? c.art : [c.art]) : []);
+    // 1枚の中の文字（題・文・ことわり・※・まとめ・問題・図の注）と、そこから開く用語の説明（理論コースの中では course があれば course）
+    const pieces = (c) => {
+      const out = [c.title, c.text, c.notice, ...(c.summary || [])];
+      (c.notes || []).forEach((n) => out.push(GLOSSARY[n] ? (GLOSSARY[n].note || GLOSSARY[n].short) : n));
+      arts2(c).forEach((a) => { if (a.more) out.push(a.more); (a.items || []).forEach((it) => { if (a.kind === 'quiz') out.push(it.q, it.ok, it.ng, ...(it.options || [])); }); });
+      const ids = new Set();
+      out.filter((x) => typeof x === 'string').forEach((x) => splitRich(x).forEach((s) => { if (s.type === 'term') ids.add(s.id); }));
+      ids.forEach((id) => { const g = GLOSSARY[id]; out.push(g.course || g.short); });
+      return out.filter((x) => typeof x === 'string');
+    };
+    // あとの章で習う言葉（その章の番号より前の章では、出さない）。「ダイアトニック」の中の「トニック」・「鍵盤」の「盤」は、数えない
+    const LATER = [
+      [4, 'コード・和音', /コード|和音|ルート|根音/],
+      [4, 'ローマ数字・度数（ディグリー）', /[ⅠⅡⅢⅣⅤⅥⅦ]|ディグリー/],
+      [4, 'メジャー・マイナーコード', /メジャーコード|マイナーコード|(^|[^A-Za-z])[A-G][♯♭#b]?m(?![a-z])/],
+      [4, 'dim・aug（和音）', /(^|[^a-z])dim(?![a-z])|(^|[^a-z])aug(?![a-z])|ディミニッシュ|オーギュメント|m\(♭5\)/],
+      [5, '4和音・M7・セブンス', /4和音|M7|セブンス|[A-G]7(?![0-9])/],
+      [6, '働き（トニック・ドミナント・解決）', /(?<!ダイア)トニック|サブドミナント|ドミナント|コードの働き|解決|代理コード/],
+    ];
+    const bad = [];
+    for (const ch of CHAPTERS) for (const c of ch.cards) for (const x of pieces(c)) for (const [need, name, re] of LATER) if (ch.no < need && re.test(x)) bad.push(`第${ch.no}章 ${c.id}「${name}」: ${x.slice(0, 40)}`);
+    t.eq('先走りをしない: 第1〜3章に、コード・ローマ数字・dim/aug・メジャー/マイナーコードが出ない・第4章に4和音・M7・セブンスが出ない・第5章までに働き（トニック・ドミナント・解決）が出ない（用語の説明も）', bad, []);
+    // 第4章の発展の1枚で、dim と aug を、はじめて出す
+    const firstDimAug = CHAPTERS.flatMap((ch) => ch.cards.map((c) => [ch.no, c.id, pieces(c).some((x) => /(^|[^a-z])(dim|aug)(?![a-z])|ディミニッシュ|オーギュメント/.test(x))])).find((x) => x[2]);
+    t.eq('dim と aug は、第4章の「発展」の1枚（c4-8）で、はじめて出る', [firstDimAug[0], firstDimAug[1]], [4, 'c4-8']);
+    const adv = CHAPTERS.flatMap((ch) => ch.cards.filter((c) => c.advanced).map((c) => c.id));
+    t.eq('「発展」の1枚は、第4章の dim・aug だけ（まとめの前）', [adv, CHAPTERS[3].cards.map((c) => c.id)], [['c4-8'], ['c4-1', 'c4-2', 'c4-3', 'c4-4', 'c4-5', 'c4-6', 'c4-8', 'c4-7']]);
+    const c48 = CHAPTERS[3].cards.find((c) => c.id === 'c4-8'), a48 = arts2(c48)[0];
+    t.eq('発展の1枚: メジャー C・マイナー Cm・dim・aug の4つを聴きくらべる（5度の半音の数 7・7・6・8）', [a48.chords.map((x) => x.label), a48.chords.map((x) => describeChord(x.notes.map(P)).fifth), a48.chords.map((x) => describeChord(x.notes.map(P)).third)], [['C', 'Cm', 'Cdim', 'Caug'], [7, 7, 6, 8], [4, 3, 3, 4]]);
+    t.ok('発展の1枚の文: dim = 短3度を2つ・aug = 長3度を2つ・減5度・増5度・Ⅶm(♭5) と同じ形', /短3度を2つ/.test(c48.text) && /長3度を2つ/.test(c48.text) && /減5度/.test(c48.text) && /増5度/.test(c48.text) && /Ⅶm\(♭5\)/.test(c48.text));
+    t.ok('用語集: オーギュメント（aug）・ディミニッシュ（dim）の、かっこつきの書き方も、用語になる', splitRich('『オーギュメント（aug）』').some((s) => s.type === 'term' && s.id === 'aug') && splitRich('『ディミニッシュ（dim）』').some((s) => s.type === 'term' && s.id === 'dim'));
+    // 異名同音（第1章の黒鍵の名前）
+    const c16 = CHAPTERS[0].cards.find((c) => c.id === 'c1-6');
+    t.ok('異名同音: 第1章の「黒鍵の名前」で、はじめて出る（C♯ と D♭ が同じ高さ）・用語集にある', /『異名同音』/.test(c16.text) && /C♯ とも D♭/.test(c16.text) && !!GLOSSARY.enharmonic && /C♯ と D♭/.test(GLOSSARY.enharmonic.short));
+    const firstEnh = CHAPTERS.flatMap((ch) => ch.cards.map((c) => [c.id, /異名同音/.test([c.title, c.text, ...(c.summary || [])].join(''))])).find((x) => x[1]);
+    t.eq('異名同音は、c1-6 より前の1枚には出ない', firstEnh[0], 'c1-6');
+    // 主音・キー（第2章）
+    const c24 = CHAPTERS[1].cards.find((c) => c.id === 'c2-4'), c25 = CHAPTERS[1].cards.find((c) => c.id === 'c2-5'), c26 = CHAPTERS[1].cards.find((c) => c.id === 'c2-6');
+    t.ok('主音: 第2章 4枚目（A から始めてみる）ではじめて出て、移動ドの1枚でも「主音」と呼ぶ', /『主音』/.test(c24.text) && /スケールの主音を「ド」/.test(c26.text) && !!GLOSSARY.tonicnote && !/コード|度数|Ⅰ|Ⅱ/.test(GLOSSARY.tonicnote.short));
+    t.ok('キー（調）: 第2章 5枚目（始める音を変えてみる）ではじめて出る・用語の説明は、度やゲームの話をしない（理論コースの中）', /『キー（調）』/.test(c25.text) && !!GLOSSARY.key.course && !/このゲーム|Ⅰ/.test(GLOSSARY.key.course));
+    const noKeyEarly = CHAPTERS[0].cards.concat(CHAPTERS[1].cards.slice(0, 4)).every((c) => !/キー|調(?!べ)/.test([c.title, c.text, ...(c.notes || []).filter((n) => !GLOSSARY[n])].join('')));
+    t.ok('キー（調）は、第2章 5枚目より前には出ない', noKeyEarly);
+    // 1章あたりの情報量（初心者向けの上限）。1枚の文は 160字以内・※は 2つまで・まとめは 5つまで
+    const heavy = [];
+    for (const ch of CHAPTERS) for (const c of ch.cards) { if ((c.text || '').length > 160 && !c.summary) heavy.push(`${c.id}: 文 ${(c.text || '').length}字`); if ((c.notes || []).length > 2) heavy.push(`${c.id}: ※ ${(c.notes || []).length}`); }
+    t.eq('1枚の情報量: 文は 160字以内（まとめを除く）・※は 2つまで', heavy, []);
   }
 }

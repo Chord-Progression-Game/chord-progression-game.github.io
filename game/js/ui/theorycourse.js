@@ -126,12 +126,13 @@ export class TheoryCourse {
   canAdvance() {
     const card = this.chapter ? this.chapter.cards[this.index] : null;
     if (!card) return true;
+    if (card.advanced) return true;                          // 「発展」の1枚（dim・aug など）は、読まなくても進める。課題で止めない（2026-12-09）
     return taskCount(card) === 0 || this.pending === 0 || !!this.store.tasks[card.id];
   }
   // k 枚目を、通りすぎてよいか（課題がない・終わっている）。いまの1枚は、いまの状態で決める
   passable(k) {
     const card = this.chapter.cards[k];
-    if (!card || taskCount(card) === 0) return true;
+    if (!card || card.advanced || taskCount(card) === 0) return true;
     return k === this.index ? this.canAdvance() : !!this.store.tasks[card.id];
   }
   // j 枚目（いまより先）へ行くのを止めている1枚の番号（行けるなら -1）
@@ -222,12 +223,12 @@ export class TheoryCourse {
     if (card.finale) body.append(h('div', { class: 'th-finale' }, h('button', { class: 'chip', id: 'th-back-home', onclick: () => this.home() }, '☰ 目次にもどる')));          // 「チュートリアルへ ▶」は、下の欄の右（同じボタンを2つ出さない）
     const el = h('div', { class: 'card th-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${COURSE_TITLE} 第${c.no}章`, dataset: { chapter: c.id, card: card.id, i: String(this.index + 1) }, style: { '--c': c.color } },
       h('div', { class: 'th-head' },
-        h('b', {}, `第${c.no}章 ${c.title}`), h('h3', {}, card.title), h('span', { class: 'th-count' }, `${this.index + 1} / ${c.cards.length}`),
+        h('b', {}, `第${c.no}章 ${c.title}`), h('h3', {}, card.advanced ? h('span', { class: 'th-adv', title: '読まなくても、先へ進めます' }, '発展') : null, card.title), h('span', { class: 'th-count' }, `${this.index + 1} / ${c.cards.length}`),
         this._soundBtn(), h('button', { class: 'chip', id: 'th-home', onclick: () => this.home(), title: '章の一覧' }, '☰ 目次'), h('button', { class: 'chip', id: 'th-close', onclick: () => this.close(), 'aria-label': 'とじる' }, '✕')),
       body,
       h('div', { class: 'th-foot' },
         h('button', { class: 'chip', id: 'th-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), 'aria-label': 'まえの1枚' }, '◀'),
-        h('div', { class: 'th-dots' }, ...c.cards.map((q, j) => h('button', { class: `th-dot${j === this.index ? ' on' : ''}${t.tasks[q.id] ? ' ok' : ''}`, 'aria-label': `${j + 1}枚目: ${q.title}`, onclick: () => this.dotGo(j) }))),
+        h('div', { class: 'th-dots' }, ...c.cards.map((q, j) => h('button', { class: `th-dot${j === this.index ? ' on' : ''}${t.tasks[q.id] ? ' ok' : ''}${q.advanced ? ' adv' : ''}`, 'aria-label': `${j + 1}枚目: ${q.advanced ? '発展 ' : ''}${q.title}`, onclick: () => this.dotGo(j) }))),
         h('span', { class: 'th-task', 'aria-live': 'polite' }),
         h('button', { class: 'chip primary', id: 'th-next', onclick: () => this.next(), title: '', 'aria-disabled': 'false' }, nextLabel)));
     this.wasDone = wasDone;
@@ -245,7 +246,7 @@ export class TheoryCourse {
     const total = taskCount(card);
     const ok = this.canAdvance();
     box.className = `th-task${total ? (this.pending === 0 ? ' ok' : '') : ' none'}`;
-    box.textContent = !total ? '' : this.pending === 0 ? '✓ できました' : this.wasDone ? '✓ 前にできました' : hasDoTask(card) ? 'やってみよう' : '聴いてみよう';          // 聴くだけの1枚（▶ を押す）は、「聴いてみよう」
+    box.textContent = !total ? '' : this.pending === 0 ? '✓ できました' : this.wasDone ? '✓ 前にできました' : card.advanced ? '聴いてみよう（とばせます）' : hasDoTask(card) ? 'やってみよう' : '聴いてみよう';          // 聴くだけの1枚（▶ を押す）は、「聴いてみよう」
     if (nx) {
       const was = nx.classList.contains('locked');
       nx.classList.toggle('locked', !ok);

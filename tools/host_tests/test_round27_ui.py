@@ -114,7 +114,7 @@ def run_pc(port):
         p = jeval(ch, "(() => { const f = document.querySelector('#theory .iv-cell.faint'); f.scrollIntoView({ block: 'center' }); const b = f.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()")
         click(ch, p[0], p[1]); time.sleep(0.4)
         ok("① うすいマスを押しても、結果の欄・音は、かわらない", ch.eval("document.querySelector('#theory .iv-l1').textContent") == before and len(calls(ch)) == n0)
-        ok("① 「ほかの度数にも、増・減があります（増2度・減7度 など）。ここでは、くわしく扱いません」のうすい字", "ほかの度数にも" in ch.eval("document.querySelector('#theory .iv-more').textContent") and "くわしく扱いません" in ch.eval("document.querySelector('#theory .iv-more').textContent"))
+        ok("① 「ほかの度（2度・7度など）にも、増・減があります（増2度・減7度 など）。ここでは、くわしく扱いません」のうすい字", "ほかの度（2度・7度など）にも" in ch.eval("document.querySelector('#theory .iv-more').textContent") and "くわしく扱いません" in ch.eval("document.querySelector('#theory .iv-more').textContent"))
         txt = ch.eval("document.querySelector('#theory .th-text').textContent")
         ok("① 文: 減5度・増4度・増5度が中心。増2度・減7度・減3度・減4度などの、ほかの例は出さない", "減5度" in txt and "増4度" in txt and "増5度" in txt and not any(x in txt for x in ("増2度", "減7度", "減3度", "減4度")), txt)
         n0 = len(calls(ch))
@@ -132,7 +132,7 @@ def run_pc(port):
         mclick(ch, '#theory button.iv-cell[data-name="完全5度"]', 0.5)
         ok("① 「完全5度」を押すと、点線も、別の名前の文も消える（ほかの増・減の例は、出さない）", ch.eval("document.querySelectorAll('#theory .iv-cell.twin').length") == 0 and ch.eval("document.querySelector('#theory .iv-l3').textContent") == "")
         qs = jeval(ch, "[...document.querySelectorAll('#theory .tq-q, #theory .tq-qg')].map((e) => e.textContent).join('|')")
-        ok("① クイズの問いも、減5度・増4度・増5度だけ（増2度・減7度などを聞かない）。問いは5つ（せまい5度・広い5度・C → F♯・Bm(♭5)・Caug）", all(x not in qs for x in ("増2度", "減7度", "減3度", "減4度")) and "半音1つせまい" in qs and "半音1つ広い" in qs and "F♯" in qs and "Bm(♭5)" in qs and "Caug" in qs, qs)
+        ok("① クイズの問いも、減5度・増4度・増5度だけ（増2度・減7度などを聞かない）。コード（Bm(♭5)・Caug）は聞かない（まだ習っていない）。問いは5つ（せまい5度・広い5度・C → F♯・B → F・C → G♯）", all(x not in qs for x in ("増2度", "減7度", "減3度", "減4度", "Bm(♭5)", "Caug")) and "半音1つせまい" in qs and "半音1つ広い" in qs and "F♯" in qs and "B から F" in qs and "G♯" in qs, qs)
         got = solve_quiz(ch)
         check("① クイズ5問を解くと、できた", got, "✓ できました")
         # ---- ② 役割の言葉 ----

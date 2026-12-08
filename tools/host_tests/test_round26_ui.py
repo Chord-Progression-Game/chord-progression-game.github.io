@@ -408,12 +408,19 @@ def run_pc(port):
                 continue
             ch.eval("(() => { const s = __app.theory.store; delete s.tasks[%r]; return 1; })()" % xid)
             go(ch, cid, i)
+            if xid == "c4-8":                                        # 「発展」の1枚（dim・aug）は、課題で止めない（2026-12-09）。解くと「できました」になるのは、同じ
+                if ch.eval("document.querySelector('#th-next').classList.contains('locked')") is not False:
+                    bad.append([xid, "発展の1枚が、止めている"])
+                got = ch.eval("__solve()")
+                if got != "✓ できました":
+                    bad.append([xid, got])
+                continue
             if ch.eval("document.querySelector('#th-next').classList.contains('locked')") is not True:
                 bad.append([xid, "はじめから押せる"])
             got = ch.eval("__solve()")
             if got != "✓ できました" or ch.eval("document.querySelector('#th-next').classList.contains('locked')") is not False:
                 bad.append([xid, got])
-        check("⑦ 課題のある1枚は、すべて、はじめは押せず・解くと押せる（%d枚）" % len([1 for x in ids if x[3]]), bad, [])
+        check("⑦ 課題のある1枚は、すべて、はじめは押せず・解くと押せる（%d枚。「発展」の1枚（c4-8）は、はじめから押せる）" % len([1 for x in ids if x[3]]), bad, [])
         check("JS のエラーなし（パソコン）", jeval(ch, "window.__errors"), [])
 
 

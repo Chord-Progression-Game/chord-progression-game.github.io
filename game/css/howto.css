@@ -2,7 +2,7 @@
    方針は game.css と同じ: ベタ塗り + 細い罫線。ぼかし・光・グラデーションなし。色は、駒の働き（黄・青・赤・紫）と、差し色の黄だけ。
    図は、HTML と CSS だけ。動きは、くり返しの、ゆっくりしたもの（動きをへらす設定のときは、止める）。 */
 
-.modal .ht-card { width: 46rem; max-width: calc(100vw - 2rem); max-height: 92vh; padding: 0; gap: 0; overflow: hidden; border-top: 5px solid var(--accent); }
+.modal .ht-card { width: 46rem; max-width: calc(100vw - 2rem); max-height: 92vh; max-height: 92dvh; padding: 0; gap: 0; overflow: hidden; border-top: 5px solid var(--accent); }
 .ht-head { display: flex; align-items: baseline; gap: 0.8rem; padding: 0.8rem 1.3rem 0.7rem; border-bottom: 1px solid var(--line); }
 .ht-head > b { font-size: 0.78rem; letter-spacing: 0.08em; color: var(--dim); font-weight: 800; }
 .modal .ht-head h3 { margin: 0; padding: 0; border: 0; font-size: 1.3rem; line-height: 1.3; letter-spacing: 0.02em; flex: 1; }
@@ -154,11 +154,11 @@
 @media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait), (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
   .modal .ht-card { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; }
   .modal .card.ht-card { padding: 0; }                      /* mobile.css の「.modal .card の余白」より強く */
-  .ht-head { padding: 0.7rem 0.9rem 0.6rem; gap: 0.5rem; flex-wrap: wrap; }
+  .ht-head { padding: calc(0.7rem + var(--sa-t)) calc(0.9rem + var(--sa-r)) 0.6rem calc(0.9rem + var(--sa-l)); gap: 0.5rem; flex-wrap: wrap; }          /* 安全領域（ノッチ・角丸）の内側に */
   .modal .ht-head h3 { font-size: 1.15rem; flex-basis: 100%; order: 3; }
   .ht-count { margin-left: auto; }
-  .ht-body { padding: 0.8rem 0.9rem 0.6rem; flex: 1; }
-  .ht-foot { padding: 0.6rem 0.9rem calc(0.7rem + env(safe-area-inset-bottom)); gap: 0.4rem; }
+  .ht-body { padding: 0.8rem calc(0.9rem + var(--sa-r)) 0.6rem calc(0.9rem + var(--sa-l)); flex: 1; }
+  .ht-foot { padding: 0.6rem calc(0.9rem + var(--sa-r)) calc(0.7rem + var(--sa-b)) calc(0.9rem + var(--sa-l)); gap: 0.4rem; }
   .ht-foot .chip { min-width: 4.5rem; padding: 0.4rem 0.6rem; min-height: 2.4rem; }
   .ht-dot { width: 0.55rem; height: 0.55rem; }
   .ht-art { padding: 0.7rem 0.6rem; min-height: 0; }

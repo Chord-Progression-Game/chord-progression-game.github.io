@@ -25,9 +25,9 @@
   --disp: var(--num);                     /* 古い名前（互換） */
 }
 * { box-sizing: border-box; }
-html { font-size: clamp(11px, min(1.05vw, 1.9vh), 24px); }
+html { font-size: clamp(11px, min(1.05vw, 1.9vh), 24px); font-size: clamp(11px, min(1.05vw, 1.9svh), 24px); }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); overflow: hidden; -webkit-font-smoothing: antialiased; user-select: none; }
-canvas#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; z-index: 0; touch-action: none; }
+canvas#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; z-index: 0; touch-action: none; }
 #flash { position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: 0; background: #fff; mix-blend-mode: soft-light; }
 #ui { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
 #ui > * { pointer-events: auto; }
@@ -59,7 +59,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- ロゴ・起動の画面 ---------- */
 /* ロゴの後ろに、五線（楽譜の線）を引く。コード進行の画面だと、ひと目で分かるように */
-#splash { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; padding: 14vh 9vw 9vh; gap: 2.2rem; background: rgba(19, 18, 16, 0.72); }
+#splash { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; padding: 14vh 9vw 9vh; padding: 14dvh 9vw 9dvh; gap: 2.2rem; background: rgba(19, 18, 16, 0.72); }
 #splash .btn-big { margin-top: auto; }
 #splash #loading { margin-top: auto; }
 .logo { position: relative; padding: 1.2rem 0; }
@@ -134,7 +134,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #timer.low b { color: var(--danger); animation: blink 0.5s infinite alternate; }
 @keyframes blink { to { opacity: 0.45; } }
 
-#guide { position: absolute; left: 1.2rem; top: 4.7rem; width: 19.5rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 0.1rem 1rem 1rem; max-height: calc(100vh - 17.5rem); overflow: auto; }
+#guide { position: absolute; left: 1.2rem; top: 4.7rem; width: 19.5rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 0.1rem 1rem 1rem; max-height: calc(100vh - 17.5rem); max-height: calc(100dvh - 17.5rem); overflow: auto; }
 #guide .panel-head { margin-top: 0.7rem; }
 #guide .panel-head span { color: var(--text); font-weight: 800; font-size: 0.98rem; }
 #guide-body p { margin: 0.5rem 0; font-size: 0.88rem; line-height: 1.75; color: #ddd6c6; }
@@ -148,7 +148,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #guide-body .note { font-size: 0.78rem; color: var(--dim); margin-top: 0.6rem; line-height: 1.6; }
 #guide.collapsed #guide-body { display: none; }
 
-#side { position: absolute; right: 1.2rem; top: 4.7rem; width: 19.5rem; display: flex; flex-direction: column; max-height: calc(100vh - 17.5rem); overflow: auto; padding-bottom: 0.4rem; }
+#side { position: absolute; right: 1.2rem; top: 4.7rem; width: 19.5rem; display: flex; flex-direction: column; max-height: calc(100vh - 17.5rem); max-height: calc(100dvh - 17.5rem); overflow: auto; padding-bottom: 0.4rem; }
 .score-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 0.7rem 1.1rem 0.85rem; }
 .score-label { font-weight: 800; letter-spacing: 0.06em; font-size: 0.78rem; color: var(--dim); }
 .score-num b { font-weight: 700; font-size: 3.5rem; line-height: 1.05; color: var(--text); display: inline-block; transition: transform 0.12s; }
@@ -322,7 +322,7 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 .modal h3 { margin: 0 0 0.4rem; font-size: 1.1rem; font-weight: 800; letter-spacing: 0.04em; padding-bottom: 0.6rem; border-bottom: 1px solid var(--line); }
 .modal .card > button { border: 1px solid var(--line); background: var(--panel-2); border-radius: var(--r); padding: 0.7rem 1rem; font-size: 1rem; font-weight: 700; text-align: left; transition: background 0.12s, color 0.12s; }
 .modal .card > button:hover { background: var(--text); color: var(--bg); border-color: var(--text); }
-.modal .result-card { width: 38rem; max-height: 88vh; overflow: auto; }
+.modal .result-card { width: 38rem; max-height: 88vh; max-height: 88dvh; overflow: auto; }
 .result-kicker { font-weight: 800; letter-spacing: 0.14em; font-size: 0.82rem; color: var(--ok); }
 .result-card h2 { margin: 0; font-size: 2.1rem; font-weight: 900; line-height: 1.15; letter-spacing: -0.01em; }
 .stars { font-size: 2.4rem; letter-spacing: 0.3rem; color: var(--line-2); }
@@ -413,7 +413,7 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 
 /* ---------- プリセット（上のバーの「☆ プリセット」）---------- */
 .chip.danger { border-color: var(--danger); color: var(--danger); }
-.modal .preset-card { width: 46rem; max-height: 88vh; overflow: auto; gap: 0.8rem; }
+.modal .preset-card { width: 46rem; max-height: 88vh; max-height: 88dvh; overflow: auto; gap: 0.8rem; }
 .pm-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 0.6rem; border-bottom: 1px solid var(--line); }
 .pm-head h3 { margin: 0; padding: 0; border: 0; }
 .pm-sec { display: flex; flex-direction: column; gap: 0.55rem; }
@@ -454,7 +454,7 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 
 /* ---------- メロディの画面（♪ メロディ。ピアノロール）---------- */
 /* 色のついた行 = いまの和音の構成音（緑）・9th（水色）。音の色は、メロディの帯と同じ（k-chord など） */
-.modal .ms-card { width: min(96vw, 84rem); max-height: 94vh; overflow: auto; gap: 0.6rem; padding: 0.9rem 1.3rem 1rem; }
+.modal .ms-card { width: min(96vw, 84rem); max-height: 94vh; max-height: 94dvh; overflow: auto; gap: 0.6rem; padding: 0.9rem 1.3rem 1rem; }
 .ms-tools { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; align-items: center; }
 .ms-group { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
 .ms-group.ms-right { margin-left: auto; }
@@ -465,7 +465,7 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 .chip:disabled { opacity: 0.4; cursor: not-allowed; }
 .chip:disabled:hover { background: var(--panel); border-color: var(--line); }
 .chip.primary:disabled:hover { background: var(--text); border-color: var(--text); }
-.ms-scroll { position: relative; overflow-x: hidden; overflow-y: auto; height: min(44vh, 30rem); border: 1px solid var(--line-2); background: var(--bg); }
+.ms-scroll { position: relative; overflow-x: hidden; overflow-y: auto; height: min(44vh, 30rem); height: min(44dvh, 30rem); border: 1px solid var(--line-2); background: var(--bg); }
 .ms-headrow { position: sticky; top: 0; z-index: 6; display: flex; background: var(--panel); border-bottom: 1px solid var(--line-2); }
 .ms-corner { width: var(--keysw); flex: none; border-right: 1px solid var(--line-2); display: flex; align-items: center; justify-content: center; color: var(--faint); }
 .ms-chords { display: grid; grid-template-columns: repeat(8, 1fr); width: calc(var(--cw) * 64); flex: none; }
@@ -524,7 +524,7 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 #trick-list li.clickable { cursor: pointer; }
 #trick-list li.clickable:hover { border-color: var(--line-2); border-left-color: var(--c); background: var(--panel-2); }
 .why-head .wm { width: auto; height: auto; padding: 0.15rem 0.5rem; font-size: 0.7rem; font-weight: 700; margin-left: auto; white-space: nowrap; }
-.modal .td-card { width: 42rem; max-width: calc(100vw - 2rem); max-height: 88vh; padding: 0; gap: 0; overflow: hidden; border-top: 5px solid var(--c, var(--accent)); }
+.modal .td-card { width: 42rem; max-width: calc(100vw - 2rem); max-height: 88vh; max-height: 88dvh; padding: 0; gap: 0; overflow: hidden; border-top: 5px solid var(--c, var(--accent)); }
 .td-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1rem 1.4rem 0.8rem; border-bottom: 1px solid var(--line); }
 .td-titles { min-width: 0; }
 .td-group { display: inline-block; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; color: var(--c, var(--accent)); border: 1px solid var(--c, var(--line-2)); border-radius: 3px; padding: 0.05rem 0.45rem; margin-bottom: 0.35rem; }
@@ -587,11 +587,11 @@ body.edit-pick #tray .pc { outline: 1px dashed var(--accent); outline-offset: 1p
 .cm-item.danger { color: var(--danger); }
 .cm-item.armed { background: var(--danger); color: var(--bg); }
 /* 編集画面 */
-.modal .cl-card { width: min(96vw, 76rem); max-height: 94vh; overflow: auto; gap: 0.6rem; padding: 0.9rem 1.3rem 1rem; }
+.modal .cl-card { width: min(96vw, 76rem); max-height: 94vh; max-height: 94dvh; overflow: auto; gap: 0.6rem; padding: 0.9rem 1.3rem 1rem; }
 .cl-main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(17rem, 1fr); gap: 1.1rem; min-height: 0; }
 .cl-left { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
 .cl-tools { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
-.cl-scroll { position: relative; overflow-x: hidden; overflow-y: auto; height: min(52vh, 34rem); border: 1px solid var(--line-2); background: var(--bg); -webkit-overflow-scrolling: touch; }
+.cl-scroll { position: relative; overflow-x: hidden; overflow-y: auto; height: min(52vh, 34rem); height: min(52dvh, 34rem); border: 1px solid var(--line-2); background: var(--bg); -webkit-overflow-scrolling: touch; }
 .cl-body { position: relative; display: flex; align-items: stretch; width: 100%; }
 .cl-keys { position: sticky; left: 0; z-index: 4; width: 3.6rem; flex: none; border-right: 1px solid var(--line-2); background: var(--panel); }
 .cl-key { height: var(--rh); border-bottom: 1px solid #aaa393; background: #d9d3c5; color: #3a362e; font-size: calc(var(--rh) * 0.62); line-height: calc(var(--rh) - 1px); text-align: right; padding-right: 0.3rem; font-family: var(--num); cursor: pointer; overflow: hidden; touch-action: manipulation; }
@@ -611,7 +611,7 @@ body.edit-pick #tray .pc { outline: 1px dashed var(--accent); outline-offset: 1p
 .cl-note .cl-x { position: absolute; right: -1.5rem; top: 50%; transform: translateY(-50%); width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--danger); color: var(--bg); font-style: normal; font-weight: 800; display: grid; place-items: center; font-size: 0.9rem; line-height: 1; cursor: pointer; }
 .cl-note.k-root { --k: #e9b93f; } .cl-note.k-third { --k: #86c79a; } .cl-note.k-fifth { --k: #76c2dc; } .cl-note.k-seventh { --k: #e2573c; } .cl-note.k-ext { --k: #b999dc; } .cl-note.k-x { --k: #8e8a80; }
 .cl-hint { font-size: 0.76rem; color: var(--dim); line-height: 1.6; }
-.cl-side { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; overflow: auto; max-height: calc(94vh - 9rem); padding-right: 0.2rem; }
+.cl-side { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; overflow: auto; max-height: calc(94vh - 9rem); max-height: calc(94dvh - 9rem); padding-right: 0.2rem; }
 .cl-sec h4 { margin: 0 0 0.35rem; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.06em; color: var(--dim); padding-bottom: 0.2rem; border-bottom: 1px solid var(--line); }
 .cl-sec h4 small { margin-left: 0.5rem; font-weight: 500; color: var(--faint); letter-spacing: 0; }
 .cl-cands { display: flex; flex-direction: column; gap: 0.3rem; }
@@ -669,7 +669,7 @@ body.placing .stamp { pointer-events: none !important; }          /* 駒を選�
 /* ---------- リズム・コード編集の内容の取り込み（公開ページ）---------- */
 .web-only-show { display: none; }
 body.web-only .web-only-show { display: inline-flex; }
-.modal .li-card { width: 40rem; max-width: calc(100vw - 2rem); max-height: 88vh; overflow: auto; gap: 0.7rem; }
+.modal .li-card { width: 40rem; max-width: calc(100vw - 2rem); max-height: 88vh; max-height: 88dvh; overflow: auto; gap: 0.7rem; }
 .li-note { margin: 0; font-size: 0.82rem; line-height: 1.7; color: var(--dim); }
 .li-text { width: 100%; min-height: 5.5rem; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--line-2); border-radius: var(--r); padding: 0.6rem 0.7rem; font-family: var(--num); font-size: 0.78rem; line-height: 1.5; word-break: break-all; }
 .li-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }

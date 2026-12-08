@@ -10,10 +10,17 @@
       tiny-target   … 指で押すには小さい（28px 未満）ボタン
       tiny-text     … 小さすぎる文字（9.5px 未満）
       page-scroll   … ページ全体が横にはみ出している
+      cut-off       … 重ねて出る画面（モーダル・メニュー・ガイドなど）の枠が、見えている範囲（画面）の外へ出ている（2026-12-09 追加。iPhone を横にして Safari のバーが出ると、見える高さは 約 293px。枠の高さを vh で決めていると、上下が見切れる）
+      ctl-offscreen … 枠の中のボタン（中でスクロールする部分の外）が、見えている範囲の外にある
+      in-safe-area  … ボタン・文字が、安全領域（ノッチ・ダイナミックアイランド・角丸・ホームバーの余白。横持ちは左右 62px）にかかっている
   ・撮った画像は、4枚ずつ 1枚の見本（contact sheet）にまとめる（目で見るときの手間を減らす）
   ※ 本物の iPhone（Safari）では動かしていない。Chrome のスマホ表示（幅・タッチ・ユーザーエージェント）での確認
 使い方:
-    python3 tools/game_lab/phone_audit.py 出力フォルダ [--sizes 390x844,375x667,844x390] [--only 名前の一部]
+    python3 tools/game_lab/phone_audit.py 出力フォルダ [--sizes 390x844,375x667,844x390] [--only 名前の一部] [--desktop] [--noinsets]
+      --sizes   見えている範囲の大きさ（CSS px）。iPhone 16 Pro の横持ちで Safari のバー・タブが出ているときは 874x293
+      --desktop パソコンの窓として点検する（マウス・安全領域なし）
+      --noinsets 安全領域を再現しない（タブレットなど、ノッチのない端末）。既定は、横持ち = 左右 62・下 21 / 縦持ち = 上 62・下 34（Chrome の Emulation.setSafeAreaInsetsOverride）
+      場面: 起動・タイトル・音楽理論の基礎（目次と重い1枚）・機能の案内・ステージ選択・使い方・取り込み・説明のスライド・遊ぶ画面（各モード）・MENU・音のメニュー・プリセット・メロディ・コードの編集・技の詳細・結果
 終了コード: 不具合が見つかれば 1
 """
 import argparse
@@ -64,9 +71,41 @@ LINT_JS = r"""
     if ((a.sel === '.soundmenu' || b.sel === '.soundmenu') && [a.sel, b.sel].some((x) => x === '#tray-wrap' || x === '#toasts .toast')) continue;      // 音のメニュー（シート）が、トレイ・知らせの上に出るのは、設計どおり
     if (area / small > 0.12) issues.push({ t: 'overlap', a: a.sel, b: b.sel, pct: Math.round(100 * area / small) });
   }
+  // 見切れ（2026-12-09）: 重ねて出る画面（モーダル・メニュー）の枠が、見えている範囲（画面）の外へ出ていない / 上下の欄のボタンが、見えている
+  { const ins = window.__insets || { l: 0, t: 0, r: 0, b: 0 };
+    const CARDS = ['.modal:not(.hidden) > .card', '#pause .card', '#theory:not(.hidden) .card', '#slides:not(.hidden) .card', '#howto:not(.hidden) .card', '.soundmenu', '#guide', '#side'];
+    const seen = new Set();
+    for (const sel of CARDS) for (const el of document.querySelectorAll(sel)) {
+      if (seen.has(el) || !shown(el)) continue; seen.add(el);
+      const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) continue;
+      const tol = 1.5;
+      if (r.top < -tol || r.bottom > vh + tol || r.left < -tol || r.right > vw + tol) issues.push({ t: 'cut-off', el: desc(el), top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), vw, vh });
+      // 枠の中の押すボタン（中でスクロールする部分の外）は、見えている範囲に入っている
+      for (const b of el.querySelectorAll('button, a[href], input, select')) {
+        if (!shown(b)) continue;
+        const br = b.getBoundingClientRect(); if (br.width < 4 || br.height < 4) continue;
+        let scroller = false;
+        for (let p = b.parentElement; p && p !== el.parentElement; p = p.parentElement) { const ps = getComputedStyle(p); if (/(auto|scroll)/.test(ps.overflowY) && p.scrollHeight > p.clientHeight + 2) { scroller = true; break; } }
+        if (scroller) continue;
+        if (br.top < -3 || br.bottom > vh + 3 || br.left < -3 || br.right > vw + 3) issues.push({ t: 'ctl-offscreen', el: desc(b), text: (b.textContent || '').trim().slice(0, 10), top: Math.round(br.top), bottom: Math.round(br.bottom), vh });
+      }
+    }
+    // ノッチ・角丸・ホームバーの余白（安全領域）に、ボタン・文字がかかっていない（左右）
+    if (ins.l > 0 || ins.r > 0) {
+      for (const el of root.querySelectorAll('button, .chip, h1, h2, h3, p, li, label, b')) {
+        if (!shown(el)) continue;
+        const r = el.getBoundingClientRect(); if (r.width < 6 || r.height < 6 || r.width > vw * 0.7) continue;
+        if (el.closest('#stamp-layer, #toasts, .gl-pop, #coach')) continue;
+        const txt = (el.textContent || '').trim(); if (!txt) continue;
+        if (r.left < ins.l - 2 || r.right > vw - ins.r + 2) { if (!hScroller(el)) issues.push({ t: 'in-safe-area', el: desc(el), text: txt.slice(0, 10), left: Math.round(r.left), right: Math.round(r.right), insets: ins.l + '/' + ins.r }); }
+      }
+    }
+  }
   return JSON.stringify(issues);
 })()
 """
+
+THEORY_SCENES = [("c1", 0, "c1_1"), ("c1", 7, "c1_9"), ("c4", 5, "c4_6"), ("c5", 3, "c5_4"), ("c6", 4, "c6_5"), ("c6", 5, "c6_6")]
 
 SHEET_HTML = """<!doctype html><meta charset=utf-8><style>body{margin:0;background:#222;font:12px sans-serif;color:#eee}
 .row{display:flex;gap:8px;padding:8px}.c{flex:none}.c img{display:block;width:%dpx;border:1px solid #555}.c div{padding:2px 0}</style><div class=row>%s</div>"""
@@ -116,12 +155,22 @@ class Audit:
         print("  %-26s 点検: %s" % (name, "ok" if not uniq else "%d 件" % len(uniq)))
 
 
-def run_size(w, h, out, only):
+def auto_insets(w, h):
+    # iPhone の実測に近い安全領域（CSS px）。横持ち: 左右 62（ダイナミックアイランド側と反対側も、角丸のぶん）・下 21（ホームバー）/ 縦持ち: 上 62・下 34
+    return (dict(l=62, t=0, r=62, b=21) if w > h else dict(l=0, t=62, r=0, b=34))
+
+
+def run_size(w, h, out, only, desktop=False, insets=None):
     a = Audit(out, w, h, only)
     srv, port = serve()
-    with ChromeSession(width=w, height=h, mobile=True, dpr=2, touch=True, ua=UA) as ch:
+    kw = dict(width=w, height=h, mobile=False, dpr=1, touch=False) if desktop else dict(width=w, height=h, mobile=True, dpr=2, touch=True, ua=UA)
+    ins = None if desktop else (auto_insets(w, h) if insets is None else insets)
+    with ChromeSession(**kw) as ch:
+        if ins:
+            ch.cdp.call("Emulation.setSafeAreaInsetsOverride", {"insets": {"top": ins["t"], "left": ins["l"], "bottom": ins["b"], "right": ins["r"]}})
         ch.open("http://127.0.0.1:%d/index.html" % port)
         ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
+        ch.eval("window.__insets = %s" % (("{l:%d,t:%d,r:%d,b:%d}" % (ins["l"], ins["t"], ins["r"], ins["b"])) if ins else "{l:0,t:0,r:0,b:0}"))
         a.snap(ch, "01_splash")
         ch.eval("__app.begin(false).then(() => true)")
         ch.wait_for("__app.state === 'title'", timeout=60)
@@ -131,6 +180,20 @@ def run_size(w, h, out, only):
                 break
             time.sleep(0.7)
         a.snap(ch, "02_title_demo")
+        # 音楽理論の基礎（2026-12-09: 横持ちで、上下の欄が見切れた）。目次と、重い1枚（増・減・コードの一覧・自分で並べる・発展）
+        ch.eval("__app.theory.open()")
+        a.snap(ch, "02a_theory_home")
+        for cid, idx, nm in THEORY_SCENES:
+            ch.eval("__app.theory.start(%r, %d)" % (cid, idx))
+            a.snap(ch, "02b_theory_" + nm)
+        ch.eval("__app.theory.close()")
+        time.sleep(0.4)
+        # 機能の案内（アイビスペイント風の吹き出し）
+        ch.eval("__app.startTour(['title'], { force: true })")
+        time.sleep(0.5)
+        a.snap(ch, "02c_tour_title")
+        ch.eval("__app.coach.end('skip')")
+        time.sleep(0.3)
         ch.eval("__app.showStages()")
         a.snap(ch, "03_tutorial_select")
         ch.eval("__app.showMelodies()")
@@ -150,6 +213,15 @@ def run_size(w, h, out, only):
         # チュートリアル
         ch.eval("__app.startStage(__stages.find(s => s.id === 't01'), 'tutorial')")
         time.sleep(0.8)
+        ch.eval("__app.slides.open(__app.game.stage, { index: 0 })")
+        time.sleep(0.5)
+        a.snap(ch, "09a_slides_first")
+        for k in range(1, 4):
+            ch.eval("(() => { const b = document.querySelector('#sl-next'); if (b) b.click(); return true; })()")
+            time.sleep(0.25)
+        a.snap(ch, "09b_slides_later")
+        ch.eval("__app.slides.close()")
+        time.sleep(0.4)
         a.snap(ch, "10_tutorial_guide_open")
         ch.eval("document.querySelector('#guide-toggle').click()")
         a.snap(ch, "11_tutorial_guide_closed")
@@ -234,6 +306,8 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--sizes", default="390x844,375x667,430x932,844x390")
     ap.add_argument("--only", default=None)
+    ap.add_argument("--desktop", action="store_true", help="パソコン（マウス・安全領域なし）の見え方で点検する")
+    ap.add_argument("--noinsets", action="store_true", help="安全領域（ノッチの余白）を再現しない")
     ap.add_argument("--sheet", type=int, default=4, help="見本（contact sheet）に並べる枚数")
     args = ap.parse_args()
     if not chrome_available():
@@ -244,7 +318,7 @@ def main():
     for sz in args.sizes.split(","):
         w, h = [int(x) for x in sz.split("x")]
         print("== %dx%d ==" % (w, h))
-        a = run_size(w, h, args.out, args.only)
+        a = run_size(w, h, args.out, args.only, desktop=args.desktop, insets=({'l': 0, 't': 0, 'r': 0, 'b': 0} if args.noinsets else None))
         for name, it in a.problems:
             print("  [%s] %s" % (name, it))
         total += len(a.problems)

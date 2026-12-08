@@ -93,6 +93,8 @@ echo "== 第27弾: 増・減は 減5度（増4度）だけくわしく・コー�
 python3 tools/host_tests/test_round27_ui.py
 echo "== 第28弾: 増5度・オクターブ・Tab キー・音の再開・下の点の当たり・小さい文字の下限（PC・スマホ縦・横）=="
 python3 tools/host_tests/test_round28_ui.py
+echo "== 第29弾: 先走りの説明をしない・異名同音・主音・キー・発展の1枚（dim・aug）・横画面で見切れない（高さ 270〜330px）・安全領域・低い横画面の遊ぶ画面・CSS の vh =="
+python3 tools/host_tests/test_round29_ui.py
 echo "== 第14弾: 遊びの記録（開発用 ?rec=...）。ブリッジの受け口・本物の Chrome での記録・質問・保存・分析 =="
 python3 tools/host_tests/test_telemetry.py
 python3 tools/host_tests/test_recorder_ui.py
