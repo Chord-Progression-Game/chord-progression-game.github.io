@@ -68,6 +68,13 @@ const labelOf = (el) => {
   return b ? (b.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 18) : '';
 };
 
+// 遊び終わるときに「終わる」を押す、という案内（始める前の画面の、いちばん上に出す。2026-12-09 のご依頼）。
+//   「終わる」は、画面の左下の印（#rec-badge）の中にある。押すと、最後の質問が出る。押さずに閉じると、その答えが届かない。
+//   文は、言葉のまとまり（.ph）に分ける（せまい画面で折り返すとき、「終わる」の途中で切れないように）
+export const END_NOTE = { head: ['遊び終わったら、', '必ず画面左下の', '「終わる」を', '押してください。'], body: ['押すと最後の質問が出ます。', '押さずに閉じると、答えが届きません。'] };
+const phrases = (list) => list.map((t) => h('span', { class: 'ph' }, t));
+const endNote = () => h('div', { class: 'rec-endnote', role: 'note' }, h('b', { class: 'rec-endhead' }, ...phrases(END_NOTE.head)), h('p', { class: 'rec-endbody' }, ...phrases(END_NOTE.body)));
+
 export class Recorder {
   constructor(app, req) {
     this.app = app; this.req = req;
@@ -123,6 +130,7 @@ export class Recorder {
     const go = (cohort) => { this.pid = pid.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 12); this.start(cohort); gate.remove(); };
     const gate = h('div', { id: 'rec-gate' },
       h('b', {}, '● 記録用'),
+      endNote(),
       note, pid,
       h('div', { class: 'rec-pick' },
         h('button', { type: 'button', dataset: { cohort: 'novice' }, onclick: () => go('novice') }, '初心者として始める'),
@@ -137,7 +145,11 @@ export class Recorder {
       gate.append(box);
       if (this.cohort) splash.insertBefore(box, start || null);              // 種類が決まっていて、選ぶ画面を出さないときも、案内は残す
     }
-    if (this.cohort) { gate.remove(); this.start(this.cohort); }              // ?rec=novice のように、種類が決まっていれば、すぐ始める
+    if (this.cohort) {                                                         // ?rec=novice のように、種類が決まっていれば、選ぶ画面は出さず、すぐ始める
+      gate.remove();
+      splash.insertBefore(endNote(), splash.querySelector('#rec-pend') || start || null);          // 「終わる」の案内だけは、ここでも出す
+      this.start(this.cohort);
+    }
     if (this.sink === 'deciding') this.decided = this.decide();
   }
 

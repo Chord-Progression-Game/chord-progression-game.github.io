@@ -100,6 +100,8 @@ python3 tools/host_tests/test_telemetry.py
 python3 tools/host_tests/test_recorder_ui.py
 echo "== 遊びの記録を、被験者の端末から Firebase へ自動で送る・Mac で受け取る（にせの Firebase）=="
 python3 tools/host_tests/test_recorder_cloud.py
+echo "== 第30弾: 記録の画面（「終わる」の案内・小さい画面でも始められる・半透明でさわれない印の枠・QR コードの道具 = A4 縦・横の PNG と PDF）=="
+python3 tools/host_tests/test_round30_ui.py
 echo "== 公開ページ（https。ブリッジなし）: リズム・コード編集の内容の取り込み =="
 python3 tools/host_tests/test_pages_ui.py
 echo "== 全端末への共有（にせの Firebase）: ブリッジが書く側・ゲームが読む側 =="

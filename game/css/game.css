@@ -703,16 +703,57 @@ body.rec-wait #btn-start { display: none; }
 #rec-gate { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; max-width: 30rem; margin: 0 auto 1.2rem; padding: 1rem 1.2rem; border: 1px solid var(--line-2); border-radius: 4px; background: var(--panel); text-align: center; }
 #rec-gate b { color: #e0674d; letter-spacing: 0.08em; }
 #rec-gate .rec-note { margin: 0; font-size: 0.85rem; line-height: 1.5; color: var(--dim); }
+/* 遊び終わったら「終わる」を押す、という案内（2026-12-09）。選ぶ画面では「● 記録用」のすぐ下・種類が決まっているリンクでは、はじめるの上。
+   背景の盤が透けて、文字が読みにくくならないように、下地は、濃い色（--panel）の上に、黄色をうすく重ねる */
+.rec-endnote { display: flex; flex-direction: column; gap: 0.2rem; width: 100%; box-sizing: border-box; padding: 0.6rem 0.8rem; border: 1px solid var(--accent); border-left-width: 5px; border-radius: 3px; background: linear-gradient(rgba(242, 193, 78, 0.12), rgba(242, 193, 78, 0.12)), var(--panel); text-align: left; }
+.rec-endnote .ph { display: inline-block; }
+#rec-gate .rec-endhead, .rec-endhead { color: var(--accent); font-size: 0.95rem; line-height: 1.5; letter-spacing: 0.02em; }
+.rec-endbody { margin: 0; color: var(--dim); font-size: 0.8rem; line-height: 1.5; }
+#splash > .rec-endnote { max-width: 30rem; margin: 0 auto 1rem; width: 100%; }
 #rec-gate .rec-pid { width: 100%; box-sizing: border-box; padding: 0.55rem 0.7rem; border: 1px solid var(--line-2); border-radius: 3px; background: var(--bg); color: var(--text); font: inherit; font-size: 0.9rem; }
 #rec-gate .rec-pick { display: flex; gap: 0.6rem; width: 100%; }
 #rec-gate .rec-pick button, #rec-gate .rec-pend button, #rec-survey button { flex: 1; padding: 0.7rem 0.8rem; border: 1px solid var(--line-2); border-radius: 3px; background: var(--panel-2); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
 #rec-gate .rec-pick button:hover, #rec-survey button:hover { border-color: var(--accent); }
 #rec-gate .rec-pend { font-size: 0.78rem; color: var(--dim); display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; justify-content: center; }
 #rec-gate .rec-pend button { flex: none; padding: 0.3rem 0.6rem; font-size: 0.78rem; }
-#rec-badge { position: fixed; left: 6px; bottom: 6px; z-index: 50; display: flex; align-items: center; gap: 0.45rem; padding: 0.22rem 0.5rem; border: 1px solid var(--line-2); border-radius: 3px; background: rgba(19, 18, 16, 0.86); font-size: 0.68rem; color: var(--dim); }
+/* 低い画面（スマホの横持ち・縦持ちでブラウザのバーが出ているとき・小さい窓）: 選ぶ画面を詰めて、「初心者として始める」が、画面の外に出ないようにする。
+   それでも入りきらないときは、起動の画面を、上下にスクロールできる（記録つきのリンクで開いたあいだだけ）*/
+body:is(.rec-wait, .rec-on) #splash { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }          /* x を hidden にしておく（ロゴの横線が、右へはみ出しても、横にスクロールしないように）*/
+@media (max-height: 640px) {
+  body:is(.rec-wait, .rec-on) #splash { padding-top: 3.5dvh; padding-bottom: 2dvh; gap: 0.6rem; }
+  body:is(.rec-wait, .rec-on) .logo { padding: 0.4rem 0; }
+  body:is(.rec-wait, .rec-on) .logo-main { font-size: 2.4rem; }
+  body:is(.rec-wait, .rec-on) .logo-tag { display: none; }
+  #rec-gate { gap: 0.4rem; margin-bottom: 0.4rem; padding: 0.6rem 0.9rem; }
+  #rec-gate .rec-note { font-size: 0.74rem; line-height: 1.4; }
+  #rec-gate .rec-pid { padding: 0.35rem 0.6rem; font-size: 0.82rem; }
+  #rec-gate .rec-pick button { padding: 0.5rem 0.4rem; font-size: 0.82rem; }
+  .rec-endnote { padding: 0.4rem 0.7rem; gap: 0.1rem; }
+  #rec-gate .rec-endhead, .rec-endhead { font-size: 0.84rem; line-height: 1.4; }
+  .rec-endbody { font-size: 0.72rem; line-height: 1.4; }
+  #splash > .rec-endnote { margin-bottom: 0.4rem; }
+}
+@media (max-height: 520px) {
+  body:is(.rec-wait, .rec-on) #splash { padding-top: 2.5dvh; }
+  body:is(.rec-wait, .rec-on) .logo-main { font-size: 2rem; }
+  #rec-gate { gap: 0.3rem; padding: 0.45rem 0.8rem; }
+  #rec-gate .rec-note { font-size: 0.7rem; line-height: 1.35; }
+  #rec-gate .rec-pid { padding: 0.25rem 0.5rem; }
+  #rec-gate .rec-pick button { padding: 0.4rem 0.4rem; }
+  .rec-endnote { padding: 0.3rem 0.65rem; }
+  .rec-endbody { font-size: 0.68rem; line-height: 1.35; }
+}
+body.rec-on #splash { padding-bottom: max(2.8rem, 6dvh); }                       /* 印（#rec-badge）が、著作者の表示にかぶらないように */
+/* 画面の隅の印（記録中・終わる）。少し半透明にして、枠は、さわれないようにした（pointer-events: none）: 下にある説明・駒の一覧・ボタンが、重なっていても、そのまま反応する。
+   押せるのは、中の「終わる」「保存」のボタンだけ（2026-12-09 のご依頼。スマホで、枠が、ガイドの欄・下の駒の一覧にかぶって、見えない・さわれない、と言われた）*/
+#rec-badge { position: fixed; left: 6px; bottom: 6px; z-index: 50; display: flex; align-items: center; gap: 0.45rem; padding: 0.22rem 0.5rem; border: 1px solid var(--line-2); border-radius: 3px; background: rgba(19, 18, 16, 0.5); opacity: 0.78; font-size: 0.68rem; color: var(--dim); pointer-events: none; user-select: none; -webkit-user-select: none; }
 #rec-badge .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #e0674d; animation: blink 1s infinite alternate; }
 #rec-badge.mem .sv { color: #f2c14e; }
-#rec-badge button { padding: 0.12rem 0.45rem; border: 1px solid var(--line-2); border-radius: 2px; background: var(--panel-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+#rec-badge button { pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; padding: 0.12rem 0.45rem; border: 1px solid var(--line-2); border-radius: 2px; background: var(--panel-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+@media (pointer: coarse) {                                               /* 指で押す画面: 押しやすい大きさ（28px 以上）。枠は、さわれないので、下の部品は、じゃまされない */
+  #rec-badge { padding: 0.15rem 0.3rem 0.15rem 0.5rem; }
+  #rec-badge button { min-height: 28px; min-width: 3.4rem; padding: 0 0.8rem; font-size: 0.8rem; }
+}
 #rec-survey { position: fixed; inset: 0; z-index: 60; margin: auto; width: min(30rem, calc(100vw - 2rem)); height: fit-content; max-height: calc(100dvh - 2rem); overflow: auto; box-sizing: border-box; padding: 1.1rem 1.2rem; border: 1px solid var(--line-2); border-radius: 4px; background: var(--panel); color: var(--text); display: flex; flex-direction: column; gap: 0.8rem; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6); }
 #rec-survey .rs-q p { margin: 0 0 0.3rem; font-size: 0.9rem; }
 #rec-survey .rs-scale { display: flex; align-items: center; gap: 0.7rem; font-size: 0.85rem; }
