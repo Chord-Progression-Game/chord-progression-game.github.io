@@ -9,14 +9,18 @@ import { richNodes } from './richtext.js';
 import { slidesFor, SLIDES_LAST_NOTE } from '../game/tutorial_slides.js';
 import { GLOSSARY, noteOf } from '../game/glossary.js';
 
+// 省いた説明があるとき、その手前の1枚に出す一文（理論コースの第4章を終えた人に、度数・コードの名前の説明を省いた）
+export const SLIDES_TRIM_NOTE = '度数（Ⅰ・Ⅳ）とコードの名前の説明は、「音楽理論の基礎」の第4章で習ったので、省きました。';
+
 // ※の1行: 用語集の id なら、その用語の、ひとこと説明。そうでなければ、その文のまま
 export const noteText = (n) => `※ ${GLOSSARY[n] ? noteOf(n) : n}`;
 
 export class TutorialSlides {
   // root: 入れ物 / getContext: 図に渡す { table, icons, poseFor } を返す関数 / canOpen: 開いてよいとき true / onOpen・onClose: 開いた・閉じたときの知らせ
   // onListen: 「▶ お手本を聴く」を押したとき（stage を渡す）。なければ、ボタンを出さない
-  constructor({ root, getContext = () => ({}), canOpen = () => true, onOpen = () => {}, onClose = () => {}, onListen = null, decks = null }) {
-    Object.assign(this, { root, getContext, canOpen, onOpen, onClose, onListen });
+  constructor({ root, getContext = () => ({}), canOpen = () => true, onOpen = () => {}, onClose = () => {}, onListen = null, decks = null, trim = (stage, deck) => deck }) {
+    Object.assign(this, { root, getContext, canOpen, onOpen, onClose, onListen, trim });
+    this.full = false;                                        // 省いた説明も、全部見るか（「くわしい説明も見る」を押したとき true。開くたびに、もどる）
     this.decks = decks;                                       // テスト用: ステージの id → スライドの配列。なければ、tutorial_slides.js
     this.isOpen = false;
     this.stage = null;
@@ -33,7 +37,9 @@ export class TutorialSlides {
     });
   }
 
-  slidesOf(stage) { return (this.decks ? this.decks[stage && stage.id] : slidesFor(stage && stage.id)) || []; }
+  fullDeckOf(stage) { return (this.decks ? this.decks[stage && stage.id] : slidesFor(stage && stage.id)) || []; }
+  // 出す説明。trim（app.js が、理論コースの進み具合から決める）で、重なる説明を省く。this.full のときは、全部
+  slidesOf(stage) { const deck = this.fullDeckOf(stage); if (this.full) return deck; const t = this.trim(stage, deck); return Array.isArray(t) && t.length ? t : deck; }
   hasSlides(stage) { return this.slidesOf(stage).length > 0; }
   get count() { return this.stage ? this.slidesOf(this.stage).length : 0; }
 
@@ -43,6 +49,7 @@ export class TutorialSlides {
     if (this.isOpen) { this.stage = stage; this.go(index); return true; }
     if (!this.canOpen()) return false;                       // ほかの画面（メニュー・編集画面・結果など）が開いているときは、開かない
     this.isOpen = true;
+    this.full = false;
     this.stage = stage;
     this.openedAuto = !!auto;
     this.index = Math.max(0, Math.min(this.count - 1, index));
@@ -63,6 +70,16 @@ export class TutorialSlides {
 
   next() { if (this.index >= this.count - 1) this.close(); else this.go(this.index + 1); }
 
+  // 省いた説明も出す。いまの1枚のつづき（省いていた1枚目）へ移る
+  showFull() {
+    if (!this.isOpen || this.full) return;
+    const stage = this.stage, shown = this.slidesOf(stage), all = this.fullDeckOf(stage), cur = shown[this.index];
+    this.full = true;
+    const at = all.indexOf(cur);
+    this.index = at >= 0 && at + 1 < all.length && !shown.includes(all[at + 1]) ? at + 1 : Math.max(0, at);
+    this.render();
+  }
+
   go(i) {
     const n = Math.max(0, Math.min(this.count - 1, i));
     if (n === this.index && this.root.firstChild) return;
@@ -72,6 +89,8 @@ export class TutorialSlides {
 
   render() {
     const stage = this.stage, deck = this.slidesOf(stage), s = deck[this.index], last = this.index === deck.length - 1;
+    const all = this.fullDeckOf(stage), hidden = this.full ? 0 : all.length - deck.length;             // 省いた枚数（0 = 全部出している）
+    const at = all.indexOf(s), gapAfter = hidden > 0 && at >= 0 && all[at + 1] && !deck.includes(all[at + 1]);       // この1枚のすぐあとに、省いた説明がある
     const kicker = stage.no === null || stage.no === undefined ? 'GUIDE' : `STAGE ${String(stage.no).padStart(2, '0')}`;
     const card = h('div', { class: 'card sl-card', role: 'dialog', 'aria-label': 'チュートリアルの説明', dataset: { stage: stage.id, slide: String(this.index + 1) }, style: { '--c': stage.color || '' } },
       h('div', { class: 'sl-head' },
@@ -81,10 +100,12 @@ export class TutorialSlides {
         buildArt(s.art, this.getContext()),
         h('p', { class: 'sl-text' }, ...richNodes(s.text)),                                   // 用語は、青い下線（タップで説明）。全部の出現（richtext.js の LINK_ALL。2026-12-02 のご回答）
         s.notes && s.notes.length ? h('ul', { class: 'sl-notes-ref' }, ...s.notes.map((n) => h('li', {}, noteText(n)))) : null,       // ※ 新しい用語の、ひとこと説明
+        gapAfter ? h('p', { class: 'sl-trimnote' }, SLIDES_TRIM_NOTE) : null,
         last ? h('p', { class: 'sl-lastnote' }, ...richNodes(SLIDES_LAST_NOTE)) : null),
       h('div', { class: 'sl-foot' },
         h('button', { class: 'chip', id: 'sl-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), 'aria-label': 'まえの説明' }, '◀'),
         h('div', { class: 'sl-dots' }, ...deck.map((q, k) => h('button', { class: `sl-dot${k === this.index ? ' on' : ''}${k < this.index ? ' past' : ''}`, 'aria-label': `${k + 1}枚目`, onclick: () => this.go(k) }))),
+        hidden > 0 ? h('button', { class: 'chip', id: 'sl-full', title: '省いた説明（度数・コードの名前）も、見る', onclick: () => this.showFull() }, 'くわしい説明も見る') : null,
         this.onListen && stage.solution && stage.solution.length ? h('button', { class: 'chip listen', id: 'sl-listen', title: 'このステージのお手本を、先に聴いてみよう', onclick: () => this.onListen(stage) }, h('b', {}, '▶'), ' お手本を聴く') : null,
         h('button', { class: 'chip primary', id: 'sl-next', onclick: () => this.next() }, last ? '▶ はじめる' : 'つぎへ ▶')));
     clear(this.root).append(card);

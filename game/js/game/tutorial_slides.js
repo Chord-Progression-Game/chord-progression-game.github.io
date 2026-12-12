@@ -21,9 +21,9 @@ export const TUTORIAL_SLIDES = {
     { text: '下の駒を、盤に置いてみましょう。置くと、その駒のコードが鳴ります。パソコンはドラッグ・スマホは「駒を押す → 置きたい場所を押す」です。',
       art: [board({}, { ghost: { 1: 'Ⅰ' }, mark: [1], cols: 4 }), { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm'] }] },
     { text: '駒の上のローマ数字（Ⅰ・Ⅳ など）は『度数（ディグリー）』です。\nキーのスケールの何番目の音を、コードの土台（ルート）にするかを表します。\nキーが C なら Ⅰ = C・Ⅳ = F・Ⅴ = G・Ⅵ = A',
-      art: [{ kind: 'scale', hi: [1, 4, 5, 6] }, { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm'], label: false }] },
+      art: [{ kind: 'scale', hi: [1, 4, 5, 6] }, { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm'], label: false }], notes: ['key', 'scale'], skipAfter: 'c4' },
     { text: '駒の下のアルファベット（C・F など）は、いまのキー（C = ド）でのコードの名前です。\nⅠ = C・Ⅳ = F・Ⅴ = G・Ⅵm = Am\nキーが変わると、下のアルファベットだけ変わります。曲の「形」は、上のローマ数字で見ます。',
-      art: { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm'], symbols: true, label: false, caption: '上のローマ数字 = 度数 ／ 下のアルファベット = コードの名前（Key = C）' }, notes: ['key'] },
+      art: { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm'], symbols: true, label: false, caption: '上のローマ数字 = 度数 ／ 下のアルファベット = コードの名前（Key = C）' }, skipAfter: 'c4' },
     { text: 'コードの種類で、性格が変わります。\nⅠ = 安定・すっきり\nm = 暗い（マイナー）\n7 = 緊張する（セブンス）\nM7 = おしゃれで浮遊感（メジャーセブンス）\nsus4 = 宙ぶらりん',
       art: story([{ c: 'Ⅰ', say: '安定・すっきり' }, { c: 'Ⅵm', say: '暗い' }, { c: 'Ⅴ7', say: '緊張する' }, { c: 'Ⅴsus47', say: '宙ぶらりん' }], { symbols: true }),
       notes: ['seventh', '人型のポーズの意味は、「使い方」（上のバーの「？」）の「駒の人型」のページで、いつでも見られます。'] },
@@ -145,3 +145,11 @@ export const SLIDES_LAST_NOTE = 'わからなくなったら、上の「ヒン�
 
 // ステージ（id）のスライド。なければ、空
 export function slidesFor(stageId) { return TUTORIAL_SLIDES[stageId] || []; }
+
+// 「音楽理論の基礎」で習ったことと、重なる説明を省く（2026-12-12。ご承認: 後で決めること 1）。
+//   slide.skipAfter = 理論コースの章の id（'c4' = 第4章）。その章を終えた人（done['c4'] が true）には、その1枚を出さない。
+//   消さない: 「くわしい説明も見る」で、全部の枚数にもどせる。コードの種類の性格（人型のポーズ）の1枚は、この遊びだけの内容なので、省かない
+export function trimSlides(deck, done) {
+  const d = done && typeof done === 'object' ? done : {};
+  return (deck || []).filter((sl) => !sl.skipAfter || !d[sl.skipAfter]);
+}

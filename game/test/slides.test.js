@@ -4,9 +4,9 @@
 //   ・表示の部品（TutorialSlides）: 開く・閉じる・つぎへ・まえへ・最後の「つぎへ」は閉じる・開けないときは開かない
 import { ChordTable } from '../js/core/chords.js';
 import { STAGES } from '../js/game/stages.js';
-import { TUTORIAL_SLIDES, SLIDES_LAST_NOTE, slidesFor } from '../js/game/tutorial_slides.js';
+import { TUTORIAL_SLIDES, SLIDES_LAST_NOTE, slidesFor, trimSlides } from '../js/game/tutorial_slides.js';
 import { buildArt, chordNamesIn, ART_KINDS } from '../js/ui/slideart.js';
-import { TutorialSlides } from '../js/ui/tutorialslides.js';
+import { TutorialSlides, SLIDES_TRIM_NOTE } from '../js/ui/tutorialslides.js';
 import { HOWTO_PAGES } from '../js/ui/howto.js';
 import { TRICKS } from '../js/core/tricks.js';
 import { poseForChord } from '../js/core/figuremap.js';
@@ -211,6 +211,63 @@ export async function run(t) {
     ts.open(stage); ts.open(stage, { index: 2 });
     t.ok('開いているときに、もういちど開くと、その枚数へ移るだけ（二重に開かない）', ts.isOpen && ts.index === 2 && log.filter((x) => x[0] === 'open').length === 4 - 0 || ts.index === 2);
     ts.close(); root.remove();
+  }
+
+
+  // ============ 先走りの点検（2026-12-12。チュートリアルのスライド。ご承認: 後で決めること 6）============
+  //   教える順 = STAGES の並び（t03 は t06 のあと）。「いま習っている言葉」より先の言葉を、説明なしで使わない
+  {
+    const order = tutorial.map((x) => x.id);
+    const firstUse = {}, defined = {}, noted = {};
+    const before = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
+    order.forEach((sid, k) => slidesFor(sid).forEach((sl, i) => {
+      const where = [k, i], ids = [];
+      for (const p of splitRich(sl.text)) if (p.type === 'term') { ids.push(p.id); if (p.bracket && !defined[p.id]) defined[p.id] = where; }
+      for (const n of (sl.notes || [])) if (GLOSSARY[n]) { if (!noted[n]) noted[n] = where; for (const p of splitRich(noteOf(n))) if (p.type === 'term') ids.push(p.id); }
+      for (const id of ids) if (!firstUse[id]) firstUse[id] = where;
+    }));
+    t.eq('先走り: 『』で名前をつけて教える技・用語は、それを教えるステージより前の、文・※に出ない', Object.keys(defined).filter((id) => before(firstUse[id], defined[id])), []);
+    const BASIC = ['key', 'scale', 'phrase', 'cadence', 'dominant', 'resolve', 'named', 'semitone', 'p4', 'p5', 'tonic', 'major'];
+    t.eq('先走り: 基本の言葉は、最初に出る枚か、それより前の枚に、※（ひとこと説明）がある', BASIC.filter((id) => firstUse[id] && !(noted[id] && !before(firstUse[id], noted[id]))), []);
+    t.ok('終止の※は、フレーズを使わない（フレーズは、t01 の3枚目で、はじめて説明する）', !/フレーズ/.test(noteOf('cadence')));
+    t.ok('t00 の3枚目（度数）に、キーとスケールの※がある（その枚の文に、キー・スケールが出るため）', (() => { const n = slidesFor('t00')[2].notes || []; return n.includes('key') && n.includes('scale'); })());
+  }
+
+  // ============ t00 の条件つき短縮（2026-12-12。ご承認: 後で決めること 1）============
+  //   理論コースの第4章まで終えた人（done.c4）には、度数・コードの名前の2枚を省く。「くわしい説明も見る」で、全部にもどせる。コードの種類の性格（人型）の1枚は、この遊びだけの内容なので、省かない
+  {
+    const t00 = slidesFor('t00');
+    t.eq('t00: 省く印（skipAfter: c4）がついているのは、度数・コードの名前の2枚だけ', t00.map((sl, i) => (sl.skipAfter ? i + 1 : 0)).filter(Boolean), [3, 4]);
+    t.ok('t00: 省く2枚は、度数・コードの名前の説明（コードの種類の性格の枚は、省かない）', /度数（ディグリー）/.test(t00[2].text) && /コードの名前/.test(t00[3].text) && !t00[4].skipAfter && /性格/.test(t00[4].text));
+    t.eq('trimSlides: 第4章を終えていなければ、全部（6枚）', trimSlides(t00, {}).length, 6);
+    t.eq('trimSlides: 第3章までなら、全部（6枚）', trimSlides(t00, { c1: true, c2: true, c3: true }).length, 6);
+    t.eq('trimSlides: 第4章を終えると、4枚（度数・コードの名前を省く）', trimSlides(t00, { c4: true }).map((sl) => sl.text.slice(0, 8)), [t00[0], t00[1], t00[4], t00[5]].map((sl) => sl.text.slice(0, 8)));
+    t.eq('trimSlides: done が変な形でも、全部（落ちない）', [trimSlides(t00, null).length, trimSlides(t00, undefined).length, trimSlides(t00, 5).length], [6, 6, 6]);
+    t.eq('trimSlides: 空の配列・なし', [trimSlides([], { c4: true }).length, trimSlides(null, { c4: true }).length], [0, 0]);
+
+    const root = document.createElement('div'); root.className = 'hidden'; document.body.appendChild(root);
+    let done = { c4: true };
+    const stage = { id: 't00', no: 0, title: 'はじめに', solution: [] };
+    const ts = new TutorialSlides({ root, getContext: () => ({ table, icons: {}, poseFor: poseForChord }), trim: (st, deck) => (st && st.id === 't00' ? trimSlides(deck, done) : deck) });
+    ts.open(stage);
+    t.ok('第4章を終えた人: 4枚（「1 / 4」）・「くわしい説明も見る」がある', ts.count === 4 && root.querySelector('.sl-count').textContent === '1 / 4' && !!root.querySelector('#sl-full'));
+    t.ok('省いた説明の手前の1枚（2枚目）に、省いたことの案内の文がある。ほかの枚には、ない', (() => { ts.go(1); const on = !!root.querySelector('.sl-trimnote') && root.querySelector('.sl-trimnote').textContent === SLIDES_TRIM_NOTE; ts.go(0); const off = !root.querySelector('.sl-trimnote'); ts.go(2); const off2 = !root.querySelector('.sl-trimnote'); ts.go(0); return on && off && off2; })());
+    ts.go(1);
+    root.querySelector('#sl-full').click();
+    t.ok('「くわしい説明も見る」: 全部（6枚）になり、省いていた1枚目（度数・3枚目）へ移る。ボタンは、消える', ts.count === 6 && ts.index === 2 && /度数（ディグリー）/.test(root.querySelector('.sl-text').textContent) && !root.querySelector('#sl-full') && root.querySelector('.sl-count').textContent === '3 / 6');
+    t.ok('全部のあいだは、省いた案内の文は、出ない', (() => { ts.go(1); const r = !root.querySelector('.sl-trimnote'); ts.go(2); return r; })());
+    ts.close();
+    ts.open(stage);
+    t.ok('閉じて、開き直すと、また 4枚（全部を見るのは、そのときだけ）', ts.count === 4 && !!root.querySelector('#sl-full'));
+    ts.close();
+    done = {};
+    ts.open(stage);
+    t.ok('第4章を終えていない人: 6枚・「くわしい説明も見る」は、出ない・案内の文も、出ない', ts.count === 6 && !root.querySelector('#sl-full') && (() => { ts.go(1); return !root.querySelector('.sl-trimnote'); })());
+    ts.close();
+    const tsNo = new TutorialSlides({ root, getContext: () => ({ table, icons: {}, poseFor: poseForChord }) });
+    tsNo.open(stage);
+    t.ok('trim を渡さなければ、全部（これまでどおり）', tsNo.count === 6 && !root.querySelector('#sl-full'));
+    tsNo.close(); root.remove();
   }
 
   // ============ マリオ進行: Ⅳ は関係ない（2026-12-01 夜のご指定）============

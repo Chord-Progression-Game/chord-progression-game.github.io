@@ -299,7 +299,7 @@ def run_tour(port):
         ok("⑦ 遊ぶ画面・フリープレイの案内も、保存される", jeval(ch, "(() => { const t = JSON.parse(localStorage.getItem('chordlines.v1')).tours; return t.play === true && t.free === true; })()") is True)
         mclick(ch, "#btn-menu", 0.4)
         mclick(ch, '#pause [data-act="tour"]', 0.6)
-        check("⑦ MENU の「機能の案内」で、もう一度見られる", jeval(ch, "[__app.coach.isOpen, __app.coach.id, __app.state]"), [True, "play+free", "play"])
+        check("⑦ MENU の「機能の案内」で、もう一度見られる（遊ぶ画面 + フリープレイ + 便利な機能。第32弾で、便利な機能を足した）", jeval(ch, "[__app.coach.isOpen, __app.coach.id, __app.state]"), [True, "play+free+tips", "play"])
         ch.eval("__app.showTitle()"); time.sleep(0.4)
         check("⑦ 画面を変えると、案内は閉じる", ch.eval("__app.coach.isOpen"), False)
         check("JS のエラーなし（案内）", jeval(ch, "window.__errors"), [])
@@ -320,16 +320,25 @@ def run_tour(port):
         ch.eval("__app.coach.end('skip')")
         ch.eval("__app.startStage(__free(), 'free')")
         ch.wait_for("__app.coach.isOpen", timeout=8)
-        seen = []
-        for _ in range(20):
-            if not ch.eval("__app.coach.isOpen"):
-                break
-            seen.append(ch.eval("document.querySelector('.cm-title').textContent"))
-            r = jeval(ch, "(() => { const b = document.querySelector('.cm-bubble').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 1 && b.top >= 0 && b.bottom <= innerHeight + 1; })()")
-            if not r:
-                seen.append("（吹き出しが画面の外）")
-            ch.tap(195, 420); time.sleep(0.35)
-        ok("⑦ スマホ: 上のバーの、画面の外のボタン（音色・音量・使い方）も案内する・吹き出しは画面の中", all(x in seen for x in ("音色", "音量", "使い方", "プリセット")) and "（吹き出しが画面の外）" not in seen, json.dumps(seen, ensure_ascii=False))
+        def walk():
+            seen = []
+            for _ in range(24):
+                if not ch.eval("__app.coach.isOpen"):
+                    break
+                seen.append(ch.eval("document.querySelector('.cm-title').textContent"))
+                r = jeval(ch, "(() => { const b = document.querySelector('.cm-bubble').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 1 && b.top >= 0 && b.bottom <= innerHeight + 1; })()")
+                if not r:
+                    seen.append("（吹き出しが画面の外）")
+                ch.tap(195, 420); time.sleep(0.35)
+            return seen
+        seen = walk()
+        ok("⑦ スマホ: はじめてのフリープレイの案内は、遊ぶ画面の6つ + フリープレイの4つ（シークバー・音色・音量は、ここでは出さない）・上のバーの外のボタン（プリセット・メロディ）も案内する・吹き出しは画面の中",
+           seen == ["盤", "駒", "演奏", "得点", "ヒント", "MENU", "プリセット", "メロディ", "コードをつくる", "場所を分ける"], json.dumps(seen, ensure_ascii=False))
+        ch.eval("__app.startTour(['tips'], { force: true })")
+        ch.wait_for("__app.coach.isOpen", timeout=8)
+        seen = walk()
+        ok("⑦ スマホ: 便利な機能の案内（シークバー・音色・音量）。上のバーの、画面の外のボタン（音色・音量）も、見えるところまで動かして案内する・吹き出しは画面の中",
+           seen == ["シークバー", "音色", "音量"], json.dumps(seen, ensure_ascii=False))
 
 
 def run_haptics_page(port):

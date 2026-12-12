@@ -825,3 +825,11 @@ body.hx-off .hx-sw { display: none !important; }
 body.hx-off .vm-hx-pad { opacity: 0.4; }
 .vm-hx-pad { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 6.4rem; min-height: 2.2rem; }
 .vm-hx-pad.off { opacity: 0.4; }
+
+/* ---------- タイトル: はじめての人への「ここから」（2026-12-12）---------- */
+.menu button.first { box-shadow: inset 4px 0 0 var(--accent); background: rgba(242, 193, 78, 0.07); }
+.menu button.first::before { color: var(--accent); }
+.menu button .menu-hint { display: block; margin-top: 0.2rem; font-style: normal; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.04em; color: var(--accent); }
+.menu button.first:hover:not(:disabled) .menu-hint { color: rgba(19, 18, 16, 0.8); }
+/* チュートリアルの説明: 省いた説明の案内（理論コースの第4章を終えた人。2026-12-12）*/
+.sl-trimnote { margin: 0.5rem 0 0; font-size: 0.78rem; line-height: 1.5; color: var(--dim); }

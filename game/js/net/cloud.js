@@ -63,6 +63,7 @@ export class CloudLibrary {
     this.raw = null;                    // 最後に受け取った、もとの内容（次に開いたとき、つながらなくても使えるように、保存しておく）
     this.received = 0;                  // 内容を受け取った回数（テスト・表示用）
     this._es = null; this._timer = null; this._busy = false; this._lastEvent = 0;
+    this.paused = false;                // タブが隠れているあいだ true（つなぎっぱなしを閉じて、読み直しもしない）
   }
 
   get enabled() { return !!this.cfg; }
@@ -86,7 +87,21 @@ export class CloudLibrary {
     this.state = 'connecting';
     this.poll();
     this.open();
-    this._timer = setInterval(() => { if (this.state !== 'live' || Date.now() - this._lastEvent > this.slowPollMs) this.poll(); }, this.pollMs);
+    this._timer = setInterval(() => { if (this.paused) return; if (this.state !== 'live' || Date.now() - this._lastEvent > this.slowPollMs) this.poll(); }, this.pollMs);
+  }
+
+  // タブが隠れたとき: つなぎっぱなしを閉じる（Firebase の無料枠は、同時接続 100。開きっぱなしのタブが、枠を使いつづけないように）。見えたとき: つなぎ直して、1回読む
+  pause() {
+    if (!this.cfg || this.paused) return;
+    this.paused = true;
+    if (this._es) { try { this._es.close(); } catch (e) { /* 閉じられなくても、よい */ } this._es = null; }
+    if (this.state === 'live' || this.state === 'connecting') this.state = 'polling';
+  }
+  resume() {
+    if (!this.cfg || !this.paused) return;
+    this.paused = false;
+    this.poll();
+    this.open();
   }
 
   stop() {
@@ -97,7 +112,7 @@ export class CloudLibrary {
 
   // つなぎっぱなし（Firebase のストリーミング）
   open() {
-    if (!this.ES || !this.cfg || this._es) return;
+    if (!this.ES || !this.cfg || this._es || this.paused) return;
     let es;
     try { es = new this.ES(this.url); } catch (e) { return; }
     this._es = es;
@@ -118,7 +133,7 @@ export class CloudLibrary {
 
   // 数秒ごとの読み直し
   async poll() {
-    if (!this.cfg || this._busy) return;
+    if (!this.cfg || this._busy || this.paused) return;
     this._busy = true;
     try {
       const r = await this.fetchFn(this.url, { cache: 'no-store' });

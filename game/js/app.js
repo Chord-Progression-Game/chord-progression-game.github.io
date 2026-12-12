@@ -24,6 +24,7 @@ import { poseForChord } from './core/figuremap.js';
 import { SoundMenu } from './ui/soundmenu.js';
 import { HowTo } from './ui/howto.js';
 import { TutorialSlides } from './ui/tutorialslides.js';
+import { trimSlides } from './game/tutorial_slides.js';
 import { GlossaryPop } from './ui/glossarypop.js';
 import { VolumeMenu } from './ui/volumemenu.js';
 import { SeekBar } from './ui/seekbar.js';
@@ -229,13 +230,15 @@ async function main() {
   const cloud = new CloudLibrary({ chordNames, onChange: () => { save.cloudRaw = cloud.raw; writeSave(save); app.library.reloadLocal(); if (libImport.isOpen) libImport.renderList(); } });
   cloud.restore(save.cloudRaw);                                          // 前に届いたものを、先に使う（つながらない場所でも、使える）
   app.cloud = cloud;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cloud.pause(); else cloud.resume(); });          // 隠れたタブは、つなぎっぱなしを閉じる（同時接続を、むだに使わない）
   app.library = new LibraryLink({ onChange: applyLibrary, local: () => save.library, cloud: () => cloud.lib });
   async function startCloud() {
     const cfg = await loadCloudConfig();
     if (!cfg) { if (cloud.count()) app.library.reloadLocal(); return; }
     if (bridgeAvailable() && !/^http:/.test(cfg.url)) return;           // ブリッジのある、自分のパソコン: ブリッジのライブラリが本物。公開のものは、使わない（テストの上書きは、127.0.0.1 の http）
     if (bridgeAvailable()) app.library.forceLocal = true;
-    cloud.start(cfg);
+    // 記録の参加者のページ（?rec）は、公開ライブラリを受け取らない: Firebase の同時接続（無料枠は 100）を使わない・全員、同じ条件で遊ぶ（2026-12-12）
+    if (!new URLSearchParams(location.search).has('rec')) cloud.start(cfg);
     app.library.reloadLocal();
   }
 
@@ -517,7 +520,7 @@ async function main() {
     if (mode === 'melody') hud.toast('メロディが流れます。合う和音を置いてみよう');
     if (mode === 'trial') hud.toast('条件を守って、ノルマの得点をめざそう');
     if (mode === 'tutorial') maybeAutoSlides(stage);                              // チュートリアルの始まり: 説明のスライド（クリアずみでも、毎回。「ガイド」で、いつでも）
-    if (!slides.isOpen) scheduleTour(mode === 'free' ? ['play', 'free'] : ['play'], 'play');          // はじめてのとき: 遊ぶ画面の機能の案内（フリープレイは、その機能も）
+    if (!slides.isOpen) scheduleTour(tourIdsFor(mode), 'play');          // はじめてのとき: 遊ぶ画面の機能の案内（フリープレイは、その機能も）
   }
 
   // メロディのステージに入る / 出る。帯の表示・盤の見え方（帯のぶん、盤を小さく・下へ）・メロディの音
@@ -559,9 +562,28 @@ async function main() {
     screens.show('title');
     scene.setShift(isPortraitPhone() ? 0 : -1.9);
     renderTitleCollection();
+    renderTitleGuide();
     startDemo();
     scheduleTour('title', 'title');                               // はじめてのとき: タイトルの機能の案内
   }
+
+  // はじめての人にだけ、「音楽理論の基礎」を目立たせる（黄色い枠 +「はじめての人は、ここから」。2026-12-12。ご承認: 後で決めること 3）。
+  //   押しつけない（選ぶ画面は出さない）。基礎を1枚でも開く・ステージをクリアする・遊ぶ画面の案内を見ると、消える。所要時間は、まだ測っていないので書かない（パイロットで測ってから）
+  function isFirstTimer() {
+    const used = (o) => !!o && typeof o === 'object' && Object.keys(o).length > 0;
+    const t = save.theory || {};
+    return !(used(t.done) || used(t.last) || used(t.tasks) || used(save.cleared) || tourSeen('play'));
+  }
+  function renderTitleGuide() {
+    const b = $('#title .menu button[data-act="theory"]');
+    if (!b) return;
+    const first = isFirstTimer();
+    b.classList.toggle('first', first);
+    const old = b.querySelector('.menu-hint');
+    if (first && !old) b.querySelector('span').append(h('i', { class: 'menu-hint' }, 'はじめての人は、ここから'));
+    else if (!first && old) old.remove();
+  }
+  app.renderTitleGuide = renderTitleGuide;
 
   function showStages() {
     closeOverlays();
@@ -775,7 +797,7 @@ async function main() {
       const a = b.dataset.act;
       if (a === 'resume') { resumeFromPause(); return; }
       if (a === 'howto') { resumeFromPause(); howto.open(); return; }
-      if (a === 'tour') { resumeFromPause(); startTour(game.mode === 'free' ? ['play', 'free'] : ['play'], { force: true }); return; }          // 機能の案内を、もう一度                      // メニューから「使い方」: メニューを閉じて（遊ぶ画面にもどって）、使い方を開く（スマホは、上のバーの「？」が、画面の外にあるので、ここからも）
+      if (a === 'tour') { resumeFromPause(); startTour(tourIdsAll(game.mode), { force: true }); return; }          // 機能の案内を、もう一度                      // メニューから「使い方」: メニューを閉じて（遊ぶ画面にもどって）、使い方を開く（スマホは、上のバーの「？」が、画面の外にあるので、ここからも）
       screens.hide('pause'); app.paused = false;
       if (a === 'restart') startStage(game.stage, game.mode);
       else if (a === 'stages') (game.mode === 'trial' ? showTrials : game.mode === 'melody' ? showMelodies : showStages)();
@@ -1109,13 +1131,14 @@ async function main() {
   // ============================================================ チュートリアルの説明（スライド。絵つき・1枚ずつ。ステージの始まりと、「ガイド」を押したときに開く）
   const slides = new TutorialSlides({
     root: $('#slides'), canOpen: () => app.state === 'play' && game.mode === 'tutorial',
+    trim: (stage, deck) => (stage && stage.id === 't00' ? trimSlides(deck, save.theory && save.theory.done) : deck),          // 理論コースの第4章まで終えた人には、t00 の、度数・コードの名前の説明を省く（「くわしい説明も見る」で、もどせる）
     getContext: () => ({ table, icons: app.poseIcons || {}, poseFor: poseForChord, play: (notes) => { if (app.engine) app.engine.auditionNotes(notes, { duration: 0.9 }); } }),          // play: 図のドレミ・鍵盤をタップしたとき、その音を鳴らす
     onOpen: () => {
       app.slidesPrev = app.state;
       if (app.input) app.input.cancel();
       app.state = 'slides'; hud.clearStamps(); scorefx.clear(); screens.show('hud', 'slides');
     },
-    onClose: () => { screens.hide('slides'); if (app.example) stopExample(true); if (app.slidesPrev === 'play') { returnToPlay(); scheduleTour(['play'], 'play'); } },          // 説明を閉じたら、はじめてのときだけ、機能の案内
+    onClose: () => { screens.hide('slides'); if (app.example) stopExample(true); if (app.slidesPrev === 'play') { returnToPlay(); scheduleTour(tourIdsFor(game.mode), 'play'); } },          // 説明を閉じたら、はじめてのときだけ、機能の案内
     onListen: (stage) => playExample((stage.solution || []).map((x) => x[1]), { bpm: stage.bpm }),
   });
   app.slides = slides;
@@ -1177,17 +1200,20 @@ async function main() {
       { target: '#title .menu button[data-act="free"]', title: 'フリープレイ', text: '全部の駒を使って、自由にコード進行を作れます。' },
       { target: '#btn-howto-title', title: '使い方', text: '操作や機能の説明は、いつでもここから見られます。' },
     ],
+    // 遊ぶ画面の案内は、使う順の6つ（置く → 聴く → 点 → ヒント → MENU）。シークバー・音色・音量は、「便利な機能」（tips）へ分けた（2026-12-12。ご承認: 後で決めること 2。初回に覚えることを減らす）
     play: [
       { target: boardRect, title: '盤', text: 'ここに、下の駒（コード）を並べます。1番から8番まで、くり返し演奏されます。', pad: 4 },
       { target: '#tray', title: '駒', text: '駒を押してから、盤の場所を押すと置けます（ドラッグでも置けます）。駒をすばやく2回押すと、次の場所に置かれます。' },
-      { target: '#btn-hint', title: 'ヒント', text: '次に置くとよい駒が、盤の上にうっすら出ます。' },
-      { target: '#seekbar', title: 'シークバー', text: 'いま演奏している位置です。つかんで動かすと、巻き戻し・早送りができます。' },
       { target: '#btn-play', title: '演奏', text: '演奏を止める・始める（スペースキーでも）。' },
       { target: '#side .score-card', title: '得点', text: '技が決まると、点が入ります。点が動いた理由は、駒の上の札と「技」の一覧に出ます。' },
+      { target: '#btn-hint', title: 'ヒント', text: '次に置くとよい駒が、盤の上にうっすら出ます。' },
+      { target: '#btn-menu', title: 'MENU', text: '使い方を見る・やりなおす・タイトルへもどる・この案内をもう一度見る、はここから。' },
+    ],
+    // 便利な機能: 最初のクリアのあと（次のステージの始まり）と、フリープレイの、2回目以降の始まりに、はじめてだけ出す
+    tips: [
+      { target: '#seekbar', title: 'シークバー', text: 'いま演奏している位置です。つかんで動かすと、巻き戻し・早送りができます。' },
       { target: '#btn-soundmenu', title: '音色', text: 'ピアノ・エレピなどの音色、ドラムのビート、伴奏の形を選べます。' },
       { target: '#btn-sound', title: '音量', text: '全体・ドラム・伴奏の音量を変えられます。' },
-      { target: '#btn-howto', title: '使い方', text: 'くわしい使い方は、ここから見られます。' },
-      { target: '#btn-menu', title: 'MENU', text: 'やりなおす・タイトルへもどる・この案内をもう一度見る、はここから。' },
     ],
     free: [
       { target: '#btn-presets', title: 'プリセット', text: '気に入ったコード進行を保存して、あとで呼び出せます。' },
@@ -1198,6 +1224,14 @@ async function main() {
   };
   const tourAuto = new URLSearchParams(location.search).get('tour') !== '0';
   const tourSeen = (id) => !!(save.tours && save.tours[id]);
+  // ステージの始まりに出す案内の一覧。基本の案内（遊ぶ画面・フリープレイ）を見たあと、「便利な機能」を足す: チュートリアルは、1つ以上クリアしたあと / フリープレイは、2回目から
+  function tourIdsFor(mode) {
+    const base = mode === 'free' ? ['play', 'free'] : ['play'];
+    const cleared = Object.keys(save.cleared || {}).length > 0;
+    return base.every(tourSeen) && (mode === 'free' || cleared) ? base.concat('tips') : base;
+  }
+  const tourIdsAll = (mode) => (mode === 'free' ? ['play', 'free', 'tips'] : ['play', 'tips']);          // MENU の「機能の案内」: 全部
+  app.tourIdsFor = tourIdsFor;
   function markTours(id) {
     if (!id) return;
     save.tours = { ...(save.tours || {}) };
