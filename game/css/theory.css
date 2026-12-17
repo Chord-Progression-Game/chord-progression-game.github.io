@@ -562,3 +562,46 @@ body.tp-dragging, body.tp-dragging * { cursor: grabbing !important; }
   .th-body { padding: 0.5rem 0.7rem 0.4rem; gap: 0.5rem; }
   .th-text { line-height: 1.5; }
 }
+
+
+/* ================================================================ 2026-12-17: ゼミのご指摘（第33弾）
+   ① 鍵盤を上に留める: スクロールして下の説明・クイズを見ているあいだも、鍵盤を押せる。鍵盤は、本文の入れ物（.th-body）の先頭（.th-dock）に置き、スクロールしても、上に貼りつく
+   ② 進み具合の点（四角）: 縦持ちのスマホでは、上の欄の下へ移した（JS: _placeDots）。下の欄は、「◀」と「つぎへ」だけ。点が「つぎへ」の近くにあると、「つぎへ」を押すつもりが、点に当たっていた
+      （測ると、点の当たりが、「つぎへ」の上の縁に 1.5px 食いこみ、その上の帯は、点の当たりでふさがっていた。iPhone は、押した場所の近くの、押せるものを選ぶので、「つぎへ」の少し上を押すと、点に当たる）*/
+.th-dock { position: sticky; top: 0; z-index: 6; margin: 0 -1.2rem; padding: 0.8rem 1.2rem 0.6rem; background: var(--panel); border-bottom: 1px solid var(--line); box-shadow: 0 0.55rem 0.7rem -0.5rem rgba(0, 0, 0, 0.7); }
+.th-body.has-dock { padding-top: 0; scroll-padding-top: var(--dock-h, 0px); }
+.th-dock .tk { margin-bottom: 0; }
+
+/* 上の欄の下に置いた点: 横に並べる。押せる範囲は、点のまわり（となりの点と、ぶつからない）。下の欄（「つぎへ」）には、とどかない */
+.th-card > .th-dots.top { display: flex; flex: none; order: 0; flex-basis: auto; justify-content: center; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 0.7rem 0.7rem 0.65rem; border-bottom: 1px solid var(--line); }          /* 押せる当たりは、第28弾のまま（上下 0.75rem・左右 0.55rem）。上の欄の下なら、「つぎへ」から遠いので、大きくてよい */
+
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
+  .th-dock { margin: 0 -0.7rem; padding: 0.55rem 0.7rem 0.45rem; }
+  .th-foot .chip.primary { min-height: 3.1rem; }                       /* 「つぎへ」は、いちばん押す。大きく（43px）*/
+  .th-foot { row-gap: 0; }
+}
+@media (max-height: 700px) and (max-width: 900px) and (orientation: portrait) {
+  .th-dock .tk-keys { height: 4.9rem; }                                 /* 低い画面: 上に留める鍵盤が、本文の場所を食いすぎないように */
+  .th-dock .tk-top { height: 1.4rem; }
+}
+
+/* 横持ち（高さ 520px 以下）: 文（左）と図（右）の2段。鍵盤は、右の段の先頭。留めない（高さが足りない。ふつうに、スクロールで動く）*/
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
+  .th-dock { position: static; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+  .th-body.has-dock { padding-top: 0.5rem; scroll-padding-top: 0; }
+  .th-body.has-dock:has(> .th-art) > .th-dock { grid-column: 2; grid-row: 1; }
+  .th-body.has-dock:has(> .th-art) > .th-art { grid-column: 2; grid-row: 2; }
+  .th-body.has-dock:has(> .th-art) > .th-left { grid-column: 1; grid-row: 1 / span 2; }
+  .th-body.has-dock:has(> .th-art) { row-gap: 0.7rem; }
+}
+
+/* ③ 本文は、1文ずつ行を分ける（先頭の1文だけ太く。あとは、ふつうの太さ）。すべて太字の字の塊は、活字が苦手な人に、圧倒される（2026-12-17 のゼミのご指摘）*/
+.th-text .s { display: block; }
+.th-text .s + .s { margin-top: 0.32rem; }
+.th-text .s:not(.lead) { font-weight: 500; }
+.th-text.after .s:not(.lead) { font-weight: 500; }
+.th-dock.no-top .tk-top { display: none; }
+.th-dock.no-tags .tk-tags { display: none; }
+.th-summary li .s { display: block; }
+.th-summary li .s + .s { margin-top: 0.12rem; }
+.th-summary li .s:not(.lead) { font-weight: 500; }

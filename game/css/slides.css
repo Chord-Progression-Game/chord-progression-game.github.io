@@ -231,3 +231,18 @@ body.has-slides .panel-head > b#guide-label::after { content: " ▶"; }
 
 /* ---- うしろの操作画面を、もっと暗く（2026-12-02 のご指定:「今のままだと情報量が多い」。ふつうのモーダルは 0.72 → スライドだけ 0.9）---- */
 #slides.modal { background: rgba(6, 5, 4, 0.9); }
+
+/* 2026-12-17: ゼミのご指摘（「つぎへ」を押すつもりが、進み具合の四角に触れる）。縦持ちのスマホでは、点を、上の欄の下に置く（JS: _placeDots）。下の欄は、「◀」・（お手本）・「つぎへ」だけ */
+.sl-card > .sl-dots.top { display: flex; flex: none; order: 0; flex-basis: auto; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.85rem; padding: 0.7rem 0.8rem 0.65rem; border-bottom: 1px solid var(--line); }
+.sl-card > .sl-dots.top .sl-dot { position: relative; }
+.sl-card > .sl-dots.top .sl-dot::before { content: ''; position: absolute; inset: -0.7rem -0.5rem; }          /* 押せる当たり: 見た目の点（約 8px）より、ひとまわり大きく。上の欄の下なので、「つぎへ」には、とどかない */
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
+  .sl-foot .chip.primary { min-height: 3.1rem; }
+}
+
+/* 本文は、1文ずつ行を分ける（先頭の1文だけ太く。あとは、ふつうの太さ）。2026-12-17 のゼミのご指摘: 活字が苦手な人が、スライドを見ると、圧倒される。
+   1文ずつの行が、行の区切りを受けもつので、入れ物の改行（pre-line）は、使わない（改行の文字が、空の行にならない）*/
+.sl-text { white-space: normal; }
+.sl-text .l { display: block; white-space: pre-line; }
+.sl-text .l + .l, .sl-text .l ~ .l { margin-top: 0.3rem; }
+.sl-text .l:not(.lead) { font-weight: 500; }

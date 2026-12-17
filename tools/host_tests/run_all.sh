@@ -104,6 +104,8 @@ echo "== 第30弾: 記録の画面（「終わる」の案内・小さい画面�
 python3 tools/host_tests/test_round30_ui.py
 echo "== 第32弾: ソフトウェアプロトタイプの完成（機能の案内 10 → 6 + 便利な機能・タイトルの「ここから」・t00 の条件つき短縮・同時接続）=="
 python3 tools/host_tests/test_round32_ui.py
+echo "== 第33弾: 音楽理論の基礎（鍵盤を上に留める・点を「つぎへ」から離す・本文を1文ずつ。PC・スマホの縦・横・向きの変更）=="
+python3 tools/host_tests/test_round33_ui.py
 echo "== 公開ページ（https。ブリッジなし）: リズム・コード編集の内容の取り込み =="
 python3 tools/host_tests/test_pages_ui.py
 echo "== 全端末への共有（にせの Firebase）: ブリッジが書く側・ゲームが読む側 =="

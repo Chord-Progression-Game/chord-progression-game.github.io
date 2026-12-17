@@ -164,9 +164,9 @@ window.__solve = async () => {
       }
     } else if (a.kind === 'build') {
       byText(w, 'やりなおす').click();
-      for (const m of T.buildScale(T.parseNote(a.tonic), T.PATTERNS[a.pattern] || a.pattern).map(T.midiOf)) w.querySelector(`.tk-key[data-midi="${m}"]`).click();
+      for (const m of T.buildScale(T.parseNote(a.tonic), T.PATTERNS[a.pattern] || a.pattern).map(T.midiOf)) document.querySelector(`#theory .tk-key[data-midi="${m}"]`).click();
     } else if (a.kind === 'keys' && a.targets) {
-      for (const tg of a.targets) w.querySelector(`.tk-key[data-midi="${T.midiOf(T.parseNote(tg.key))}"]`).click();
+      for (const tg of a.targets) document.querySelector(`#theory .tk-key[data-midi="${T.midiOf(T.parseNote(tg.key))}"]`).click();
     } else if (a.kind === 'startnote') {
       [...w.querySelectorAll('button[data-t]')].slice(0, a.need || 3).forEach((b) => b.click());
     } else if (a.kind === 'lower') {

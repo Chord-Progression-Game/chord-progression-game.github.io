@@ -10,8 +10,13 @@ import { richNodes } from './richtext.js';
 import { buildWidgets } from './theorywidgets.js';
 import { CHAPTERS, COURSE_TITLE, chapterById, taskCount, hasDoTask } from '../game/theory_course.js';
 import { GLOSSARY, noteOf } from '../game/glossary.js';
+import { isPortraitPhone } from './layout.js';
+import { splitSentences } from './sentences.js';
 
 const noteText = (n) => `※ ${GLOSSARY[n] ? noteOf(n) : n}`;
+// 鍵盤の上のかっこ（kb.brace）・下の札（kb.tags / showScale）を使う図（ui/theorywidgets.js）。新しい図で使うようになったら、ここにも足す（test_round33_ui.py が、使っているのに、ここにない図を見つける）
+const DOCK_USES_BRACE = ['tw-interval', 'tw-ivtable', 'tw-resolve'];
+const DOCK_USES_TAGS = ['tw-lower', 'tw-movable', 'tw-relative', 'tw-resolve', 'tw-scale', 'tw-startnote'];
 const NOOP = Object.assign(() => {}, { counted: false });          // 数えない課題（クイズのある1枚の「聴く」）。図は、「聴いた: 1 / 3」の数を出さない
 // 課題の残っている図（光らせる目印）: やってみる課題の図を先に。なければ、終わっていない図の先頭
 const DO_WIDGETS = '.th-art > .tq:not(.is-done), .th-art > .tw-build:not(.is-done), .th-art > .tw-startnote:not(.is-done), .th-art > .tw-lower:not(.is-done), .th-art > .tw-compose:not(.is-done), .th-art > .tw-keys:not(.is-done)';
@@ -28,6 +33,12 @@ export class TheoryCourse {
     this.pending = 0;                 // いまの1枚の、まだ終わっていない課題の数
     this.lockTimer = null;
     root.addEventListener('click', (e) => { if (e.target === root) this.close(); });          // 外側（暗いところ）を押すと、閉じる
+    // 縦持ちのスマホでは、進み具合の点（四角）を、上の欄の下に置く（下の「つぎへ」の近くに点があると、「つぎへ」を押すつもりが、点に当たる。2026-12-17 のゼミのご指摘）。向きが変わったら、置きなおす
+    try {
+      const mq = window.matchMedia('(max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait)');
+      const again = () => { if (this.isOpen && this.chapter) this._placeDots(); };
+      if (mq.addEventListener) mq.addEventListener('change', again); else if (mq.addListener) mq.addListener(again);
+    } catch (e) { /* 何もしない */ }
     window.addEventListener('keydown', (e) => {
       if (!this.isOpen) return;
       const onButton = e.target && /^(BUTTON|INPUT|A|SELECT|TEXTAREA)$/.test(e.target.tagName);
@@ -73,6 +84,7 @@ export class TheoryCourse {
     this.isOpen = false;
     this.chapter = null;
     this.root.classList.add('hidden');
+    if (this._dockRO) { try { this._dockRO.disconnect(); } catch (e) { /* 何もしない */ } this._dockRO = null; }
     clear(this.root);
     this.onEvent('th_close', {});
     if (!silent) this.onClose();
@@ -82,6 +94,7 @@ export class TheoryCourse {
   home() {
     this.stopSeq();
     this.chapter = null;
+    this.onEvent('th_home', {});          // 目次にもどった（分析: 1枚ごとの滞在時間は、ここで区切る）
     const t = this.store, nx = this.nextChapter();
     const chapters = h('div', { class: 'th-chapters' }, ...CHAPTERS.map((c) => {
       const last = t.last[c.id] || 0, done = !!t.done[c.id];
@@ -142,6 +155,7 @@ export class TheoryCourse {
   }
   dotGo(j) {
     const b = j > this.index ? this.blocker(j) : -1;
+    this.onEvent('th_dot', { from: this.index, to: j, ok: b < 0 ? 1 : 0 });          // 下の点を押した（分析: 「つぎへ」を押すつもりが、点に当たった、を数える。2026-12-17 のゼミのご指摘）
     if (b < 0) { this.go(j); return; }
     if (b === this.index) this.nudge(); else this.nudge(`まだ終わっていない課題が、あります。${b + 1}枚目を、先にやってみましょう`);
   }
@@ -214,12 +228,26 @@ export class TheoryCourse {
     const nextLabel = last ? (k + 1 < CHAPTERS.length ? `第${k + 2}章へ ▶` : 'チュートリアルへ ▶') : 'つぎへ ▶';
     const body = h('div', { class: 'th-body' });
     const left = h('div', { class: 'th-left' });                // 文・ことわり・※をまとめる入れ物。ふだんは、ないのと同じ（display: contents）。横持ちのスマホでは、左の段になる（右の段 = 図）
-    if (card.summary) left.append(h('div', { class: 'th-summary' }, h('b', { class: 'th-sumhead' }, `第${c.no}章のまとめ`), h('ul', {}, ...card.summary.map((s) => h('li', {}, ...richNodes(s))))));
-    if (card.text) left.append(h('p', { class: card.summary ? 'th-text after' : 'th-text' }, ...richNodes(card.text)));
+    if (card.summary) left.append(h('div', { class: 'th-summary' }, h('b', { class: 'th-sumhead' }, `第${c.no}章のまとめ`), h('ul', {}, ...card.summary.map((s) => h('li', {}, ...splitSentences(s).map((sn, n) => h('span', { class: n === 0 ? 's lead' : 's' }, ...richNodes(sn))))))));
+    // 本文は、1文ずつ行を分ける。先頭の1文は太く（要点）・あとは、ふつうの太さ（2026-12-17 のゼミのご指摘: 字の塊は、重く見える）。つなげると、もとの文と同じ
+    if (card.text) left.append(h('p', { class: card.summary ? 'th-text after' : 'th-text' }, ...splitSentences(card.text).map((sn, n) => h('span', { class: n === 0 ? 's lead' : 's' }, ...richNodes(sn)))));
     if (card.notice) left.append(h('div', { class: 'th-notice', role: 'note' }, ...richNodes(card.notice)));          // ことわり書き（「ここから先は、英語の音名で書きます」など）
     if (card.notes && card.notes.length) left.append(h('ul', { class: 'th-notes' }, ...card.notes.map((n) => h('li', {}, ...richNodes(noteText(n))))));
     if (left.childNodes.length) body.append(left);
-    if (card.art) body.append(buildWidgets(card.art, ctx));
+    if (card.art) {
+      const art = buildWidgets(card.art, ctx);
+      body.append(art);
+      // 鍵盤は、上に留める（2026-12-17 のゼミのご指摘: スクロールして下の説明やクイズを見ていると、鍵盤が見えなくなる）。1枚に鍵盤は1つまで。
+      //   図の中から、本文の入れ物の先頭へ、そのまま移す（押したときの動き・光る・読み上げは、移したあとも、同じ）。入れ物（.th-dock）は、スクロールのあいだ、上に貼りつく（css: position: sticky）
+      const kb = [...art.querySelectorAll('.tk')].find((e) => !e.closest('[aria-hidden="true"]'));          // 「始める音」の図は、場所とりの鍵盤（aria-hidden）をかくしておき、選ぶたびに、別の鍵盤を作る。この図は、留めない（ふつうの場所のまま）
+      if (kb) {
+        // 鍵盤の上のかっこ（音程など）・下の札（全・半など）を使わない図は、その段をなくす（上に留めた鍵盤が、場所を食いすぎないように。使う図は、これまでどおり、高さをとっておく = 押しても、動かない）
+        const kinds = [...((kb.closest('.tw') || { classList: [] }).classList)];
+        const uses = (list) => list.some((k) => kinds.includes(k));
+        body.classList.add('has-dock');
+        body.prepend(h('div', { class: `th-dock${uses(DOCK_USES_BRACE) ? '' : ' no-top'}${uses(DOCK_USES_TAGS) ? '' : ' no-tags'}` }, kb));
+      }
+    }
     if (card.finale) body.append(h('div', { class: 'th-finale' }, h('button', { class: 'chip', id: 'th-back-home', onclick: () => this.home() }, '☰ 目次にもどる')));          // 「チュートリアルへ ▶」は、下の欄の右（同じボタンを2つ出さない）
     const el = h('div', { class: 'card th-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${COURSE_TITLE} 第${c.no}章`, dataset: { chapter: c.id, card: card.id, i: String(this.index + 1) }, style: { '--c': c.color } },
       h('div', { class: 'th-head' },
@@ -228,14 +256,44 @@ export class TheoryCourse {
       body,
       h('div', { class: 'th-foot' },
         h('button', { class: 'chip', id: 'th-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), 'aria-label': 'まえの1枚' }, '◀'),
-        h('div', { class: 'th-dots' }, ...c.cards.map((q, j) => h('button', { class: `th-dot${j === this.index ? ' on' : ''}${t.tasks[q.id] ? ' ok' : ''}${q.advanced ? ' adv' : ''}`, 'aria-label': `${j + 1}枚目: ${q.advanced ? '発展 ' : ''}${q.title}`, onclick: () => this.dotGo(j) }))),
+        h('div', { class: 'th-dots' }, ...c.cards.map((q, j) => h('button', { class: `th-dot${j === this.index ? ' on' : ''}${t.tasks[q.id] ? ' ok' : ''}${q.advanced ? ' adv' : ''}`, 'aria-label': `${j + 1}枚目: ${q.advanced ? '発展 ' : ''}${q.title}`, onclick: () => this.dotGo(j) }))),          // 縦持ちのスマホでは、_placeDots() が、上の欄の下へ移す
         h('span', { class: 'th-task', 'aria-live': 'polite' }),
         h('button', { class: 'chip primary', id: 'th-next', onclick: () => this.next(), title: '', 'aria-disabled': 'false' }, nextLabel)));
     this.wasDone = wasDone;
     clear(this.root).append(el);
+    this._placeDots();
+    this._watchDock();
     this._syncFoot();
     el.querySelector('.th-body').scrollTop = 0;
     this._focus(el.querySelector('#th-next'));
+  }
+
+  // 進み具合の点（四角）の場所: 縦持ちのスマホは、上の欄の下（「つぎへ」から、遠く）。そのほか（パソコン・横持ち）は、下の欄の中（◀ と「つぎへ」のあいだ）
+  _placeDots() {
+    const card = this.root.querySelector('.th-card');
+    const dots = card && card.querySelector('.th-dots');
+    if (!card || !dots) return;
+    const head = card.querySelector('.th-head'), foot = card.querySelector('.th-foot'), prev = foot && foot.querySelector('#th-prev');
+    if (isPortraitPhone()) {
+      if (dots.parentElement !== card && head) head.after(dots);
+      dots.classList.add('top');
+    } else {
+      if (dots.parentElement !== foot && foot && prev) prev.after(dots);
+      dots.classList.remove('top');
+    }
+  }
+
+  // 上に留めた鍵盤の高さを、本文の入れ物に伝える（nudge などの scrollIntoView が、鍵盤の下にもぐらないように。css の scroll-padding-top）
+  _watchDock() {
+    if (this._dockRO) { try { this._dockRO.disconnect(); } catch (e) { /* 何もしない */ } this._dockRO = null; }
+    const body = this.root.querySelector('.th-body'), dock = body && body.querySelector(':scope > .th-dock');
+    if (!dock) return;
+    const set = () => { const px = getComputedStyle(dock).position === 'sticky' ? Math.round(dock.getBoundingClientRect().height) : 0; body.style.setProperty('--dock-h', `${px}px`); };
+    set();
+    if (typeof ResizeObserver === 'function') {
+      this._dockRO = new ResizeObserver(() => requestAnimationFrame(set));          // 通知の中で、すぐ書かない（「ResizeObserver loop」のエラーを出さない）
+      this._dockRO.observe(dock);
+    }
   }
 
   // 下の欄: 課題が残っていれば「やってみよう」・終われば「✓」。課題の残るあいだは、「つぎへ」を押せない（うすい色。押すと、理由が出る）

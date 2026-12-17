@@ -12,6 +12,7 @@ import { ChordTable } from '../js/core/chords.js';
 import { CHAPTERS, CARD_COUNT, taskCount, hasDoTask } from '../js/game/theory_course.js';
 import { WIDGET_KINDS, buildWidgets, progSteps, TEMPO, FN_INFO } from '../js/ui/theorywidgets.js';
 import { GLOSSARY, splitRich } from '../js/game/glossary.js';
+import { splitSentences } from '../js/ui/sentences.js';
 
 export async function run(t) {
   const P = parseNote;
@@ -516,5 +517,22 @@ async function round26(t, { P, allCards, arts }) {
     const heavy = [];
     for (const ch of CHAPTERS) for (const c of ch.cards) { if ((c.text || '').length > 160 && !c.summary) heavy.push(`${c.id}: 文 ${(c.text || '').length}字`); if ((c.notes || []).length > 2) heavy.push(`${c.id}: ※ ${(c.notes || []).length}`); }
     t.eq('1枚の情報量: 文は 160字以内（まとめを除く）・※は 2つまで', heavy, []);
+  }
+
+  // ============ 2026-12-17 ゼミのご指摘: 活字が苦手な人が見ると、圧倒される。本文は 1文ずつ行を分ける（先頭の1文を太く）・字数に上限 ============
+  {
+    t.eq('文の分け方: 句点で分ける（つなげると、もとの文と同じ）', [splitSentences('あいう。えお。か。').join(''), splitSentences('あいう。えお。か。').length], ['あいう。えお。か。', 3]);
+    t.eq('文の分け方: かっこ・かぎかっこの中の「。」では、分けない', splitSentences('名前は Ⅶm(♭5)（Bm(♭5)。Ⅶm-5 とも書きます）になります。つぎ。'), ['名前は Ⅶm(♭5)（Bm(♭5)。Ⅶm-5 とも書きます）になります。', 'つぎ。']);
+    t.eq('文の分け方: 句点のない文・空の文', [splitSentences('句点なし'), splitSentences(''), splitSentences(null)], [['句点なし'], [], []]);
+    const all = CHAPTERS.flatMap((c) => c.cards);
+    t.ok('全カードの本文・まとめの1行は、1文ずつに分けて、つなげると、もとの文と同じ', all.every((c) => [c.text || '', ...(c.summary || [])].every((x) => splitSentences(x).join('') === x)));
+    t.ok('本文は、1つ以上の文に分かれる（空の本文はない）', all.every((c) => !c.text || splitSentences(c.text).length >= 1));
+    const longest = Math.max(...all.flatMap((c) => [c.text || '', ...(c.summary || [])].flatMap((x) => splitSentences(x).map((sn) => sn.length))));
+    t.ok('1文は、75字以内（長い文は、画面で、4行以上になる）: いちばん長い ' + longest + '字', longest <= 75);
+    const body = all.filter((c) => !c.summary).map((c) => (c.text || '').length + (c.notice || '').length);
+    t.ok('1枚の本文（ことわり書きを入れて）は、135字以内: いちばん長い ' + Math.max(...body) + '字', Math.max(...body) <= 135);
+    const sumMax = Math.max(...all.filter((c) => c.summary).map((c) => c.summary.join('').length));
+    t.ok('まとめの1つの章ぶんは、330字以内: いちばん長い ' + sumMax + '字', sumMax <= 330);
+    t.ok('まとめの1行は、110字以内', all.every((c) => !c.summary || c.summary.every((x) => x.length <= 110)));
   }
 }

@@ -8,12 +8,27 @@ import { buildArt } from './slideart.js';
 import { richNodes } from './richtext.js';
 import { slidesFor, SLIDES_LAST_NOTE } from '../game/tutorial_slides.js';
 import { GLOSSARY, noteOf } from '../game/glossary.js';
+import { isPortraitPhone } from './layout.js';
+import { splitSentences } from './sentences.js';
 
 // 省いた説明があるとき、その手前の1枚に出す一文（理論コースの第4章を終えた人に、度数・コードの名前の説明を省いた）
 export const SLIDES_TRIM_NOTE = '度数（Ⅰ・Ⅳ）とコードの名前の説明は、「音楽理論の基礎」の第4章で習ったので、省きました。';
 
 // ※の1行: 用語集の id なら、その用語の、ひとこと説明。そうでなければ、その文のまま
 export const noteText = (n) => `※ ${GLOSSARY[n] ? noteOf(n) : n}`;
+
+// 1枚の文を、1文ずつ行を分ける。先頭の1文は太く（要点）・あとは、ふつうの太さ（2026-12-17 のゼミのご指摘: 活字が苦手な人が、スライドを見ると、圧倒される）。
+//   もとの改行（\n）は、文字として残す（つなげると、もとの文と同じ。見た目では、行の区切りは、1文ごとの行が受けもつ）
+export function textUnits(text) {
+  const out = [];
+  String(text == null ? '' : text).split('\n').forEach((ln, n) => {
+    if (n > 0) out.push(document.createTextNode('\n'));
+    splitSentences(ln).forEach((sn) => out.push(h('span', { class: 'l' }, ...richNodes(sn))));
+  });
+  const first = out.find((e) => e.nodeType === 1);
+  if (first) first.classList.add('lead');
+  return out;
+}
 
 export class TutorialSlides {
   // root: 入れ物 / getContext: 図に渡す { table, icons, poseFor } を返す関数 / canOpen: 開いてよいとき true / onOpen・onClose: 開いた・閉じたときの知らせ
@@ -27,6 +42,12 @@ export class TutorialSlides {
     this.index = 0;
     this.openedAuto = false;
     root.addEventListener('click', (e) => { if (e.target === root) this.close(); });          // 外側（暗いところ）を押しても、閉じる
+    // 縦持ちのスマホでは、進み具合の点を、上の欄の下に置く（下の「つぎへ」の近くに点があると、「つぎへ」を押すつもりが、点に当たる。2026-12-17 のゼミのご指摘）。向きが変わったら、置きなおす
+    try {
+      const mq = window.matchMedia('(max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait)');
+      const again = () => { if (this.isOpen) this._placeDots(); };
+      if (mq.addEventListener) mq.addEventListener('change', again); else if (mq.addListener) mq.addListener(again);
+    } catch (e) { /* 何もしない */ }
     window.addEventListener('keydown', (e) => {
       if (!this.isOpen) return;
       const onButton = e.target && /^(BUTTON|INPUT|A|SELECT|TEXTAREA)$/.test(e.target.tagName);
@@ -87,6 +108,21 @@ export class TutorialSlides {
     this.render();
   }
 
+  // 進み具合の点の場所: 縦持ちのスマホは、上の欄の下（「つぎへ」から、遠く）。そのほかは、下の欄の中（◀ と「つぎへ」のあいだ）
+  _placeDots() {
+    const card = this.root.querySelector('.sl-card');
+    const dots = card && card.querySelector('.sl-dots');
+    if (!card || !dots) return;
+    const head = card.querySelector('.sl-head'), foot = card.querySelector('.sl-foot'), prev = foot && foot.querySelector('#sl-prev');
+    if (isPortraitPhone()) {
+      if (dots.parentElement !== card && head) head.after(dots);
+      dots.classList.add('top');
+    } else {
+      if (dots.parentElement !== foot && foot && prev) prev.after(dots);
+      dots.classList.remove('top');
+    }
+  }
+
   render() {
     const stage = this.stage, deck = this.slidesOf(stage), s = deck[this.index], last = this.index === deck.length - 1;
     const all = this.fullDeckOf(stage), hidden = this.full ? 0 : all.length - deck.length;             // 省いた枚数（0 = 全部出している）
@@ -98,7 +134,7 @@ export class TutorialSlides {
         h('button', { class: 'chip', id: 'sl-close', onclick: () => this.close() }, '✕ とじる')),
       h('div', { class: 'sl-body' },
         buildArt(s.art, this.getContext()),
-        h('p', { class: 'sl-text' }, ...richNodes(s.text)),                                   // 用語は、青い下線（タップで説明）。全部の出現（richtext.js の LINK_ALL。2026-12-02 のご回答）
+        h('p', { class: 'sl-text' }, ...textUnits(s.text)),                                   // 用語は、青い下線（タップで説明）。全部の出現（richtext.js の LINK_ALL。2026-12-02 のご回答）
         s.notes && s.notes.length ? h('ul', { class: 'sl-notes-ref' }, ...s.notes.map((n) => h('li', {}, noteText(n)))) : null,       // ※ 新しい用語の、ひとこと説明
         gapAfter ? h('p', { class: 'sl-trimnote' }, SLIDES_TRIM_NOTE) : null,
         last ? h('p', { class: 'sl-lastnote' }, ...richNodes(SLIDES_LAST_NOTE)) : null),
@@ -109,6 +145,7 @@ export class TutorialSlides {
         this.onListen && stage.solution && stage.solution.length ? h('button', { class: 'chip listen', id: 'sl-listen', title: 'このステージのお手本を、先に聴いてみよう', onclick: () => this.onListen(stage) }, h('b', {}, '▶'), ' お手本を聴く') : null,
         h('button', { class: 'chip primary', id: 'sl-next', onclick: () => this.next() }, last ? '▶ はじめる' : 'つぎへ ▶')));
     clear(this.root).append(card);
+    this._placeDots();
     const nx = card.querySelector('#sl-next');
     if (nx) { try { nx.focus({ preventScroll: true }); } catch (e) { /* 何もしない */ } }          // キーボードで、Enter・スペースでも進める
     const body = card.querySelector('.sl-body'); if (body) body.scrollTop = 0;

@@ -160,7 +160,51 @@ def analyze(path):
     sv = [d for d in lines if d["e"] == "survey"]
     r["survey"] = sv[-1] if sv else None
     r["ended"] = any(d["e"] == "end_rec" for d in lines)
+    r["theory"] = analyze_theory(lines, r["length"])
     return r
+
+
+QUICK_FLIP_MS = 2000               # 1枚に、これより短くいて、つぎの1枚へ移った = 読まずに通りすぎた（押しまちがい・すばやい行き来）
+
+
+def analyze_theory(lines, length):
+    """「音楽理論の基礎」の画面（th_ の出来事）。1枚ごとの滞在・点やつぎへを押した回数・クイズの1回目の正答。なければ None"""
+    th = [d for d in lines if d["e"].startswith("th_")]
+    if not any(d["e"] == "th_card" for d in th):
+        return None
+    ends = ("th_card", "th_home", "th_close", "th_tutorial")
+    visits = []                                       # [(カードの id, 滞在 ms)]
+    evs = [d for d in th if d["e"] in ends]
+    for i, d in enumerate(evs):
+        if d["e"] != "th_card":
+            continue
+        t1 = evs[i + 1]["t"] if i + 1 < len(evs) else length
+        visits.append((d.get("id"), max(0, t1 - d["t"])))
+    first, total = {}, {}
+    for cid, ms in visits:
+        first.setdefault(cid, ms)
+        total[cid] = total.get(cid, 0) + ms
+    open_t = next((d["t"] for d in th if d["e"] == "th_open"), th[0]["t"])
+    close_t = next((d["t"] for d in reversed(th) if d["e"] in ("th_close", "th_tutorial")), length)
+    # クイズ: 1問ごと（カード・何問目）に、最初の答えが正しかったか
+    q_first, q_tries = {}, {}
+    for d in th:
+        if d["e"] != "th_quiz":
+            continue
+        key = (d.get("card"), d.get("i"))
+        q_first.setdefault(key, 1 if d.get("ok") else 0)
+        q_tries[key] = q_tries.get(key, 0) + 1
+    dot_downs = [d for d in lines if d["e"] == "down" and "th-dot" in (d.get("el") or "")]
+    next_downs = [d for d in lines if d["e"] == "down" and "th-next" in (d.get("el") or "")]
+    th_dot = [d for d in th if d["e"] == "th_dot"]
+    return {
+        "total_ms": max(0, close_t - open_t), "cards": len(first), "visits": len(visits), "first": first, "sum": total,
+        "quick": sum(1 for cid, ms in visits if ms < QUICK_FLIP_MS), "backs": max(0, len(visits) - len(first)),
+        "dot_taps": max(len(dot_downs), len(th_dot)), "next_taps": len(next_downs), "locked": sum(1 for d in th if d["e"] == "th_locked"),
+        "done": sum(1 for d in th if d["e"] == "th_done"),
+        "quiz_n": len(q_first), "quiz_first_ok": sum(q_first.values()), "quiz_retries": sum(max(0, n - 1) for n in q_tries.values()),
+        "slow": sorted(first.items(), key=lambda kv: -kv[1])[:4],
+    }
 
 
 def paths_from(args):
@@ -188,6 +232,12 @@ def md_session(r):
             o.append("  - %s から %d 秒（直前の操作: %s）" % (fmt_t(x["from"]), x["len"] / 1000, x["last"]))
     if r["screens"]:
         o.append("- 長くいた画面: " + "、".join("%s/%s/%s %d秒" % (x["state"], x["screen"] or "-", x["overlay"] or "-", x["ms"] / 1000) for x in r["screens"]))
+    t = r.get("theory")
+    if t:
+        o.append("- 音楽理論の基礎: 合計 **%s**（%d 枚・のべ %d 回表示・もどった %d 回）／ 下の点を押した **%d** 回・「つぎへ」%d 回・押せない合図 %d 回 ／ %d 秒以内に、つぎの1枚へ移った %d 回 ／ 課題が終わった %d 回 ／ クイズ 1回目の正答 %d / %d（やりなおし %d 回）" % (
+            fmt_t(t["total_ms"]), t["cards"], t["visits"], t["backs"], t["dot_taps"], t["next_taps"], t["locked"], QUICK_FLIP_MS // 1000, t["quick"], t["done"], t["quiz_first_ok"], t["quiz_n"], t["quiz_retries"]))
+        if t["slow"]:
+            o.append("  - 1回目に、長くいたカード: " + "、".join("%s %d秒" % (cid, ms / 1000) for cid, ms in t["slow"]))
     if r["errors"]:
         o.append("- **エラー**: " + " / ".join(str(e) for e in r["errors"]))
     if r["frame_ms"]:
