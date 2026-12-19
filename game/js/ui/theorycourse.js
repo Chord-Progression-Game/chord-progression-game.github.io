@@ -32,7 +32,8 @@ export class TheoryCourse {
     this.cardToken = 0;               // 1枚を描きなおすたびに、ふえる（前の1枚の課題の知らせを、受けつけない）
     this.pending = 0;                 // いまの1枚の、まだ終わっていない課題の数
     this.lockTimer = null;
-    root.addEventListener('click', (e) => { if (e.target === root) this.close(); });          // 外側（暗いところ）を押すと、閉じる
+    this.guided = null;               // 調査モード用: { list: 通す章の並び, onFinish }。目次・閉じるを出さず、最後の章を終えたら onFinish（openGuided）
+    root.addEventListener('click', (e) => { if (e.target === root && !this.guided) this.close(); });          // 外側（暗いところ）を押すと、閉じる（調査用の流れでは、閉じない）
     // 縦持ちのスマホでは、進み具合の点（四角）を、上の欄の下に置く（下の「つぎへ」の近くに点があると、「つぎへ」を押すつもりが、点に当たる。2026-12-17 のゼミのご指摘）。向きが変わったら、置きなおす
     try {
       const mq = window.matchMedia('(max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait)');
@@ -42,7 +43,7 @@ export class TheoryCourse {
     window.addEventListener('keydown', (e) => {
       if (!this.isOpen) return;
       const onButton = e.target && /^(BUTTON|INPUT|A|SELECT|TEXTAREA)$/.test(e.target.tagName);
-      if (e.key === 'Escape') { e.preventDefault(); if (this.chapter) this.home(); else this.close(); }
+      if (e.key === 'Escape') { e.preventDefault(); if (this.guided) return; if (this.chapter) this.home(); else this.close(); }
       else if (this.chapter && e.key === 'ArrowRight') { e.preventDefault(); this.next(); }
       else if (this.chapter && e.key === 'ArrowLeft') { e.preventDefault(); this.go(this.index - 1); }
       else if (this.chapter && e.key === 'Enter' && !onButton) { e.preventDefault(); this.next(); }
@@ -61,10 +62,11 @@ export class TheoryCourse {
   _persist() { this.writeSave(this.getSave()); }
   progress() {
     const t = this.store;
-    return { done: CHAPTERS.filter((c) => t.done[c.id]).length, total: CHAPTERS.length };
+    return { done: this.chapters.filter((c) => t.done[c.id]).length, total: this.chapters.length };
   }
   // 次に学ぶ章（まだ終えていない最初の章。全部終えていれば null）
-  nextChapter() { const t = this.store; return CHAPTERS.find((c) => !t.done[c.id]) || null; }
+  nextChapter() { const t = this.store; return this.chapters.find((c) => !t.done[c.id]) || null; }
+  get chapters() { return this.guided ? this.guided.list : CHAPTERS; }          // いま通す章の並び（調査用の流れでは、決められた章だけ）
 
   // ---- 開く・閉じる ----
   open({ chapter = null, index = null } = {}) {
@@ -78,11 +80,28 @@ export class TheoryCourse {
     if (chapter) this.start(chapter, index); else this.home();
     return true;
   }
+  // 調査モード用: 決められた章（ids）だけを、順に通す。目次・閉じるはなし。最後の章のまとめを終えたら、onFinish を呼ぶ。続きから（終えていない最初の章の、つづきの1枚）
+  openGuided({ chapters, onFinish = () => {} }) {
+    const list = chapters.map((id) => chapterById(id)).filter(Boolean);
+    if (!list.length) return false;
+    this.guided = { list, onFinish };
+    if (!this.isOpen) {
+      if (!this.canOpen()) { this.guided = null; return false; }
+      this.isOpen = true;
+      this.root.classList.remove('hidden');
+      this.onOpen();
+      this.onEvent('th_open', { guided: 1 });
+    }
+    const t = this.store, nx = list.find((c) => !t.done[c.id]);
+    this.start((nx || list[0]).id, nx ? null : 0);
+    return true;
+  }
   close(silent = false) {
     if (!this.isOpen) return;
     this.stopSeq();
     this.isOpen = false;
     this.chapter = null;
+    this.guided = null;
     this.root.classList.add('hidden');
     if (this._dockRO) { try { this._dockRO.disconnect(); } catch (e) { /* 何もしない */ } this._dockRO = null; }
     clear(this.root);
@@ -187,10 +206,11 @@ export class TheoryCourse {
     if (!this.chapter) return;
     if (!this.canAdvance()) { this.nudge(); return; }
     if (this.index < this.chapter.cards.length - 1) { this.go(this.index + 1); return; }
-    const k = CHAPTERS.indexOf(this.chapter);           // 章の最後（まとめ）: 次の章へ。最後の章なら、チュートリアルへ
-    if (k + 1 < CHAPTERS.length) this.start(CHAPTERS[k + 1].id, 0); else this.toTutorial();
+    const list = this.chapters, k = list.indexOf(this.chapter);           // 章の最後（まとめ）: 次の章へ。最後の章なら、チュートリアルへ（調査用の流れでは、onFinish）
+    if (k + 1 < list.length) this.start(list[k + 1].id, 0); else if (this.guided) this._finishGuided(); else this.toTutorial();
   }
   toTutorial() { this.onEvent('th_tutorial', {}); this.close(true); this.onTutorial(); }
+  _finishGuided() { const g = this.guided; this.onEvent('th_guided_done', {}); this.close(true); if (g && g.onFinish) g.onFinish(); }
 
   render() {
     this.stopSeq();
@@ -224,8 +244,8 @@ export class TheoryCourse {
         };
       },
     };
-    const k = CHAPTERS.indexOf(c);
-    const nextLabel = last ? (k + 1 < CHAPTERS.length ? `第${k + 2}章へ ▶` : 'チュートリアルへ ▶') : 'つぎへ ▶';
+    const k = this.chapters.indexOf(c);
+    const nextLabel = last ? (k + 1 < this.chapters.length ? `第${this.chapters[k + 1].no}章へ ▶` : this.guided ? '短いテストへ ▶' : 'チュートリアルへ ▶') : 'つぎへ ▶';
     const body = h('div', { class: 'th-body' });
     const left = h('div', { class: 'th-left' });                // 文・ことわり・※をまとめる入れ物。ふだんは、ないのと同じ（display: contents）。横持ちのスマホでは、左の段になる（右の段 = 図）
     if (card.summary) left.append(h('div', { class: 'th-summary' }, h('b', { class: 'th-sumhead' }, `第${c.no}章のまとめ`), h('ul', {}, ...card.summary.map((s) => h('li', {}, ...splitSentences(s).map((sn, n) => h('span', { class: n === 0 ? 's lead' : 's' }, ...richNodes(sn))))))));
@@ -252,7 +272,7 @@ export class TheoryCourse {
     const el = h('div', { class: 'card th-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${COURSE_TITLE} 第${c.no}章`, dataset: { chapter: c.id, card: card.id, i: String(this.index + 1) }, style: { '--c': c.color } },
       h('div', { class: 'th-head' },
         h('b', {}, `第${c.no}章 ${c.title}`), h('h3', {}, card.advanced ? h('span', { class: 'th-adv', title: '読まなくても、先へ進めます' }, '発展') : null, card.title), h('span', { class: 'th-count' }, `${this.index + 1} / ${c.cards.length}`),
-        this._soundBtn(), h('button', { class: 'chip', id: 'th-home', onclick: () => this.home(), title: '章の一覧' }, '☰ 目次'), h('button', { class: 'chip', id: 'th-close', onclick: () => this.close(), 'aria-label': 'とじる' }, '✕')),
+        this._soundBtn(), this.guided ? null : h('button', { class: 'chip', id: 'th-home', onclick: () => this.home(), title: '章の一覧' }, '☰ 目次'), this.guided ? null : h('button', { class: 'chip', id: 'th-close', onclick: () => this.close(), 'aria-label': 'とじる' }, '✕')),
       body,
       h('div', { class: 'th-foot' },
         h('button', { class: 'chip', id: 'th-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), 'aria-label': 'まえの1枚' }, '◀'),

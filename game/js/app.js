@@ -48,6 +48,9 @@ import { scoreDelta } from './core/scorediff.js';
 import { $, $$, h } from './ui/dom.js';
 import { TheoryCourse } from './ui/theorycourse.js';
 import { CoachMarks } from './ui/coachmarks.js';
+import { StudyController } from './game/study/controller.js';          // 調査モード（?study=pilot / main）。ふだんの遊びには、何も影響しない
+import { modeOf as studyModeOf } from './game/study/flow.js';
+import { StudyScreens } from './ui/studyscreens.js';
 
 // 固有進行は 1番から始める。Ⅴ・Ⅲ7・Ⅰ7 などを 1番（冒頭）に置くと「？」になるので、デモでは避ける
 const DEMO_SEQUENCES = [
@@ -105,7 +108,7 @@ async function main() {
   const melodyView = new MelodyView({ root: $('#melody-roll'), table, onPick: (k) => { if (game.analysis && game.analysis.melody) hud.showMelodyStep(game.analysis.melody.steps[k]); }, onDone: () => finishMelody() });
   const hintsParam = new URLSearchParams(location.search).get('hints');            // ?hints=0 / ?hints=1 で、はじめの状態を決める（テスト・動作確認用）。なければ、保存してある好み（はじめは ON）
   const hintsDefault = hintsParam === '0' ? false : hintsParam === '1' ? true : save.hints !== false;
-  const app = { clearDelayOverride: null, table, presets, save, scene, game, hud, screens, engine: null, sfx: null, muted: false, hintsPref: hintsDefault, state: 'splash', paused: false, playing: true, demoToken: 0, challengeDone: false, formedAt: new Map(), device: null, marks: { primary: [], advanced: [], guide: null }, melodyView, melodyDoc, chordStore, editPick: false };
+  const app = { clearDelayOverride: null, table, presets, save, scene, game, hud, screens, engine: null, sfx: null, muted: false, hintsPref: hintsDefault, state: 'splash', paused: false, playing: true, demoToken: 0, challengeDone: false, formedAt: new Map(), device: null, marks: { primary: [], advanced: [], guide: null }, melodyView, melodyDoc, chordStore, editPick: false, study: null };
   window.__app = app;
   app.scorefx = scorefx;
   // 振動（2026-12-01 夜）: スマホ（Android の Chrome など）で、駒を置く・技が決まる・「？」が出る・クリアしたときの手ごたえ（ui/haptics.js）。iPhone は、この仕組みがないので、何も起きない（設定の行も出ない）
@@ -237,8 +240,8 @@ async function main() {
     if (!cfg) { if (cloud.count()) app.library.reloadLocal(); return; }
     if (bridgeAvailable() && !/^http:/.test(cfg.url)) return;           // ブリッジのある、自分のパソコン: ブリッジのライブラリが本物。公開のものは、使わない（テストの上書きは、127.0.0.1 の http）
     if (bridgeAvailable()) app.library.forceLocal = true;
-    // 記録の参加者のページ（?rec）は、公開ライブラリを受け取らない: Firebase の同時接続（無料枠は 100）を使わない・全員、同じ条件で遊ぶ（2026-12-12）
-    if (!new URLSearchParams(location.search).has('rec')) cloud.start(cfg);
+    // 記録の参加者のページ（?rec・?study）は、公開ライブラリを受け取らない: Firebase の同時接続（無料枠は 100）を使わない・全員、同じ条件で遊ぶ（2026-12-12）
+    if (!new URLSearchParams(location.search).has('rec') && !studyModeOf(location.search)) cloud.start(cfg);
     app.library.reloadLocal();
   }
 
@@ -340,7 +343,7 @@ async function main() {
   game.on('analysis', ({ result }) => {
     scene.setAnalysis([...result.instances, ...(result.oddities || [])]);         // 「？」（小節の頭の Ⅴ）も、駒を囲んで出す
     hud.setAnalysis(result);
-    if (game.mode === 'melody' && result.melody) { melodyView.update(result.melody); melodyView.setDoneEnabled(game.board.some((x) => x !== null)); }
+    if (game.mode === 'melody' && result.melody) { melodyView.update(result.melody); melodyView.setDoneEnabled(app.study && app.study.blind ? game.board.every((x) => x !== null) : game.board.some((x) => x !== null)); }          // 調査の実技は、8つ全部に和音を置いてから
     if (game.mode === 'free' && app.state === 'play') { const prevBest = save.best.free || 0; if (result.score.total > prevBest) { save.best.free = result.score.total; writeSave(save); hud.el.best.textContent = `ベスト ${save.best.free}`; } }
     if (game.mode === 'tutorial') hud.setGoalDone(game.cleared || game.goalMet());
     fxAfter(result);
@@ -496,7 +499,7 @@ async function main() {
     enterMode(stage, mode);                       // メロディの帯・盤の見え方・メロディの音（メロディのステージだけ）
     hud.setStage(stage, mode);                    // 先に見出しを出す（loadStage が出すイベントを、画面が受けられるように）
     game.loadStage(stage, mode);
-    game.setHints(mode === 'tutorial' ? hintsParam === '1' : app.hintsPref);                    // ヒントは、はじめから ON。ただし、チュートリアルは、OFF から（2026-12-02 のご指定。?hints=1 なら、チュートリアルも ON）。上の「ヒント」で、切りかえられる
+    game.setHints(stage.blind ? false : mode === 'tutorial' ? hintsParam === '1' : app.hintsPref);                    // ヒントは、はじめから ON。ただし、チュートリアルは、OFF から（2026-12-02 のご指定。?hints=1 なら、チュートリアルも ON）。上の「ヒント」で、切りかえられる
     hud.buildTray(game.trayIds({ grouped: mode !== 'tutorial' }), { grouped: mode !== 'tutorial', addButton: mode === 'free' });
     $('#btn-chord-edit').classList.toggle('hidden', mode !== 'free'); $('#btn-chord-new').classList.toggle('hidden', mode !== 'free');
     applyMarks();                                  // 案内・ヒントの印は、トレイを作ったあとに付ける
@@ -520,7 +523,7 @@ async function main() {
     if (mode === 'melody') hud.toast('メロディが流れます。合う和音を置いてみよう');
     if (mode === 'trial') hud.toast('条件を守って、ノルマの得点をめざそう');
     if (mode === 'tutorial') maybeAutoSlides(stage);                              // チュートリアルの始まり: 説明のスライド（クリアずみでも、毎回。「ガイド」で、いつでも）
-    if (!slides.isOpen) scheduleTour(tourIdsFor(mode), 'play');          // はじめてのとき: 遊ぶ画面の機能の案内（フリープレイは、その機能も）
+    if (!slides.isOpen && !stage.blind) scheduleTour(tourIdsFor(mode), 'play');          // はじめてのとき: 遊ぶ画面の機能の案内（フリープレイは、その機能も）。調査の実技では、出さない（使い方の説明になるため）
   }
 
   // メロディのステージに入る / 出る。帯の表示・盤の見え方（帯のぶん、盤を小さく・下へ）・メロディの音
@@ -640,11 +643,17 @@ async function main() {
     app.clearPending = null; clearTimeout(app.clearTimer);
     closeOverlays(); app.state = 'result';
     const stage = game.stage;
+    const study = app.study && app.study.active && app.study.phase === 'learn_tutorial';           // 調査の学習中: 「次へ」は、調査の流れ（4ステージのあと、事後の課題へ）
     const next = nextStageAfter(stage);
+    const studyNext = study ? app.study.stageNextLabel(stage) : '';
     screens.showResult({
       kicker: 'STAGE CLEAR', title: `${stage.title}`, score: game.analysis.score.total, scoreNote: '盤の得点',
       paragraphs: stage.outro, tricks: game.analysis.instances,
-      buttons: [
+      buttons: study ? [
+        { label: studyNext, primary: true, onClick: () => app.study.stageNext(stage) },
+        { label: '盤面を見る・編集する', accent: true, onClick: () => { screens.hide('result'); app.state = 'play'; showClearBar(stage, null, { nextLabel: studyNext }); } },
+        { label: 'もう一度', onClick: () => startStage(stage, 'tutorial') },
+      ] : [
         { label: next ? `次へ ▶ ${next.title}` : 'フリープレイへ ▶', primary: true, onClick: () => (next ? startStage(next, 'tutorial') : startStage(FREE_STAGE, 'free')) },
         { label: '盤面を見る・編集する', accent: true, onClick: () => { screens.hide('result'); app.state = 'play'; showClearBar(stage, next); } },     // 結果を閉じて、盤面を見たり、いじったりする
         { label: 'もう一度', onClick: () => startStage(stage, 'tutorial') },
@@ -667,6 +676,7 @@ async function main() {
 
   // メロディのステージ: 「採点する」を押したあと。コード進行の点 + メロディとの相性の点 + ステップごとの結果
   function finishMelody() {
+    if (app.study && app.study.blind) { app.study.practicalSubmit(); return; }          // 調査の実技: 点・正解は出さず、調査の進行役が受けとる
     if (game.mode !== 'melody' || !game.board.some((x) => x !== null)) return;
     hud.clearStamps();
     game.finishMelody();
@@ -767,9 +777,9 @@ async function main() {
       if (coach.isOpen) return;                                                          // 機能の案内のあいだは、案内が、キーを受ける
       if (e.key === 'Enter' && app.state === 'splash') begin(true);
       if (e.key === ' ' && app.state === 'play' && !e.repeat) { e.preventDefault(); togglePlay(); }
-      if ((e.key === 'h' || e.key === 'H') && app.state === 'play') toggleHints();
+      if ((e.key === 'h' || e.key === 'H') && app.state === 'play' && !(app.study && app.study.blind)) toggleHints();          // 調査の実技では、ヒントは、使えない
       if ((e.key === 'm' || e.key === 'M') && app.state !== 'splash') toggleSound();
-      if (e.key === '?' && !e.repeat && !howto.isOpen) howto.open();                           // 使い方（開けるのは、遊ぶ画面・タイトル・ステージ選択のとき）
+      if (e.key === '?' && !e.repeat && !howto.isOpen && !(app.study && app.study.blind)) howto.open();                           // 使い方（開けるのは、遊ぶ画面・タイトル・ステージ選択のとき）
       if (e.key === 'Escape' && !e.defaultPrevented) { if (app.state === 'play') openPause(); else if (app.state === 'pause') resumeFromPause(); }
       if ((e.key === 'p' || e.key === 'P') && app.state === 'play' && !$('#btn-presets').classList.contains('hidden')) presetMenu.open();
     });
@@ -796,6 +806,8 @@ async function main() {
       if (app.state !== 'pause') return;                         // メニューが開いているときだけ（見えていないボタンが、押されても、何も起きない）
       const a = b.dataset.act;
       if (a === 'resume') { resumeFromPause(); return; }
+      if (a === 'study-skip') { resumeFromPause(); if (app.study) app.study.skipStage(); return; }          // 調査: 詰まったとき（5分たってから出る）
+      if (a === 'study-end') { resumeFromPause(); if (app.study) app.study.finishFree(); return; }          // 調査: 自由に遊ぶあと、調査を終える
       if (a === 'howto') { resumeFromPause(); howto.open(); return; }
       if (a === 'tour') { resumeFromPause(); startTour(tourIdsAll(game.mode), { force: true }); return; }          // 機能の案内を、もう一度                      // メニューから「使い方」: メニューを閉じて（遊ぶ画面にもどって）、使い方を開く（スマホは、上のバーの「？」が、画面の外にあるので、ここからも）
       screens.hide('pause'); app.paused = false;
@@ -813,6 +825,7 @@ async function main() {
     $('#btn-clear-next').addEventListener('click', () => {
       const st = app.clearBarStage; if (!st) return;
       const kind = app.clearBarKind; hideClearBar();
+      if (app.study && app.study.active && app.study.phase === 'learn_tutorial') { app.study.stageNext(st); return; }          // 調査の学習中
       if (kind === 'challenge') { startStage(CHALLENGE_STAGE, 'challenge'); return; }
       if (kind === 'trial') { const nt = nextTrialAfter(st); if (nt) startStage(nt, 'trial'); else showTrials(); return; }
       const nx = nextStageAfter(st); if (nx) startStage(nx, 'tutorial'); else startStage(FREE_STAGE, 'free');
@@ -1114,7 +1127,7 @@ async function main() {
   // ============================================================ 使い方（動く図で、操作と機能を説明する。タイトルの「使い方」・上のバーの「？」・? キー）
   const howto = new HowTo({
     getContext: () => ({ table, icons: app.poseIcons || {}, poseFor: poseForChord }),          // 「駒の人型」のページの絵・例の駒・下の駒のカードの人型の絵
-    root: $('#howto'), canOpen: () => ['play', 'title', 'stages'].includes(app.state) && !libImport.isOpen,          // 取り込みの画面が開いているときは、開かない（タイトル・ステージ選択の上には、重ねる画面は1つだけ）
+    root: $('#howto'), canOpen: () => ['play', 'title', 'stages'].includes(app.state) && !libImport.isOpen && !(app.study && app.study.blind),          // 取り込みの画面が開いているときは、開かない（タイトル・ステージ選択の上には、重ねる画面は1つだけ）
     onOpen: () => {
       app.howtoPrev = app.state;
       if (app.input) app.input.cancel();
@@ -1169,13 +1182,13 @@ async function main() {
   };
   const theory = new TheoryCourse({
     root: $('#theory'), audio: theoryAudio, getSave: () => save, writeSave: () => writeSave(save), getTable: () => table,
-    canOpen: () => ['title', 'stages'].includes(app.state) && !howto.isOpen && !libImport.isOpen && !coach.isOpen,
+    canOpen: () => ['title', 'stages', 'study'].includes(app.state) && !howto.isOpen && !libImport.isOpen && !coach.isOpen,
     onOpen: () => {
       app.theoryPrev = app.state;
       stopDemo();
       if (app.engine) { app.engine.stop(); app.engine.setInstrument('piano'); soundMenu.refreshLabel(); }
       game.clear({ source: 'demo' });
-      app.state = 'theory'; hud.clearStamps(); screens.show('title', 'theory');
+      app.state = 'theory'; hud.clearStamps(); screens.show(app.study && app.study.active ? 'study' : 'title', 'theory');          // 調査の学習中は、調査の画面（#study）の上に開く
     },
     onClose: () => { screens.hide('theory'); showTitle(); const b = $('#title .menu button[data-act="theory"]'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { /* 何もしない */ } } },          // 閉じたら、「知る」のボタンにフォーカスを戻す（キーボードで続けられる）
     onTutorial: () => { screens.hide('theory'); startStage(STAGES[0], 'tutorial'); },
@@ -1227,6 +1240,7 @@ async function main() {
   // ステージの始まりに出す案内の一覧。基本の案内（遊ぶ画面・フリープレイ）を見たあと、「便利な機能」を足す: チュートリアルは、1つ以上クリアしたあと / フリープレイは、2回目から
   function tourIdsFor(mode) {
     const base = mode === 'free' ? ['play', 'free'] : ['play'];
+    if (app.study) return base;                                              // 調査中は、「便利な機能」（シークバー・音色・音量）は、出さない（学習と関係のない案内を、増やさない）
     const cleared = Object.keys(save.cleared || {}).length > 0;
     return base.every(tourSeen) && (mode === 'free' || cleared) ? base.concat('tips') : base;
   }
@@ -1296,10 +1310,42 @@ async function main() {
   $('#btn-device').addEventListener('click', () => { if (app.device.needsBridge) { app.device.connectBridge(); hud.toast('ブリッジを ESP32 につないでいます…'); } else app.device.toggle(); });
   $('#btn-device-hud').addEventListener('click', () => { if (app.device.needsBridge) { app.device.connectBridge(); hud.toast('ブリッジを ESP32 につないでいます…'); } else app.device.toggle(); });
 
+  // ============================================================ 調査モード（?study=pilot / main。docs/study_mode_spec.md）
+  //   ふだんの遊びでは、何も作らない。調査の画面（#study）は、ほかの画面の上に出す。ゲームの部品（盤・ステージ・理論の基礎）は、そのまま使う。進行は game/js/game/study/controller.js
+  //   調査の保存は、ふだんの遊びとは別（game/js/game/save.js の KEY）。参加者が変わるとき（同意のあと）は、まっさらにもどす
+  function showStudyBase() {                                                          // 調査の画面だけを出す（盤・ステージ・演奏は、止める）
+    closeOverlays(); stopDemo();
+    app.clearPending = null; hideClearBar();
+    app.state = 'study'; app.paused = false; app.demoToken++;
+    table.setMode('base'); setEditPick(false); chordMenu.close();
+    enterMode(null, 'free');
+    hud.clearStamps();
+    game.loadStage(FREE_STAGE, 'free'); game.demoMode = true;
+    game.setHints(false);
+    if (app.engine) app.engine.stop();
+    scene.setShift(0);
+    screens.show('study');
+  }
+  const studyMode = studyModeOf(location.search);
+  if (studyMode) {
+    const q = new URLSearchParams(location.search), skipms = Number(q.get('skipms'));
+    app.study = new StudyController({
+      mode: studyMode, app, ui: new StudyScreens({ root: $('#study'), mode: studyMode }), dev: q.get('dev') === '1', urlPid: q.get('pid') || '', skipAfterMs: skipms > 0 ? skipms : undefined,
+      host: {
+        showBase: showStudyBase,
+        startStage: (st, m) => startStage(st, m),
+        openTheory: (o) => theory.openGuided(o),
+        resetSave: () => { for (const k of Object.keys(save)) delete save[k]; Object.assign(save, resetSave()); writeSave(save); applyVolume(); applyHelp(); },
+        toast: (m) => hud.toast(m),
+        soundCheck: () => { if (app.muted || !theoryAudio.ok()) return false; const c = table.byName('Ⅰ'); if (!c) return false; app.engine.audition(c.id, undefined, 1.4); return true; },
+      },
+    });
+  }
+
   // ============================================================ 起動
   async function begin(withAudio) {
     if (app.state !== 'splash') return;
-    if (app.recorder && !app.recorder.ready) return;                                      // 記録つき: 初心者か経験者かを選ぶまで、始めない
+    if (app.recorder && !app.recorder.ready && !app.study) return;                        // 記録つき: 初心者か経験者かを選ぶまで、始めない（調査モードは、同意の画面から始まる）
     if (withAudio) {
       $('#btn-start').classList.add('hidden');
       try { await startAudio(); } catch (e) { console.error(e); hud.toast('音を読み込めませんでした。音なしで続けます'); }
@@ -1307,6 +1353,7 @@ async function main() {
     app.device.start();
     app.library.start();
     startCloud();
+    if (app.study) { app.study.start(); return; }                                          // 調査モード: タイトルではなく、説明と同意の画面から
     showTitle();
     openSharedLink();
   }

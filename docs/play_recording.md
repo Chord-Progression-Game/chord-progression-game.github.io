@@ -79,6 +79,7 @@ URL に `?rec=...` を付けたときだけ動く。**ふだんの遊びでは�
 | `perf` | 10秒ごとの、1コマの描く時間（中央値・90%）。重さの目安 |
 | `err` | ページのエラー |
 | `survey` / `end_rec` / `save` | 終わりの質問の答え・記録を終えた印・ファイルに書き出した |
+| `study_*` | **調査モード（`?study=pilot` / `main`。2026-12-19）**の出来事。`study_start`（参加者番号・テストの順番・問題集と質問と同意の版）・`study_resume`・`study_phase`・`study_survey`（質問のページごとの答え）・`study_answer`（テストの 1問: 選んだ答え・正誤・画面での位置・時間）・`study_test`・`study_practical`（実技: 8つの和音・ぶつかる場所の数）・`study_stage`・`study_stage_done`・`study_skip`・`study_result`・`study_free_*`・`study_end`。同意の前は、1行も残さない。分析は `tools/game_lab/analyze_study.py`（`docs/study_mode_spec.md` の 8章）|
 
 **記録しないもの**: 名前・メールなどの個人の情報・声・映像・画面の写真・入力した文字（質問の答えだけは、参加者が自分で書いたものとして残る）・位置情報。タイトルの背景のデモは、記録しない。
 

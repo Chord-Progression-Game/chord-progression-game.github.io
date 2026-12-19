@@ -29,6 +29,7 @@ export class MelodyView {
   // メロディを、帯に並べる（ステージが始まるとき）
   show(stage) {
     this.stage = stage;
+    this.blind = !!stage.blind;                                // 調査の実技: 和音に合うか・ぶつかるかの色・記号・点は、出さない（答えが分かってしまうため）。置いた和音の名前だけ
     const mel = stage.melody;
     const root = clear(this.root);
     const lo = Math.min(...mel.notes.map((n) => n[2])) - 1, hi = Math.max(...mel.notes.map((n) => n[2])) + 1;
@@ -36,7 +37,7 @@ export class MelodyView {
     this.title = h('span', { class: 'mr-title' }, stage.title);
     this.match = h('b', { class: 'mr-match' }, '0%');
     this.total = h('b', { class: 'mr-total' }, '+0');
-    this.doneBtn = h('button', { class: 'chip primary', id: 'btn-melody-done', onclick: () => this.onDone() }, 'できた！ 採点する');
+    this.doneBtn = h('button', { class: 'chip primary', id: 'btn-melody-done', onclick: () => this.onDone() }, stage.doneLabel || 'できた！ 採点する');
     const head = h('div', { class: 'mr-head' },
       h('b', { class: 'mr-label' }, 'MELODY'), this.title,
       h('span', { class: 'mr-stat' }, '相性 ', this.match, h('i', {}, '／ メロディの点 '), this.total),
@@ -75,6 +76,16 @@ export class MelodyView {
   // 盤が変わったとき: result = analysis.melody（core/melody.js の judgeMelody の結果）
   update(result) {
     if (!result || !this.stage) return;
+    if (this.blind) {                                          // 置いた和音の名前だけ（色・記号・点・音の棒の色は、更新しない）
+      result.steps.forEach((st, k) => {
+        const c = this.cols[k], chord = st.chord ? this.table.byName(st.chord) : null;
+        c.chord.textContent = chord ? chord.name : (st.hasNotes ? '？' : '');
+        c.chord.style.setProperty('--c', chord ? FN_VAR[chord.fn] || 'var(--line-2)' : 'var(--line-2)');
+        c.chord.classList.toggle('empty', !chord);
+        c.col.title = chord ? `${k + 1}番（${chord.name}）` : '';
+      });
+      return;
+    }
     const pct = Math.round(result.match * 100);
     this.match.textContent = `${pct}%`;
     this.total.textContent = signed(result.total);

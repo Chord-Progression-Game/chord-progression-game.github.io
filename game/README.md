@@ -154,7 +154,8 @@ game/
   js/ui/haptics.js      振動（スマホの手ごたえ。Android の navigator.vibrate。**iPhone は、本物のスイッチを、駒・盤にかぶせて、指で直接さわる方式**〔2026-12-01 夜。確認ページの C・D だけ効いた〕。?haptics=0 / ios-touch / ios。docs/haptics.md）
   js/ui/richtext.js     文の中の用語を、青い下線のボタンにする（game/glossary.js の用語集）
   js/ui/glossarypop.js  用語の説明のポップアップ（どこをタップしても閉じる）
-  js/net/recorder.js    遊びの記録（開発用。URL に ?rec=... を付けたときだけ。初心者・経験者の操作を、時刻つきで残す。docs/play_recording.md）
+  js/net/recorder.js    遊びの記録（開発用。URL に ?rec=... か ?study=... を付けたときだけ。初心者・経験者・調査の参加者の操作を、時刻つきで残す。docs/play_recording.md）
+  js/game/study/        **調査モード（?study=pilot / main）**: controller.js 進行役 / flow.js 段階・順番・保存 / items.js・itembank.js 知識テストの問題（itembank.js は tools/game_lab/gen_study_items.py が作る）/ survey.js 質問（Gold-MSI 日本語版「音楽的訓練」7項目ほか）と点の出しかた / scoring.js 採点・ゲイン・級 / practical.js 実技（メロディにコードをつける）/ texts.js 参加者に見せる文。画面は ui/studyscreens.js・css/study.css。docs/study_mode_spec.md の 8章
   audio/                ピアノ（21個）・ドラム（8個）の音。出どころは audio/CREDITS.md
   vendor/three/         three.js r168（MIT）を、そのまま置いてある（オフラインで動くように）
   test/                 ブラウザの中で動くテスト（下の「テスト」）
@@ -173,6 +174,7 @@ tools/game_lab/         gen_game_data.sh（ファーム → JSON）/ play.py（�
 - **メロディを足す・直す** → `js/game/melodies.js` の `SOURCES`（メロディは `E5:4 G5:4 | …` の文字。音名:長さ（マス。1ステップ = 8マス）。お手本 `answer` と説明も）。点数・判定の決まりは `js/core/melody.js`。`id` は保存に使うので、変えない。足したら、`docs/melody_mode.md` の表も更新する（自動テストが、データの長さ・音域・お手本の相性を確かめる）。
 - **自動メロディのルール・作風** → `js/core/automelody.js`（`CELLS` = リズムの型 / `STYLES` = 作風 / `AUTO` = 音域・9th の上限・何通りから選ぶか / `tasteScore` = できばえの式 / `checkRules` = 決まりの検査）。`docs/melody_studio.md` も更新する。
 - **駒の上の人型の姿勢・大きさ・割り当て** → 姿勢の表は `js/core/figuredata.js` の `POSES`（関節の角度。`python3 tools/game_lab/figure_sheet.py 出力.png view=front` で、全姿勢を1枚に撮って見る）/ 割り当ては `js/core/figuremap.js`（`poseForChord`・`TRICK_POSES`）/ 大きさ・倒す角度は `js/render/scene.js` の `FIGURE_SCALE`・`js/render/figure.js` の `TILT`。`docs/figure_poses.md` も更新する。URL に `?figures=0` で、これまでの形（球・立方体・三角錐・ひし形）。
+- **調査モード（学習の前後テスト）を使う・直す** → URL に `?study=pilot`（パターン A）/ `?study=main`（パターン B）。`&k=合言葉`（自動で届く）・`&pid=P0101`・`&dev=1`（段階へ移るパネル）・`&fresh=1`。流れ・記録・分析・仮の値は `docs/study_mode_spec.md` の 8章。問題を直す → 手もとの `docs/study_drafts/gen_items.py`（GitHub に上げない）→ `python3 tools/game_lab/gen_study_items.py` で `itembank.js` を作り直す。分析は `python3 tools/game_lab/analyze_study.py --out 出力フォルダ`。
 - **遊びの記録（開発用）を使う・直す** → URL に `?rec=1`（始める前に、初心者か経験者かを選ぶ）/ `?rec=novice&pid=B01`。記録の中身・保存先・分析のしかたは `docs/play_recording.md`。分析は `python3 tools/game_lab/analyze_sessions.py`。
 - **ドライブシンセの立ち上がり・歪み** → `js/audio/instruments.js` の `PUMP_ONSET` / `PUMP_POWER`（立ち上がり）、`DRIVE_K` / `DRIVE_BIAS`（歪み）。
 
@@ -195,6 +197,8 @@ python3 tools/host_tests/test_round17_ui.py          # 第15弾 4回目: 振動�
 python3 tools/host_tests/test_round19_ui.py          # 第17〜18弾: iPhone の振動のスイッチ・ヒントの既定（フリープレイ ON・チュートリアル OFF）・スライドのポップアップ・用語の青い下線（全画面）・弱進行
 python3 tools/host_tests/test_round16_ui.py          # 第15弾 3回目: 入口の作り直し（▶ お手本を聴く・目標の文・理論の助け ON/OFF）
 python3 tools/host_tests/test_round15_ui.py          # 第15弾: 点が動いた理由の札・得点の横の増減・右の欄の足し算・演奏が通る技の光
+python3 tools/host_tests/test_round34_ui.py          # 第34弾: 調査モード（?study=pilot / main）。同意・背景・テスト・実技・理論（調査用）・チュートリアル・結果・記録・再開・スマホ
+python3 tools/host_tests/test_analyze_study.py       # 第34弾: 調査モードの分析の道具（参加者ごとのまとめ・成長カード・CSV。Chrome なし）
 python3 tools/host_tests/test_recorder_ui.py        # 第14弾: 遊びの記録（?rec=...）を、本物の Chrome で。選ぶ画面・記録・質問・保存・分析
 python3 tools/host_tests/test_cloud_sync.py         # 全端末への共有: ブリッジが書く側（にせの Firebase）
 python3 tools/host_tests/test_cloud_game.py         # 全端末への共有: ゲームが読む側（にせの Firebase。本物の Chrome）

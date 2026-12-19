@@ -69,8 +69,10 @@ function run(argv) {
 """
 
 
-def build_url(site, key, cohort="", pid=""):
+def build_url(site, key, cohort="", pid="", study=""):
     site = site.rstrip("/") + "/"
+    if study:                                                                # 学習調査（?study=pilot / main）。参加者番号は、画面が決める（pid があれば、それ）
+        return "%s?study=%s%s&k=%s" % (site, study, ("&pid=" + pid) if pid else "", key)
     if cohort:
         return "%s?rec=%s%s&k=%s" % (site, cohort, ("&pid=" + pid) if pid else "", key)
     return "%s?rec=1&k=%s" % (site, key)
@@ -257,7 +259,8 @@ def main(argv=None):
     ap.add_argument("--ecc", default="Q", choices=["L", "M", "Q", "H"], help="誤り訂正の強さ（既定 Q）")
     ap.add_argument("--site", default=SITE, help="公開ページの URL（既定: %s）" % SITE)
     ap.add_argument("--cohort", default="", choices=["", "novice", "expert"], help="決めておく種類（なければ、本人が選ぶ）")
-    ap.add_argument("--pid", default="", help="参加者の呼び名（--cohort と一緒に。英数字・_・- で 12文字まで）")
+    ap.add_argument("--study", default="", choices=["", "pilot", "main"], help="学習調査のリンク（pilot = パターン A・main = パターン B）。題は「学習調査用URL」になる")
+    ap.add_argument("--pid", default="", help="参加者の呼び名（--cohort か --study と一緒に。英数字・_・- で 12文字まで）")
     ap.add_argument("--rec-config", default=None, help="合言葉の場所（既定: ~/Library/Application Support/ChordToy/rec.json）")
     ap.add_argument("--no-check", action="store_true", help="できたものを読み取って確かめるのを、省く")
     a = ap.parse_args(argv)
@@ -265,14 +268,17 @@ def main(argv=None):
     if not cfg:
         print("合言葉が見つかりません。先に、python3 tools/game_lab/rec_cloud.py setup を実行してください。")
         return 1
-    if a.pid and not a.cohort:
-        print("--pid は、--cohort（novice か expert）と一緒に付けてください。")
+    if a.pid and not a.cohort and not a.study:
+        print("--pid は、--cohort（novice か expert）か --study（pilot か main）と一緒に付けてください。")
         return 1
+    if a.study:
+        global TITLE
+        TITLE = "学習調査用URL"
     pid = re.sub(r"[^A-Za-z0-9_-]", "", a.pid)[:12]
-    url = build_url(a.site, cfg["key"], a.cohort, pid)
+    url = build_url(a.site, cfg["key"], a.cohort, pid, a.study)
     modules = make_qr(url, a.ecc)
     print("QR コード: バージョン %d・%d×%d 点・誤り訂正 %s／リンク: %s" % (version_of(modules), len(modules), len(modules), a.ecc, mask_url(url)))
-    base = a.name + ("_" + pid if pid else "")
+    base = a.name + ("_study_" + a.study if a.study else "") + ("_" + pid if pid else "")
     bad = 0
     for key in a.layout:
         lay = LAYOUTS[key]

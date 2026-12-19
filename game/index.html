@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="./css/theory.css">
 <link rel="stylesheet" href="./css/piece.css">
 <link rel="stylesheet" href="./css/mobile.css">
+<link rel="stylesheet" href="./css/study.css">
 <script>window.__errors = []; addEventListener("error", (e) => window.__errors.push(String(e.message || e.error))); addEventListener("unhandledrejection", (e) => window.__errors.push("promise: " + String(e.reason && e.reason.stack || e.reason)));</script>
 <script>
   // ダブルクリックで開く（file://）と、ブラウザが部品の読み込みを止めて、何も動かない。そのときは、やり方を画面に出す
@@ -156,6 +157,8 @@
       <button data-act="howto">使い方</button>
       <button data-act="tour">機能の案内</button>
       <button data-act="restart">このステージをやりなおす</button>
+      <button data-act="study-skip">このステージをとばす（調査用）</button>
+      <button data-act="study-end">調査を終える</button>
       <button data-act="stages" id="pause-stages">チュートリアルを選ぶ</button>
       <button data-act="title">タイトルへ</button>
     </div>
@@ -182,6 +185,8 @@
   <section id="slides" class="screen modal hidden"></section>
   <!-- 音楽理論の基礎（7つの章。さわって学ぶ）。中身は ui/theorycourse.js が作る -->
   <section id="theory" class="screen modal hidden"></section>
+  <!-- 調査モード（?study=pilot / main）の画面（説明・同意・質問・テスト・結果）。中身は ui/studyscreens.js が作る -->
+  <section id="study" class="screen hidden"></section>
   <div id="gl-layer" class="gl-layer hidden" aria-live="polite"></div>
 
   <!-- 結果 -->

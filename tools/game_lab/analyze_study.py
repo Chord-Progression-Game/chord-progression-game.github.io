@@ -1,0 +1,326 @@
+# -*- coding: utf-8 -*-
+"""
+調査モード（ゲームの ?study=pilot / main）の記録を、参加者ごとにまとめる（1人ずつの成長カード・全員の表）。
+使い方:
+  python3 tools/game_lab/analyze_study.py                       # 既定の保存先（~/Library/Application Support/ChordToy/sessions）の、すべて
+  python3 tools/game_lab/analyze_study.py 記録.jsonl フォルダ     # ファイル・フォルダを指す（公開ページから「保存」したものなど）
+  python3 tools/game_lab/analyze_study.py --out 出力フォルダ     # study_report.md・study_participants.csv・study_answers.csv・growth_<番号>.html を書く
+  オプション: --include-test（参加者番号が T・DEV で始まる人・?dev=1 の人も、入れる）/ --threshold 7（区分の軸2の、事前テストのしきい値。パイロットのあとに決めて、固定する）/ --min-minutes 15（短すぎる記録の目安）
+標準の Python だけで動く。読むだけ（記録は変えない）。記録の中身・読み方は docs/play_recording.md・docs/study_mode_spec.md
+・同じ参加者番号の記録は、1人にまとめる（途中で、閉じて、続きから再開した人）
+・有意差ではなく、1人ずつの「これだけ伸びた」を主に出す（ゼミ 12/16 の方針）。区分ごとは、平均と範囲だけ
+※ 点の出しかたは、ゲームの game/js/game/study/{scoring,survey}.js と同じ（正答の数・規格化ゲイン・音楽的訓練の点・SUS）。級のしきい値は、パイロットの点を見て決めるまでの、仮の値
+"""
+import argparse
+import csv
+import datetime
+import glob
+import html
+import json
+import os
+import re
+import statistics
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from analyze_sessions import read_lines, DEFAULT_DIR  # noqa: E402
+
+LEVEL_TABLE = [6, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1]            # 正答 0〜12 → 級（仮）
+CHAPTER_NAMES = {"c1": "音名と音程", "c2": "スケール", "c3": "色々なスケール", "c4": "ダイアトニックコード", "c5": "4和音", "cfn": "コードの働き", "c6": "コード進行", "t01": "Ⅴ-Ⅰ終止", "t04": "ツーファイブワン"}
+GROUP_NAMES = {1: "① 未経験・理論なし", 2: "② 経験あり・理論なし", 3: "③ 理論あり", 4: "別に報告（経験なし・理論あり）"}
+TEST_PID = re.compile(r"^(t|dev|test)", re.I)
+PHASE_ORDER = ["intro", "bg", "selfpre", "pre_test", "pre_prac", "learn_theory", "mid", "learn_tutorial", "post_prac", "selfpost", "post_test", "post_survey", "result", "free", "end"]
+
+
+def level_of(correct, total=12):
+    if correct is None or not total:
+        return None
+    k = max(0, min(12, int(round(correct / total * 12 + 1e-9))))
+    return LEVEL_TABLE[k]
+
+
+def gain_of(pre, post, mx):
+    if pre is None or post is None or not mx or pre >= mx:
+        return None
+    return (post - pre) / (mx - pre)
+
+
+def mt_score(bg):
+    """音楽的訓練（Gold-MSI-J の 7項目。7〜49）。M1・M2 は 8 − 答え / M3〜M7 は 選択肢の番号 + 1。そろわなければ None"""
+    parts = []
+    for q in ("M1", "M2", "M3", "M4", "M5", "M6", "M7"):
+        v = bg.get(q)
+        if not isinstance(v, (int, float)):
+            return None
+        parts.append(8 - v if q in ("M1", "M2") else v + 1)
+    return sum(parts)
+
+
+def sus_score(post):
+    s = 0
+    for i in range(1, 11):
+        v = post.get("U%d" % i)
+        if not isinstance(v, (int, float)):
+            return None
+        s += (v - 1) if i % 2 == 1 else (5 - v)
+    return s * 2.5
+
+
+def axes(bg, pre_correct, threshold):
+    m3, m6, k2, k3 = bg.get("M3"), bg.get("M6"), bg.get("K2"), bg.get("K3")
+    exp = None if m3 is None or m6 is None else (m3 >= 2 or m6 >= 3)
+    thy = None if k2 is None or k3 is None or pre_correct is None else (k3 >= 3 and k2 >= 3 and pre_correct >= threshold)
+    if exp is None or thy is None:
+        return exp, thy, None
+    group = (3 if exp else 4) if thy else (2 if exp else 1)
+    return exp, thy, group
+
+
+def mean(xs):
+    xs = [x for x in xs if x is not None]
+    return sum(xs) / len(xs) if xs else None
+
+
+# ---------------------------------------------------------------- 読み込み
+def paths_from(args):
+    out = []
+    for a in args or [DEFAULT_DIR]:
+        if os.path.isdir(a):
+            out += sorted(glob.glob(os.path.join(a, "*.jsonl")))
+        elif os.path.isfile(a):
+            out.append(a)
+    return out
+
+
+def load_participants(files):
+    """ファイル → 参加者（同じ番号は、1人）。調査の記録（study_start がある）だけ"""
+    people = {}
+    for path in files:
+        lines = read_lines(path)
+        st = next((d for d in lines if d["e"] == "study_start"), None)
+        rs = next((d for d in lines if d["e"] == "study_resume"), None)          # 途中で閉じて、続きから再開した記録は、study_start がなく、study_resume から始まる
+        if not st and not rs:
+            continue
+        head = next((d for d in lines if d["e"] == "session"), {})
+        first = st or rs
+        pid = first.get("pid") or head.get("pid") or os.path.basename(path)
+        p = people.setdefault(pid, {"pid": pid, "mode": first.get("mode") or head.get("study"), "sessions": [], "start": first, "head": head})
+        p["sessions"].append({"file": os.path.basename(path), "at": head.get("at", ""), "lines": lines, "head": head})
+    for p in people.values():
+        p["sessions"].sort(key=lambda s: s["at"])
+        p["start"] = next((d for s in p["sessions"] for d in s["lines"] if d["e"] == "study_start"), p["start"])          # 最初の記録の study_start（なければ、再開の行）
+        p["head"] = p["sessions"][0]["head"] or p["head"]
+    return list(people.values())
+
+
+# ---------------------------------------------------------------- 1人ぶんのまとめ
+def summarize(p, threshold=7, min_minutes=15):
+    ev = [(i, d) for i, s in enumerate(p["sessions"]) for d in s["lines"]]
+    st = p["start"]
+    forms, mels = st.get("forms") or ["A", "B"], st.get("melodies") or ["m01", "m02"]
+    ans = {"pre": {}, "mid": {}, "post": {}}
+    surveys, prac, stages = {}, {}, []
+    skips = 0
+    for _, d in ev:
+        e = d["e"]
+        if e == "study_answer":
+            ans.setdefault(d["kind"], {})[d["id"]] = d
+        elif e == "study_survey":
+            surveys.setdefault(d["key"], {}).update(d.get("answers") or {})
+        elif e == "study_practical":
+            prac[d["kind"]] = d
+        elif e == "study_stage_done":
+            stages.append((d.get("id"), d.get("ms")))
+        elif e == "study_skip":
+            skips += 1
+    flags = {"dev": bool(st.get("dev")) or any(d["e"] == "study_dev_jump" for _, d in ev), "resumed": sum(1 for _, d in ev if d["e"] == "study_resume"), "finished": any(d["e"] == "study_end" for _, d in ev)}
+
+    def score(kind):
+        a = ans.get(kind, {})
+        ch = {}
+        for d in a.values():
+            c = ch.setdefault(d.get("ch", "?"), [0, 0])
+            c[1] += 1
+            c[0] += 1 if d.get("correct") else 0
+        return {"correct": sum(1 for d in a.values() if d.get("correct")), "answered": len(a), "dontKnow": sum(1 for d in a.values() if d.get("choice") is None), "byCh": ch, "ms": sum(d.get("ms", 0) for d in a.values())}
+
+    pre, mid, post = score("pre"), score("mid"), score("post")
+    n_pre = 12 if pre["answered"] else None
+    n_post = 12 if post["answered"] else None
+    pre_c = pre["correct"] if pre["answered"] else None
+    post_c = post["correct"] if post["answered"] else None
+    # 段階の時間（分）: 段階に入ってから、次の段階に入るまで（同じ記録の中）。最後の段階は、その記録の最後の行まで
+    dur = {}
+    for i, s in enumerate(p["sessions"]):
+        phs = [(d["t"], d["phase"]) for d in s["lines"] if d["e"] == "study_phase"]
+        end_t = s["lines"][-1].get("t", 0) if s["lines"] else 0
+        for k, (t, ph) in enumerate(phs):
+            t2 = phs[k + 1][0] if k + 1 < len(phs) else end_t
+            dur[ph] = dur.get(ph, 0) + max(0, t2 - t) / 60000.0
+    total = sum(dur.values())
+    bg, post_s = surveys.get("bg", {}), surveys.get("post", {})
+    exp, thy, group = axes(bg, pre_c, threshold)
+    sp, so = surveys.get("selfpre", {}), surveys.get("selfpost", {})
+    h = p["head"] or {}
+    status = "完了" if flags["finished"] else "途中"
+    if flags["finished"] and total < min_minutes:
+        status = "短すぎ"
+    clash = lambda k: prac[k]["clash"] if k in prac else None  # noqa: E731
+    unfit = lambda k: (prac[k]["clash"] + prac[k].get("mixed", 0)) if k in prac else None  # noqa: E731          # 合わない場所 = ぶつかる（×）+ △。運まかせで平均 2.15 か所・効果量の目安 2.0（ぶつかるだけは 1.5）で、感度が高い
+    return {
+        "pid": p["pid"], "mode": p["mode"], "status": status, "flags": flags, "sessions": len(p["sessions"]), "at": (p["sessions"][0]["at"] if p["sessions"] else ""), "forms": forms, "melodies": mels,
+        "pre": pre, "mid": mid, "post": post, "diff": None if pre_c is None or post_c is None else post_c - pre_c, "gain": gain_of(pre_c, post_c, 12 if n_pre and n_post else None),
+        "levelPre": level_of(pre_c) if pre_c is not None else None, "levelPost": level_of(post_c) if post_c is not None else None,
+        "clashPre": clash("pre"), "clashPost": clash("post"), "unfitPre": unfit("pre"), "unfitPost": unfit("post"), "prac": prac, "mt": mt_score(bg), "exp": exp, "theory": thy, "group": group, "sus": sus_score(post_s),
+        "P": {k: post_s.get(k) for k in ("P1", "P2", "P3", "P4", "P5")}, "selfPre": sp, "selfPost": so, "free": {k: post_s.get(k, "") for k in ("F1", "F2", "F3", "O1")},
+        "minutes": {k: round(v, 2) for k, v in dur.items()}, "total": round(total, 2), "stages": stages, "skips": skips, "w": h.get("w"), "h": h.get("h"), "touch": h.get("touch"), "ua": (h.get("ua") or "")[:60],
+        "bank": st.get("bank"), "survey": st.get("survey"), "consent": st.get("consent"),
+    }
+
+
+# ---------------------------------------------------------------- 出力
+def fmt(x, d=2):
+    return "—" if x is None else (("%." + str(d) + "f") % x if isinstance(x, float) else str(x))
+
+
+def csv_rows(rs):
+    cols = ["pid", "mode", "status", "at", "sessions", "resumed", "forms_pre", "forms_post", "mel_pre", "mel_post", "pre", "mid", "post", "diff", "gain", "level_pre", "level_post", "clash_pre", "clash_post", "unfit_pre", "unfit_post",
+            "mt", "exp_axis", "theory_axis", "group", "sus", "P1", "P2", "P3", "P4", "P5", "S1_pre", "S2_pre", "S1_post", "S2_post", "min_theory", "min_tutorial", "min_total", "skips", "w", "h", "touch"]
+    rows = [cols]
+    for r in rs:
+        m = r["minutes"]
+        rows.append([r["pid"], r["mode"], r["status"], r["at"], r["sessions"], r["flags"]["resumed"], r["forms"][0], r["forms"][1], r["melodies"][0], r["melodies"][1], r["pre"]["correct"] if r["pre"]["answered"] else "",
+                     r["mid"]["correct"] if r["mid"]["answered"] else "", r["post"]["correct"] if r["post"]["answered"] else "", fmt(r["diff"]), fmt(r["gain"], 3), fmt(r["levelPre"]), fmt(r["levelPost"]), fmt(r["clashPre"]), fmt(r["clashPost"]), fmt(r["unfitPre"]), fmt(r["unfitPost"]),
+                     fmt(r["mt"]), fmt(r["exp"]), fmt(r["theory"]), fmt(r["group"]), fmt(r["sus"], 1), *[fmt(r["P"][k]) for k in ("P1", "P2", "P3", "P4", "P5")], fmt(r["selfPre"].get("S1")), fmt(r["selfPre"].get("S2")),
+                     fmt(r["selfPost"].get("S1")), fmt(r["selfPost"].get("S2")), m.get("learn_theory", ""), m.get("learn_tutorial", ""), r["total"], r["skips"], r["w"] or "", r["h"] or "", r["touch"] if r["touch"] is not None else ""])
+    return rows
+
+
+def answer_rows(people):
+    rows = [["pid", "kind", "item", "tpl", "ch", "level", "correct", "choice", "pos", "ms"]]
+    for p in people:
+        seen = {}
+        for s in p["sessions"]:
+            for d in s["lines"]:
+                if d["e"] == "study_answer":
+                    seen[(d["kind"], d["id"])] = d
+        for (k, i), d in sorted(seen.items()):
+            rows.append([p["pid"], k, i, d.get("tpl", ""), d.get("ch", ""), d.get("level", ""), d.get("correct", ""), "" if d.get("choice") is None else d["choice"], d.get("pos", ""), d.get("ms", "")])
+    return rows
+
+
+def md_report(rs, threshold):
+    done = [r for r in rs if r["status"] == "完了"]
+    o = ["# 調査（?study）の記録の分析（%d人。完了 %d・途中 %d・短すぎ %d）" % (len(rs), len(done), sum(1 for r in rs if r["status"] == "途中"), sum(1 for r in rs if r["status"] == "短すぎ")), "",
+         "※ 有意差ではなく、1人ずつの「これだけ伸びた」を見る。区分ごとは、平均と範囲だけ。級のしきい値・区分の軸2のしきい値（事前 %d 点以上）は、パイロットのあとに決めて固定する（いまは仮）。" % threshold, "",
+         "## 1人ずつ", "", "| 番号 | 種類 | 状態 | 事前 | 途中(4) | 事後 | 差 | ゲイン | 級 | ぶつかる場所 | ぶつかる+△ | 音楽的訓練 | 区分 | SUS | 時間(分) | 形 | 順 |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for r in rs:
+        lv = "%s→%s" % (fmt(r["levelPre"]), fmt(r["levelPost"])) if r["levelPre"] is not None else "—"
+        o.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s→%s | %s→%s | %s | %s | %s | %s | %s→%s | %s |" % (
+            r["pid"], {"pilot": "A（パイロット）", "main": "B（本番）"}.get(r["mode"], r["mode"]), r["status"], fmt(r["pre"]["correct"] if r["pre"]["answered"] else None), fmt(r["mid"]["correct"] if r["mid"]["answered"] else None),
+            fmt(r["post"]["correct"] if r["post"]["answered"] else None), fmt(r["diff"]), fmt(r["gain"], 2), lv, fmt(r["clashPre"]), fmt(r["clashPost"]), fmt(r["unfitPre"]), fmt(r["unfitPost"]), fmt(r["mt"]), GROUP_NAMES.get(r["group"], "—"), fmt(r["sus"], 1), fmt(r["total"], 0),
+            r["forms"][0], r["forms"][1], "%s→%s" % tuple(r["melodies"])))
+    o += ["", "## 区分ごと（完了した人だけ。平均と範囲）", "", "| 区分 | 人数 | 事前 平均（範囲）| 事後 平均（範囲）| 差 平均 |", "|---|---|---|---|---|"]
+    for g in (1, 2, 3, 4):
+        xs = [r for r in done if r["group"] == g and r["diff"] is not None]
+        if not xs:
+            continue
+        pr, po = [r["pre"]["correct"] for r in xs], [r["post"]["correct"] for r in xs]
+        o.append("| %s | %d | %.1f（%d〜%d）| %.1f（%d〜%d）| %+.1f |" % (GROUP_NAMES[g], len(xs), mean(pr), min(pr), max(pr), mean(po), min(po), max(po), mean([r["diff"] for r in xs])))
+    undecided = [r for r in done if r["group"] is None]
+    if undecided:
+        o.append("| （区分が決まらない）| %d | | | |" % len(undecided))
+    o += ["", "## 形（A / B）の難しさのちがい（半数ずつ入れかえてある。完了した人だけ）", ""]
+    for f in ("A", "B"):
+        xs = [r["pre"]["correct"] for r in done if r["forms"][0] == f and r["pre"]["answered"]] + [r["post"]["correct"] for r in done if r["forms"][1] == f and r["post"]["answered"]]
+        o.append("- %s 形: 平均 %s 点（%d 件）" % (f, fmt(mean(xs), 2), len(xs)))
+    o += ["", "## 章ごとの正答（完了した人の合計。事前 → 事後）", ""]
+    chs = sorted({c for r in done for k in ("pre", "post") for c in r[k]["byCh"]})
+    for c in chs:
+        a = [sum(r["pre"]["byCh"].get(c, [0, 0])[i] for r in done) for i in (0, 1)]
+        b = [sum(r["post"]["byCh"].get(c, [0, 0])[i] for r in done) for i in (0, 1)]
+        o.append("- %s（%s）: %d / %d → %d / %d" % (CHAPTER_NAMES.get(c, c), c, a[0], a[1], b[0], b[1]))
+    o += ["", "## 自由記述（個人が分かる語が、ないか、確かめてから、使う）", ""]
+    for r in rs:
+        fr = r["free"]
+        if any(fr.values()):
+            o.append("- %s: 迷った「%s」/ よかった「%s」/ 要望「%s」/ 観察メモ「%s」" % (r["pid"], fr["F1"], fr["F2"], fr["F3"], fr["O1"]))
+    return "\n".join(o) + "\n"
+
+
+def growth_html(r):
+    """1人ぶんの成長カード（単独の HTML。外のファイルを使わない）"""
+    pre, mid, post = r["pre"], r["mid"], r["post"]
+    pc = lambda s, n: None if not s["answered"] else round(s["correct"] / n * 100)  # noqa: E731
+    pts = [("学ぶ前", pc(pre, 12)), ("途中", pc(mid, 4)), ("学んだあと", pc(post, 12))]
+    x = lambda i: 50 + i * 120  # noqa: E731
+    y = lambda v: 110 - v * 0.9  # noqa: E731
+    path = " ".join("%d,%d" % (x(i), y(v)) for i, (_, v) in enumerate(pts) if v is not None)
+    dots = "".join('<circle cx="%d" cy="%d" r="5"/><text x="%d" y="%d" class="v">%d%%</text>' % (x(i), y(v), x(i), y(v) - 10, v) for i, (_, v) in enumerate(pts) if v is not None)
+    labels = "".join('<text x="%d" y="128" class="l">%s</text>' % (x(i), n) for i, (n, _) in enumerate(pts))
+    chs = sorted(set(pre["byCh"]) | set(post["byCh"]))
+    bars = "".join('<div class="ch"><span>%s</span><b><i class="a" style="width:%d%%"></i><i class="b" style="width:%d%%"></i></b><em>%d/%d → %d/%d</em></div>' % (
+        html.escape(CHAPTER_NAMES.get(c, c)), (pre["byCh"].get(c, [0, 1])[0] / max(1, pre["byCh"].get(c, [0, 1])[1])) * 100, (post["byCh"].get(c, [0, 1])[0] / max(1, post["byCh"].get(c, [0, 1])[1])) * 100,
+        *pre["byCh"].get(c, [0, 0]), *post["byCh"].get(c, [0, 0])) for c in chs)
+    lv = '<p class="lv">コード力 <b>%s級</b> → <b>%s級</b>（仮のしきい値）</p>' % (r["levelPre"], r["levelPost"]) if r["mode"] == "main" and r["levelPre"] else ""
+    css = ("body{font-family:'Hiragino Sans',sans-serif;background:#131210;color:#f1ebdd;max-width:40rem;margin:2rem auto;padding:0 1rem;line-height:1.7}h1{font-size:1.5rem}.big{display:flex;gap:1.5rem;align-items:baseline}.big b{font-size:3rem}.big .post{color:#f2c14e}"
+           ".ch{display:grid;grid-template-columns:9rem 1fr auto;gap:.6rem;align-items:center;font-size:.85rem}.ch b{position:relative;height:.9rem;background:#262320;display:block}.ch i{position:absolute;left:0;height:50%}.ch .a{top:0;background:#7d7769}.ch .b{top:50%;background:#f2c14e}"
+           "svg{width:100%;max-width:26rem}svg polyline{fill:none;stroke:#f2c14e;stroke-width:2.5}svg circle{fill:#131210;stroke:#f2c14e;stroke-width:2.5}svg .v{fill:#f1ebdd;font-size:11px;text-anchor:middle}svg .l{fill:#aaa393;font-size:10.5px;text-anchor:middle}.lv b{color:#f2c14e}.note{color:#aaa393;font-size:.85rem}")
+    prac = ""
+    if r["clashPre"] is not None and r["clashPost"] is not None:
+        prac = "<p>メロディにコードをつける: ぶつかる場所 <b>%d か所 → %d か所</b>（△もふくめて %s か所 → %s か所）</p>" % (r["clashPre"], r["clashPost"], r["unfitPre"], r["unfitPost"])
+    return ('<!doctype html><meta charset="utf-8"><title>成長カード %s</title><style>%s</style><h1>成長カード（参加者番号 %s）</h1><div class="big"><div>学ぶ前 <b>%s</b>/12</div><div class="post">学んだあと <b>%s</b>/12</div><div>差 <b>%s</b></div></div>%s'
+            '<svg viewBox="0 0 300 140"><line x1="20" y1="110" x2="290" y2="110" stroke="#5c5648"/><polyline points="%s"/>%s%s</svg><p class="note">途中の短いテストは 4問なので、目安です。</p><h2>分野ごと（灰色 = 学ぶ前・黄色 = 学んだあと）</h2>%s%s'
+            '<p class="note">学習にかかった時間: 音楽理論の基礎 %s分 ／ チュートリアル %s分。素点を主に見ます（問題の形 %s → %s）。</p>') % (
+        html.escape(r["pid"]), css, html.escape(r["pid"]), fmt(pre["correct"] if pre["answered"] else None), fmt(post["correct"] if post["answered"] else None), fmt(r["diff"]), lv, path, dots, labels, bars, prac,
+        r["minutes"].get("learn_theory", "—"), r["minutes"].get("learn_tutorial", "—"), r["forms"][0], r["forms"][1])
+
+
+def write_outputs(rs, people, out, threshold):
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, "study_participants.csv"), "w", encoding="utf-8-sig", newline="") as f:
+        csv.writer(f).writerows(csv_rows(rs))
+    with open(os.path.join(out, "study_answers.csv"), "w", encoding="utf-8-sig", newline="") as f:
+        csv.writer(f).writerows(answer_rows(people))
+    with open(os.path.join(out, "study_report.md"), "w", encoding="utf-8") as f:
+        f.write(md_report(rs, threshold))
+    for r in rs:
+        if r["pre"]["answered"] or r["post"]["answered"]:
+            with open(os.path.join(out, "growth_%s.html" % re.sub(r"[^A-Za-z0-9_-]", "_", r["pid"])), "w", encoding="utf-8") as f:
+                f.write(growth_html(r))
+
+
+def analyze_files(files, include_test=False, threshold=7, min_minutes=15):
+    people = load_participants(files)
+    keep = [p for p in people if include_test or not (TEST_PID.match(p["pid"]) or bool(p["start"].get("dev")) or any(d["e"] == "study_dev_jump" for s in p["sessions"] for d in s["lines"]))]
+    keep.sort(key=lambda p: p["sessions"][0]["at"] if p["sessions"] else "")
+    return keep, [summarize(p, threshold, min_minutes) for p in keep]
+
+
+def main():
+    ap = argparse.ArgumentParser(description="調査モードの記録を、参加者ごとにまとめる")
+    ap.add_argument("paths", nargs="*", help="記録（.jsonl）かフォルダ。なければ、既定の保存先")
+    ap.add_argument("--out", help="結果（Markdown・CSV・成長カード）を書くフォルダ")
+    ap.add_argument("--include-test", action="store_true", help="参加者番号が T・DEV で始まる人・?dev=1 の人も、入れる")
+    ap.add_argument("--threshold", type=int, default=7, help="区分の軸2: 事前テストのしきい値（パイロットのあとに決める）")
+    ap.add_argument("--min-minutes", type=float, default=15, help="これより短い記録は「短すぎ」")
+    a = ap.parse_args()
+    files = paths_from(a.paths)
+    if not files:
+        print("記録（.jsonl）が見つかりません。保存先: %s" % DEFAULT_DIR)
+        return 1
+    people, rs = analyze_files(files, a.include_test, a.threshold, a.min_minutes)
+    if not rs:
+        print("調査の記録（?study）が、見つかりません（テストの記録だけなら、--include-test）")
+        return 1
+    text = md_report(rs, a.threshold)
+    print(text)
+    if a.out:
+        write_outputs(rs, people, a.out, a.threshold)
+        print("書きました: %s（study_report.md・study_participants.csv・study_answers.csv・growth_*.html）" % a.out)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

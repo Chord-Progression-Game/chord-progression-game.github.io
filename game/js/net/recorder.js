@@ -1,4 +1,5 @@
 // 遊びの記録（開発用）。URL に ?rec=novice（初心者）/ expert（経験者）/ 1（始める前に選ぶ）を付けたときだけ動く。ふだんの遊びでは、何もしない。
+//   調査モード（?study=pilot / main。game/js/game/study/）のときも動く: 同意の画面で「協力する」を押すまで、何も記録しない。終わるときは、調査の進行役（study/controller.js）が finishStudy() を呼ぶ
 //   ・ゲームの出来事（駒・判定・点・ヒント・画面）と、画面の操作（クリック・キー・指やマウスの動き・画面の大きさ）を、時刻つきで、1行ずつ（JSONL）残す
 //   ・名前・声・映像・入力した文字は、記録しない。参加者の呼び名（B01 など）は、観察する人が付ける
 //   ・送り先（sink）は、次の3つのどれか:
@@ -10,12 +11,13 @@
 //   ・分析は tools/game_lab/analyze_sessions.py。使い方・記録の中身は docs/play_recording.md
 import { bridgeAvailable } from './device.js';
 import { loadCloudConfig } from './cloud.js';
+import { modeOf } from '../game/study/flow.js';
 import { $, h } from '../ui/dom.js';
 
 export const RECORDER_VERSION = 1;
 export const REC_CLOUD_PATH = 'chordlines/rec';
 export const REC_KEY_OK = /^[A-Za-z0-9_-]{8,40}$/;
-const COHORTS = { novice: '初心者', expert: '経験者', dev: '開発' };
+const COHORTS = { novice: '初心者', expert: '経験者', dev: '開発', study: '調査' };
 const KEY_PENDING = 'chordlines.rec.pending';
 const FLUSH_MS = 2000, MOVE_MS = 90, HOVER_MS = 400, STATE_MS = 250, PERF_MS = 10000;
 const CHUNK_LINES = 800, CHUNK_CHARS = 150000;            // 1回に送る量（Firebase のルールでは、1かたまり 200000 文字まで）
@@ -24,12 +26,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ?rec=... の読み取り。記録しないときは null。k = 記録用の合言葉（あれば、Firebase へ送る）
 export function recordingRequest(search = (typeof location !== 'undefined' ? location.search : '')) {
   const q = new URLSearchParams(search);
-  if (!q.has('rec')) return null;
+  const study = modeOf(search);                                           // ?study=pilot / main（調査モード）。参加者の種類は、調査の進行役が決める（cohort = 'study'）
+  if (!q.has('rec') && !study) return null;
   const v = q.get('rec');
-  const cohort = v === 'novice' || v === 'expert' || v === 'dev' ? v : null;
+  const cohort = study ? 'study' : (v === 'novice' || v === 'expert' || v === 'dev' ? v : null);
   const pid = (q.get('pid') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 12);
   const k = q.get('k') || '';
-  return { cohort, pid, key: REC_KEY_OK.test(k) ? k : '' };
+  return { cohort, pid, key: REC_KEY_OK.test(k) ? k : '', study };
 }
 
 // 行の配列 → 送るかたまり（JSONL の文字）。大きすぎたら、行を減らす
@@ -78,7 +81,8 @@ const endNote = () => h('div', { class: 'rec-endnote', role: 'note' }, h('b', { 
 export class Recorder {
   constructor(app, req) {
     this.app = app; this.req = req;
-    this.cohort = req.cohort; this.pid = req.pid || '';
+    this.cohort = req.cohort; this.pid = req.pid || ''; this.study = req.study || null;
+    this.studyEnd = null;                    // 調査: 自由に遊ぶあいだ、左下の「調査を終える」を押したときの処理
     this.ready = false;                      // 参加者の種類を選んで、記録が始まったか（始まるまで、「はじめる」を押せない）
     this.ended = false;
     this.sid = rid(12);
@@ -121,6 +125,12 @@ export class Recorder {
   // ---------------------------------------------------------------- 始める前の画面（起動の画面に差しこむ）
   mountGate(splash) {
     this.splash = splash;
+    if (this.study) {                                                         // 調査モード: 種類を選ぶ画面は出さない。「はじめる」のあと、説明と同意の画面（進行役）から始まる。同意までは、何も記録しない
+      document.body.classList.add('rec-study');
+      splash.insertBefore(h('p', { class: 'rec-note rec-studynote', id: 'rec-studynote' }, '学習調査のページです。「はじめる」を押すと、説明が出ます。'), splash.querySelector('#btn-start') || null);
+      if (this.sink === 'deciding') this.decided = this.decide();
+      return;
+    }
     document.body.classList.add('rec-wait');
     const pend = this._pending();
     const note = h('p', { class: 'rec-note' }, '');
@@ -171,7 +181,7 @@ export class Recorder {
     this.t0 = performance.now();
     document.body.classList.remove('rec-wait'); document.body.classList.add('rec-on');
     const app = this.app, sc = app.scene;
-    this.log('session', { v: RECORDER_VERSION, sid: this.sid, cohort, pid: this.pid, at: new Date().toISOString(), ua: (navigator.userAgent || '').slice(0, 160), w: innerWidth, h: innerHeight, dpr: window.devicePixelRatio || 1, touch: !!(window.matchMedia && matchMedia('(pointer: coarse)').matches), lang: navigator.language || '', path: location.pathname, figures: !!sc.figuresOn, bridge: !this.noBridge, sink: this.sink, keyed: this.req.key ? 1 : 0 });
+    this.log('session', { v: RECORDER_VERSION, sid: this.sid, cohort, pid: this.pid, at: new Date().toISOString(), ua: (navigator.userAgent || '').slice(0, 160), w: innerWidth, h: innerHeight, dpr: window.devicePixelRatio || 1, touch: !!(window.matchMedia && matchMedia('(pointer: coarse)').matches), lang: navigator.language || '', path: location.pathname, figures: !!sc.figuresOn, bridge: !this.noBridge, sink: this.sink, keyed: this.req.key ? 1 : 0, study: this.study || '' });
     this._mountBadge();
     this._attachGame();
     this._attachDom();
@@ -181,10 +191,17 @@ export class Recorder {
 
   // 1行を残す。t = 始めてからの時間（ミリ秒）
   log(e, data = {}) {
-    if (this.ended || this.closing) return;
+    if (!this.ready || this.ended || this.closing) return;                 // 始める前（調査: 同意の前）は、何も残さない
     const line = Object.assign({ t: this.t0 ? Math.round(performance.now() - this.t0) : 0, e }, data);
     this.all.push(line); this.buf.push(line);
-    if (this.all.length > 60000) this.all.splice(0, 5000);
+    if (this.all.length > 60000) this.all = this._keepLines(55000);                   // 古い行を捨てる。ただし、記録の最初の行・調査の出来事（同意・答え・結果）は、残す（ファイルに書き出すとき、先頭が消えないように）
+  }
+
+  // 記録の最初の行（session）・終わりの行・調査の出来事（study_*）は、必ず残して、そのほかは、新しい行から max 行まで（時間の順）
+  _keepLines(max) {
+    const key = (l) => l.e === 'session' || l.e === 'end_rec' || (typeof l.e === 'string' && l.e.startsWith('study_'));
+    const keys = this.all.filter(key), rest = this.all.filter((l) => !key(l)).slice(-max);
+    return keys.concat(rest).sort((a, b) => (a.t || 0) - (b.t || 0));
   }
 
   _name(id) { if (id === null || id === undefined) return null; const c = this.app.table.byId(id); return c ? c.name : `#${id}`; }
@@ -382,7 +399,7 @@ export class Recorder {
         return;
       }
       if (this.sink === 'bridge' && this.buf.length === 0) return;          // ブリッジに届いている
-      localStorage.setItem(KEY_PENDING, JSON.stringify(this.all.slice(-8000)));
+      localStorage.setItem(KEY_PENDING, JSON.stringify(this._keepLines(8000)));
     } catch (err) { /* 保存できなくても、遊びは続ける */ }
   }
   // → { lines, cloud } か null。古い形（行の配列）も読む
@@ -399,10 +416,12 @@ export class Recorder {
   // ---------------------------------------------------------------- 画面の隅の印・終わりの質問
   _mountBadge() {
     const who = `${COHORTS[this.cohort] || ''}${this.pid ? ' ' + this.pid : ''}`;
-    this.badge = h('div', { id: 'rec-badge', title: '開発用の記録中です（名前・声・映像は記録しません）' },
+    const endBtn = h('button', { type: 'button', dataset: { rec: 'end' }, onclick: () => (this.study ? (this.studyEnd && this.studyEnd()) : this.openSurvey()) }, this.study ? '調査を終える' : '終わる');
+    if (this.study) endBtn.hidden = true;                                       // 調査: 自由に遊ぶあいだだけ出す（studyEndButton）。調査の終わりは、進行役が決める
+    this.badge = h('div', { id: 'rec-badge', title: this.study ? '調査の記録中です（名前・声・映像は記録しません）' : '開発用の記録中です（名前・声・映像は記録しません）' },
       h('i', { class: 'dot' }), h('span', { class: 'who' }, `記録中 ${who}`), h('span', { class: 'sv' }, ''),
       h('button', { type: 'button', dataset: { rec: 'save' }, onclick: () => this.save() }, '保存'),
-      h('button', { type: 'button', dataset: { rec: 'end' }, onclick: () => this.openSurvey() }, '終わる'));
+      endBtn);
     document.body.appendChild(this.badge);
     document.title = '● ' + document.title;
     this._badgeState();
@@ -451,11 +470,22 @@ export class Recorder {
     this.log('survey', { why: val('why') ? +val('why') : null, fun: val('fun') ? +val('fun') : null, lost: val('lost').slice(0, 300), note: val('note').slice(0, 300) });
     this.log('end_rec', { n: this.all.length + 1 });
     form.remove(); this.survey = null;
+    await this._close();
+  }
+
+  // 記録を終える: 残りを送りきって、終わりの知らせを出す（study = true のときは、知らせは、調査の進行役が出す。送れなかったときは、ファイルに保存する）
+  async _close(study = false) {
     this.closing = true; this._badgeState();
     this.timers.forEach(clearInterval);
     await this._drain();
     this.ended = true; this.closing = false;
     const left = this._undelivered();
+    if (study) {
+      if ((this.sink === 'cloud' || this.sink === 'bridge') && left === 0) { this._clearPending(); this.pendingSaved = false; }
+      else this.save();                                                       // 送り先がない・送りきれなかった: ファイルに書き出す（保存しないと、分析できない）
+      this._badgeState();
+      return { sink: this.sink, left };
+    }
     if (this.sink === 'cloud' && left === 0) {
       this._clearPending(); this.pendingSaved = false;
       this._notice('記録を送りました。ありがとうございました。このページは、閉じてかまいません。');
@@ -468,6 +498,28 @@ export class Recorder {
       this.save();
     }
     this._badgeState();
+    return { sink: this.sink, left };
+  }
+
+  // ---------------------------------------------------------------- 調査モード（study/controller.js から）
+  // 調査の終わり: 最後の行を残して、送りきる。戻り値 { sink, left }（left = 送れていない行の数）
+  async finishStudy() {
+    if (!this.ready || this.closing || this.ended) return { sink: this.sink, left: this._undelivered() };
+    this.log('end_rec', { n: this.all.length + 1, study: 1 });
+    return this._close(true);
+  }
+  // いま、ここまでの記録が、送れているか（結果の画面で、「送りました」と出す）。{ ok, sink, left }。ok = 送り先があって、残りがない
+  async studySync() {
+    if (!this.ready || this.ended) return { ok: this._undelivered() === 0, sink: this.sink, left: this._undelivered() };
+    await this._drain();
+    const left = this._undelivered();
+    return { ok: left === 0 && (this.sink === 'cloud' || this.sink === 'bridge'), sink: this.sink, left };
+  }
+  // 自由に遊ぶあいだ、左下の印に「調査を終える」を出す・かくす
+  studyEndButton(on, fn = null) {
+    this.studyEnd = on ? fn : null;
+    const b = this.badge && this.badge.querySelector('[data-rec="end"]');
+    if (b) b.hidden = !on;
   }
   _notice(msg) {
     const old = document.getElementById('rec-done');

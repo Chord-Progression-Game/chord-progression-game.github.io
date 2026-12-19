@@ -1,5 +1,6 @@
 // 進み具合の保存（ブラウザの localStorage）。使えない環境（プライベートウィンドウなど）でも、ゲームは動く。
-const KEY = 'chordlines.v1';
+// 調査モード（?study=pilot / main）の保存は、ふだんの遊びと分ける（参加者が、自分の進み具合を持ちこまない・作者の進み具合を、こわさない）
+const KEY = (typeof location !== 'undefined' && /[?&]study=/.test(location.search)) ? 'chordlines.study.v1' : 'chordlines.v1';
 export const DEFAULT_VOLUME = 50;       // 全体の音量の、はじめの値（%）。バーを動かしたあとは、その値が保存される。2026-11-24 に、25 → 50（バーの目盛りを2倍の見かたにした。出音は、同じ。engine.js の VOLUME_TOP）
 export const DEFAULT_MIX = 50;          // ドラム・バッキングの音量の、はじめの値（%）。50 = これまでと同じ大きさ。100 = その 2倍（engine.js の mixGainFor）
 export const VOLUME_SCALE = 2;          // 保存した音量の、目盛りの版。1（なし）= 2026-11-24 より前（これまでの目盛り）→ 2倍にして、同じ出音にする

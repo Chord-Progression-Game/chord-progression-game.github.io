@@ -19,7 +19,7 @@ import sys
 DEFAULT_DIR = os.path.join(os.path.expanduser("~"), "Library", "Application Support", "ChordToy", "sessions")
 IDLE_S = 8.0                      # 手が止まったとみなす長さ（秒）
 LOOK_S = 6.0                      # 点が動いたあと、理由を見に行ったとみなす時間（秒）
-COHORT_JA = {"novice": "初心者", "expert": "経験者", "dev": "開発"}
+COHORT_JA = {"novice": "初心者", "expert": "経験者", "dev": "開発", "study": "調査"}
 LOOK_HINTS = ("why", "trick-row", "trickdetail", "td-", "more")      # 理由の欄・技の一覧の行・詳細を開く、の目印（クリックした部品の名前に含まれる）
 
 

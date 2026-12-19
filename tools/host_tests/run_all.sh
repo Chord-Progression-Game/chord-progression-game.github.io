@@ -106,6 +106,10 @@ echo "== 第32弾: ソフトウェアプロトタイプの完成（機能の案�
 python3 tools/host_tests/test_round32_ui.py
 echo "== 第33弾: 音楽理論の基礎（鍵盤を上に留める・点を「つぎへ」から離す・本文を1文ずつ。PC・スマホの縦・横・向きの変更）=="
 python3 tools/host_tests/test_round33_ui.py
+echo "== 第34弾: 調査モード（?study=pilot / main）の分析の道具（参加者ごとのまとめ・成長カード・CSV。Chrome なし）=="
+python3 tools/host_tests/test_analyze_study.py
+echo "== 第34弾: 調査モード（?study=pilot / main）。同意・背景・テスト・実技・理論（調査用）・チュートリアル・結果・記録・再開・スマホ =="
+python3 tools/host_tests/test_round34_ui.py
 echo "== 公開ページ（https。ブリッジなし）: リズム・コード編集の内容の取り込み =="
 python3 tools/host_tests/test_pages_ui.py
 echo "== 全端末への共有（にせの Firebase）: ブリッジが書く側・ゲームが読む側 =="

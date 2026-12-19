@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+調査モードの分析の道具（tools/game_lab/analyze_study.py）のテスト。にせの記録（ゲームが残す形そのまま）を作って、点・ゲイン・級・区分・時間・再開のまとめ・テストの記録の除外・出力を確かめる。
+Chrome は使わない。
+実行:  python3 tools/host_tests/test_analyze_study.py
+"""
+import csv
+import json
+import os
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, "tools", "game_lab"))
+import analyze_study as A  # noqa: E402
+
+fails = 0
+checks = 0
+
+
+def check(name, got, want):
+    global fails, checks
+    checks += 1
+    if got != want:
+        fails += 1
+        print("FAIL %s: got %r want %r" % (name, got, want))
+
+
+def ok(name, cond, info=""):
+    global fails, checks
+    checks += 1
+    if not cond:
+        fails += 1
+        print("FAIL %s %s" % (name, info))
+
+
+def L(t, e, **kw):
+    d = {"t": t, "e": e}
+    d.update(kw)
+    return d
+
+
+CH = ["c1", "c1", "c1", "c2", "c2", "c3", "c3", "c4", "c4", "c4", "c4", "t01"]
+
+
+def answers(kind, n_correct, t0=0):
+    out = []
+    for k, ch in enumerate(CH):
+        ok_ = k < n_correct
+        out.append(L(t0 + k * 1000, "study_answer", kind=kind, id="T%02d-%s" % (k + 1, "A"), tpl="T%02d" % (k + 1), ch=ch, level=2, choice=0 if ok_ else (None if k % 3 == 0 else 1), text="x", correct=1 if ok_ else 0, pos=k % 5, ms=4000))
+    return out
+
+
+def full_session(pid, mode="main", at="2026-12-20T10:00:00.000Z", pre=5, mid=3, post=10, dev=False, finished=True, forms=("A", "B"), melodies=("m01", "m02")):
+    ls = [L(0, "session", cohort="study", pid=pid, at=at, w=390, h=844, touch=True, ua="iPhone", study=mode),
+          L(1, "study_start", mode=mode, pid=pid, forms=list(forms), melodies=list(melodies), bank="k1-x", survey="s1-x", consent="c1-x", dev=1 if dev else 0)]
+    t = 10000
+    for ph in ["bg", "selfpre", "pre_test", "pre_prac", "learn_theory", "mid", "learn_tutorial", "post_prac", "selfpost", "post_test", "post_survey", "result"]:
+        ls.append(L(t, "study_phase", phase=ph, resumed=0))
+        if ph == "bg":
+            ls.append(L(t + 10, "study_survey", key="bg", page="bg1", answers={"M1": 5, "M2": 5}))
+            ls.append(L(t + 20, "study_survey", key="bg", page="bg2", answers={"M3": 2, "M4": 2, "M5": 1, "M6": 2, "M7": 1}))
+            ls.append(L(t + 30, "study_survey", key="bg", page="bg3", answers={"K1": [0], "K2": 1, "K3": 1, "K4": 1, "K5": 3}))
+        if ph == "selfpre":
+            ls.append(L(t + 10, "study_survey", key="selfpre", page="self1", answers={"S1": 2, "S2": 2}))
+        if ph == "pre_test":
+            ls += answers("pre", pre, t)
+        if ph == "pre_prac":
+            ls.append(L(t + 100, "study_practical", kind="pre", melody=melodies[0], board=["Ⅰ"] * 8, clash=4, mixed=1, good=1, perfect=2, match=0.5, verdicts=[], ms=60000))
+        if ph == "mid":
+            ls += [x for x in answers("mid", mid, t)][:4]
+        if ph == "learn_tutorial":
+            ls.append(L(t + 50, "study_stage_done", id="t00", ms=40000))
+            ls.append(L(t + 60, "study_skip", id="t01", ms=300000))
+        if ph == "post_prac":
+            ls.append(L(t + 100, "study_practical", kind="post", melody=melodies[1], board=["Ⅰ"] * 8, clash=1, mixed=0, good=3, perfect=4, match=0.9, verdicts=[], ms=50000))
+        if ph == "selfpost":
+            ls.append(L(t + 10, "study_survey", key="selfpost", page="self2", answers={"S1": 5, "S2": 4}))
+        if ph == "post_test":
+            ls += answers("post", post, t)
+        if ph == "post_survey":
+            ans = {"P1": 6, "P2": 5, "P3": 3, "P4": 4, "P5": 4, "F1": "迷った", "F2": "", "F3": ""}
+            for i in range(1, 11):
+                ans["U%d" % i] = 4 if i % 2 == 1 else 2
+            ls.append(L(t + 10, "study_survey", key="post", page="post1", answers=ans))
+        t += 120000 if ph in ("learn_theory",) else 60000
+    if dev:
+        ls.append(L(t, "study_dev_jump", to="result"))
+    if finished:
+        ls.append(L(t + 1000, "study_end", total=30))
+        ls.append(L(t + 1100, "end_rec", n=1))
+    else:
+        ls.append(L(t + 1000, "vis", hidden=1))
+    return ls
+
+
+def write(dirpath, name, lines):
+    with open(os.path.join(dirpath, name), "w", encoding="utf-8") as f:
+        for l in lines:
+            f.write(json.dumps(l, ensure_ascii=False) + "\n")
+
+
+def main():
+    with tempfile.TemporaryDirectory() as d:
+        write(d, "a.jsonl", full_session("P1000", "main", "2026-12-20T10:00:00.000Z"))
+        # 同じ番号で、途中で閉じて、続きから（2つの記録 = 1人）
+        s1 = full_session("P1001", "pilot", "2026-12-20T11:00:00.000Z", finished=False)
+        s1 = [x for x in s1 if x["t"] < 400000]
+        s2 = [L(0, "session", cohort="study", pid="P1001", at="2026-12-20T12:00:00.000Z", w=390, h=844, touch=True, ua="iPhone", study="pilot"), L(1, "study_resume", pid="P1001", phase="pre_test", mode="pilot")]
+        write(d, "b1.jsonl", s1)
+        write(d, "b2.jsonl", s2)
+        write(d, "t.jsonl", full_session("T1", "pilot", "2026-12-20T09:00:00.000Z"))                   # 参加者番号が T で始まる = テスト
+        write(d, "dev.jsonl", full_session("P9999", "pilot", "2026-12-20T09:30:00.000Z", dev=True))          # ?dev=1 の人
+        write(d, "old.jsonl", [L(0, "session", cohort="novice", pid="B01", at="2026-12-01T00:00:00Z"), L(5, "board", slot=0, id="Ⅰ")])   # 調査ではない記録（?rec）
+        files = A.paths_from([d])
+        people, rs = A.analyze_files(files, min_minutes=5)
+        check("調査の記録だけ・テストの記録（T・dev）は除く: 2人（P1000・P1001）", [r["pid"] for r in rs], ["P1000", "P1001"])
+        people2, rs2 = A.analyze_files(files, include_test=True)
+        check("--include-test: 4人", sorted(r["pid"] for r in rs2), ["P1000", "P1001", "P9999", "T1"])
+        r = rs[0]
+        check("P1000: 事前 5・途中 3・事後 10", [r["pre"]["correct"], r["mid"]["correct"], r["post"]["correct"]], [5, 3, 10])
+        check("P1000: 差 5・ゲイン (10 − 5) ÷ 7", [r["diff"], round(r["gain"], 4)], [5, round(5 / 7, 4)])
+        check("P1000: 級（事前 5点 = 4級 → 事後 10点 = 2級）", [r["levelPre"], r["levelPost"]], [4, 2])
+        check("P1000: 実技のぶつかる場所 4 → 1・△もふくめた数 5 → 1", [r["clashPre"], r["clashPost"], r["unfitPre"], r["unfitPost"]], [4, 1, 5, 1])
+        check("P1000: 音楽的訓練の点 19（M1・M2 は 8 − 5 = 3・M3〜M7 は 番号 + 1）", r["mt"], 19)
+        check("P1000: SUS 75", r["sus"], 75.0)
+        check("P1000: 区分 ②（経験あり: M3 = 2年・理論: K3 = 聞いたことはある → なし）", [r["exp"], r["theory"], r["group"]], [True, False, 2])
+        check("P1000: 状態は 完了・形 A → B・メロディ m01 → m02", [r["status"], r["forms"], r["melodies"]], ["完了", ["A", "B"], ["m01", "m02"]])
+        check("P1000: 自由記述・P1〜P5・自己評価", [r["free"]["F1"], r["P"]["P1"], r["selfPre"]["S1"], r["selfPost"]["S1"]], ["迷った", 6, 2, 5])
+        check("P1000: ステージ 1つ・とばした 1回", [r["stages"], r["skips"]], [[("t00", 40000)], 1])
+        check("P1000: 章ごと c1 = 事前 3/3", r["pre"]["byCh"]["c1"], [3, 3])
+        check("P1000: 段階の時間（理論の基礎 = 2分）", r["minutes"]["learn_theory"], 2.0)
+        ok("P1000: 全体の時間が、段階の合計", abs(r["total"] - sum(r["minutes"].values())) < 0.2)
+        q = rs[1]
+        check("P1001: 2つの記録が、1人にまとまる（再開 1回）", [q["sessions"], q["flags"]["resumed"]], [2, 1])
+        check("P1001: 最後まで終えていない → 状態は「途中」", q["status"], "途中")
+        check("P1001: 事前のテストまでの答えが、入っている（事後は、なし）", [q["pre"]["answered"], q["post"]["answered"], q["gain"]], [12, 0, None])
+        # 出力
+        out = os.path.join(d, "out")
+        A.write_outputs(rs, people, out, 7)
+        for fn in ["study_report.md", "study_participants.csv", "study_answers.csv", "growth_P1000.html", "growth_P1001.html"]:
+            ok("出力: %s" % fn, os.path.exists(os.path.join(out, fn)))
+        rows = list(csv.reader(open(os.path.join(out, "study_participants.csv"), encoding="utf-8-sig")))
+        check("CSV: 見出し + 2人", len(rows), 3)
+        col = {c: i for i, c in enumerate(rows[0])}
+        check("CSV: P1000 の 事前・事後・ゲイン・級・区分・SUS・MT", [rows[1][col[k]] for k in ("pre", "post", "gain", "level_pre", "level_post", "group", "sus", "mt")], ["5", "10", "0.714", "4", "2", "2", "75.0", "19"])
+        ans = list(csv.reader(open(os.path.join(out, "study_answers.csv"), encoding="utf-8-sig")))
+        ok("答えの CSV: P1000 の 事前 12 + 途中 4 + 事後 12 = 28 行（+ P1001 の 事前 12 + 途中 4 = 16 行）+ 見出し", len(ans) == 1 + 28 + 16, str(len(ans)))
+        html_text = open(os.path.join(out, "growth_P1000.html"), encoding="utf-8").read()
+        ok("成長カード: 事前 5・事後 10・級・ぶつかる場所・曲線", "成長カード" in html_text and "5</b>/12" in html_text and "10</b>/12" in html_text and "4級" in html_text and "4 か所 → 1 か所" in html_text and "5 か所 → 1 か所" in html_text and "<polyline" in html_text)
+        md = open(os.path.join(out, "study_report.md"), encoding="utf-8").read()
+        ok("レポート: 1人ずつ・区分ごと・形の難しさ・章ごと", all(s in md for s in ["## 1人ずつ", "## 区分ごと", "## 形（A / B）", "## 章ごと", "P1000", "② 経験あり・理論なし"]))
+        # 級・ゲイン・点の関数
+        check("級の表: 0〜12点", [A.level_of(c) for c in range(13)], [6, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1])
+        check("ゲイン: 事前が満点なら None・0 → 12 は 1", [A.gain_of(12, 12, 12), A.gain_of(0, 12, 12)], [None, 1.0])
+        check("音楽的訓練: 最低 7・最高 49・そろわないと None", [A.mt_score({"M1": 7, "M2": 7, "M3": 0, "M4": 0, "M5": 0, "M6": 0, "M7": 0}), A.mt_score({"M1": 1, "M2": 1, "M3": 6, "M4": 6, "M5": 6, "M6": 6, "M7": 6}), A.mt_score({"M1": 1})], [7, 49, None])
+        check("区分: ③ 理論あり（経験あり・K3 説明できる・K2 分かる・事前 9）/ 4（経験なし・理論あり）", [A.axes({"M3": 4, "M6": 0, "K2": 4, "K3": 3}, 9, 7)[2], A.axes({"M3": 0, "M6": 0, "K2": 4, "K3": 3}, 9, 7)[2]], [3, 4])
+        check("短すぎる記録の目安（15分）", A.summarize(people[0], 7, 999)["status"], "短すぎ")
+    print("test_analyze_study: checks=%d fails=%d" % (checks, fails))
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

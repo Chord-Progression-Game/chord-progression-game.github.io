@@ -1,0 +1,77 @@
+// 調査モードの流れ（段階の順番・参加者番号・問題の順番の入れかえ・途中の保存）。画面（DOM）には触れない。
+//   URL: ?study=pilot（パターン A: 観察つきの少人数。自由に遊ぶ時間・観察メモあり）/ ?study=main（パターン B: 前後テスト本番。結果に級を出す）。&k=合言葉 を付けると、記録が自動で届く。&pid=… で、参加者番号を決める
+//   段階: intro（説明・同意）→ bg（背景）→ selfpre（自己評価）→ pre_test → pre_prac → learn_theory → mid → learn_tutorial → post_prac → selfpost → post_test → post_survey → result → free（任意）→ end
+//   順番の入れかえ（半分の人は、A → B・半分は、B → A。メロディも）: 参加者番号の数字で決める（偶数 = A 形が先・奇数 = B 形が先。メロディは、番号を 2で割った数の偶奇）
+import { hash32 } from './items.js';
+
+export const STORE_KEY = 'chordlines.study.flow';
+export const FLOW_VERSION = 1;
+
+export const PHASES = ['intro', 'bg', 'selfpre', 'pre_test', 'pre_prac', 'learn_theory', 'mid', 'learn_tutorial', 'post_prac', 'selfpost', 'post_test', 'post_survey', 'result', 'free', 'end'];
+export const STEP_LABELS = ['はじめに', '学ぶ前', '学習', '学んだあと', 'おわり'];
+const STEP_OF = { intro: 0, bg: 0, selfpre: 0, pre_test: 1, pre_prac: 1, learn_theory: 2, mid: 2, learn_tutorial: 2, post_prac: 3, selfpost: 3, post_test: 3, post_survey: 3, result: 4, free: 4, end: 4 };
+export const stepOf = (phase) => (phase in STEP_OF ? STEP_OF[phase] : 0);
+
+// 学習で通すチュートリアルのステージ（順番どおり）
+export const TUTORIAL_IDS = ['t00', 't01', 't02', 't04'];
+// 学習で通す理論の章
+export const THEORY_CHAPTERS = ['c1', 'c2', 'c3', 'c4'];
+// 実技のメロディ（stages の id）
+export const PRACTICAL_MELODIES = ['m01', 'm02'];
+
+export function modeOf(search) {
+  const v = new URLSearchParams(search).get('study');
+  if (v === 'pilot' || v === 'A' || v === 'a') return 'pilot';
+  if (v === 'main' || v === 'B' || v === 'b') return 'main';
+  return null;
+}
+
+// 参加者番号: P + 4けた。URL の &pid= があれば、それ（英数字・_・- の 12文字まで）
+export function newPid(rand = Math.random) { return `P${1000 + Math.floor(rand() * 9000)}`; }
+export const cleanPid = (s) => String(s || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 12);
+
+// 順番の入れかえ。番号の数字が取れれば、それ。なければ、文字から決める
+export function assign(pid) {
+  const m = String(pid).match(/(\d+)\D*$/);
+  const n = m ? parseInt(m[1], 10) : hash32(String(pid));
+  return { forms: n % 2 === 0 ? ['A', 'B'] : ['B', 'A'], melodies: Math.floor(n / 2) % 2 === 0 ? [PRACTICAL_MELODIES[0], PRACTICAL_MELODIES[1]] : [PRACTICAL_MELODIES[1], PRACTICAL_MELODIES[0]] };
+}
+
+export function newState({ mode, pid, now = Date.now(), dev = false }) {
+  return {
+    v: FLOW_VERSION, mode, pid, dev: !!dev, order: assign(pid), startedAt: now, finishedAt: null,
+    consent: null, phase: 'intro', phaseLog: [], tutorialIndex: 0,
+    surveys: {}, answers: { pre: {}, mid: {}, post: {} }, practical: {}, result: null,
+  };
+}
+
+export function nextPhase(phase) { const i = PHASES.indexOf(phase); return i >= 0 && i + 1 < PHASES.length ? PHASES[i + 1] : null; }
+
+// 段階に入る（前の段階の終わりの時刻を入れて、新しい段階を足す）
+export function enterPhase(state, phase, now = Date.now()) {
+  const last = state.phaseLog[state.phaseLog.length - 1];
+  if (last && !last.t1) last.t1 = now;
+  state.phase = phase;
+  state.phaseLog.push({ phase, t0: now, t1: null });
+  return state;
+}
+export function closePhase(state, now = Date.now()) {
+  const last = state.phaseLog[state.phaseLog.length - 1];
+  if (last && !last.t1) last.t1 = now;
+  return state;
+}
+
+// 途中の保存（localStorage。使えない環境でも、調査は続けられる）
+export class StudyStore {
+  constructor(storage = (typeof window !== 'undefined' ? window.localStorage : null), key = STORE_KEY) { this.storage = storage; this.key = key; }
+  load(mode = null) {
+    try {
+      const v = JSON.parse(this.storage.getItem(this.key) || 'null');
+      if (!v || v.v !== FLOW_VERSION || typeof v.pid !== 'string' || !v.order || !v.answers) return null;
+      if (mode && v.mode !== mode) return null;
+      return v;
+    } catch (e) { return null; }
+  }
+  save(state) { try { this.storage.setItem(this.key, JSON.stringify(state)); return true; } catch (e) { return false; } }
+  clear() { try { this.storage.removeItem(this.key); } catch (e) { /* 何もしない */ } }
+}
