@@ -16,7 +16,10 @@ Chrome（/Applications/Google Chrome.app）がなければ、省略する（終�
 """
 import json
 import os
+import shutil
 import sys
+import tempfile
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -28,6 +31,7 @@ from chrome_driver import ChromeSession, chrome_available  # noqa: E402
 from game_driver import serve, center, click, drag_piece_to_slot  # noqa: E402
 from mock_firebase import MockFirebase  # noqa: E402
 import rec_cloud  # noqa: E402
+import rhythm_server  # noqa: E402
 
 UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.7 Mobile/15E148 Safari/604.1"
 KEY = "StudyKey2026x"
@@ -551,6 +555,42 @@ def scenario_resume_intro(mock):
         check("JS のエラーが、ない", jeval(ch, "window.__errors"), [])
 
 
+# ============================================================ ⑩ ブリッジ（自分の Mac。http://127.0.0.1:8765/game/）から開いたとき: 記録が、ブリッジに保存される
+def scenario_bridge():
+    tmp = tempfile.mkdtemp()
+    sessions = os.path.join(tmp, "sessions")
+    bridge = rhythm_server.make_server(0, lambda lines: None, telemetry=rhythm_server.SessionLog(sessions))
+    bport = bridge.server_address[1]
+    threading.Thread(target=bridge.serve_forever, daemon=True).start()
+    try:
+        with ChromeSession(width=1280, height=800) as ch:
+            ch.open("http://127.0.0.1:%d/game/index.html?study=pilot&pid=T2030&fresh=1&slides=0&tour=0&cloud=off" % bport, auto_query=False)
+            ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
+            check("⑩ ブリッジから開くと、記録の送り先は bridge", ch.eval("__app.recorder.sink"), "bridge")
+            ch.eval("__app.begin(false).then(() => true)")
+            ch.wait_for("__app.state === 'study'", timeout=30)
+            do_consent(ch)
+            ch.eval("__app.study.devFill(); __app.study.devJump('result')")
+            wait_phase(ch, "result")
+            until(lambda: ch.eval("__app.recorder.delivered") > 10, timeout=15)
+            check("⑩ 記録が、ブリッジに届く（送り先は bridge のまま・file に切りかわらない）", jeval(ch, "[__app.recorder.sink, __app.recorder.delivered > 10]"), ["bridge", True])
+            until(lambda: ch.eval("document.querySelector('#st-send').dataset.state") == "sent", timeout=20)
+            check("⑩ 結果の画面: 「記録は、送れています」", ch.eval("document.querySelector('#st-send').dataset.state"), "sent")
+            mclick(ch, "#st-end")
+            wait_phase(ch, "end", timeout=20)
+            until(lambda: ch.eval("!!document.querySelector('#st-send') && !!document.querySelector('#st-send').dataset.state"), timeout=25)
+            check("⑩ おわりのページ: ブリッジに保存した（ファイルの保存は、求めない）", jeval(ch, "[document.querySelector('#st-send').dataset.state, document.querySelector('#st-send').textContent]"), ["sent", "記録を、この端末に保存しました。"])
+            check("⑩ JS のエラーが、ない", jeval(ch, "window.__errors"), [])
+        files = [f for f in os.listdir(sessions) if f.endswith(".jsonl")]
+        check("⑩ 保存されたファイルが 1つ（名前に study・参加者番号）", [len(files), any("_study_T2030_" in f for f in files)], [1, True])
+        lines = [json.loads(l) for l in open(os.path.join(sessions, files[0]), encoding="utf-8") if l.strip()]
+        evs = [l["e"] for l in lines]
+        ok("⑩ ファイルに、session・study_start・study_result・end_rec が入っている", evs[0] == "session" and "study_start" in evs and "study_result" in evs and evs[-1] == "end_rec", str(evs[:3]) + "…" + str(evs[-2:]))
+    finally:
+        bridge.shutdown()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 # ============================================================ ⑧ スマホ（縦・横）
 def layout_ok(ch, name, foot=True, min_btn=40):
     """横にはみ出さない・下のボタンが、画面の中・押す大きさ"""
@@ -616,6 +656,7 @@ if __name__ == "__main__":
         scenario_main(mock)
         scenario_resume(mock)
         scenario_resume_intro(mock)
+        scenario_bridge()
         scenario_phone(mock, 390, 844, 'スマホ縦')
         scenario_phone(mock, 844, 390, 'スマホ横')
     finally:

@@ -199,7 +199,7 @@ class SessionLog(object):
     """ 遊びの記録（開発用。ゲームの URL に ?rec=novice などを付けたときだけ、ゲームが送ってくる）。
         1回の遊び = 1ファイル（JSONL。1行 = 1つの出来事）。リポジトリの外（~/Library/Application Support/ChordToy/sessions/）に書く。
         参加者の名前は取らない（呼び名 pid は、観察する人が付ける。英数字・_・- だけ）。分析は tools/game_lab/analyze_sessions.py """
-    COHORTS = ("novice", "expert", "dev")
+    COHORTS = ("novice", "expert", "dev", "study")          # study = 調査モード（?study=pilot / main。ゲームが cohort = study で送る。2026-12-19。これがないと、ブリッジに保存できず、記録が file に切りかわる）
     MAX_LINES = 3000            # 1回の送りで受ける行の数
     MAX_LINE = 6000             # 1行の大きさ（バイト）。これをこえる行は、捨てる
     MAX_FILE = 30 * 1024 * 1024

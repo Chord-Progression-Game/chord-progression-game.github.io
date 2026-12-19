@@ -83,6 +83,10 @@ def main():
         st, j = req(port, "POST", "/api/telemetry", {"sid": "zzzzzz999999", "cohort": "expert", "pid": "", "lines": [{"t": 0, "e": "session"}]})
         names = sorted(os.listdir(sessions))
         check("別の遊びは、別のファイル（呼び名なし = p）", [len(names), any("_expert_p_zzzzzz999999.jsonl" in n for n in names)], [2, True])
+        # 調査モード（?study）の記録も、受けて、ファイルに書く（cohort = study）
+        st, j = req(port, "POST", "/api/telemetry", {"sid": "study0123456", "cohort": "study", "pid": "P1234", "lines": [{"t": 0, "e": "session", "study": "pilot"}, {"t": 5, "e": "study_start", "pid": "P1234"}]})
+        names = sorted(os.listdir(sessions))
+        check("調査モード（cohort = study）の記録も、書ける（ファイル名に study・参加者番号）", [st, j.get("ok"), any("_study_P1234_study0123456.jsonl" in n for n in names)], [200, True, True])
         # 安全
         st, j = req(port, "POST", "/api/telemetry", {"sid": "../../etc/passwd", "cohort": "novice", "pid": "../x", "lines": [{"e": "a"}]})
         names2 = sorted(os.listdir(sessions))

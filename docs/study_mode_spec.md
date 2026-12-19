@@ -105,6 +105,8 @@
 | `&fresh=1` | 前回の続きを捨てて、はじめから |
 | `&skipms=1200` | 「このステージをとばす」が出るまでの時間（ミリ秒。ふだんは 5分。テスト用） |
 
+記録の送り先は、`?rec` と同じ（合言葉つき = Firebase / 自分の Mac のブリッジ `http://127.0.0.1:8765/game/` から開いたとき = ブリッジが `~/Library/Application Support/ChordToy/sessions/` に保存 / どちらもなし = ファイルに書き出し）。**ブリッジの受け口は、参加者の種類 `study` を受ける**（`tools/rhythm_server.py` の `SessionLog.COHORTS`）。
+
 保存は、ふだんの遊びと別（`chordlines.study.v1` と `chordlines.study.flow`）。**同意のあと、前の人の進み具合（クリア・理論の基礎・案内の表示）は、まっさらにする**（同じ端末を、次の人が使えるように）。終わると、途中の保存は消える。
 
 ### 流れ（段階。`game/js/game/study/flow.js` の PHASES）
