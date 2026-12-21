@@ -155,6 +155,11 @@ def main():
         check("音楽的訓練: 最低 7・最高 49・そろわないと None", [A.mt_score({"M1": 7, "M2": 7, "M3": 0, "M4": 0, "M5": 0, "M6": 0, "M7": 0}), A.mt_score({"M1": 1, "M2": 1, "M3": 6, "M4": 6, "M5": 6, "M6": 6, "M7": 6}), A.mt_score({"M1": 1})], [7, 49, None])
         check("区分: ③ 理論あり（経験あり・K3 説明できる・K2 分かる・事前 9）/ 4（経験なし・理論あり）", [A.axes({"M3": 4, "M6": 0, "K2": 4, "K3": 3}, 9, 7)[2], A.axes({"M3": 0, "M6": 0, "K2": 4, "K3": 3}, 9, 7)[2]], [3, 4])
         check("短すぎる記録の目安（15分）", A.summarize(people[0], 7, 999)["status"], "短すぎ")
+        # 自動で受け取ったファイルの名前: 調査の記録は、study（以前は x）
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import rec_collect
+        rows = [(0, {"e": "session", "cohort": "study", "pid": "P1000", "at": "2026-12-20T10:00:00"}), (1, {"e": "study_start"})]
+        check("受け取ったファイルの名前に、調査の印（study）と参加者番号が入る", ["_study_P1000_" in rec_collect.file_name("abcdef123456", rows), "_x_" in rec_collect.file_name("abcdef123456", rows)], [True, False])
     print("test_analyze_study: checks=%d fails=%d" % (checks, fails))
     return 1 if fails else 0
 

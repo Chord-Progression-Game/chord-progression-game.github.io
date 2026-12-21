@@ -730,6 +730,10 @@ def scenario_dev_not_blocking(mock):
         # 合言葉のないリンク（送り先が file）のとき、左下の印の「保存」ボタンが、下の駒の上に重なって、押せなくなっていた
         ch.eval("__app.recorder.sink = 'file'; __app.recorder._badgeState()")
         time.sleep(0.2)
+        check("⑪ 調査のあいだ、左下の印は、点だけ（文字「記録中 …」「ブリッジに保存 …行」が、下の駒の名前・点にかさならない）", ch.eval("['.who', '.sv'].every((q) => { const e = document.querySelector('#rec-badge ' + q); return !e || getComputedStyle(e).display === 'none'; })"), True)
+        ch.eval("__app.startStage(__app.game.stage, 'melody')")
+        time.sleep(0.3)
+        check("⑪ 実技の始まりの案内（画面の下の札）に、「分からなければ、勘でだいじょうぶ」（スマホは、上の目標の欄が出ない）", ch.eval("[...document.querySelectorAll('#toasts .toast')].some((e) => /勘でだいじょうぶ/.test(e.textContent))"), True)
         check("⑪ 送り先が file のときも、左下の「保存」ボタンは、調査のあいだ、出ない（下の駒を、ふさがない）", ch.eval("(() => { const b = document.querySelector('#rec-badge [data-rec=save]'); return !b || getComputedStyle(b).display === 'none'; })()"), True)
         ttap(ch, "#btn-menu")
         until(lambda: ch.eval("__app.state") == "pause")

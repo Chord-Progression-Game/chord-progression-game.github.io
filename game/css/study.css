@@ -134,6 +134,8 @@
 .st-freelead { font-weight: 700; }
 
 body.study-on[data-screen="study"] #rec-badge { display: none; }          /* 調査の画面（説明・質問・テスト・理論の基礎）では、左下の印を出さない（下のボタンに重なる）。上の見出しの「● 記録中」が、かわり */
+body.study-on #rec-badge .who, body.study-on #rec-badge .sv { display: none; }          /* 調査のあいだは、左下の印を、点だけに（「記録中 調査 T75 ブリッジに保存 0行」の文字が、下の駒の名前・点にかさなっていた）。上の「● 記録中」と、同意の画面の説明が、かわり */
+body.study-on:not(.study-free) #rec-badge { padding: 0.28rem 0.4rem; }
 body.study-on #rec-badge [data-rec="save"] { display: none; }          /* 調査のあいだは、左下の「保存」ボタンを出さない（合言葉のないリンクのとき、下の駒の上に重なって、押せなくなる。ファイルの保存は、最後に、調査の進行役がする） */
 body.study-on #btn-device-hud, body.study-on #btn-device { display: none; }          /* 実機の盤の切りかえは、調査では、出さない */
 

@@ -521,7 +521,7 @@ async function main() {
       if (!app.engine.playing && app.playing) app.engine.start();
     }
     if (mode === 'challenge') hud.toast('最初の駒を置くとスタート！');
-    if (mode === 'melody') hud.toast('メロディが流れます。合う和音を置いてみよう');
+    if (mode === 'melody') hud.toast(stage.blind && stage.goalText ? stage.goalText : 'メロディが流れます。合う和音を置いてみよう');          // 調査の実技は、「分からなければ、勘でだいじょうぶ」つきの目標の文（スマホは、上の目標の欄が出ない）
     if (mode === 'trial') hud.toast('条件を守って、ノルマの得点をめざそう');
     if (mode === 'tutorial') maybeAutoSlides(stage);                              // チュートリアルの始まり: 説明のスライド（クリアずみでも、毎回。「ガイド」で、いつでも）
     if (!slides.isOpen && !stage.blind) scheduleTour(tourIdsFor(mode), 'play');          // はじめてのとき: 遊ぶ画面の機能の案内（フリープレイは、その機能も）。調査の実技では、出さない（使い方の説明になるため）

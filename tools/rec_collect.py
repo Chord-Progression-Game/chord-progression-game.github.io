@@ -160,7 +160,7 @@ def file_name(sid, rows):
         stamp = dt.strftime("%Y%m%d-%H%M%S")
     except ValueError:
         stamp = "00000000-000000"
-    cohort = head.get("cohort") if head.get("cohort") in ("novice", "expert", "dev") else "x"
+    cohort = head.get("cohort") if head.get("cohort") in ("novice", "expert", "dev", "study") else "x"          # study = 調査モード（?study。2026-12-22 に足した。以前は x になっていた）
     return "%s_%s_%s_%s_cloud.jsonl" % (stamp, cohort, clean(head.get("pid"), 12) or "p", clean(sid, 12))
 
 
