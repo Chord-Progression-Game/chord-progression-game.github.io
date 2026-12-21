@@ -300,7 +300,7 @@ export async function run(t) {
     t.ok('同意の文: 18歳以上と同意の 2つのチェック・「協力する」「やめる」', TEXTS.CONSENT.checks.length === 2 && /18歳/.test(TEXTS.CONSENT.checks[0]) && TEXTS.CONSENT.agree === '協力する' && TEXTS.CONSENT.decline === 'やめる');
     t.ok('同意の文: 記録しないもの（名前・顔・声・映像）・やめられること・参加者番号', TEXTS.CONSENT.notRecorded.join('').includes('名前・顔・声・映像') && /いつでも/.test(TEXTS.CONSENT.free[0]) && /参加者番号/.test(TEXTS.CONSENT.free[1]) && /いつでも/.test(TEXTS.CONSENT.summary) && /参加者番号/.test(TEXTS.CONSENT.summary));
     t.ok('同意の文: 流れの帯は 5つ（質問・学ぶ前・学ぶ・学んだあと・感想）・それぞれ、時間の目安', TEXTS.CONSENT.flow.length === 5 && TEXTS.CONSENT.flow.every((s) => s.t && s.d && /^約\d+分$/.test(s.m)));
-    t.ok('流れの帯の時間の合計は、およそ 1時間（60〜70分）', (() => { const m = TEXTS.CONSENT.flow.reduce((a, s) => a + Number(s.m.match(/\d+/)[0]), 0); return m >= 60 && m <= 70; })());
+    t.ok('流れの帯の時間の合計は、およそ 1時間 10分（65〜75分。同意のページより前の説明は、のぞく。見積りの表と同じ）', (() => { const m = TEXTS.CONSENT.flow.reduce((a, s) => a + Number(s.m.match(/\d+/)[0]), 0); return m >= 65 && m <= 75; })());
     t.ok('各段階の案内は、7つ（事前テスト・事前の実技・理論・途中・チュートリアル・事後の実技・事後テスト）', Object.keys(TEXTS.PHASE_TEXT).join() === 'pre_test,pre_prac,learn_theory,mid,learn_tutorial,post_prac,post_test');
     t.ok('実技の案内に、「点や正解は出ません」と「適当に置いてみましょう」（分からなければ勘で）がある', /点や正解は出ません/.test(TEXTS.PHASE_TEXT.pre_prac.paras.join('')) && /適当に置いてみましょう/.test(TEXTS.PHASE_TEXT.pre_prac.paras.join('')) && /勘/.test(TEXTS.PHASE_TEXT.post_prac.paras.join('')));
     t.ok('テストの案内に、「わからない」を選んでよいこと・つづけて 4問のきまり・結果が出ること', /わからない/.test(TEXTS.PHASE_TEXT.pre_test.paras.join('')) && /つづけて 4問/.test(TEXTS.PHASE_TEXT.pre_test.paras.join('')) && /結果/.test(TEXTS.PHASE_TEXT.pre_test.paras.join('')));

@@ -330,7 +330,7 @@ def scenario_pilot_full(mock):
         mclick(ch, "#st-next")
         wait_phase(ch, "learn_tutorial")
         # --- チュートリアル（8ステージ: t00 t01 t02 t04 t05 t06 t03 t07）
-        check("チュートリアルの案内: 8ステージ・見本の盤（技の枠つき）", jeval(ch, "[document.querySelector('.st-tag').textContent, !!document.querySelector('.sl-board')]"), ["8ステージ・約 20分", True])
+        check("チュートリアルの案内: 8ステージ・見本の盤（技の枠つき）", jeval(ch, "[document.querySelector('.st-tag').textContent, !!document.querySelector('.sl-board')]"), ["8ステージ・約 25分", True])
         mclick(ch, "#st-go")
         until(lambda: ch.eval("__app.state") == "play")
         time.sleep(0.6)
