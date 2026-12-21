@@ -2,11 +2,11 @@
 """
 調査モードの知識テストの問題を、ゲームの部品（game/js/game/study/itembank.js）にする。
 
-  python3 tools/game_lab/gen_study_items.py            # docs/study_drafts/knowledge_items_draft.json から作る
+  python3 tools/game_lab/gen_study_items.py            # docs/study_drafts/knowledge_items_v2.json から作る
   python3 tools/game_lab/gen_study_items.py --check    # 作らずに、いまの itembank.js が、もとの JSON と同じかだけ確かめる
 
 ・もとの JSON は、docs/study_drafts/gen_items.py（作者のパソコンにだけある。GitHub に上げない）が作る。問題の作りかた・答えの漏れの検査は、そちら
-・解説（why）は、ゲームには入れない（調査では、答え合わせを見せない）
+・解説（why）は、ゲームに入れる（テストのあとの結果の画面で、答え合わせに使う。事前テストのあとは、答えを見せない。事後・途中のテストのあとだけ）
 ・答えの位置は、もとの JSON では、いつも 0 番目（options[0] が正解）。ゲームの画面が、人ごとに、選択肢の順番を入れかえる（game/js/game/study/items.js の presentItem）
 """
 import argparse
@@ -16,14 +16,15 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, "docs", "study_drafts", "knowledge_items_draft.json")
+SRC = os.path.join(ROOT, "docs", "study_drafts", "knowledge_items_v2.json")
 DST = os.path.join(ROOT, "game", "js", "game", "study", "itembank.js")
 
 HEAD = """// 調査モードの知識テストの問題（事前・事後・途中）。tools/game_lab/gen_study_items.py が、作者の手もとの問題集から作る。直接は直さない。
 //   ・form: A / B = 事前・事後の問題（同じ単元・同じレベルで、答えの値も問題文も別。順番は人ごとに入れかえる）/ C = 学習の途中の、短いテスト
+//   ・lv: 難しさの階段のレベル（1〜6。levels に、名前）。ladder = 出題の順番（やさしい → むずかしい。2問ずつ 6レベル）。つづけて 4問、正解できなかったら、そこで終わり（items.js の STOP_MISSES）
 //   ・answer: 正解の選択肢の番号。もとの並びでは、いつも 0。画面に出すときは、人ごとに、順番を入れかえる（items.js の presentItem）
-//   ・ch: 学ぶ章（c1〜c4 = 音楽理論の基礎の第1〜4章 / cfn・c5・c6 = 範囲 ② 以降 / t01・t04 = チュートリアル）
-//   ・sets.range1: 今回の範囲（理論の基礎 第1〜4章 + チュートリアルの t00・t01・t02・t04）で出す 12テーマ / sets.mid: 途中の短いテスト（4テーマ）
+//   ・ch: 学ぶ章（c1〜c4 = 音楽理論の基礎の第1〜4章 / t01・t04 = チュートリアル / adv = 学習の範囲の外）
+//   ・why: 答えの理由（結果の画面の答え合わせ）/ mid: 途中の短いテスト（4テーマ）
 //   ・問題・答えは、公開のコードに入る。友人・ゼミの範囲で使う前提（広げるときは、採点をサーバー側に移す）
 """
 
@@ -34,27 +35,30 @@ def build(src_path):
     items = []
     for it in d["items"]:
         items.append({
-            "id": "%s-%s" % (it["tpl"], it["form"]), "tpl": it["tpl"], "form": it["form"], "ch": it["ch"], "level": it["level"],
-            "topic": it["topic"], "stem": it["stem"], "options": it["options"], "answer": it["answer"],
+            "id": "%s-%s" % (it["tpl"], it["form"]), "tpl": it["tpl"], "form": it["form"], "ch": it["ch"], "lv": it["lv"],
+            "topic": it["topic"], "stem": it["stem"], "options": it["options"], "answer": it["answer"], "why": it["why"],
         })
-    sets = d["sets"]
+    used = set(d["ladder"]) | set(d["mid"])
+    items = [i for i in items if i["tpl"] in used]                      # 使わないテーマ（旧案の予備）は、ゲームに入れない
     body = {
         "dontKnow": d["dontKnow"],
-        "sets": {"range1": sets["range1"], "range2": sets["range2"], "mid": sets["mid"]},
+        "ladder": d["ladder"], "mid": d["mid"], "levels": d["levels"],
         "items": items,
     }
     digest = hashlib.sha1(json.dumps(body, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:8]
-    return body, "k1-" + digest
+    return body, "k2-" + digest
 
 
 def render(body, version):
     out = [HEAD, "export const ITEM_BANK = {\n"]
     out.append("  version: %s,\n" % json.dumps(version))
     out.append("  dontKnow: %s,\n" % json.dumps(body["dontKnow"], ensure_ascii=False))
-    out.append("  sets: {\n")
-    for k in ("range1", "range2", "mid"):
-        out.append("    %s: %s,\n" % (k, json.dumps(body["sets"][k])))
-    out.append("  },\n  items: [\n")
+    out.append("  ladder: %s,\n" % json.dumps(body["ladder"]))
+    out.append("  mid: %s,\n" % json.dumps(body["mid"]))
+    out.append("  levels: [\n")
+    for lv in body["levels"]:
+        out.append("    %s,\n" % json.dumps(lv, ensure_ascii=False))
+    out.append("  ],\n  items: [\n")
     for it in body["items"]:
         out.append("    %s,\n" % json.dumps(it, ensure_ascii=False))
     out.append("  ],\n};\n")

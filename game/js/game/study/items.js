@@ -1,25 +1,43 @@
-// 調査モードの知識テスト: 問題の取り出し・人ごとの選択肢の入れかえ。画面（DOM）には触れない。
+// 調査モードの知識テスト: 問題の取り出し・人ごとの選択肢の入れかえ・出題の順番と、おわりの決めかた。画面（DOM）には触れない。
 //   問題のデータは itembank.js（tools/game_lab/gen_study_items.py が作る）。
-//   事前と事後は、同じ単元・同じレベルで、別の問題（A 形・B 形）。どちらを先にするかは、参加者番号で決める（flow.js の assign）。
+//   ・事前と事後は、同じ単元・同じレベルで、別の問題（A 形・B 形）。どちらを先にするかは、参加者番号で決める（flow.js の assign）。
+//   ・出題は、やさしい → むずかしいの 6レベル（各 2問・12問）。つづけて 4問、正解できなかったら、そこで終わり（打ち切り規則）。
+//     ねらい（2026-12-22 のご指摘「できない人は、分からないことだらけでストレス・できる人は、ほとんど全部解ける = 実力を測って区別できない」）:
+//       ①やさしい問題から始めて、できない人が、むずかしい問題を、ずっと見せられないように ②むずかしい問題（レベル 6 = 学習の範囲の外）を足して、経験者が、満点にならないように
+//       ③レベルごとに、ちがう内容を問う（同じ計算の問題を、並べない）
 import { ITEM_BANK } from './itembank.js';
 
-export const RANGE = 'range1';                                  // 今回の範囲（理論の基礎 第1〜4章 + チュートリアルのはじめの4ステージ）。12問
+export const RANGE = 'ladder12';                                // 今回の出題（12問の階段）
 export const DONT_KNOW = ITEM_BANK.dontKnow;                    // 「わからない」は、答えとして数える（0点）。あてずっぽうを減らす
 export const BANK_VERSION = ITEM_BANK.version;
+export const LEVELS = ITEM_BANK.levels;                         // 難しさの階段 { no, name, short, taught }
+export const STOP_MISSES = 4;                                   // つづけて 4問、正解できなかったら、そこで終わり
 
 const byId = new Map(ITEM_BANK.items.map((i) => [i.id, i]));
 
 export const itemById = (id) => byId.get(id) || null;
 
-// 事前・事後の問題（form = 'A' | 'B'）。範囲の中のテーマの順
-export function setItems(form, range = RANGE) {
-  const tpls = ITEM_BANK.sets[range] || [];
-  return tpls.map((t) => byId.get(`${t}-${form}`)).filter(Boolean);
+// 事前・事後の問題（form = 'A' | 'B'）。やさしい → むずかしいの順
+export function setItems(form) {
+  return ITEM_BANK.ladder.map((t) => byId.get(`${t}-${form}`)).filter(Boolean);
 }
 
 // 学習の途中の、短いテスト（C 形・4問）
 export function midItems() {
-  return (ITEM_BANK.sets.mid || []).map((t) => byId.get(`${t}-C`)).filter(Boolean);
+  return ITEM_BANK.mid.map((t) => byId.get(`${t}-C`)).filter(Boolean);
+}
+
+// テストの進み具合。items: 出題の順 / answers: { 問題の id: { correct, … } } / userStopped: 「ここで終わる」を押したか / limit: つづけて何問、正解できなかったら終わりか（0 = 終わりにしない）
+//   戻り値 { index: 次に出す問題の番号（なければ -1）, stopped: null | 'rule' | 'user' | 'done', reached: ここまでに出した問題の数 }
+export function testProgress(items, answers, userStopped = false, limit = STOP_MISSES) {
+  let run = 0;
+  for (let i = 0; i < items.length; i++) {
+    const a = answers ? answers[items[i].id] : null;
+    if (!a) return userStopped ? { index: -1, stopped: 'user', reached: i } : { index: i, stopped: null, reached: i };
+    run = a.correct ? 0 : run + 1;
+    if (limit && run >= limit && i + 1 < items.length) return { index: -1, stopped: 'rule', reached: i + 1 };
+  }
+  return { index: -1, stopped: 'done', reached: items.length };
 }
 
 // ---- 人ごとの選択肢の入れかえ（同じ人には、いつも同じ並び。ページを読み込み直しても、変わらない）----

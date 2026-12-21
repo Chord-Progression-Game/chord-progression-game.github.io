@@ -116,7 +116,7 @@
 .st-curve .v { fill: var(--text); font-size: 11px; font-weight: 700; font-family: var(--num); }
 .st-curve .l { fill: var(--dim); font-size: 10.5px; }
 .st-chs { display: grid; gap: 0.45rem; }
-.st-ch { display: grid; grid-template-columns: minmax(6.5rem, 9rem) 1fr auto; gap: 0.6rem; align-items: center; font-size: max(0.85rem, 12px); }
+.st-ch { display: grid; grid-template-columns: minmax(8rem, 12rem) 1fr auto; gap: 0.6rem; align-items: center; font-size: max(0.85rem, 12px); }
 .st-ch .n { font-weight: 700; }
 .st-ch .b { position: relative; height: 0.9rem; background: var(--panel-2); border-radius: 2px; overflow: hidden; }
 .st-ch .b i { position: absolute; left: 0; top: 0; height: 50%; }
@@ -134,6 +134,7 @@
 .st-freelead { font-weight: 700; }
 
 body.study-on[data-screen="study"] #rec-badge { display: none; }          /* 調査の画面（説明・質問・テスト・理論の基礎）では、左下の印を出さない（下のボタンに重なる）。上の見出しの「● 記録中」が、かわり */
+body.study-on #rec-badge [data-rec="save"] { display: none; }          /* 調査のあいだは、左下の「保存」ボタンを出さない（合言葉のないリンクのとき、下の駒の上に重なって、押せなくなる。ファイルの保存は、最後に、調査の進行役がする） */
 body.study-on #btn-device-hud, body.study-on #btn-device { display: none; }          /* 実機の盤の切りかえは、調査では、出さない */
 
 /* ---------- 問題の一覧（開発用）---------- */
@@ -143,12 +144,6 @@ body.study-on #btn-device-hud, body.study-on #btn-device { display: none; }     
 .st-items b { display: block; margin: 0.15rem 0 0.35rem; font-size: 1rem; line-height: 1.6; }
 .st-items ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.15rem; font-size: 0.95rem; }
 .st-items ul li.ans { color: var(--ok); font-weight: 800; }
-
-/* ---------- 開発用のパネル（?dev=1）---------- */
-#study-dev { position: fixed; z-index: 70; left: 0.4rem; bottom: 4.6rem; display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; max-width: calc(100vw - 0.8rem); padding: 0.3rem 0.5rem; border: 1px dashed var(--accent); border-radius: 4px; background: rgba(19, 18, 16, 0.92); font-size: 11px; opacity: 0.88; }
-#study-dev b { color: var(--accent); }
-#study-dev select, #study-dev button { font-size: 11px; padding: 0.15rem 0.4rem; background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2); border-radius: 3px; }
-#study-dev-now { color: var(--dim); font-family: var(--num); }
 
 /* ---------- 実技（メロディにコードをつける）: 答えが分かる表示を、かくす。ステージの説明・理由・ヒント・点は、出さない ---------- */
 body.study-blind #side, body.study-blind #guide, body.study-blind #btn-hint, body.study-blind #btn-howto, body.study-blind #btn-presets, body.study-blind #btn-studio,
@@ -161,9 +156,11 @@ body.study-blind #melody-roll .mr-col[class*="v-"] { background: transparent; }
 
 /* ---------- 調査中は、メニューの「タイトルへ」などを出さない（controller が data-study を付ける） ---------- */
 body.study-on #pause [data-act="title"], body.study-on #pause #pause-stages, body.study-on #pause [data-act="tour"] { display: none; }
-#pause [data-act="study-skip"], #pause [data-act="study-end"] { display: none; }
+#pause [data-act="study-skip"], #pause [data-act="study-end"], #pause [data-act="study-pause"], #pause [data-act="study-dev"] { display: none; }
 body.study-skip-ok #pause [data-act="study-skip"] { display: block; }
 body.study-free #pause [data-act="study-end"] { display: block; }
+body.study-on #pause [data-act="study-pause"] { display: block; }                 /* 中断のしかた（調査のあいだ、いつでも） */
+body.study-dev #pause [data-act="study-dev"] { display: block; }                   /* 開発用（?dev=1 のときだけ） */
 
 body.study-blind #pause [data-act="howto"] { display: none; }                      /* 実技のあいだは、使い方（学ぶ内容）を開かせない */
 
@@ -202,4 +199,163 @@ body.study-blind #pause [data-act="howto"] { display: none; }                   
   .st-opt { min-height: 2.9rem; }
   .st-pt span { min-height: 2.6rem; }
   .st-chip span { min-height: 2.5rem; }
+}
+
+
+/* ============================================================
+   2026-12-22: 図（説明の画像）・結果の画面・小さなダイアログ（中断のしかた・開発用）
+   ============================================================ */
+
+/* ---------- 上の小さなボタン（中断のしかた・開発）---------- */
+.st-mini { font-size: max(0.76rem, 11px); font-weight: 700; padding: 0.1rem 0.65rem; min-height: 1.9rem; border: 1px solid var(--line-2); border-radius: 3px; background: transparent; color: var(--dim); white-space: nowrap; }
+.st-mini:hover { color: var(--text); border-color: var(--text); }
+@media (pointer: coarse) { .st-mini { min-height: 34px; padding: 0.1rem 0.8rem; font-size: max(0.8rem, 12px); } }
+.st-mini.dev { border-style: dashed; border-color: var(--accent); color: var(--accent); }
+
+/* ---------- 重ねる小さな画面（中断のしかた・開発用）。開いているあいだだけ。うしろをふさがない ---------- */
+.st-notice { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(6, 5, 4, 0.78); padding: calc(1rem + var(--sa-t, 0px)) calc(1rem + var(--sa-r, 0px)) calc(1rem + var(--sa-b, 0px)) calc(1rem + var(--sa-l, 0px)); user-select: text; }
+.st-notice-card { width: min(34rem, 100%); max-height: 100%; overflow: auto; background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--r); padding: 1.1rem 1.2rem; display: grid; gap: 0.8rem; align-content: start; }
+.st-notice-card .st-h { font-size: 1.3rem; }
+.st-notice-actions { display: flex; gap: 0.6rem; justify-content: flex-end; flex-wrap: wrap; }
+.st-devrow { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: stretch; }
+.st-devrow select { flex: 1 1 10rem; min-height: 2.9rem; padding: 0 0.6rem; background: var(--panel-2); color: var(--text); border: 1px solid var(--line-2); border-radius: var(--r); font-size: 1rem; }
+.st-devrow .st-btn { flex: 1 1 8rem; }
+
+/* ---------- 流れの帯（同意のページ） ---------- */
+.st-flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.55rem; }
+.st-flow li { position: relative; display: grid; gap: 0.25rem; align-content: start; justify-items: center; text-align: center; padding: 0.7rem 0.4rem 0.6rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel); }
+.st-flow li i { font-style: normal; width: 1.8rem; height: 1.8rem; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--bg); font-family: var(--num); font-weight: 800; }
+.st-flow li b { font-size: 1rem; font-weight: 800; }
+.st-flow li span { font-size: max(0.82rem, 11.5px); color: var(--dim); line-height: 1.5; }
+.st-flow li em { font-style: normal; font-family: var(--num); font-weight: 800; color: var(--accent); font-size: 0.95rem; }
+.st-flow li + li::before { content: '▶'; position: absolute; left: -0.62rem; top: 1.2rem; font-size: 0.65rem; color: var(--faint); }
+.st-summary { font-size: 0.98rem; }
+.st-more { border: 1px solid var(--line); border-radius: var(--r); padding: 0.55rem 0.85rem; }
+.st-more summary { cursor: pointer; font-weight: 700; color: var(--dim); line-height: 1.7; }
+.st-more[open] summary { margin-bottom: 0.5rem; }
+.st-more ul { margin: 0 0 0.4rem; padding-left: 1.2rem; display: grid; gap: 0.3rem; font-size: 0.92rem; line-height: 1.7; }
+
+/* ---------- 記録するもの・しないもの ---------- */
+.st-reccols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.st-recbox { border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel); padding: 0.7rem 0.85rem; }
+.st-recbox .hd { display: flex; align-items: center; gap: 0.55rem; margin-bottom: 0.4rem; }
+.st-recbox .hd i { width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 900; }
+.st-recbox.yes .hd i { background: var(--ok); color: var(--bg); }
+.st-recbox.no .hd i { background: var(--danger); color: var(--bg); }
+.st-recbox ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; font-size: 0.92rem; line-height: 1.6; }
+
+/* ---------- 記録の送り先（同意のページ） ---------- */
+.st-recstat p { margin: 0; padding: 0.55rem 0.85rem; border-radius: var(--r); font-size: 0.95rem; line-height: 1.7; }
+.st-recstat p.ok { border: 1px solid var(--ok); color: var(--ok); font-weight: 700; }
+.st-recstat p.wait { color: var(--dim); }
+.st-recstat p.warn { border: 1px solid var(--accent); background: rgba(242, 193, 78, 0.1); color: var(--text); }
+.st-keyrow { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
+.st-keyrow label { flex: 1 1 100%; font-size: 0.88rem; color: var(--dim); }
+.st-keyin { flex: 1 1 10rem; min-width: 0; min-height: 2.8rem; padding: 0.4rem 0.7rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--bg); color: var(--text); font-size: 1rem; }
+.st-keyrow .st-btn { min-height: 2.8rem; padding: 0 1.1rem; }
+
+/* ---------- 手順の帯（中断のしかた） ---------- */
+.st-steps3 { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+.st-steps3 li { position: relative; display: grid; justify-items: center; align-content: start; gap: 0.35rem; padding: 0.7rem 0.4rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel-2); text-align: center; font-size: 0.92rem; font-weight: 700; line-height: 1.5; }
+.st-steps3 .ico svg { width: 3.4rem; height: 2.9rem; fill: none; stroke: var(--text); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.st-steps3 .ico svg .fill { fill: var(--accent); stroke: var(--accent); }
+.st-steps3 li b { width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--accent); color: var(--bg); display: grid; place-items: center; font-family: var(--num); font-size: 0.9rem; order: -1; }
+.st-steps3 li + li::before { content: '▶'; position: absolute; left: -0.62rem; top: 50%; transform: translateY(-50%); font-size: 0.65rem; color: var(--faint); }
+.st-resumebox { display: grid; gap: 0.6rem; padding-top: 0.4rem; }
+
+/* ---------- 説明のページの図 ---------- */
+.st-ill { display: grid; gap: 0.8rem; }
+.st-illart .sl-art { min-height: 0; padding: 0.7rem 0.6rem; }
+.st-mock { border: 1px dashed var(--line-2); border-radius: var(--r); background: var(--panel); padding: 0.7rem 0.85rem; pointer-events: none; user-select: none; }
+.st-mock .cap { display: block; font-size: max(0.74rem, 11px); color: var(--faint); font-weight: 800; letter-spacing: 0.08em; margin-bottom: 0.3rem; }
+.st-mock .stem { margin: 0 0 0.5rem; font-weight: 800; font-size: 1rem; }
+.st-mock .opts { display: grid; gap: 0.35rem; }
+.st-mock .opt { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.4rem 0.7rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel-2); font-weight: 700; font-size: 0.95rem; }
+.st-mock .opt i { width: 1.4rem; height: 1.4rem; border: 1px solid var(--line-2); border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 0.8rem; color: var(--dim); font-family: var(--num); }
+.st-mock .opt.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.st-mock .opt.on i { color: var(--bg); border-color: var(--bg); }
+.st-mock .opt.dk { color: var(--dim); background: transparent; }
+.st-mock .opt.dk em { flex-basis: 100%; font-style: normal; font-size: max(0.8rem, 11px); color: var(--accent); font-weight: 700; padding-left: 2rem; }
+.st-points { margin: 0; padding: 0; list-style: none; counter-reset: p; display: grid; gap: 0.45rem; }
+.st-points li { counter-increment: p; display: flex; gap: 0.6rem; align-items: baseline; font-size: 1rem; font-weight: 700; line-height: 1.6; }
+.st-points li::before { content: counter(p); flex: none; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: var(--accent); color: var(--bg); display: grid; place-items: center; font-family: var(--num); font-weight: 800; font-size: 0.85rem; transform: translateY(0.12rem); }
+.st-band { border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel-2); padding: 0.4rem 0.55rem 0.55rem; margin-bottom: 0.7rem; }
+.st-band small { font-size: max(0.76rem, 11px); font-weight: 800; color: var(--dim); letter-spacing: 0.06em; }
+.st-band .cols { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.2rem; margin-top: 0.3rem; }
+.st-band .col { border-left: 1px solid var(--line); padding-left: 0.25rem; min-width: 0; }
+.st-band .col i { display: block; font-style: normal; font-size: max(0.66rem, 9.5px); color: var(--faint); font-family: var(--num); }
+.st-band .lane { position: relative; height: 2.1rem; }
+.st-band .note { position: absolute; left: calc(var(--x) * 0.55rem); bottom: calc(var(--y) * 0.32rem); width: 0.7rem; height: 0.26rem; background: var(--faint); border-radius: 1px; }
+.ctr { text-align: center; }
+
+/* ---------- テスト・実技のあとの結果の画面 ---------- */
+.st-scores.one { justify-content: flex-start; flex-wrap: wrap; gap: 0.8rem 2rem; padding: 1rem 1.2rem; }
+.st-gradebox { display: grid; gap: 0.1rem; align-content: center; }
+.st-gradebox small { color: var(--dim); font-weight: 700; font-size: max(0.85rem, 12px); }
+.st-gradebox b { font-size: 2.3rem; font-weight: 900; color: var(--accent); line-height: 1.2; }
+.st-gradebox span { font-size: 0.92rem; color: var(--dim); line-height: 1.6; max-width: 18rem; }
+.st-skill { display: grid; gap: 0.35rem; }
+.st-skillhead, .st-skillrow { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; align-items: center; }
+.st-skill.cmp .st-skillhead, .st-skill.cmp .st-skillrow { grid-template-columns: 1fr 5.4rem 5.4rem; }
+.st-skillhead { font-size: max(0.78rem, 11px); font-weight: 800; color: var(--faint); padding: 0 0.7rem; text-align: center; }
+.st-skillrow { padding: 0.45rem 0.7rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.st-skillrow .nm { font-weight: 700; font-size: 0.97rem; line-height: 1.5; }
+.st-skillrow .nm i { font-style: normal; font-family: var(--num); color: var(--faint); margin-right: 0.5rem; font-size: 0.8rem; }
+.st-skillrow .mks { display: flex; justify-content: flex-end; }
+.st-skill.cmp .st-skillrow .mks { justify-content: center; }
+.st-skillrow .mks.pre .st-mk { opacity: 0.55; }
+.st-mk { display: inline-grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; border: 1px solid var(--line-2); font-weight: 900; font-size: 0.95rem; margin-left: 0.25rem; line-height: 1; }
+.st-mk.ok { background: var(--ok); color: var(--bg); border-color: var(--ok); }
+.st-mk.ng { border-color: var(--danger); color: var(--danger); }
+.st-mk.dk { color: var(--dim); }
+.st-mk.skip { color: var(--faint); border-style: dashed; }
+.st-mk.v-perfect, .st-mk.v-good { color: var(--ok); border-color: var(--ok); }
+.st-mk.v-mixed { color: #d9b24c; border-color: #d9b24c; }
+.st-mk.v-bad { color: var(--danger); border-color: var(--danger); }
+.st-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0; font-size: max(0.85rem, 12px); color: var(--dim); align-items: center; }
+.st-legend > span { display: inline-flex; align-items: center; }
+.st-legend .st-mk { width: 1.4rem; height: 1.4rem; margin: 0 0.3rem 0 0; font-size: 0.8rem; }
+.st-cmp { display: grid; gap: 0.3rem; padding: 0.6rem 0.9rem; border: 1px solid var(--accent); border-radius: var(--r); }
+.st-cmpline { display: flex; align-items: baseline; gap: 0.3rem 0.9rem; flex-wrap: wrap; }
+.st-cmpline span { color: var(--dim); font-weight: 700; min-width: 8rem; font-size: 0.95rem; }
+.st-cmpline b { font-family: var(--num); font-size: 1.35rem; }
+.st-cmpline em { font-style: normal; font-weight: 800; color: var(--dim); }
+.st-cmpline em.up { color: var(--ok); }
+.st-review .st-reviewlist { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.9rem; }
+.st-reviewlist li b { display: block; margin-bottom: 0.2rem; line-height: 1.6; }
+.st-reviewlist li p { margin: 0.1rem 0; font-size: 0.97rem; line-height: 1.7; }
+.st-reviewlist li p.ok { color: var(--ok); font-weight: 700; }
+.st-reviewlist li p span { color: var(--dim); font-weight: 400; }
+.st-pstrip { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.3rem; }
+.st-pcol { display: grid; justify-items: center; align-content: start; gap: 0.15rem; padding: 0.45rem 0.1rem 0.4rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel); min-width: 0; }
+.st-pcol i { font-style: normal; font-family: var(--num); font-size: max(0.7rem, 10px); color: var(--faint); }
+.st-pcol b { font-size: max(0.8rem, 11px); text-align: center; line-height: 1.3; word-break: keep-all; }
+.st-pcol .mk { font-size: 1.45rem; font-weight: 900; line-height: 1.1; }
+.st-pcol.v-perfect, .st-pcol.v-good { border-color: var(--ok); }
+.st-pcol.v-perfect .mk, .st-pcol.v-good .mk { color: var(--ok); }
+.st-pcol.v-mixed { border-color: #d9b24c; }
+.st-pcol.v-mixed .mk { color: #d9b24c; }
+.st-pcol.v-bad { border-color: var(--danger); background: rgba(224, 103, 77, 0.08); }
+.st-pcol.v-bad .mk { color: var(--danger); }
+.st-lvtag { display: inline-block; margin: 0 0.5rem 0.2rem 0; padding: 0 0.5rem; border: 1px solid var(--line-2); border-radius: 3px; }
+.st-opt.st-stoparm, .st-btn.armed { border-color: var(--danger); color: var(--danger); }
+
+@media (max-width: 640px) {
+  .st-flow { grid-template-columns: 1fr; }
+  .st-flow li { grid-template-columns: auto 1fr auto; grid-template-areas: "n t m" "n d m"; align-items: center; justify-items: start; text-align: left; gap: 0.1rem 0.7rem; padding: 0.55rem 0.7rem; }
+  .st-flow li i { grid-area: n; }
+  .st-flow li b { grid-area: t; }
+  .st-flow li span { grid-area: d; }
+  .st-flow li em { grid-area: m; }
+  .st-flow li + li::before { content: '▼'; left: 1.35rem; top: -0.72rem; }
+  .st-reccols { grid-template-columns: 1fr; }
+  .st-skill.cmp .st-skillhead, .st-skill.cmp .st-skillrow { grid-template-columns: 1fr 4.6rem 4.6rem; }
+  .st-mk { margin-left: 0.1rem; width: 1.6rem; height: 1.6rem; }
+  .st-pstrip { gap: 0.2rem; }
+  .st-pcol b { font-size: max(0.74rem, 10.5px); }
+  .st-steps3 .ico svg { width: 2.8rem; height: 2.4rem; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .st-flow li { padding-top: 0.4rem; padding-bottom: 0.4rem; }
+  .st-notice { align-items: start; }
 }

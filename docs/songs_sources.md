@@ -56,3 +56,37 @@
 - 2026-11-23。ウェブ検索と、ページの取得（要約つき）で確認した。**ページの要約は、機械が作ったもの**なので、原文の細かい言い回しまでは、確認していない。
 - 2026-12-01（夜）: マリオ進行の出典を追加（上の `gctbm`）。検索の要約には、「Legend of Zelda: A Link to the Past」「Rocky IV のトレーニングシーン」の名前もあったが、ページの本文には、曲名の記載がなかったので、**入れていない**（確認できないものは入れない）。
 - 検索で見つからなかったもの: アンダルシア進行・ラグタイム進行・バックドア進行・循環コードの、日本の曲の例（2026-11-23 時点の、この調査では、確認できなかった）。
+
+## 動画（YouTube）の埋め込み（2026-12-22）
+
+ご提案: 「音源やメロディをそのまま流すのは出来ないにしろ、YouTube の動画を埋め込むくらいは、できるのでは」。技の詳細の曲の一覧に、「▶ 動画」（押したときだけ、YouTube の公式の再生画面を、その場に出す）を足した。音源・映像・歌詞は、このゲームが持たない（YouTube の再生画面を、そのまま表示する）。
+
+**動画の探しかたと確かめかた**（動画の ID は、`game/js/core/songs.js` の `yt:`）:
+1. 曲名 + アーティスト名 + official で検索して、公式のチャンネル（アーティスト・レーベルの公式・Topic）の候補を出す
+2. 公式の oEmbed（`https://www.youtube.com/oembed`）で、題・チャンネル名・公開されているか（200）を確かめる
+3. **実際の埋め込み**で、再生できるか（プレーヤーが onReady だけを返すか。onError 150 = 年齢制限・所有者が埋め込みを禁止）を確かめる（ヘッドレスの Chrome）。道具: `python3 tools/game_lab/verify_song_videos.py --songs`
+
+**分かったこと**: 2 の oEmbed が 200 でも、3 の実際の埋め込みで再生できない動画が、とても多い。公式の動画 30本のうち、再生できたのは 12本（夜に駆ける〔年齢制限〕・怪物・君はロックを聴かない・愛唄・Every Breath You Take・Let It Be・Sultans of Swing・Smooth Criminal・マリーゴールド・Pretender の MV などは、エラー 150）。別の公式のアップロード（Topic・リリックビデオ・アコースティック版）を足して、15本。
+
+**入れた動画（15本。すべて、実際の埋め込みで、再生を確かめた。2026-12-22）**
+| 曲 | アーティスト | 進行 | 動画のチャンネル |
+|---|---|---|---|
+| ロビンソン | スピッツ | 王道 | spitzclips |
+| 瞳をとじて | 平井堅 | 王道 | 平井 堅 YouTube Official Channel |
+| I LOVE... | Official髭男dism | 王道・丸サ | Official髭男dism |
+| Get Wild | TM NETWORK | 小室 | TMNETWORK |
+| LOVE LOVE LOVE | DREAMS COME TRUE | 小室 | DREAMS COME TRUE Official YouTube Channel |
+| だから僕は音楽を辞めた | ヨルシカ | 小室 | ヨルシカ / n-buna Official |
+| 接吻 | ORIGINAL LOVE | 丸サ | THE FIRST TAKE |
+| Just The Two of Us | Grover Washington Jr. | 丸サ | RHINO（公式のリリックビデオ。画面に歌詞が出る） |
+| C.h.a.o.s.m.y.t.h. | ONE OK ROCK | 50年代 | ONE OK ROCK |
+| チェリー | スピッツ | ポップパンク | spitzclips |
+| Hit the Road Jack | Ray Charles | アンダルシア | Ray Charles - Topic（リマスター。静止画） |
+| 打上花火 | DAOKO × 米津玄師 | Ⅳ-Ⅴ-Ⅵ | daoko_jp |
+| 負けないで | ZARD | カノン | zardofficial |
+| 終わりなき旅 | Mr.Children | カノン | Mr.Children Official Channel |
+| Pretender（アコースティック版） | Official髭男dism | カノン | Official髭男dism |
+
+動画のない進行・曲（循環・クリシェ・ラグタイム・バックドア・マリオ・ブルース・コンファーメーション・カデンツ、ほか）は、「YouTube で探す」のリンクだけ（別のタブで、YouTube の検索結果）。
+**YouTube 側の設定の変更で、あとから再生できなくなることがある。ときどき `--songs` を回す。** 公式でない動画（カバー・ファンの動画）は、入れない。
+

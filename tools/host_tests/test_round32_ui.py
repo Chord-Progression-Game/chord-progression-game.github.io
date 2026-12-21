@@ -102,8 +102,8 @@ def scenario_tours():
         check("① 案内の一覧（フリープレイ・基本を見ていない: free だけ → play は見たので free と tips）", jeval(ch, "__app.tourIdsFor('free')"), ["play", "free"])
         # 1つクリアしたことにする → 次のステージの始まりに、便利な機能
         ch.eval("(() => { const s = JSON.parse(localStorage.getItem('chordlines.v1')); s.cleared = { t00: { best: 1 } }; localStorage.setItem('chordlines.v1', JSON.stringify(s)); })()")
-        ch.eval("location.reload()")
-        ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
+        ch.eval("window.__stale = true; location.reload()")
+        ch.wait_for("window.__stale === undefined && window.__ready === true && window.__frames > 5", timeout=60)
         ch.eval("__app.begin(true).then(() => true)")
         ch.wait_for("__app.state === 'title'", timeout=60)
         time.sleep(0.4)
@@ -158,8 +158,8 @@ def scenario_title():
         ch.eval("__app.theory.close()"); time.sleep(0.6)
         check("② 基礎の1枚目を開いたあと、タイトルにもどると、強調は消える", jeval(ch, "[document.querySelector('#title .menu button[data-act=theory]').classList.contains('first'), !!document.querySelector('.menu-hint')]"), [False, False])
         # 読み込み直しても、消えたまま
-        ch.eval("location.reload()")
-        ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
+        ch.eval("window.__stale = true; location.reload()")
+        ch.wait_for("window.__stale === undefined && window.__ready === true && window.__frames > 5", timeout=60)
         ch.eval("__app.begin(true).then(() => true)")
         ch.wait_for("__app.state === 'title'", timeout=60); time.sleep(0.4)
         check("② 読み込み直しても、消えたまま", ch.eval("document.querySelector('#title .menu button[data-act=theory]').classList.contains('first')"), False)
@@ -168,8 +168,8 @@ def scenario_title():
     with ChromeSession(width=1280, height=800) as ch:
         open_page(ch, "tour=0&slides=0&cloud=off")
         ch.eval("(() => { const s = JSON.parse(localStorage.getItem('chordlines.v1') || '{}'); s.tours = { play: true }; localStorage.setItem('chordlines.v1', JSON.stringify(s)); })()")
-        ch.eval("location.reload()")
-        ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
+        ch.eval("window.__stale = true; location.reload()")
+        ch.wait_for("window.__stale === undefined && window.__ready === true && window.__frames > 5", timeout=60)
         ch.eval("__app.begin(true).then(() => true)")
         ch.wait_for("__app.state === 'title'", timeout=60); time.sleep(0.4)
         check("② 遊ぶ画面の案内を見た人にも、強調は、出ない", ch.eval("document.querySelector('#title .menu button[data-act=theory]').classList.contains('first')"), False)
@@ -195,8 +195,8 @@ def scenario_t00():
         with ChromeSession(width=w, height=h, **kw2) as ch:
             open_page(ch, "tour=0&slides=1&cloud=off", begin=False)
             ch.eval("(() => { const s = JSON.parse(localStorage.getItem('chordlines.v1') || '{}'); s.theory = { done: { c1: true, c2: true, c3: true, c4: true }, last: {}, tasks: {} }; localStorage.setItem('chordlines.v1', JSON.stringify(s)); })()")
-            ch.eval("location.reload()")
-            ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
+            ch.eval("window.__stale = true; location.reload()")
+            ch.wait_for("window.__stale === undefined && window.__ready === true && window.__frames > 5", timeout=60)
             ch.eval("__app.begin(true).then(() => true)")
             ch.wait_for("__app.state === 'title'", timeout=60); time.sleep(0.4)
             ch.eval("__app.startStage(__stages[0], 'tutorial')")

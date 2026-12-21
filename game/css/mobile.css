@@ -135,7 +135,11 @@ canvas#gl { height: 100vh; height: 100dvh; }
   .td-head { padding: 0.8rem 0.9rem 0.6rem; }
   .modal .td-head h3 { font-size: 1.25rem; }
   .td-body { padding: 0.2rem 0.9rem 1.2rem; }
-  .td-songs li { grid-template-columns: 1fr; }
+  .td-songs li { grid-template-columns: minmax(0, 1fr) auto; }
+  .td-songs .sa { grid-column: 1; grid-row: 2; }
+  .td-songs .sv { grid-column: 2; grid-row: 1 / span 2; }
+  .td-songs button.sv { min-height: 2.2rem; }
+  .td-ytbar .yt-close, .td-ytbar a { min-height: 2rem; display: inline-flex; align-items: center; }
   .cl-main { grid-template-columns: 1fr; gap: 0.8rem; }
   .cl-scroll { height: 36dvh; }
   .cl-side { max-height: none; overflow: visible; }

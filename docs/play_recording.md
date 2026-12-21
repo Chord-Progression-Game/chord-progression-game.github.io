@@ -118,3 +118,10 @@ URL に `?rec=...` を付けたときだけ動く。**ふだんの遊びでは�
 - **おすすめ**: ゼミ・友人（数十人）なら Lv0 + Lv1。知らない人を 100人以上なら、Lv2 まで入れてから。いますぐ SNS なら、合言葉つきは使わず、ファイルを送ってもらう。
 - **確認すること**: Firebase の料金プランが Spark のままか（コンソール →「使用状況と請求」）。倫理審査・同意・年齢の制限は、先生に確認（私は専門家ではない）。
 - 出典: https://firebase.google.com/pricing ・ https://firebase.google.com/docs/database/faq-and-troubleshooting ・ https://firebase.google.com/docs/database/usage/limits ・ https://firebase.google.com/docs/auth/limits ・ https://firebase.google.com/docs/database/security/rules-conditions ・ https://firebase.google.com/docs/app-check/enable-enforcement
+
+## 合言葉の覚えかた・同意の画面での入力（2026-12-22）
+- 調査・記録のページで、合言葉（`?k=…`）がないリンクを開くと、送り先が「ファイル」になり、最後に、記録のファイルを保存することになる（試遊で、「わざわざダウンロードしなくても、自動で送られてほしい」というご指摘）。
+- 直し: ①`?k=` のあるリンクを開くと、合言葉を、その端末のブラウザに覚える（localStorage の `chordlines.rec.k`）。次に、合言葉のないリンクを開いても、自動で届く ②調査のページの同意の画面に、送り先を出す（自動で送られます / 合言葉がないときは、担当者向けの注意と、入力欄）。入れると、その場で、`cloud` に切りかわる。
+- 合言葉は、リポジトリ・画面の文には、出さない。試遊のリンク（合言葉入り）は、`docs/URL.md`（この Mac だけ）。**試遊のリンクに `fresh=1` を付けない**（付けると、開くたびに、前の続きを捨てる）。
+- 調査の出来事に `study_test_stop`（「ここで終わる」）・`study_pause_info`（中断のしかたを開いた）・`yt_open`（技の詳細で、動画を開いた）を足した。
+

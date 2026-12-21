@@ -19,6 +19,9 @@ export const REC_CLOUD_PATH = 'chordlines/rec';
 export const REC_KEY_OK = /^[A-Za-z0-9_-]{8,40}$/;
 const COHORTS = { novice: '初心者', expert: '経験者', dev: '開発', study: '調査' };
 const KEY_PENDING = 'chordlines.rec.pending';
+const KEY_REC_K = 'chordlines.rec.k';                    // 合言葉を、この端末のブラウザに覚えておく（2026-12-22）。次に、合言葉のないリンクを開いても、記録が自動で届く（「最後にファイルを保存」にならない）
+const storedKey = () => { try { const v = localStorage.getItem(KEY_REC_K) || ''; return REC_KEY_OK.test(v) ? v : ''; } catch (err) { return ''; } };
+const rememberKey = (k) => { try { localStorage.setItem(KEY_REC_K, k); } catch (err) { /* 覚えられなくても、遊びは続ける */ } };
 const FLUSH_MS = 2000, MOVE_MS = 90, HOVER_MS = 400, STATE_MS = 250, PERF_MS = 10000;
 const CHUNK_LINES = 800, CHUNK_CHARS = 150000;            // 1回に送る量（Firebase のルールでは、1かたまり 200000 文字まで）
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -32,7 +35,9 @@ export function recordingRequest(search = (typeof location !== 'undefined' ? loc
   const cohort = study ? 'study' : (v === 'novice' || v === 'expert' || v === 'dev' ? v : null);
   const pid = (q.get('pid') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 12);
   const k = q.get('k') || '';
-  return { cohort, pid, key: REC_KEY_OK.test(k) ? k : '', study };
+  let key = REC_KEY_OK.test(k) ? k : '';
+  if (key) rememberKey(key); else key = storedKey();              // リンクに合言葉があれば、覚える。なければ、前に覚えたものを使う
+  return { cohort, pid, key, study };
 }
 
 // 行の配列 → 送るかたまり（JSONL の文字）。大きすぎたら、行を減らす
@@ -106,6 +111,15 @@ export class Recorder {
     try { cfg = await loadCloudConfig(); } catch (err) { cfg = null; }
     if (cfg) { this.cloud = { base: `${cfg.url}/${REC_CLOUD_PATH}/${this.req.key}` }; this._setSink('cloud'); this._recoverPending(); }
     else { this.cloudNote = '（自動で送る設定が、まだありません）'; this._setSink(bridgeAvailable() ? 'bridge' : 'file', 'no-cloud-config'); }
+    return this.sink;
+  }
+
+  // 合言葉を、あとから入れる（調査のページの同意の画面。合言葉のないリンクを開いたとき）。送り先が決まったら、その名前（cloud など）を返す
+  async setKey(k) {
+    if (!REC_KEY_OK.test(String(k || ''))) return this.sink;
+    this.req.key = k; rememberKey(k);
+    if (this.sink !== 'cloud') { this._setSink('deciding', 'key'); this.decided = this.decide(); }
+    await this.decided;
     return this.sink;
   }
 

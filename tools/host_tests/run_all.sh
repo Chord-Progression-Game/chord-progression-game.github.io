@@ -110,6 +110,8 @@ echo "== 第34弾: 調査モード（?study=pilot / main）の分析の道具（
 python3 tools/host_tests/test_analyze_study.py
 echo "== 第34弾: 調査モード（?study=pilot / main）。同意・背景・テスト・実技・理論（調査用）・チュートリアル・結果・記録・再開・スマホ =="
 python3 tools/host_tests/test_round34_ui.py
+echo "== 技の詳細に、曲の YouTube の動画を埋め込む（2026-12-22。ご提案）=="
+python3 tools/host_tests/test_round35_ui.py
 echo "== 公開ページ（https。ブリッジなし）: リズム・コード編集の内容の取り込み =="
 python3 tools/host_tests/test_pages_ui.py
 echo "== 全端末への共有（にせの Firebase）: ブリッジが書く側・ゲームが読む側 =="

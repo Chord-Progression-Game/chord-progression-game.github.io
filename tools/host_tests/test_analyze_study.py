@@ -42,48 +42,44 @@ def L(t, e, **kw):
     return d
 
 
-CH = ["c1", "c1", "c1", "c2", "c2", "c3", "c3", "c4", "c4", "c4", "c4", "t01"]
+CH = ["c1", "c1", "c1", "c2", "c2", "c3", "c3", "c4", "c4", "t01", "t04", "adv"]
+LV = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]
 
 
 def answers(kind, n_correct, t0=0):
     out = []
     for k, ch in enumerate(CH):
         ok_ = k < n_correct
-        out.append(L(t0 + k * 1000, "study_answer", kind=kind, id="T%02d-%s" % (k + 1, "A"), tpl="T%02d" % (k + 1), ch=ch, level=2, choice=0 if ok_ else (None if k % 3 == 0 else 1), text="x", correct=1 if ok_ else 0, pos=k % 5, ms=4000))
+        out.append(L(t0 + k * 1000, "study_answer", kind=kind, id="T%02d-%s" % (k + 1, "A"), tpl="T%02d" % (k + 1), ch=ch, lv=LV[k], choice=0 if ok_ else (None if k % 3 == 0 else 1), text="x", correct=1 if ok_ else 0, pos=k % 5, ms=4000))
     return out
 
 
 def full_session(pid, mode="main", at="2026-12-20T10:00:00.000Z", pre=5, mid=3, post=10, dev=False, finished=True, forms=("A", "B"), melodies=("m01", "m02")):
     ls = [L(0, "session", cohort="study", pid=pid, at=at, w=390, h=844, touch=True, ua="iPhone", study=mode),
-          L(1, "study_start", mode=mode, pid=pid, forms=list(forms), melodies=list(melodies), bank="k1-x", survey="s1-x", consent="c1-x", dev=1 if dev else 0)]
+          L(1, "study_start", mode=mode, pid=pid, forms=list(forms), melodies=list(melodies), bank="k2-x", survey="s2-x", consent="c2-x", dev=1 if dev else 0)]
     t = 10000
-    for ph in ["bg", "selfpre", "pre_test", "pre_prac", "learn_theory", "mid", "learn_tutorial", "post_prac", "selfpost", "post_test", "post_survey", "result"]:
+    for ph in ["bg", "pre_test", "pre_prac", "learn_theory", "mid", "learn_tutorial", "selfpost", "post_prac", "post_test", "post_survey", "result"]:
         ls.append(L(t, "study_phase", phase=ph, resumed=0))
         if ph == "bg":
-            ls.append(L(t + 10, "study_survey", key="bg", page="bg1", answers={"M1": 5, "M2": 5}))
-            ls.append(L(t + 20, "study_survey", key="bg", page="bg2", answers={"M3": 2, "M4": 2, "M5": 1, "M6": 2, "M7": 1}))
-            ls.append(L(t + 30, "study_survey", key="bg", page="bg3", answers={"K1": [0], "K2": 1, "K3": 1, "K4": 1, "K5": 3}))
-        if ph == "selfpre":
-            ls.append(L(t + 10, "study_survey", key="selfpre", page="self1", answers={"S1": 2, "S2": 2}))
+            ls.append(L(t + 10, "study_survey", key="bg", page="bg1", answers={"M1": 5, "M2": 5, "M3": 2, "M4": 2, "M5": 1, "M6": 2, "M7": 1}))
+            ls.append(L(t + 20, "study_survey", key="bg", page="bg2", answers={"K2": 1, "K3": 1, "K5": 3, "S1": 2, "S2": 2}))          # 学ぶ前の自信は、背景の 2ページ目
         if ph == "pre_test":
             ls += answers("pre", pre, t)
         if ph == "pre_prac":
-            ls.append(L(t + 100, "study_practical", kind="pre", melody=melodies[0], board=["Ⅰ"] * 8, clash=4, mixed=1, good=1, perfect=2, match=0.5, verdicts=[], ms=60000))
+            ls.append(L(t + 100, "study_practical", kind="pre", melody=melodies[0], board=["Ⅰ"] * 8, clash=4, mixed=1, good=1, perfect=2, fit=3, match=0.5, verdicts=[], ms=60000))
         if ph == "mid":
             ls += [x for x in answers("mid", mid, t)][:4]
         if ph == "learn_tutorial":
             ls.append(L(t + 50, "study_stage_done", id="t00", ms=40000))
             ls.append(L(t + 60, "study_skip", id="t01", ms=300000))
         if ph == "post_prac":
-            ls.append(L(t + 100, "study_practical", kind="post", melody=melodies[1], board=["Ⅰ"] * 8, clash=1, mixed=0, good=3, perfect=4, match=0.9, verdicts=[], ms=50000))
+            ls.append(L(t + 100, "study_practical", kind="post", melody=melodies[1], board=["Ⅰ"] * 8, clash=1, mixed=0, good=3, perfect=4, fit=7, match=0.9, verdicts=[], ms=50000))
         if ph == "selfpost":
             ls.append(L(t + 10, "study_survey", key="selfpost", page="self2", answers={"S1": 5, "S2": 4}))
         if ph == "post_test":
             ls += answers("post", post, t)
         if ph == "post_survey":
-            ans = {"P1": 6, "P2": 5, "P3": 3, "P4": 4, "P5": 4, "F1": "迷った", "F2": "", "F3": ""}
-            for i in range(1, 11):
-                ans["U%d" % i] = 4 if i % 2 == 1 else 2
+            ans = {"P1": 6, "P3": 3, "P4": 4, "P5": 4, "F1": "迷った", "F2": ""}
             ls.append(L(t + 10, "study_survey", key="post", page="post1", answers=ans))
         t += 120000 if ph in ("learn_theory",) else 60000
     if dev:
@@ -123,14 +119,14 @@ def main():
         check("P1000: 事前 5・途中 3・事後 10", [r["pre"]["correct"], r["mid"]["correct"], r["post"]["correct"]], [5, 3, 10])
         check("P1000: 差 5・ゲイン (10 − 5) ÷ 7", [r["diff"], round(r["gain"], 4)], [5, round(5 / 7, 4)])
         check("P1000: 級（事前 5点 = 4級 → 事後 10点 = 2級）", [r["levelPre"], r["levelPost"]], [4, 2])
-        check("P1000: 実技のぶつかる場所 4 → 1・△もふくめた数 5 → 1", [r["clashPre"], r["clashPost"], r["unfitPre"], r["unfitPost"]], [4, 1, 5, 1])
+        check("P1000: 実技の合った場所 3 → 7（◎ + ○。fit）・ぶつかる場所 4 → 1・△もふくめた数 5 → 1", [r["fitPre"], r["fitPost"], r["clashPre"], r["clashPost"], r["unfitPre"], r["unfitPost"]], [3, 7, 4, 1, 5, 1])
         check("P1000: 音楽的訓練の点 19（M1・M2 は 8 − 5 = 3・M3〜M7 は 番号 + 1）", r["mt"], 19)
-        check("P1000: SUS 75", r["sus"], 75.0)
+        ok("P1000: SUS は、もう出さない", "sus" not in r)
         check("P1000: 区分 ②（経験あり: M3 = 2年・理論: K3 = 聞いたことはある → なし）", [r["exp"], r["theory"], r["group"]], [True, False, 2])
         check("P1000: 状態は 完了・形 A → B・メロディ m01 → m02", [r["status"], r["forms"], r["melodies"]], ["完了", ["A", "B"], ["m01", "m02"]])
-        check("P1000: 自由記述・P1〜P5・自己評価", [r["free"]["F1"], r["P"]["P1"], r["selfPre"]["S1"], r["selfPost"]["S1"]], ["迷った", 6, 2, 5])
+        check("P1000: 自由記述・P1・自己評価（学ぶ前 = 背景の 2ページ目・学んだあと = 別のページ）", [r["free"]["F1"], r["P"]["P1"], r["selfPre"]["S1"], r["selfPost"]["S1"]], ["迷った", 6, 2, 5])
         check("P1000: ステージ 1つ・とばした 1回", [r["stages"], r["skips"]], [[("t00", 40000)], 1])
-        check("P1000: 章ごと c1 = 事前 3/3", r["pre"]["byCh"]["c1"], [3, 3])
+        check("P1000: レベルごと Lv.1 = 事前 2/2・Lv.3 = 事前 1/2（5問正解のうち）", [r["pre"]["byLv"][1], r["pre"]["byLv"][3]], [[2, 2], [1, 2]])
         check("P1000: 段階の時間（理論の基礎 = 2分）", r["minutes"]["learn_theory"], 2.0)
         ok("P1000: 全体の時間が、段階の合計", abs(r["total"] - sum(r["minutes"].values())) < 0.2)
         q = rs[1]
@@ -145,13 +141,14 @@ def main():
         rows = list(csv.reader(open(os.path.join(out, "study_participants.csv"), encoding="utf-8-sig")))
         check("CSV: 見出し + 2人", len(rows), 3)
         col = {c: i for i, c in enumerate(rows[0])}
-        check("CSV: P1000 の 事前・事後・ゲイン・級・区分・SUS・MT", [rows[1][col[k]] for k in ("pre", "post", "gain", "level_pre", "level_post", "group", "sus", "mt")], ["5", "10", "0.714", "4", "2", "2", "75.0", "19"])
+        check("CSV: P1000 の 事前・事後・ゲイン・級・合った場所・区分・MT", [rows[1][col[k]] for k in ("pre", "post", "gain", "level_pre", "level_post", "fit_pre", "fit_post", "group", "mt")], ["5", "10", "0.714", "4", "2", "3", "7", "2", "19"])
+        ok("CSV: SUS の列は、ない・P2 の列も、ない", "sus" not in col and "P2" not in col and "fit_pre" in col and "pre_reached" in col)
         ans = list(csv.reader(open(os.path.join(out, "study_answers.csv"), encoding="utf-8-sig")))
         ok("答えの CSV: P1000 の 事前 12 + 途中 4 + 事後 12 = 28 行（+ P1001 の 事前 12 + 途中 4 = 16 行）+ 見出し", len(ans) == 1 + 28 + 16, str(len(ans)))
         html_text = open(os.path.join(out, "growth_P1000.html"), encoding="utf-8").read()
-        ok("成長カード: 事前 5・事後 10・級・ぶつかる場所・曲線", "成長カード" in html_text and "5</b>/12" in html_text and "10</b>/12" in html_text and "4級" in html_text and "4 か所 → 1 か所" in html_text and "5 か所 → 1 か所" in html_text and "<polyline" in html_text)
+        ok("成長カード: 事前 5・事後 10・級・合った場所（3 → 7）・曲線", "成長カード" in html_text and "5</b>/12" in html_text and "10</b>/12" in html_text and "4級" in html_text and "3 か所 → 7 か所" in html_text and "<polyline" in html_text)
         md = open(os.path.join(out, "study_report.md"), encoding="utf-8").read()
-        ok("レポート: 1人ずつ・区分ごと・形の難しさ・章ごと", all(s in md for s in ["## 1人ずつ", "## 区分ごと", "## 形（A / B）", "## 章ごと", "P1000", "② 経験あり・理論なし"]))
+        ok("レポート: 1人ずつ・区分ごと・形の難しさ・レベルごと・合った場所", all(s in md for s in ["## 1人ずつ", "## 区分ごと", "## 形（A / B）", "## レベルごと", "合った場所", "P1000", "② 経験あり・理論なし"]))
         # 級・ゲイン・点の関数
         check("級の表: 0〜12点", [A.level_of(c) for c in range(13)], [6, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1])
         check("ゲイン: 事前が満点なら None・0 → 12 は 1", [A.gain_of(12, 12, 12), A.gain_of(0, 12, 12)], [None, 1.0])

@@ -8,7 +8,7 @@ import { SENSE, senseTotals, edgeInfo, isBorrowed, naturalAfterBorrowed, borrowK
 import * as CB from '../js/core/chordbook.js';
 import { sanitizeChordbook } from '../js/core/chordbook.js';
 import { ChordStore } from '../js/game/chordstore.js';
-import { songsFor, SONGS, SOURCES, NO_JAPANESE } from '../js/core/songs.js';
+import { songsFor, SONGS, SOURCES, NO_JAPANESE, YT_ID, ytEmbedUrl, ytWatchUrl, ytSearchUrl } from '../js/core/songs.js';
 import { trickDetail } from '../js/core/trickinfo.js';
 import { nextFreeSlot } from '../js/ui/input.js';
 import * as MEL from '../js/core/melody.js';
@@ -1205,6 +1205,18 @@ export async function run(t) {
     t.ok('曲の例: マリオ進行（終止）には、曲の一覧がある（スーパーマリオ・ファイナルファンタジー。日本の曲）。曲名・アーティストだけ', (() => { const a = songsFor({ kind: 'mario', variant: null }); return !!a && a.list.length === 2 && !a.noJapanese && a.list.every((x) => x.t && x.a && SOURCES[x.src] && !x.en); })());
     t.ok('曲の例: ふつうのつながり・終止・借用和音には、曲の一覧はない（null）', ['dominant_motion', 'weak_motion', 'half_step_down', 'authentic_cadence', 'picardy', 'sdm'].every((k) => songsFor({ kind: k, variant: null }) === null));
     t.ok('曲の例: カノン進行の変種（完全な形）も、カノン進行の曲', songsFor({ kind: 'weak_motion', variant: 'カノン進行（完全な形）' }).list.some((s) => s.t === '負けないで'));
+    // 動画（YouTube）: 公式のチャンネルの動画の ID（tools/game_lab/verify_song_videos.py で、公開されていて埋め込めることを確かめた）
+    {
+      const all = Object.values(SONGS).flat(), withYt = all.filter((x) => x.yt), uniq = new Set(withYt.map((x) => x.yt));
+      t.ok(`動画: ID は、11文字の英数字・_・-（${withYt.length}曲・${uniq.size}本）`, withYt.length >= 14 && uniq.size >= 14 && withYt.every((x) => YT_ID.test(x.yt)));
+      t.ok('動画: 同じ曲は、同じ ID（I LOVE... は、王道と丸サの両方にある）', (() => { const m = new Map(); for (const x of all) { const k = `${x.t}|${x.a}`; if (x.yt) { if (m.has(k) && m.get(k) !== x.yt) return false; m.set(k, x.yt); } } return all.filter((x) => m.has(`${x.t}|${x.a}`)).every((x) => x.yt === m.get(`${x.t}|${x.a}`)); })());
+      t.ok('動画: 王道・小室・丸サ・50年代・ポップパンク・アンダルシア・カノン・Ⅳ-Ⅴ-Ⅵ には、再生できる動画が 1本以上ある（実際の埋め込みで確かめたものだけ）', ['oudou', 'komuro', 'maru_sa', 'fifties', 'pop_punk', 'andalusian', 'weak_motion|カノン進行', 'iv_v_vi'].every((k) => SONGS[k].some((x) => x.yt)));
+      t.ok('動画: 埋め込みを許可していない動画（夜に駆ける・怪物・Every Breath You Take・Let It Be など）は、入れない', ['夜に駆ける', '怪物', 'Every Breath You Take', 'Let It Be', 'マリーゴールド', 'Last Christmas'].every((n) => all.filter((x) => x.t === n).every((x) => !x.yt)));
+      t.eq('動画: 埋め込みの URL は youtube-nocookie.com（広告の Cookie を、再生するまで使わない）・自動再生・関連動画は同じチャンネルだけ', [ytEmbedUrl('x8VYWazR5mE').startsWith('https://www.youtube-nocookie.com/embed/x8VYWazR5mE?'), /autoplay=1/.test(ytEmbedUrl('x8VYWazR5mE')), /rel=0/.test(ytEmbedUrl('x8VYWazR5mE'))], [true, true, true]);
+      t.eq('動画: 「YouTube で開く」と、「YouTube で探す」の URL', [ytWatchUrl('x8VYWazR5mE'), ytSearchUrl({ t: '夜に駆ける', a: 'YOASOBI' })], ['https://www.youtube.com/watch?v=x8VYWazR5mE', 'https://www.youtube.com/results?search_query=' + encodeURIComponent('夜に駆ける YOASOBI')]);
+      t.ok('動画: 動画のない曲（丸の内サディスティックなど）は、yt がない（探すリンクだけ）', !SONGS.maru_sa.find((x) => x.t === '丸の内サディスティック').yt && SONGS.maru_sa.find((x) => x.t === '丸の内サディスティック').a === '椎名林檎');
+      t.ok('動画: 歌詞・メロディは、持たない（曲名・アーティスト・ID だけ）', all.every((x) => Object.keys(x).every((k) => ['t', 'a', 'part', 'note', 'src', 'en', 'yt', 'ytnote'].includes(k))));
+    }
     let ins = inst('ⅣM7 Ⅴ7 Ⅲm7 Ⅵm7', 'oudou');
     let d = trickDetail(ins);
     t.eq('詳細: 王道進行 = 固有進行・1番か5番から・基本 280（重ねた強進行 100 を、別の行で数える）・曲 8つ', [d.name, d.groupLabel, d.condition, d.points.base, d.points.total, d.songs.list.length], ['王道進行', '固有進行', '1番か5番から並べると決まります。', 280, 280, 8]);

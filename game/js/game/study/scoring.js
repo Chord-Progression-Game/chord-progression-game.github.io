@@ -1,28 +1,34 @@
 // 調査モードの採点・まとめ。画面（DOM）には触れない（ブラウザの外でも動く）。
-//   ・知識テスト: 正解 = 1点 / まちがい・「わからない」 = 0点。分野（章）ごとの点も出す
+//   ・知識テスト: 正解 = 1点 / まちがい・「わからない」・出さなかった問題 = 0点。難しさのレベルごとの点も出す
 //   ・伸び: 規格化ゲイン g = (事後 − 事前) ÷ (満点 − 事前)。事前が満点なら、g は出さない（素点の差を見る）。個人の成長カードは、素点を主に出す
-//   ・実技（メロディにコードをつける）: 和音が、メロディの音と、ぶつかっている場所の数（0〜8。少ないほど、よく合っている）。ゲームの点（技・ジャッジ）は、使わない
+//   ・実技（メロディにコードをつける）: メロディに「合った場所」の数（0〜8。◎ か ○ の場所。多いほど、よく合っている）。ぶつかる（×）場所・△の場所の数も、記録する。ゲームの点（技・ジャッジ）は、使わない
+//       （2026-12-22: 見出しを「ぶつかる場所」→「合った場所」に変えた。ご指摘「『ぶつかる+△』の意味が分からない」。合った場所 = 8 − ぶつかる − △ なので、数える内容は、同じ）
 //   ・級: 事後（と事前）のテストの点から出す。しきい値は、パイロットの点数を見て決めて固定する（それまでの仮の値）
-import { setItems, midItems, BANK_VERSION, RANGE } from './items.js';
-import { musicalTraining, susScore, groupOf, experienceAxis, theoryAxis, PRE_THRESHOLD } from './survey.js';
+import { setItems, midItems, BANK_VERSION, RANGE, LEVELS } from './items.js';
+import { musicalTraining, groupOf, experienceAxis, theoryAxis, PRE_THRESHOLD } from './survey.js';
 
-export const CHAPTER_NAMES = { c1: '音名と音程', c2: 'スケール', c3: '色々なスケール', c4: 'ダイアトニックコード', c5: '4和音', cfn: 'コードの働き', c6: 'コード進行', t01: 'Ⅴ-Ⅰ終止', t04: 'ツーファイブワン' };
-
-// responses: { 問題の id: { choice, correct, ms } }。items: 出した問題
+// responses: { 問題の id: { choice, correct, ms } }。items: 出した問題の並び（出さなかった問題も、入れる）
+//   byLevel[レベル] = { correct, total, marks: ['ok' | 'ng' | 'dk' | 'skip', …] }（ok = 正解 / ng = まちがい / dk = わからない / skip = 出さなかった）
 export function scoreResponses(responses, items) {
   const r = responses || {};
-  const byChapter = {};
+  const byLevel = {};
   let correct = 0, dontKnow = 0, answered = 0;
   for (const it of items) {
     const a = r[it.id];
-    const ch = (byChapter[it.ch] = byChapter[it.ch] || { correct: 0, total: 0 });
-    ch.total++;
-    if (!a) continue;
+    const lv = (byLevel[it.lv] = byLevel[it.lv] || { correct: 0, total: 0, marks: [] });
+    lv.total++;
+    if (!a) { lv.marks.push('skip'); continue; }
     answered++;
-    if (a.choice === null || a.choice === undefined) dontKnow++;
-    if (a.correct) { correct++; ch.correct++; }
+    const dk = a.choice === null || a.choice === undefined;
+    if (dk) dontKnow++;
+    if (a.correct) { correct++; lv.correct++; lv.marks.push('ok'); } else lv.marks.push(dk ? 'dk' : 'ng');
   }
-  return { total: items.length, correct, wrong: answered - correct - dontKnow, dontKnow, answered, byChapter };
+  return { total: items.length, correct, wrong: answered - correct - dontKnow, dontKnow, answered, notReached: items.length - answered, byLevel };
+}
+
+// レベルごとの一覧（結果の画面の、分野ごとの表）
+export function skillMap(score) {
+  return LEVELS.map((L) => { const v = score.byLevel[L.no] || { correct: 0, total: 0, marks: [] }; return { no: L.no, name: L.name, short: L.short, taught: L.taught, correct: v.correct, total: v.total, marks: v.marks }; });
 }
 
 export function normalizedGain(pre, post, max) {
@@ -38,15 +44,28 @@ export function levelOf(correct, total = 12) {
   return LEVEL_TABLE[k];
 }
 export const levelName = (g) => (g ? `${g}級` : '—');
+// 級のひとこと（結果の画面）
+export const GRADE_TEXT = {
+  6: 'ここから、音楽理論を学びはじめるところです。',
+  5: '音の名前や音程の、入口が分かっています。',
+  4: '音程やスケールが、分かってきています。',
+  3: 'スケールとダイアトニックコードまで、分かっています。',
+  2: 'コードのつながり（進行）まで、分かっています。',
+  1: '応用の内容まで、分かっています。',
+};
 
-// 実技: core/melody.js の judgeMelody の結果 → { clash, mixed, good, perfect, missing, match, verdicts }
+// 実技: core/melody.js の judgeMelody の結果 → { clash, mixed, good, perfect, missing, fit, fitOf, match, verdicts }
 //   clash = 「×（ぶつかっている）」の場所の数 / mixed = 「△」 / good = 「○」 / perfect = 「◎」（コードの音・テンションで合っている）
+//   fit = 合った場所（◎ か ○）の数 / fitOf = メロディの音がある場所の数（ふつう 8）
 export function practicalSummary(res) {
   const steps = (res && res.steps) || [];
   const noted = steps.filter((s) => s.hasNotes);
   const count = (...vs) => noted.filter((s) => vs.includes(s.verdict)).length;
-  return { clash: count('bad'), mixed: count('mixed'), good: count('good'), perfect: count('perfect', 'color'), missing: count('missing'), match: res ? res.match : 0, verdicts: steps.map((s) => s.verdict), notedSteps: noted.length };
+  const perfect = count('perfect', 'color'), good = count('good');
+  return { clash: count('bad'), mixed: count('mixed'), good, perfect, missing: count('missing'), fit: perfect + good, fitOf: noted.length, match: res ? res.match : 0, verdicts: steps.map((s) => s.verdict), notedSteps: noted.length };
 }
+// 保存してある実技の記録から、合った場所の数（前の版の記録には fit がないので、◎ + ○ から）
+export const fitOf = (rec) => (rec ? (typeof rec.fit === 'number' ? rec.fit : (rec.perfect || 0) + (rec.good || 0)) : null);
 
 const minutesOf = (log, phases) => Math.round((log || []).filter((x) => phases.includes(x.phase) && x.t1).reduce((s, x) => s + (x.t1 - x.t0), 0) / 600) / 100;          // 分（小数 2けた）
 
@@ -57,20 +76,23 @@ export function summarize(state) {
   const pre = scoreResponses(state.answers.pre, preItems), post = scoreResponses(state.answers.post, postItems), midS = scoreResponses(state.answers.mid, mid);
   const have = (s) => s.answered > 0;
   const gain = have(pre) && have(post) ? normalizedGain(pre.correct, post.correct, pre.total) : null;
-  const bg = (state.surveys && state.surveys.bg) || {};
+  const sv = state.surveys || {};
+  const bg = sv.bg || {};
   const prac = state.practical || {};
   const mt = musicalTraining(bg);
   const preC = have(pre) ? pre.correct : null;
-  const chapters = Object.keys({ ...pre.byChapter, ...post.byChapter });
+  const preMap = skillMap(pre), postMap = skillMap(post);
+  const f = (rec) => (rec ? { fit: fitOf(rec), of: typeof rec.fitOf === 'number' ? rec.fitOf : (rec.notedSteps || 8) } : null);
+  const self = (o) => (o && (o.S1 !== undefined || o.S2 !== undefined) ? { S1: o.S1, S2: o.S2 } : null);
   return {
     pid: state.pid, mode: state.mode, bank: BANK_VERSION, range: RANGE, forms: { pre: forms[0], post: forms[1] }, melodies: { pre: state.order.melodies[0], post: state.order.melodies[1] },
     pre, mid: midS, post, diff: have(pre) && have(post) ? post.correct - pre.correct : null, gain,
-    byChapter: chapters.map((ch) => ({ ch, name: CHAPTER_NAMES[ch] || ch, pre: pre.byChapter[ch] || { correct: 0, total: 0 }, post: post.byChapter[ch] || { correct: 0, total: 0 } })),
+    byLevel: LEVELS.map((L, k) => ({ no: L.no, name: L.name, short: L.short, taught: L.taught, pre: preMap[k], post: postMap[k] })),
     level: { pre: have(pre) ? levelOf(pre.correct, pre.total) : null, post: have(post) ? levelOf(post.correct, post.total) : null },
-    practical: { pre: prac.pre || null, post: prac.post || null, delta: prac.pre && prac.post ? prac.pre.clash - prac.post.clash : null },
+    practical: { pre: prac.pre || null, post: prac.post || null, fitPre: f(prac.pre), fitPost: f(prac.post), delta: prac.pre && prac.post ? fitOf(prac.post) - fitOf(prac.pre) : null },
     mt: mt.total, mtParts: mt.parts, experience: experienceAxis(bg), theory: theoryAxis(bg, preC), group: groupOf(bg, preC), preThreshold: PRE_THRESHOLD,
-    self: { pre: (state.surveys && state.surveys.selfpre) || null, post: (state.surveys && state.surveys.selfpost) || null },
-    sus: susScore((state.surveys && state.surveys.post) || {}),
+    self: { pre: self(bg), post: self(sv.selfpost) },
+    tests: { pre: state.tests && state.tests.pre ? state.tests.pre : null, post: state.tests && state.tests.post ? state.tests.post : null },
     minutes: { theory: minutesOf(state.phaseLog, ['learn_theory']), tutorial: minutesOf(state.phaseLog, ['learn_tutorial']), total: minutesOf(state.phaseLog, state.phaseLog.map((x) => x.phase)) },
   };
 }

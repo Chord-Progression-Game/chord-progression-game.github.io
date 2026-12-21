@@ -81,10 +81,10 @@ export class TheoryCourse {
     return true;
   }
   // 調査モード用: 決められた章（ids）だけを、順に通す。目次・閉じるはなし。最後の章のまとめを終えたら、onFinish を呼ぶ。続きから（終えていない最初の章の、つづきの1枚）
-  openGuided({ chapters, onFinish = () => {} }) {
+  openGuided({ chapters, onFinish = () => {}, onPause = null, onDev = null }) {
     const list = chapters.map((id) => chapterById(id)).filter(Boolean);
     if (!list.length) return false;
-    this.guided = { list, onFinish };
+    this.guided = { list, onFinish, onPause, onDev };
     if (!this.isOpen) {
       if (!this.canOpen()) { this.guided = null; return false; }
       this.isOpen = true;
@@ -272,7 +272,9 @@ export class TheoryCourse {
     const el = h('div', { class: 'card th-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${COURSE_TITLE} 第${c.no}章`, dataset: { chapter: c.id, card: card.id, i: String(this.index + 1) }, style: { '--c': c.color } },
       h('div', { class: 'th-head' },
         h('b', {}, `第${c.no}章 ${c.title}`), h('h3', {}, card.advanced ? h('span', { class: 'th-adv', title: '読まなくても、先へ進めます' }, '発展') : null, card.title), h('span', { class: 'th-count' }, `${this.index + 1} / ${c.cards.length}`),
-        this._soundBtn(), this.guided ? null : h('button', { class: 'chip', id: 'th-home', onclick: () => this.home(), title: '章の一覧' }, '☰ 目次'), this.guided ? null : h('button', { class: 'chip', id: 'th-close', onclick: () => this.close(), 'aria-label': 'とじる' }, '✕')),
+        this._soundBtn(), this.guided ? null : h('button', { class: 'chip', id: 'th-home', onclick: () => this.home(), title: '章の一覧' }, '☰ 目次'), this.guided ? null : h('button', { class: 'chip', id: 'th-close', onclick: () => this.close(), 'aria-label': 'とじる' }, '✕'),
+        this.guided && this.guided.onPause ? h('button', { class: 'chip', id: 'th-pause', onclick: () => this.guided.onPause(), title: '途中でやめて、あとで続けるしかた' }, '中断のしかた') : null,
+        this.guided && this.guided.onDev ? h('button', { class: 'chip', id: 'th-dev', onclick: () => this.guided.onDev(), title: '開発用（?dev=1）' }, '開発') : null),
       body,
       h('div', { class: 'th-foot' },
         h('button', { class: 'chip', id: 'th-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), 'aria-label': 'まえの1枚' }, '◀'),

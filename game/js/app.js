@@ -21,6 +21,7 @@ import { LibraryLink, mergeUserPatterns, libraryChanges, isUserPatternId } from 
 import { decodeShare, sanitizeShared, sanitizeLocal, mergeIntoLibrary, removeFromLibrary } from './net/share.js';
 import { LibImport } from './ui/libimport.js';
 import { poseForChord } from './core/figuremap.js';
+import { buildArt } from './ui/slideart.js';          // 調査モードの説明のページの図（盤・駒・鍵盤）
 import { SoundMenu } from './ui/soundmenu.js';
 import { HowTo } from './ui/howto.js';
 import { TutorialSlides } from './ui/tutorialslides.js';
@@ -808,6 +809,8 @@ async function main() {
       if (a === 'resume') { resumeFromPause(); return; }
       if (a === 'study-skip') { resumeFromPause(); if (app.study) app.study.skipStage(); return; }          // 調査: 詰まったとき（5分たってから出る）
       if (a === 'study-end') { resumeFromPause(); if (app.study) app.study.finishFree(); return; }          // 調査: 自由に遊ぶあと、調査を終える
+      if (a === 'study-pause') { resumeFromPause(); if (app.study) app.study.openPauseInfo(); return; }          // 調査: 途中でやめて、あとで続けるしかた
+      if (a === 'study-dev') { resumeFromPause(); if (app.study) app.study.openDev(); return; }          // 調査（?dev=1）: 開発用。段階へ移る
       if (a === 'howto') { resumeFromPause(); howto.open(); return; }
       if (a === 'tour') { resumeFromPause(); startTour(tourIdsAll(game.mode), { force: true }); return; }          // 機能の案内を、もう一度                      // メニューから「使い方」: メニューを閉じて（遊ぶ画面にもどって）、使い方を開く（スマホは、上のバーの「？」が、画面の外にあるので、ここからも）
       screens.hide('pause'); app.paused = false;
@@ -1276,8 +1279,16 @@ async function main() {
   app.startTour = startTour; app.scheduleTour = scheduleTour;
 
   // ============================================================ 技の詳細（技の枠・「技」の一覧の行・「理由」の「くわしく」を押すと開く）
+  let videoResume = false;                       // 動画（YouTube）を見ているあいだは、ゲームの演奏を止める。見終わったら、もとにもどす
+  const trickVideo = (on) => {
+    if (!app.engine) return;
+    if (on) { stopExample(false); videoResume = videoResume || app.engine.playing; app.engine.stop(); }
+    else { if (videoResume && app.playing && app.state === 'trickdetail') app.engine.start(); videoResume = false; }
+  };
   const trickDetail = new TrickDetail({
     root: $('#trickdetail'),
+    onVideo: trickVideo,
+    onEvent: (type, data) => { if (app.recorder) app.recorder.log(type, data); },
     onListen: (ins) => playExample(ins.chords, { bpm: app.engine ? app.engine.bpm : 100 }),
     onOpen: () => { if (app.input) app.input.cancel(); app.state = 'trickdetail'; hud.clearStamps(); screens.show('hud', 'trickdetail'); },
     onClose: () => { screens.hide('trickdetail'); returnToPlay(); },
@@ -1335,6 +1346,9 @@ async function main() {
         showBase: showStudyBase,
         startStage: (st, m) => startStage(st, m),
         openTheory: (o) => theory.openGuided(o),
+        art: (spec) => buildArt(spec, { table, icons: app.poseIcons || {}, poseFor: poseForChord, play: (notes) => { if (app.engine && !app.muted) app.engine.auditionNotes(notes, { duration: 0.9 }); } }),          // 説明のページの図（ゲームの駒と同じ見た目の盤・駒・鍵盤）
+        recStatus: () => ({ sink: app.recorder ? app.recorder.sink : 'file' }),          // 記録の送り先（cloud = 自動で届く / bridge = このパソコンに保存 / file = 最後にファイルを保存）
+        setKey: (k) => (app.recorder ? app.recorder.setKey(k) : Promise.resolve('file')),          // 合言葉を、あとから入れる（合言葉のないリンクのとき）
         resetSave: () => { for (const k of Object.keys(save)) delete save[k]; Object.assign(save, resetSave()); writeSave(save); applyVolume(); applyHelp(); },
         toast: (m) => hud.toast(m),
         soundCheck: () => { if (app.muted || !theoryAudio.ok()) return false; const c = table.byName('Ⅰ'); if (!c) return false; app.engine.audition(c.id, undefined, 1.4); return true; },

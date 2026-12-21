@@ -553,6 +553,20 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 .td-songs .sa { color: var(--dim); font-size: 0.82rem; }
 .td-songs .sp, .td-songs .sn { grid-column: 1 / -1; font-size: 0.74rem; color: var(--faint); line-height: 1.55; }
 .td-songs .sp::before { content: "使われている部分: "; }
+.td-songs li { position: relative; }
+.td-songs li.has-video { border-left-color: var(--accent); }
+.td-songs .sv { grid-column: 2; grid-row: 1; justify-self: end; align-self: center; font-size: 0.74rem; white-space: nowrap; }
+.td-songs a.sv { color: var(--dim); text-decoration: underline; text-underline-offset: 2px; }
+.td-songs a.sv:hover { color: var(--text); }
+.td-songs button.sv { min-height: 1.9rem; padding: 0.15rem 0.7rem; border: 1px solid var(--accent); color: var(--accent); background: transparent; font-weight: 800; }
+.td-songs button.sv:hover, .td-songs li.playing button.sv { background: var(--accent); color: var(--bg); }
+.td-songs .sa { grid-column: 1; grid-row: 2; }
+.td-yt { grid-column: 1 / -1; display: grid; gap: 0.35rem; margin-top: 0.45rem; }
+.td-yt iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 3px; background: #000; display: block; }
+.td-ytbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; font-size: 0.74rem; color: var(--dim); }
+.td-ytbar a { color: var(--dim); text-decoration: underline; text-underline-offset: 2px; }
+.td-ytbar .yt-close { margin-left: auto; min-height: 1.9rem; }
+@media (pointer: coarse) { .td-songs button.sv, .td-ytbar .yt-close, .td-ytbar a { min-height: 34px; display: inline-flex; align-items: center; } .td-songs a.sv { min-height: 34px; display: inline-flex; align-items: center; } }          /* 指で押す画面（スマホ・タブレット。縦も横も）: 押せる大きさ */
 
 /* ---------- 自作コード・編集したコード（トレイ・見本・メニュー・編集画面）---------- */
 .pc.custom { border-top-style: solid; }

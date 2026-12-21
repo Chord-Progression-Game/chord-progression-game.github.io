@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 """
 第34弾（2026-12-19）: 調査モード（?study=pilot = パターン A / ?study=main = パターン B）を、本物の Chrome・マウス・指で確かめる。
+  2026-12-22: 試遊のご指摘に合わせて作りなおし: 問題は 難しさの階段（つづけて 4問、正解できなかったら終わり）・テスト/実技のあとに結果の画面・質問を 36 → 20・チュートリアルは 8ステージ・
+  合った場所の指標・中断のしかた・開発用の枠が、下のボタン・駒をふさがない・合言葉（記録の送り先）
   ① パイロットを、最初から最後まで通す（同意 → 背景 → 事前 → 学習 → 事後 → アンケート → 結果 → 自由 → おわり）。記録（にせの Firebase）に、調査の出来事が届く
   ② 同意の前は、何も記録しない・「やめる」は、何も記録しない・保存の分離（ふだんの遊びの保存は、さわらない）
   ③ 実技（メロディにコードをつける）: 点・ヒント・説明・色分けを出さない・8つそろうまで、進めない
@@ -198,57 +200,50 @@ def scenario_pilot_full(mock):
         check("チェック 1つだけでは、押せない", ch.eval("document.querySelector('#st-agree').disabled"), True)
         mclick(ch, "#st-consent-1")
         check("チェック 2つで、押せる", ch.eval("document.querySelector('#st-agree').disabled"), False)
-        ok("同意の文に、記録されるもの・やめられること・参加者番号がある", all(w in ch.eval("document.querySelector('.st-card').textContent") for w in ["記録されるもの", "いつでも", "参加者番号", "名前・顔・声・映像は、記録しません"]))
+        ok("同意の文に、記録されるもの・やめられること・参加者番号がある", all(w in ch.eval("document.querySelector('.st-card').textContent") for w in ["記録するもの", "記録しないもの", "いつでも", "参加者番号", "名前・顔・声・映像"]))
         mclick(ch, "#st-agree")
         until(lambda: ch.eval("!!document.querySelector('#st-pidbig')"))
         check("参加者番号（&pid= で決めた）が、大きく出る", ch.eval("document.querySelector('#st-pidbig').textContent"), "T2000")
         check("同意のあと: 記録が始まる（session の行に study = pilot・参加者番号）", jeval(ch, "(() => { const s = __app.recorder.lines().find(l => l.e === 'session'); return [__app.recorder.ready, s && s.study, s && s.pid, s && s.cohort]; })()"), [True, "pilot", "T2000", "study"])
-        ok("study_start の行に、順番（A → B・メロディ）と、版（問題集・質問・同意）が残る", jeval(ch, "(() => { const s = __app.recorder.lines().find(l => l.e === 'study_start'); return !!s && s.forms.length === 2 && /^k1-/.test(s.bank) && /^s1-/.test(s.survey) && /^c1-/.test(s.consent); })()"))
+        ok("study_start の行に、順番（A → B・メロディ）と、版（問題集・質問・同意）が残る", jeval(ch, "(() => { const s = __app.recorder.lines().find(l => l.e === 'study_start'); return !!s && s.forms.length === 2 && /^k2-/.test(s.bank) && /^s2-/.test(s.survey) && /^c2-/.test(s.consent); })()"))
         ok("音を確かめるボタンが、ある", ch.eval("!!document.querySelector('#st-sound')"))
         mclick(ch, "#st-sound")
         ok("音のボタンを押すと、結果の文が出る（鳴った / 鳴らせなかった）", len(ch.eval("document.querySelector('.st-soundok').textContent")) > 5)
         mclick(ch, "#st-next")
         wait_phase(ch, "bg")
-        check("背景アンケートの 1ページ目（4ページ中）", ch.eval("document.querySelector('.st-h').textContent"), "音楽の経験について（1/4）")
+        check("背景アンケートの 1ページ目（2ページ中）: 音楽の経験 7問", [ch.eval("document.querySelector('.st-h').textContent"), ch.eval("document.querySelectorAll('.st-q').length")], ["音楽の経験について（1/2）", 7])
         ok("Gold-MSI の出典が、出る", "Gold-MSI" in ch.eval("document.querySelector('.st-credit').textContent"))
         # 答えないで進もうとする → 止まる
         mclick(ch, "#st-submit")
-        ok("答えていないと、進めない（警告が出る・ページは、そのまま）", ch.eval("!document.querySelector('.st-warn').classList.contains('hidden')") and ch.eval("document.querySelector('.st-h').textContent") == "音楽の経験について（1/4）")
-        ok("答えていない質問に、印が付く", ch.eval("document.querySelectorAll('.st-q.missing').length") == 2)
+        ok("答えていないと、進めない（警告が出る・ページは、そのまま）", ch.eval("!document.querySelector('.st-warn').classList.contains('hidden')") and ch.eval("document.querySelector('.st-h').textContent") == "音楽の経験について（1/2）")
+        ok("答えていない質問に、印が付く（7問とも）", ch.eval("document.querySelectorAll('.st-q.missing').length") == 7)
         # 7段階: 押すと、選んだ答えの言葉が出る
         mclick(ch, ".st-q[data-q=\"M1\"] .st-pt:nth-child(5)")
         check("7段階の答えを選ぶと、その言葉が出る（5 = わりとあてはまる）", ch.eval("document.querySelector('.st-q[data-q=\"M1\"] .st-picked').textContent"), "選んだ答え: わりとあてはまる")
         mclick(ch, ".st-q[data-q=\"M2\"] .st-pt:nth-child(2)")
-        mclick(ch, "#st-submit")
-        until(lambda: ch.eval("document.querySelector('.st-h').textContent") == "音楽の経験について（2/4）")
+        fill_form_pages(ch, 1, pick=3)                       # 1ページ目の残り: M3〜M7（選択肢）。M1・M2 は、答えずみ
+        until(lambda: ch.eval("document.querySelector('.st-h').textContent") == "コードについて・いまの自信（2/2）")
+        check("背景の 2ページ目: コード 3問（K2・K3・K5）+ 学ぶ前の自信 2問（S1・S2）", jeval(ch, "[...document.querySelectorAll('.st-q')].map(q => q.dataset.q)"), ["K2", "K3", "K5", "S1", "S2"])
         mclick(ch, "#st-back")
-        until(lambda: ch.eval("document.querySelector('.st-h').textContent") == "音楽の経験について（1/4）")
-        check("「もどる」: 前に選んだ答えが、残っている", ch.eval("document.querySelector('.st-q[data-q=\"M1\"] input:checked').value"), "5")
+        until(lambda: ch.eval("document.querySelector('.st-h').textContent") == "音楽の経験について（1/2）")
+        check("「もどる」: 前に選んだ答えが、残っている（M1 は、保存と同じ）", ch.eval("document.querySelector('.st-q[data-q=\"M1\"] input:checked').value"), str(jeval(ch, "__app.study.state.surveys.bg.M1")))
         mclick(ch, "#st-submit")
-        until(lambda: ch.eval("document.querySelector('.st-h').textContent") == "音楽の経験について（2/4）")
-        fill_form_pages(ch, 1, pick=3)                       # 2ページ目: M3〜M7（選択肢）
-        until(lambda: ch.eval("document.querySelector('.st-h').textContent") == "コードについて（3/4）")
-        # 複数選べる質問（K1）: 「ない」を選ぶと、ほかが外れる
-        mclick(ch, ".st-q[data-q=\"K1\"] .st-chip:nth-child(2)")
-        mclick(ch, ".st-q[data-q=\"K1\"] .st-chip:nth-child(4)")
-        check("K1: 2つ選べる", jeval(ch, "__app.study.state.surveys.bg.K1"), [1, 3])
-        mclick(ch, ".st-q[data-q=\"K1\"] .st-chip:nth-child(1)")
-        check("K1: 「ない」を選ぶと、ほかは外れる", jeval(ch, "__app.study.state.surveys.bg.K1"), [0])
-        fill_form_pages(ch, 2, pick=1)                       # 3・4ページ目
-        wait_phase(ch, "selfpre")
-        fill_form_pages(ch, 1, pick=3)                       # 自己評価（学ぶ前）
+        until(lambda: ch.eval("document.querySelector('.st-h').textContent") == "コードについて・いまの自信（2/2）")
+        fill_form_pages(ch, 1, pick=1)                       # 2ページ目
         wait_phase(ch, "pre_test")
         bg = jeval(ch, "__app.study.state.surveys.bg")
-        ok("背景アンケートの答えが、保存される（M1・M3・K2・C3 など）", bg.get("M1") == 5 and "M3" in bg and "K2" in bg and "C3" in bg, str(bg))
+        ok("背景アンケートの答えが、保存される（M1・M3・K2・K3・K5・S1・S2）", bg.get("M1") in (4, 5) and all(k in bg for k in ["M3", "K2", "K3", "K5", "S1", "S2"]) and "C3" not in bg and "K1" not in bg, str(bg))
         pages = set(jeval(ch, "__app.recorder.lines().filter(l => l.e === 'study_survey').map(l => l.page)"))
-        ok("study_survey の行が、ページごとに残る（bg の 4ページ + 自己評価）", pages == {"bg1", "bg2", "bg3", "bg4", "self1"}, str(pages))
-        # --- 事前テスト（12問）
-        check("事前テストの案内に、「12問」", "12問" in ch.eval("document.querySelector('.st-tag').textContent"), True)
+        ok("study_survey の行が、ページごとに残る（bg の 2ページ）", pages == {"bg1", "bg2"}, str(pages))
+        # --- 事前テスト（階段: やさしい → むずかしい。つづけて 4問、正解できなかったら終わり）
+        check("事前テストの案内: 「最大 12問」・見本の画面（図）・つづけて 4問のきまり", jeval(ch, "[document.querySelector('.st-tag').textContent, !!document.querySelector('.st-mock'), document.querySelector('.st-card').textContent.includes('つづけて 4問')]"), ["最大 12問・約 2〜3分", True, True])
         mclick(ch, "#st-go")
         until(lambda: ch.eval("!!document.querySelector('#st-stem')"))
         check("1問目: 選択肢は 4つ + 「わからない」", ch.eval("document.querySelectorAll('.st-opt').length"), 5)
+        check("1問目は、いちばんやさしい問題（音名・レベル 1）", ch.eval("import('/js/game/study/items.js').then((m) => m.setItems(__app.study.state.order.forms[0])[0].lv)"), 1)
         check("「つぎへ」は、選ぶまで、押せない", ch.eval("document.querySelector('#st-next').disabled"), True)
         check("1問目の見出し: 1 / 12", ch.eval("document.querySelector('.st-qno').textContent"), "1 / 12")
+        check("「ここで終わる」のボタンがある（事前・事後のテスト）", ch.eval("!!document.querySelector('#st-stop')"), True)
         ok("テストの文に、用語の青い下線（説明が出てしまうもの）がない", ch.eval("document.querySelectorAll('#study .gl-term').length") == 0)
         mclick(ch, ".st-opt[data-idx=\"0\"]")
         check("選ぶと、「つぎへ」が押せる・選んだものに印", jeval(ch, "[document.querySelector('#st-next').disabled, document.querySelector('.st-opt.on').dataset.idx]"), [False, "0"])
@@ -257,16 +252,22 @@ def scenario_pilot_full(mock):
         mclick(ch, ".st-opt[data-idx=\"0\"]")
         mclick(ch, "#st-next")
         time.sleep(0.15)
-        run_quiz(ch, list("cccccdddwww"), keys=False)               # 2〜12問目: 正解 5・わからない 3・まちがい 3（1問目は正解 → 合計 6）
-        wait_phase(ch, "pre_prac")
+        run_quiz(ch, list("ccccc" + "dwdw"), keys=False)            # 2〜10問目: 正解 5・わからない 2・まちがい 2（1問目は正解 → 正解 6）。最後の 4問が、つづけて正解できない → ここで終わり（10問）
+        until(lambda: ch.eval("!!document.querySelector('.st-skill')"))
         pre = jeval(ch, "__app.study.state.answers.pre")
-        check("事前テスト: 12問の答えが、残る", len(pre), 12)
-        check("事前テストの点: 正解 6（1問目 + 5問）", sum(1 for v in pre.values() if v["correct"]), 6)
-        check("わからない 3 = choice が null", sum(1 for v in pre.values() if v["choice"] is None), 3)
+        check("事前テスト: 10問で終わる（つづけて 4問、正解できなかった）・出さなかった 2問は、答えがない", [len(pre), sum(1 for v in pre.values() if v["correct"])], [10, 6])
+        check("わからない 2 = choice が null", sum(1 for v in pre.values() if v["choice"] is None), 2)
         a = jeval(ch, "__app.recorder.lines().filter(l => l.e === 'study_answer' && l.kind === 'pre')")
-        check("study_answer の行が 12（ch・level・pos・ms つき）", [len(a), all("ch" in x and "level" in x and "pos" in x and "ms" in x for x in a)], [12, True])
-        ok("study_test の行（kind = pre・正解 6）", jeval(ch, "__app.recorder.lines().some(l => l.e === 'study_test' && l.kind === 'pre' && l.correct === 6)"))
+        check("study_answer の行が 10（ch・lv・pos・ms つき）", [len(a), all("ch" in x and "lv" in x and "pos" in x and "ms" in x for x in a)], [10, True])
+        ok("study_test の行（kind = pre・正解 6・出した問題 10・stop = rule）", jeval(ch, "__app.recorder.lines().some(l => l.e === 'study_test' && l.kind === 'pre' && l.correct === 6 && l.reached === 10 && l.stop === 'rule')"))
+        # --- テストのあとの結果の画面（ご指摘: 今合っていたのかも分からないまま進むのは、ストレス）
+        check("事前テストの結果: 6 / 12問・4級・「ここで終わりました」・答え合わせは、まだ出さない", jeval(ch, "[document.querySelector('.st-score b').textContent, document.querySelector('.st-gradebox b').textContent, document.querySelector('.st-card').textContent.includes('ここで終わりました'), !!document.querySelector('.st-review')]"), ["6", "4級", True, False])
+        check("事前テストの結果: 分野ごとの表（6レベル）・出していない印（—）が 2つ（Lv.6 の 2問は、10問で終わったので、出さなかった）", jeval(ch, "[document.querySelectorAll('.st-skillrow').length, document.querySelectorAll('.st-skillrow .st-mk.skip').length]"), [6, 2])
+        ok("事前テストの結果: 答え合わせは、「学んだあとのテストのあとに」と案内する", "答え合わせは" in ch.eval("document.querySelector('.st-card').textContent"))
+        mclick(ch, "#st-next")
+        wait_phase(ch, "pre_prac")
         # --- 事前の実技
+        check("事前の実技の案内: メロディの帯・盤と駒の図・「適当に置いてみましょう」（分からなければ勘で）", jeval(ch, "[!!document.querySelector('.st-band'), !!document.querySelector('.sl-board'), document.querySelector('.st-card').textContent.includes('適当に置いてみましょう')]"), [True, True, True])
         mclick(ch, "#st-go")
         until(lambda: ch.eval("__app.state") == "play")
         time.sleep(0.8)
@@ -293,11 +294,15 @@ def scenario_pilot_full(mock):
         check("8つ置くと、押せる", ch.eval("document.querySelector('#btn-melody-done').disabled"), False)
         check("ボタンの文字は「できた！ つぎへ」（採点、ではない）", ch.eval("document.querySelector('#btn-melody-done').textContent"), "できた！ つぎへ")
         mclick(ch, "#btn-melody-done")
-        wait_phase(ch, "learn_theory")
+        until(lambda: ch.eval("!!document.querySelector('.st-pstrip')"))
         prac = jeval(ch, "__app.study.state.practical.pre")
-        ok("実技の記録: 8つの和音・ぶつかる場所の数・時間", len(prac["board"]) == 8 and isinstance(prac["clash"], int) and prac["ms"] > 0 and prac["melody"] in ("m01", "m02"), str(prac))
-        check("実技のあと: 調査の画面にもどる（点・正解は、出ていない）", jeval(ch, "[__app.state, document.body.classList.contains('study-blind'), document.querySelector('#result').classList.contains('hidden')]"), ["study", False, True])
-        ok("study_practical の行（kind = pre）", jeval(ch, "__app.recorder.lines().some(l => l.e === 'study_practical' && l.kind === 'pre' && l.board.length === 8)"))
+        ok("実技の記録: 8つの和音・合った場所・ぶつかる場所の数・時間", len(prac["board"]) == 8 and isinstance(prac["clash"], int) and isinstance(prac["fit"], int) and prac["fit"] == 8 - prac["clash"] - prac["mixed"] and prac["ms"] > 0 and prac["melody"] in ("m01", "m02"), str(prac))
+        check("実技のあと: 結果の画面（調査の画面）・点や色分けは、ここで見せる", jeval(ch, "[__app.state, document.body.classList.contains('study-blind'), document.querySelector('#result').classList.contains('hidden'), document.querySelectorAll('.st-pcol').length]"), ["study", False, True, 8])
+        check("実技の結果: 「メロディに合った場所」の数・8か所の記号・見出し（学ぶ前）", jeval(ch, "[document.querySelector('.st-score small').textContent, document.querySelector('.st-score b').textContent === String(__app.study.state.practical.pre.fit), document.querySelector('.st-h').textContent]"), ["メロディに合った場所", True, "メロディにコードをつけた結果（学ぶ前）"])
+        ok("実技の結果: ◎ ○ △ × の意味の説明（合った場所 = ◎ か ○）", "◎ か ○" in ch.eval("document.querySelector('.st-card').textContent"))
+        ok("study_practical の行（kind = pre・fit つき）", jeval(ch, "__app.recorder.lines().some(l => l.e === 'study_practical' && l.kind === 'pre' && l.board.length === 8 && typeof l.fit === 'number')"))
+        mclick(ch, "#st-next")
+        wait_phase(ch, "learn_theory")
         # --- 理論の基礎（調査用）
         mclick(ch, "#st-go")
         until(lambda: ch.eval("__app.theory.isOpen"))
@@ -315,18 +320,21 @@ def scenario_pilot_full(mock):
         wait_phase(ch, "mid")
         check("理論を終えると、途中のテストの案内へ（理論の画面は、閉じている）", jeval(ch, "[__app.theory.isOpen, __app.state, document.querySelector('.st-h').textContent]"), [False, "study", "短いテスト"])
         ok("study_theory_done の行", jeval(ch, "__app.recorder.lines().some(l => l.e === 'study_theory_done')"))
-        # --- 途中の短いテスト（キーボードで）
+        # --- 途中の短いテスト（キーボードで）。結果の画面で、答え合わせも出す
         mclick(ch, "#st-go")
         run_quiz(ch, list("cwcd"), keys=True)
-        wait_phase(ch, "learn_tutorial")
+        until(lambda: ch.eval("!!document.querySelector('.st-review')"))
         mid = jeval(ch, "__app.study.state.answers.mid")
         check("途中のテスト: 4問・正解 2（キーボードの数字キー + Enter）", [len(mid), sum(1 for v in mid.values() if v["correct"])], [4, 2])
-        # --- チュートリアル
+        check("途中のテストの結果: 2 / 4問・級は出さない・答え合わせ（まちがえた 2問・正解と理由つき）", jeval(ch, "[document.querySelector('.st-score b').textContent, !!document.querySelector('.st-gradebox'), document.querySelectorAll('.st-reviewlist > li').length, document.querySelectorAll('.st-reviewlist .ok').length]"), ["2", False, 2, 2])
+        mclick(ch, "#st-next")
+        wait_phase(ch, "learn_tutorial")
+        # --- チュートリアル（8ステージ: t00 t01 t02 t04 t05 t06 t03 t07）
+        check("チュートリアルの案内: 8ステージ・見本の盤（技の枠つき）", jeval(ch, "[document.querySelector('.st-tag').textContent, !!document.querySelector('.sl-board')]"), ["8ステージ・約 20分", True])
         mclick(ch, "#st-go")
         until(lambda: ch.eval("__app.state") == "play")
         time.sleep(0.6)
         check("チュートリアルの 1ステージ目は t00", ch.eval("__app.game.stage.id"), "t00")
-        ok("調査中は、タイトルへもどるボタン・ステージ選択が、メニューに出ない", True)
         ch.eval("__app.clearDelayOverride = 300")
         for k, n in enumerate(["Ⅰ", "Ⅵm", "Ⅳ"]):
             ch.eval("__app.game.place(%d, __app.table.byName(%r).id)" % (k, n))
@@ -340,15 +348,30 @@ def scenario_pilot_full(mock):
         mclick(ch, "#btn-menu")
         until(lambda: ch.eval("__app.state") == "pause")
         menu = ch.eval("[...document.querySelectorAll('#pause .card button')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.dataset.act).join(',')")
-        check("メニュー: つづける・使い方・やりなおす・とばす だけ（タイトルへ・ステージ選択・機能の案内は、出ない）", menu, "resume,howto,restart,study-skip")
+        check("メニュー: つづける・使い方・やりなおす・とばす・中断のしかた だけ（タイトルへ・ステージ選択・機能の案内・開発用は、出ない）", menu, "resume,howto,restart,study-skip,study-pause")
+        # 中断のしかた（MENU から）: 3つの手順の図・もどる
+        mclick(ch, "#pause [data-act=study-pause]")
+        until(lambda: ch.eval("!!document.querySelector('#study-notice')"))
+        check("MENU の「中断のしかた」: 3つの手順（ページを閉じる・同じリンクを開く・続きから）が出る・study_pause_info の行", jeval(ch, "[document.querySelectorAll('#study-notice .st-steps3 li').length, document.querySelector('#study-notice').textContent.includes('続きから'), __app.recorder.lines().some(l => l.e === 'study_pause_info')]"), [3, True, True])
+        mclick(ch, "#st-notice-ok")
+        check("「もどる」で閉じる（遊ぶ画面にもどっている）", jeval(ch, "[!!document.querySelector('#study-notice'), __app.state]"), [False, "play"])
+        mclick(ch, "#btn-menu")
+        until(lambda: ch.eval("__app.state") == "pause")
         mclick(ch, "#pause [data-act=study-skip]")
         until(lambda: ch.eval("__app.game.stage && __app.game.stage.id") == "t02")
         check("とばすと、次のステージ（t02）・study_skip の行", jeval(ch, "[__app.game.stage.id, __app.recorder.lines().some(l => l.e === 'study_skip' && l.id === 't01')]"), ["t02", True])
+        for want in ["t04", "t05", "t06", "t03", "t07"]:
+            ch.eval("__app.study.stageNext(__app.game.stage)")
+            until(lambda: ch.eval("__app.game.stage && __app.game.stage.id") == want)
+            check("チュートリアルの順番: %s" % want, ch.eval("__app.game.stage.id"), want)
+        check("最後の t07 は「王道進行」", ch.eval("__app.game.stage.title"), "王道進行")
         ch.eval("__app.study.stageNext(__app.game.stage)")
-        until(lambda: ch.eval("__app.game.stage && __app.game.stage.id") == "t04")
-        ch.eval("__app.study.stageNext(__app.game.stage)")
+        wait_phase(ch, "selfpost")
+        # --- 学んだあとの自信（事後の結果を見る前）
+        check("8ステージのあと: 「いまの気持ち」（自信 2問）", jeval(ch, "[__app.state, document.querySelector('.st-h').textContent, [...document.querySelectorAll('.st-q')].map(q => q.dataset.q)]"), ["study", "いまの気持ち", ["S1", "S2"]])
+        fill_form_pages(ch, 1, pick=5)
         wait_phase(ch, "post_prac")
-        check("4ステージのあと: 事後の実技の案内へ", jeval(ch, "[__app.state, document.querySelector('.st-h').textContent]"), ["study", "メロディにコードをつける（学んだあと）"])
+        check("事後の実技の案内へ", ch.eval("document.querySelector('.st-h').textContent"), "メロディにコードをつける（学んだあと）")
         # --- 事後の実技（もう一方のメロディ）
         pre_m = jeval(ch, "__app.study.state.practical.pre.melody")
         mclick(ch, "#st-go")
@@ -358,36 +381,45 @@ def scenario_pilot_full(mock):
         ok("事後の実技は、事前と、別のメロディ", post_m in ("m01", "m02") and post_m != pre_m, "%s %s" % (pre_m, post_m))
         place_all(ch)
         mclick(ch, "#btn-melody-done")
-        wait_phase(ch, "selfpost")
-        # --- 自己評価（事後）→ 事後テスト
-        fill_form_pages(ch, 1, pick=5)
+        until(lambda: ch.eval("!!document.querySelector('.st-pstrip')"))
+        check("事後の実技の結果: 学ぶ前とのくらべ（「学ぶ前 → いま」）", jeval(ch, "[document.querySelector('.st-cmp') !== null, document.querySelector('.st-h').textContent]"), [True, "メロディにコードをつけた結果（学んだあと）"])
+        mclick(ch, "#st-next")
         wait_phase(ch, "post_test")
+        # --- 事後テスト
         mclick(ch, "#st-go")
-        run_quiz(ch, list("cccccccccwdw"), keys=False)
-        wait_phase(ch, "post_survey")
+        run_quiz(ch, list("cccccccccwdw"), keys=False)               # 12問: 正解 9・まちがい 2・わからない 1（つづけて 4問は、外していないので、12問ぜんぶ出る）
+        until(lambda: ch.eval("!!document.querySelector('.st-review')"))
         post = jeval(ch, "__app.study.state.answers.post")
         check("事後テスト: 12問・正解 9", [len(post), sum(1 for v in post.values() if v["correct"])], [12, 9])
         pre_form = jeval(ch, "__app.study.state.order.forms")
         ok("事前と事後は、別の形（A と B）", pre_form[0] != pre_form[1])
-        # --- 事後アンケート（3ページ）。パイロットは、3ページ目に観察メモ
-        fill_form_pages(ch, 2, pick=3)
-        until(lambda: ch.eval("document.querySelector('.st-h').textContent") == "自由に書いてください（3/3）")
+        check("事後テストの結果: 9 / 12問・2級・学ぶ前とのくらべ（6問 → 9問・+3）・答え合わせ（3問）", jeval(ch, "[document.querySelector('.st-score b').textContent, document.querySelector('.st-gradebox b').textContent, document.querySelector('.st-cmpline b').textContent, document.querySelector('.st-cmpline em').textContent, document.querySelectorAll('.st-reviewlist > li').length]"), ["9", "2級", "6問 → 9問", "+3", 3])
+        check("事後テストの結果: 分野ごとの表は、学ぶ前と学んだあとの 2列", ch.eval("document.querySelectorAll('.st-skillrow .mks').length"), 12)
+        mclick(ch, "#st-next")
+        wait_phase(ch, "post_survey")
+        # --- 事後アンケート（1ページ）。パイロットは、観察メモもある
+        until(lambda: ch.eval("!!document.querySelector('.st-q')"))
+        check("事後アンケート: 1ページ・感想 4問 + 自由記述 2つ + 観察メモ（パイロット）", jeval(ch, "[document.querySelector('.st-h').textContent, [...document.querySelectorAll('.st-q')].map(q => q.dataset.q)]"), ["感想", ["P1", "P3", "P4", "P5", "F1", "F2", "O1"]])
         ok("パイロット: 観察メモの欄がある", ch.eval("!!document.querySelector('.st-q[data-q=\"O1\"]')"))
+        fill_form_pages(ch, 0, pick=3)
         ch.eval("(() => { const t = document.querySelector('.st-q[data-q=\"F1\"] textarea'); t.value = '迷ったところ'; t.dispatchEvent(new Event('input', { bubbles: true })); const o = document.querySelector('.st-q[data-q=\"O1\"] textarea'); o.value = '観察メモの文'; o.dispatchEvent(new Event('input', { bubbles: true })); })()")
+        for q in ["P1", "P3", "P4", "P5"]:
+            n = ch.eval("document.querySelectorAll('.st-q[data-q=\"%s\"] .st-pt').length" % q)
+            mclick(ch, ".st-q[data-q=\"%s\"] .st-pt:nth-child(%d)" % (q, min(4, n)))
         mclick(ch, "#st-submit")
         wait_phase(ch, "result")
         time.sleep(1.0)
         post_s = jeval(ch, "__app.study.state.surveys.post")
-        ok("事後アンケートの答え: P1〜P5・U1〜U10・F1・O1", all(k in post_s for k in ["P1", "P2", "P3", "P4", "P5", "U1", "U10", "F1", "O1"]) and post_s["F1"] == "迷ったところ", str(list(post_s.keys())))
+        ok("事後アンケートの答え: P1・P3〜P5・F1・O1（SUS・P2 は、もう聞かない）", all(k in post_s for k in ["P1", "P3", "P4", "P5", "F1", "O1"]) and post_s["F1"] == "迷ったところ" and not any(k.startswith("U") or k == "P2" for k in post_s), str(list(post_s.keys())))
         # --- 結果
         s = ch.eval("document.querySelector('.st-scores').textContent")
         ok("結果: 学ぶ前 6 → 学んだあと 9（/ 12問）", "6" in s and "9" in s and "12問" in s, s)
         check("結果: 伸び +3", ch.eval("document.querySelector('.st-gain b').textContent"), "+3")
-        check("パイロットの結果には、級を出さない", ch.eval("!!document.querySelector('.st-level')"), False)
-        ok("パイロットの結果に、観察する人向けの情報がある", ch.eval("!!document.querySelector('.st-obs')"))
-        ok("結果に、成長の曲線（学ぶ前・途中・学んだあと）と、章ごとの棒", ch.eval("document.querySelectorAll('.st-curve .pt').length") == 3 and ch.eval("document.querySelectorAll('.st-ch').length") >= 4)
-        ok("正解・解説は、結果に出さない", "正解" not in ch.eval("document.querySelector('.st-card').textContent"))
-        ok("study_result の行", jeval(ch, "__app.recorder.lines().some(l => l.e === 'study_result' && l.pre === 6 && l.post === 9 && l.mid === 2)"))
+        check("結果: 級（4級 → 2級）は、パイロットでも出す（結果のたびに、どれだけ優れているか分かるように）", ch.eval("document.querySelector('.st-level').textContent.replace(/\\s/g, '')"), "コード力4級→2級")
+        ok("パイロットの結果に、観察する人向けの情報がある（出した問題・級の基準は仮）", ch.eval("!!document.querySelector('.st-obs')") and "仮" in ch.eval("document.querySelector('.st-obs').textContent"))
+        ok("結果に、成長の曲線（学ぶ前・途中・学んだあと）と、レベルごとの棒（6本）", ch.eval("document.querySelectorAll('.st-curve .pt').length") == 3 and ch.eval("document.querySelectorAll('.st-ch').length") == 6)
+        ok("結果に、メロディの合った場所（学ぶ前 → 学んだあと）がある", "合った場所" in ch.eval("document.querySelector('.st-card').textContent"))
+        ok("study_result の行", jeval(ch, "__app.recorder.lines().some(l => l.e === 'study_result' && l.pre === 6 && l.post === 9 && l.mid === 2 && l.preReached === 10 && l.postReached === 12)"))
         until(lambda: ch.eval("document.querySelector('#st-send').dataset.state") == "sent", timeout=20)
         check("結果: 記録は、送れている（にせの Firebase へ）", ch.eval("document.querySelector('#st-send').dataset.state"), "sent")
         # --- 自由に遊ぶ → 調査を終える
@@ -410,8 +442,8 @@ def scenario_pilot_full(mock):
     for e in ["study_start", "study_phase", "study_survey", "study_answer", "study_test", "study_practical_start", "study_practical", "study_theory_done", "study_stage", "study_stage_done", "study_skip", "study_result", "study_free_start", "study_free_end", "study_end", "end_rec"]:
         ok("記録に %s がある" % e, e in evs)
     phases = [l["phase"] for l in lines if l["e"] == "study_phase"]
-    check("段階の順番", phases, ["bg", "selfpre", "pre_test", "pre_prac", "learn_theory", "mid", "learn_tutorial", "post_prac", "selfpost", "post_test", "post_survey", "result", "free", "end"])
-    ok("study_answer: 事前 12・途中 4・事後 12", [sum(1 for l in lines if l["e"] == "study_answer" and l["kind"] == k) for k in ("pre", "mid", "post")] == [12, 4, 12])
+    check("段階の順番", phases, ["bg", "pre_test", "pre_prac", "learn_theory", "mid", "learn_tutorial", "selfpost", "post_prac", "post_test", "post_survey", "result", "free", "end"])
+    ok("study_answer: 事前 10（つづけて 4問、正解できなくて終わり）・途中 4・事後 12", [sum(1 for l in lines if l["e"] == "study_answer" and l["kind"] == k) for k in ("pre", "mid", "post")] == [10, 4, 12])
     ok("名前・メールなど、個人が分かる語が、記録に出ていない", not any(w in json.dumps(lines, ensure_ascii=False) for w in ["@", "住所", "名字"]))
     last = lines[-1]["e"]
     ok("最後の行は end_rec（記録の終わり）", last == "end_rec", last)
@@ -428,7 +460,7 @@ def scenario_pilot_full(mock):
         r = rs[0]
         check("分析: 事前 6・途中 2・事後 9・差 3・ゲイン 0.5", [r["pre"]["correct"], r["mid"]["correct"], r["post"]["correct"], r["diff"], round(r["gain"], 3)], [6, 2, 9, 3, 0.5])
         check("分析: 級（6点 = 4級 → 9点 = 2級）", [r["levelPre"], r["levelPost"]], [4, 2])
-        ok("分析: 音楽的訓練の点（7〜49）・SUS・実技のぶつかる場所・形・メロディ", r["mt"] is not None and 7 <= r["mt"] <= 49 and r["sus"] is not None and isinstance(r["clashPre"], int) and isinstance(r["clashPost"], int) and r["forms"] == ["A", "B"] and r["melodies"][0] == "m01", str((r["mt"], r["sus"], r["clashPre"], r["clashPost"], r["forms"], r["melodies"])))
+        ok("分析: 音楽的訓練の点（7〜49）・実技の合った場所・ぶつかる場所・形・メロディ（SUS は、もう聞かない）", r["mt"] is not None and 7 <= r["mt"] <= 49 and "sus" not in r and isinstance(r["fitPre"], int) and isinstance(r["fitPost"], int) and isinstance(r["clashPre"], int) and isinstance(r["clashPost"], int) and r["forms"] == ["A", "B"] and r["melodies"][0] == "m01", str((r["mt"], r["fitPre"], r["fitPost"], r["clashPre"], r["clashPost"], r["forms"], r["melodies"])))
         ok("分析: 学習の時間（理論・チュートリアル）が、取れている", r["minutes"].get("learn_theory", 0) > 0 and r["minutes"].get("learn_tutorial", 0) > 0 and r["total"] > 0, str(r["minutes"]))
         check("分析: 自由記述（F1・観察メモ）", [r["free"]["F1"], r["free"]["O1"]], ["迷ったところ", "観察メモの文"])
         analyze_study.write_outputs(rs, people, os.path.join(td, "out"), 7)
@@ -480,19 +512,18 @@ def scenario_main(mock):
         check("2つのメロディのテンポは、そろっている（92）", ch.eval("import('/js/game/study/practical.js').then((m) => m.PRACTICAL_BPM)"), 92)
         ch.eval("__app.study.devFill(); __app.study.devJump('post_survey')")
         time.sleep(0.4)
-        fill_form_pages(ch, 2, pick=3)
-        until(lambda: ch.eval("document.querySelector('.st-h').textContent") == "自由に書いてください（3/3）")
-        check("本番: 観察メモの欄は、ない", ch.eval("!!document.querySelector('.st-q[data-q=\"O1\"]')"), False)
+        until(lambda: ch.eval("!!document.querySelector('.st-q')"))
+        check("本番: 感想のページに、観察メモの欄は、ない", ch.eval("!!document.querySelector('.st-q[data-q=\"O1\"]')"), False)
         ok("自由記述の注意（名前など個人が分かることは書かない）が出る", "個人が分かること" in ch.eval("document.querySelector('.st-p').textContent"))
-        mclick(ch, "#st-submit")
+        fill_form_pages(ch, 1, pick=3)
         wait_phase(ch, "result")
         time.sleep(0.6)
         lvl = ch.eval("document.querySelector('.st-level') && document.querySelector('.st-level').textContent")
         ok("本番の結果: 級が出る（コード力 ○級 → ○級）", bool(lvl) and "級" in lvl and "→" in lvl, str(lvl))
         check("本番の結果: 観察する人向けの情報は、ない", ch.eval("!!document.querySelector('.st-obs')"), False)
         sm = jeval(ch, "__app.study.state.result")
-        ok("study_result の要点（級・実技のぶつかり・伸び）", sm["levelPre"] is not None and sm["levelPost"] is not None and sm["clashPre"] == 4 and sm["clashPost"] == 1 and sm["diff"] == sm["post"] - sm["pre"], str(sm))
-        check("実技の「ぶつかる場所」: 4か所 → 1か所 が、結果に出る", "4か所 → 1か所" in ch.eval("document.querySelector('.st-card').textContent"), True)
+        ok("study_result の要点（級・実技の合った場所・ぶつかる場所・伸び）", sm["levelPre"] is not None and sm["levelPost"] is not None and sm["fitPre"] == 3 and sm["fitPost"] == 6 and sm["clashPre"] == 3 and sm["clashPost"] == 0 and sm["diff"] == sm["post"] - sm["pre"], str(sm))
+        check("実技の「メロディに合った場所」: 3か所 → 6か所 が、結果に出る", "合った場所 3か所 → 6か所" in ch.eval("document.querySelector('.st-card').textContent"), True)
 
 
 # ============================================================ ⑦ 続きから再開
@@ -501,10 +532,6 @@ def scenario_resume(mock):
         url = "study=pilot&pid=T2005&k=%s&cloud=%s&slides=0&tour=0&dev=1" % (KEY, mock.url)
         open_page(ch, url + "&fresh=1", begin=True)
         do_consent(ch)
-        mclick(ch, ".st-q[data-q=\"M1\"] .st-pt:nth-child(6)")
-        mclick(ch, ".st-q[data-q=\"M2\"] .st-pt:nth-child(3)")
-        mclick(ch, "#st-submit")
-        until(lambda: ch.eval("document.querySelector('.st-h').textContent") == "音楽の経験について（2/4）")
         ch.eval("__app.study.devJump('pre_test')")
         time.sleep(0.3)
         mclick(ch, "#st-go")
@@ -514,7 +541,7 @@ def scenario_resume(mock):
         check("途中の保存: 参加者番号・段階・3問ぶんの答え", [saved["pid"], saved["phase"], len(saved["answers"]["pre"])], ["T2005", "pre_test", 3])
         # 読み込みなおす（fresh なし）
         open_page(ch, url, begin=True)
-        check("続きがあるとき: 「前回の続きがあります」・参加者番号が出る", jeval(ch, "[document.querySelector('.st-h').textContent, document.querySelector('.st-card').textContent.includes('T2005'), !!document.querySelector('#st-continue'), !!document.querySelector('#st-fresh')]"), ["前回の続きがあります", True, True, True])
+        check("続きがあるとき: 「前回の続きがあります」・参加者番号・いまの段階の名前が出る", jeval(ch, "[document.querySelector('.st-h').textContent, document.querySelector('.st-card').textContent.includes('T2005'), document.querySelector('.st-card').textContent.includes('テスト（学ぶ前）'), !!document.querySelector('#st-continue'), !!document.querySelector('#st-fresh')]"), ["前回の続きがあります", True, True, True, True])
         check("続きを選ぶ前は、記録を始めていない", ch.eval("__app.recorder.ready"), False)
         mclick(ch, "#st-continue")
         wait_phase(ch, "pre_test")
@@ -546,9 +573,13 @@ def scenario_resume_intro(mock):
         ch.eval("__app.study.devJump('intro')")
         until(lambda: ch.eval("!!document.querySelector('#st-pidbig')"))
         check("開発用: intro へ移る → 参加者番号の画面", ch.eval("document.querySelector('#st-pidbig').textContent"), "T2007")
+        check("開発用の枠は、いつも出ない（下のボタン・駒をふさがない）・上の「開発」ボタンから開く", jeval(ch, "[!!document.getElementById('study-dev'), !!document.querySelector('#st-devbtn'), !!document.querySelector('#study-notice')]"), [False, True, False])
+        mclick(ch, "#st-devbtn")
+        until(lambda: ch.eval("!!document.querySelector('#study-notice')"))
         mclick(ch, "#study-dev-items")
         until(lambda: ch.eval("!!document.querySelector('.st-items')"))
-        check("開発用: 問題の一覧（正解つき）: A 形・B 形 12問ずつ + C 形 4問・正解の印 28", jeval(ch, "[document.querySelectorAll('.st-items > li').length, document.querySelectorAll('.st-items ul li.ans').length]"), [28, 28])
+        check("開発用: 問題の一覧（正解つき）: A 形・B 形 12問ずつ + C 形 4問・正解の印 28・レベルの名前", jeval(ch, "[document.querySelectorAll('.st-items > li').length, document.querySelectorAll('.st-items ul li.ans').length, document.querySelectorAll('.st-lvtag').length]"), [28, 28, 6])
+        check("開発用: ダイアログは、選ぶと閉じる（開いたままにならない）", ch.eval("!!document.querySelector('#study-notice')"), False)
         mclick(ch, "#st-items-back")
         until(lambda: ch.eval("!!document.querySelector('#st-pidbig')"))
         check("一覧から「もどる」: もとの段階にもどる", ch.eval("__app.study.phase"), "intro")
@@ -616,9 +647,9 @@ def scenario_phone(mock, w, h, label):
         ttap(ch, "#st-next")
         wait_phase(ch, "bg")
         layout_ok(ch, label + " 背景 1", min_btn=mb)
-        fill_form_pages(ch, 4, pick=2, tap=True)
-        wait_phase(ch, "selfpre")
-        layout_ok(ch, label + " 自己評価", min_btn=mb)
+        fill_form_pages(ch, 1, pick=2, tap=True)
+        until(lambda: ch.eval("document.querySelector('.st-h').textContent") == "コードについて・いまの自信（2/2）")
+        layout_ok(ch, label + " 背景 2（コード・自信）", min_btn=mb)
         fill_form_pages(ch, 1, pick=3, tap=True)
         wait_phase(ch, "pre_test")
         layout_ok(ch, label + " 事前テストの案内", min_btn=mb)
@@ -627,8 +658,12 @@ def scenario_phone(mock, w, h, label):
         layout_ok(ch, label + " 問題", min_btn=mb)
         ok("⑧ %s: 選択肢の押せる高さ（%dpx 以上）" % (label, mb), ch.eval("Math.min(...[...document.querySelectorAll('.st-opt')].map(b => b.getBoundingClientRect().height))") >= mb)
         run_quiz(ch, list("cwcdcwcdcwcd"), tap=True)
+        until(lambda: ch.eval("!!document.querySelector('.st-skill')"))
+        check("⑧ %s: 指で、12問に答えられる（4問つづけて外していないので、ぜんぶ出る）" % label, len(jeval(ch, "__app.study.state.answers.pre")), 12)
+        layout_ok(ch, label + " テストの結果", min_btn=mb)
+        ttap(ch, "#st-next")
         wait_phase(ch, "pre_prac")
-        check("⑧ %s: 指で、12問に答えられる" % label, len(jeval(ch, "__app.study.state.answers.pre")), 12)
+        layout_ok(ch, label + " 実技の案内（図つき）", min_btn=mb)
         ttap(ch, "#st-go")
         until(lambda: ch.eval("__app.state") == "play")
         time.sleep(0.8)
@@ -637,11 +672,135 @@ def scenario_phone(mock, w, h, label):
         ok("⑧ %s: 実技: 「できた！ つぎへ」が、画面の中にある" % label, r["l"] >= 0 and r["r"] <= r["w"] and r["t"] >= 0 and r["b"] <= r["h"], str(r))
         place_all(ch)
         ttap(ch, "#btn-melody-done")
+        until(lambda: ch.eval("!!document.querySelector('.st-pstrip')"))
+        layout_ok(ch, label + " 実技の結果", min_btn=mb)
+        ok("⑧ %s: 実技の結果: 8か所が、横にはみ出さず並ぶ" % label, ch.eval("(() => { const r = document.querySelector('.st-pstrip').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; })()"))
+        ttap(ch, "#st-next")
         wait_phase(ch, "learn_theory")
         ch.eval("__app.study.devFill(); __app.study.devJump('result')")
         time.sleep(0.8)
         layout_ok(ch, label + " 結果", min_btn=mb)
         ok("⑧ %s: 結果: 「ここで終わる」「つづけて自由に遊ぶ」が、押せる" % label, ch.eval("!!document.querySelector('#st-end') && !!document.querySelector('#st-free')"))
+
+
+
+# ============================================================ ⑪ 試遊のご指摘（2026-12-22）
+#   ・開発用の枠（調査（開発用））が、下の「次へ」・チェックボックス・駒をふさいで、押せないことがあった → 枠は、いつも出さない。上の「開発」ボタンから、真ん中に開く
+#   ・合言葉のないリンクだと、最後にファイルの保存になる → 同意の画面で、合言葉を入れられる・一度入れたら、覚えておく
+#   ・「どうやって途中で閉じて開き直すのか分からない」→ 上の「中断のしかた」・参加者番号の画面の図・「前回の続き」の画面に、いまの段階の名前
+def scenario_dev_not_blocking(mock):
+    with ChromeSession(width=390, height=844, mobile=True, dpr=2, touch=True, ua=UA) as ch:
+        open_page(ch, study_url(mock, "pilot", "T2050", "&dev=1"), begin=True)
+        ok("⑪ ?dev=1 でも、固定の枠（#study-dev）は、出ない", not ch.eval("!!document.getElementById('study-dev')"))
+        # 同意の画面を、いちばん下までスクロールして、下のチェックボックス・ボタンが、押せる（枠にふさがれない）
+        ch.eval("document.querySelector('.st-main').scrollTop = 99999")
+        time.sleep(0.3)
+        blocked = jeval(ch, """(() => {
+          const out = [];
+          for (const sel of ['#st-consent-0', '#st-consent-1', '#st-agree', '#st-decline']) {
+            const e = document.querySelector(sel); if (!e) { out.push(sel + ' なし'); continue; }
+            const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 12);
+            const top = document.elementFromPoint(x, y);
+            if (!(top === e || e.contains(top) || (top && top.closest && top.closest('label') && top.closest('label').contains(e)))) out.push(sel + ' ← ' + (top ? (top.id || top.className || top.tagName) : 'null'));
+          }
+          return out;
+        })()""")
+        check("⑪ 同意の画面を、いちばん下までスクロール: チェックボックス・「協力する」「やめる」を、何もふさいでいない", blocked, [])
+        ttap(ch, "#st-consent-0"); ttap(ch, "#st-consent-1"); ttap(ch, "#st-agree")
+        until(lambda: ch.eval("!!document.querySelector('#st-pidbig')"))
+        # 開発の画面は、上のボタンから・真ん中に・外を押すと閉じる
+        ttap(ch, "#st-devbtn")
+        until(lambda: ch.eval("!!document.querySelector('#study-notice')"))
+        check("⑪ 「開発」ボタン: 真ん中に開く（画面の中・段階の選択・移る・デモの答え・問題一覧）", jeval(ch, "(() => { const c = document.querySelector('#study-notice .st-notice-card').getBoundingClientRect(); return [c.left >= 0 && c.right <= innerWidth && c.top >= 0 && c.bottom <= innerHeight, !!document.querySelector('#study-dev-select'), !!document.querySelector('#study-dev-go'), !!document.querySelector('#study-dev-fill'), !!document.querySelector('#study-dev-items')]; })()"), [True, True, True, True, True])
+        ch.eval("document.querySelector('#study-notice').dispatchEvent(new MouseEvent('click', { bubbles: true }))")
+        until(lambda: not ch.eval("!!document.querySelector('#study-notice')"))
+        check("⑪ 外（暗いところ）を押すと、閉じる", ch.eval("!!document.querySelector('#study-notice')"), False)
+        # 実技の画面: 下の駒（トレイ）が、枠にふさがれていない・MENU から「調査（開発用）」が開く
+        ch.eval("__app.study.devJump('pre_prac')")
+        time.sleep(0.3)
+        ttap(ch, "#st-go")
+        until(lambda: ch.eval("__app.state") == "play")
+        time.sleep(0.8)
+        covered = jeval(ch, """(() => {
+          const cards = [...document.querySelectorAll('#tray .pc')]; const out = [];
+          for (const c of cards) { const r = c.getBoundingClientRect(); if (r.width < 5 || r.right < 0 || r.left > innerWidth) continue; const top = document.elementFromPoint(Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1), r.top + r.height / 2); if (!(top === c || c.contains(top))) out.push((c.dataset.name || c.textContent.trim().slice(0, 6)) + ' ← ' + (top ? (top.id || top.className || top.tagName) : 'null')); }
+          return [cards.length, out];
+        })()""")
+        ok("⑪ 実技の画面: 下の駒（見えている駒）が、何にもふさがれていない", covered[0] >= 6 and covered[1] == [], str(covered))
+        # 合言葉のないリンク（送り先が file）のとき、左下の印の「保存」ボタンが、下の駒の上に重なって、押せなくなっていた
+        ch.eval("__app.recorder.sink = 'file'; __app.recorder._badgeState()")
+        time.sleep(0.2)
+        check("⑪ 送り先が file のときも、左下の「保存」ボタンは、調査のあいだ、出ない（下の駒を、ふさがない）", ch.eval("(() => { const b = document.querySelector('#rec-badge [data-rec=save]'); return !b || getComputedStyle(b).display === 'none'; })()"), True)
+        ttap(ch, "#btn-menu")
+        until(lambda: ch.eval("__app.state") == "pause")
+        menu = ch.eval("[...document.querySelectorAll('#pause .card button')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.dataset.act).join(',')")
+        check("⑪ ?dev=1 のときの MENU（実技のあいだは、使い方を出さない）: 中断のしかた・調査（開発用）が出る", menu, "resume,restart,study-pause,study-dev")
+        ttap(ch, "#pause [data-act=study-dev]")
+        until(lambda: ch.eval("!!document.querySelector('#study-notice') && __app.state === 'play'"))
+        check("⑪ MENU の「調査（開発用）」: ダイアログが開く（遊ぶ画面の上）", ch.eval("!!document.querySelector('#study-dev-select')"), True)
+        ch.eval("document.querySelector('#study-dev-close').click()")
+        check("⑪ JS のエラーが、ない", jeval(ch, "window.__errors"), [])
+
+
+def scenario_key_and_pause(mock):
+    other = MockFirebase(secret="R34b")
+    other.rules = lambda path, old, new: rec_cloud.rule_allows(path, old, new, KEY)
+    try:
+        with ChromeSession(width=1280, height=800) as ch:
+            # 合言葉のないリンク: 送り先は、ファイル（ここでは、ブリッジのない https の公開ページのまね）→ 同意の画面に、担当者向けの注意と、合言葉の入力欄
+            url = "study=pilot&pid=T2060&cloud=%s&slides=0&tour=0&fresh=1&hints=0" % other.url
+            ch.open("http://127.0.0.1:%d/index.html?%s" % (PORT, url), auto_query=False)
+            ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
+            ch.eval("localStorage.removeItem('chordlines.rec.k'); __app.recorder.sink = 'file'; __app.recorder.req.key = ''")
+            ch.eval("__app.begin(false).then(() => true)")
+            ch.wait_for("__app.state === 'study'", timeout=60)
+            time.sleep(0.5)
+            check("⑪ 合言葉のないリンク: 担当者向けの注意（自動では送られない）と入力欄が出る", jeval(ch, "[document.querySelector('#st-recstat').dataset.sink, !!document.querySelector('#st-key'), document.querySelector('#st-recstat').textContent.includes('合言葉')]"), ["file", True, True])
+            ch.eval("document.querySelector('#st-key').value = 'zz'")
+            mclick(ch, "#st-keybtn")
+            ok("⑪ 形のちがう合言葉は、ことわる（設定されない）", "ちがう" in ch.eval("document.querySelector('#st-keymsg').textContent") and ch.eval("__app.recorder.sink") == "file")
+            ch.eval("document.querySelector('#st-key').value = %r" % KEY)
+            mclick(ch, "#st-keybtn")
+            until(lambda: ch.eval("document.querySelector('#st-recstat').dataset.sink") == "cloud", timeout=10)
+            check("⑪ 正しい合言葉を入れると: 送り先が cloud になる・「自動で送られます」・この端末に覚える", jeval(ch, "[__app.recorder.sink, document.querySelector('#st-recstat').textContent.includes('自動で送られます'), localStorage.getItem('chordlines.rec.k')]"), ["cloud", True, KEY])
+            do_consent(ch)
+            ch.eval("__app.study.devFill(); __app.study.devJump('result')")
+            wait_phase(ch, "result")
+            until(lambda: ch.eval("document.querySelector('#st-send').dataset.state") == "sent", timeout=20)
+            check("⑪ 結果の画面: 「記録は、送れています」（ファイルの保存は、いらない）", ch.eval("document.querySelector('#st-send').dataset.state"), "sent")
+            ok("⑪ 合言葉のない 〜 入力 〜 送信: 記録が、にせの Firebase に、届いた", any(p.startswith("chordlines/rec/%s/" % KEY) for p in list(other.data.keys())))
+            # 同じ端末で、合言葉のないリンクをもう一度開く → 覚えた合言葉で、自動で cloud
+            ch.open("http://127.0.0.1:%d/index.html?study=pilot&pid=T2061&cloud=%s&slides=0&tour=0&fresh=1&hints=0" % (PORT, other.url), auto_query=False)
+            ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
+            ch.eval("__app.begin(false).then(() => true)")
+            ch.wait_for("__app.state === 'study'", timeout=60)
+            until(lambda: ch.eval("__app.recorder.sink") == "cloud", timeout=10)
+            check("⑪ 一度、合言葉を入れた端末では: 合言葉のないリンクでも、自動で cloud（覚えている）", jeval(ch, "[__app.recorder.sink, !!document.querySelector('#st-key')]"), ["cloud", False])
+        # 中断のしかた・再開の画面（合言葉つきのふつうのリンク）
+        with ChromeSession(width=1280, height=800) as ch:
+            url = "study=pilot&pid=T2062&k=%s&cloud=%s&slides=0&tour=0&hints=0" % (KEY, mock.url)
+            open_page(ch, url + "&fresh=1", begin=True)
+            check("⑪ 同意の画面: 記録は「自動で送られます」・まだ参加者番号・「中断のしかた」ボタンは、ない", jeval(ch, "[document.querySelector('#st-recstat').dataset.sink, !!document.querySelector('#st-pause')]"), ["cloud", False])
+            do_consent(ch)
+            ok("⑪ 同意のあと、上に「中断のしかた」ボタンが出る", ch.eval("!!document.querySelector('#st-pause')"))
+            mclick(ch, "#st-pause")
+            until(lambda: ch.eval("!!document.querySelector('#study-notice')"))
+            check("⑪ 「中断のしかた」: 3つの手順（ページを閉じる・同じリンクを開く・続きから）・記録に残る", jeval(ch, "[[...document.querySelectorAll('#study-notice .st-steps3 li')].map(l => l.textContent.replace(/\\d/, '').trim()), __app.recorder.lines().some(l => l.e === 'study_pause_info')]"), [["ページを閉じる", "同じリンクを開く", "「続きから」を押す"], True])
+            ch.eval("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))")
+            until(lambda: not ch.eval("!!document.querySelector('#study-notice')"))
+            check("⑪ Esc で閉じる・うしろの画面は、そのまま", jeval(ch, "[!!document.querySelector('#study-notice'), document.querySelector('.st-h').textContent]"), [False, "音楽の経験について（1/2）"])
+            wait_phase(ch, "bg")
+            # 同じリンク（fresh なし）で、もう一度: 続きから
+            ch.open("http://127.0.0.1:%d/index.html?%s" % (PORT, url), auto_query=False)
+            ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
+            ch.eval("__app.begin(false).then(() => true)")
+            ch.wait_for("__app.state === 'study'", timeout=60)
+            until(lambda: ch.eval("!!document.querySelector('#st-continue')"))
+            check("⑪ 同じリンクをもう一度ひらくと: 「前回の続きがあります」・いまの段階の名前（質問）", jeval(ch, "[document.querySelector('.st-h').textContent, document.querySelector('.st-card').textContent.includes('質問')]"), ["前回の続きがあります", True])
+            check("⑪ 説明に fresh=1 を付けない（付けると、毎回、最初から）: 続きから → 背景の質問へ", (mclick(ch, "#st-continue"), wait_phase(ch, "bg"), ch.eval("document.querySelector('.st-h').textContent"))[2], "音楽の経験について（1/2）")
+    finally:
+        other.stop()
+
 
 if __name__ == "__main__":
     if not chrome_available():
@@ -657,6 +816,8 @@ if __name__ == "__main__":
         scenario_resume(mock)
         scenario_resume_intro(mock)
         scenario_bridge()
+        scenario_dev_not_blocking(mock)
+        scenario_key_and_pause(mock)
         scenario_phone(mock, 390, 844, 'スマホ縦')
         scenario_phone(mock, 844, 390, 'スマホ横')
     finally:
