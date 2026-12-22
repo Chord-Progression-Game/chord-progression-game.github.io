@@ -2,7 +2,7 @@
    2026-12-01 夜のご指定: ニコニコ大百科のように、専門用語は下線つきの青字。タップすると、簡単な説明。画面のどこかをタップすると消える。 */
 :root { --link: #7db3ff; }
 
-.gl-term, button.gl-term { display: inline; margin: 0; padding: 0 0.04em; border: 0; border-radius: 2px; background: none; color: var(--link); font: inherit; font-weight: inherit; line-height: inherit; letter-spacing: inherit; text-align: inherit; text-decoration: underline; text-decoration-thickness: 0.09em; text-underline-offset: 0.2em; cursor: pointer; -webkit-tap-highlight-color: rgba(125, 179, 255, 0.25); touch-action: manipulation; }
+.gl-term, button.gl-term { display: inline; margin: 0; padding: 0 0.04em; border: 0; border-radius: 2px; background: none; color: var(--link); font: inherit; font-weight: inherit; line-height: inherit; letter-spacing: inherit; text-align: inherit; text-decoration: underline; text-decoration-thickness: 0.09em; text-underline-offset: 0.2em; cursor: pointer; -webkit-tap-highlight-color: rgba(125, 179, 255, 0.25); touch-action: manipulation; white-space: nowrap; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .gl-term:hover { background: rgba(125, 179, 255, 0.16); }
 .gl-term:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .gl-br { color: var(--dim); }

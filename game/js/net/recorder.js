@@ -87,7 +87,7 @@ export class Recorder {
   constructor(app, req) {
     this.app = app; this.req = req;
     this.cohort = req.cohort; this.pid = req.pid || ''; this.study = req.study || null;
-    this.studyEnd = null;                    // 調査: 自由に遊ぶあいだ、左下の「調査を終える」を押したときの処理
+    this.studyEnd = null;                    // 調査: 自由に遊ぶあいだ、左下の「調査を終わる」を押したときの処理
     this.ready = false;                      // 参加者の種類を選んで、記録が始まったか（始まるまで、「はじめる」を押せない）
     this.ended = false;
     this.sid = rid(12);
@@ -430,7 +430,7 @@ export class Recorder {
   // ---------------------------------------------------------------- 画面の隅の印・終わりの質問
   _mountBadge() {
     const who = `${COHORTS[this.cohort] || ''}${this.pid ? ' ' + this.pid : ''}`;
-    const endBtn = h('button', { type: 'button', dataset: { rec: 'end' }, onclick: () => (this.study ? (this.studyEnd && this.studyEnd()) : this.openSurvey()) }, this.study ? '調査を終える' : '終わる');
+    const endBtn = h('button', { type: 'button', dataset: { rec: 'end' }, onclick: () => (this.study ? (this.studyEnd && this.studyEnd()) : this.openSurvey()) }, this.study ? '調査を終わる' : '終わる');
     if (this.study) endBtn.hidden = true;                                       // 調査: 自由に遊ぶあいだだけ出す（studyEndButton）。調査の終わりは、進行役が決める
     this.badge = h('div', { id: 'rec-badge', title: this.study ? '調査の記録中です（名前・声・映像は記録しません）' : '開発用の記録中です（名前・声・映像は記録しません）' },
       h('i', { class: 'dot' }), h('span', { class: 'who' }, `記録中 ${who}`), h('span', { class: 'sv' }, ''),
@@ -529,7 +529,7 @@ export class Recorder {
     const left = this._undelivered();
     return { ok: left === 0 && (this.sink === 'cloud' || this.sink === 'bridge'), sink: this.sink, left };
   }
-  // 自由に遊ぶあいだ、左下の印に「調査を終える」を出す・かくす
+  // 自由に遊ぶあいだ、左下の印に「調査を終わる」を出す・かくす
   studyEndButton(on, fn = null) {
     this.studyEnd = on ? fn : null;
     const b = this.badge && this.badge.querySelector('[data-rec="end"]');

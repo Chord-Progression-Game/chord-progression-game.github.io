@@ -1,4 +1,4 @@
-// 文の中の用語を、青い下線のボタン（.gl-term）にする（2026-12-01 夜のご指定: ニコニコ大百科のように、専門用語は下線つきの青字。タップすると、簡単な説明）。
+// 文の中の用語を、青い下線のボタン（.gl-term。中身は、押せる文字 = span role=button）にする（2026-12-01 夜のご指定: ニコニコ大百科のように、専門用語は下線つきの青字。タップすると、簡単な説明）。
 //   用語の見つけ方・説明の中身は game/glossary.js。タップしたときのポップアップは ui/glossarypop.js
 //   seen: すでに青くした用語の id の集合。同じ文・同じスライドの中では、最初の1回だけ青くする（呼ぶ側が、スライドごとに new Set() を作る）
 import { h } from './dom.js';
@@ -13,7 +13,8 @@ export function richNodes(text, seen = LINK_ALL ? null : new Set()) {
   const nodes = [];
   for (const tk of splitRich(text, seen)) {
     if (tk.type === 'text') { nodes.push(document.createTextNode(tk.text)); continue; }
-    const btn = h('button', { type: 'button', class: 'gl-term', 'data-gl': tk.id, 'aria-haspopup': 'dialog', title: 'タップで、用語の説明' }, tk.text);
+    // <button> ではなく、ふつうの文字（<span role="button">）にする: <button> は、まわりの文字とは別の「かたまり」になり、行の終わりで「（ループ」「）。」のように、かっこ・句点だけが次の行へ離れた（禁則が働かない）
+    const btn = h('span', { role: 'button', tabindex: '0', class: 'gl-term', 'data-gl': tk.id, 'aria-haspopup': 'dialog', title: 'タップで、用語の説明' }, tk.text);
     if (tk.bracket) nodes.push(h('span', { class: 'gl-br' }, '『'), btn, h('span', { class: 'gl-br' }, '』'));
     else nodes.push(btn);
   }

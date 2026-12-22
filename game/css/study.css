@@ -319,7 +319,8 @@ body.study-blind #pause [data-act="howto"] { display: none; }                   
 .st-legend .st-mk { width: 1.4rem; height: 1.4rem; margin: 0 0.3rem 0 0; font-size: 0.8rem; }
 .st-cmp { display: grid; gap: 0.3rem; padding: 0.6rem 0.9rem; border: 1px solid var(--accent); border-radius: var(--r); }
 .st-cmpline { display: flex; align-items: baseline; gap: 0.3rem 0.9rem; flex-wrap: wrap; }
-.st-cmpline span { color: var(--dim); font-weight: 700; min-width: 8rem; font-size: 0.95rem; }
+.st-cmpline > span { color: var(--dim); font-weight: 700; min-width: 8rem; font-size: 0.95rem; }
+.st-cmpline .val { display: inline-flex; align-items: baseline; gap: 0.6rem; white-space: nowrap; }
 .st-cmpline b { font-family: var(--num); font-size: 1.35rem; }
 .st-cmpline em { font-style: normal; font-weight: 800; color: var(--dim); }
 .st-cmpline em.up { color: var(--ok); }
@@ -361,3 +362,136 @@ body.study-blind #pause [data-act="howto"] { display: none; }                   
   .st-flow li { padding-top: 0.4rem; padding-bottom: 0.4rem; }
   .st-notice { align-items: start; }
 }
+
+/* ---------- 2026-12-23: 実技の帯（音の名前）と、「コード進行をつくる」の帯 ---------- */
+/* 実技「メロディにコードをつける」: 音の棒の下に、音の名前（英語）を出す。メロディの音と和音の構成音を、見くらべて選べる */
+.mr-names { position: relative; height: 1.25rem; margin: 0.12rem 0.15rem 0; }
+.mr-nm { position: absolute; left: var(--x); width: var(--w); text-align: center; font-family: var(--num); font-weight: 800; font-size: 0.86rem; line-height: 1.25rem; color: var(--text); overflow: hidden; }
+/* 実技「コード進行をつくる」: 画面の上の帯に、4つの条件。置いた駒の数と、「できた！ つぎへ」・「むずかしいので この課題を終わる」 */
+#melody-roll.bv { padding: 0.45rem 0.8rem 0.6rem; }
+.bv-head { flex-wrap: wrap; row-gap: 0.35rem; }
+.bv-count { margin-left: auto; font-family: var(--num); font-variant-numeric: tabular-nums; font-weight: 800; font-size: 0.95rem; color: var(--dim); }
+.bv-count.full { color: var(--ok); }
+#btn-build-done { padding: 0.18rem 0.8rem; font-size: 0.82rem; }
+#btn-build-done:disabled { opacity: 0.4; cursor: not-allowed; }
+#btn-build-stop { padding: 0.18rem 0.7rem; font-size: 0.78rem; color: var(--dim); background: transparent; }
+#btn-build-stop.armed { color: var(--text); border-color: var(--text); }
+.bv-note { margin: 0 0 0.3rem; font-size: 0.8rem; color: var(--dim); }
+.bv-conds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 0.6rem; }
+.bv-conds li { display: flex; gap: 0.5rem; align-items: flex-start; font-size: 0.92rem; line-height: 1.5; padding: 0.3rem 0.5rem; border: 1px solid var(--line); border-radius: 3px; background: var(--bg); }
+.bv-conds i { flex: none; font-style: normal; font-weight: 800; color: var(--accent); font-size: 0.95rem; line-height: 1.5; }
+.bv-conds .t-short { display: none; }
+
+/* 学習の3つめ「自由につくる」: 下のバー（ステージクリアのバーを使う）に、のこり時間と「つぎへ」。「結果を見る」・自作コードの道具・プリセット・メロディの画面は、出さない */
+body.study-compose #btn-clear-result, body.study-compose #btn-chord-edit, body.study-compose #btn-chord-new, body.study-compose #btn-presets, body.study-compose #btn-studio { display: none !important; }
+body.study-compose #tray .add, body.study-compose .pc.add, body.study-compose #tray .tray-add { display: none !important; }
+body.study-compose #clear-bar { border-color: var(--accent); }
+body.study-compose #clear-bar b { color: var(--accent); }
+body.study-compose #btn-clear-next:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ---------- 2026-12-23: 結果の画面（級のピラミッド・コード進行をつくる結果）・説明の図（条件・自由につくる）---------- */
+/* テストの「むずかしいので ここでテストを終わる」: 長い文なので、折り返せる。説明の一文を、問題の下に */
+.st-btn.quiet#st-stop { white-space: normal; text-align: left; line-height: 1.4; min-height: 2.9rem; }
+.st-stopnote { border-left: 3px solid var(--line-2); padding-left: 0.7rem; margin-top: 0.2rem; }
+.st-actions { flex-wrap: wrap; }
+
+/* 級のピラミッド: 上へ進むほど高いレベル。1級がいちばん上（最高）。いまの級を、黄色で。学ぶ前の級は、点線で */
+.st-pyr { display: grid; gap: 0.5rem; justify-items: center; padding: 0.9rem 0.9rem 0.8rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel); }
+.st-pyr .st-h3 { margin: 0; border: 0; padding: 0; justify-self: start; }
+.st-pyr-tiers { list-style: none; margin: 0; padding: 0; width: min(24rem, 100%); display: grid; gap: 0.28rem; }
+.st-pyr-tiers li { display: grid; grid-template-columns: minmax(0, 1fr) var(--w) minmax(0, 1fr); align-items: center; gap: 0.4rem; }
+.st-pyr-tiers li .box { grid-column: 2; display: flex; align-items: baseline; justify-content: center; gap: 0.35rem; min-height: 2.15rem; padding: 0.2rem 0.3rem; border: 1px solid var(--line-2); border-radius: 3px; background: var(--panel-2); color: var(--dim); }
+.st-pyr-tiers li .box b { font-family: var(--num); font-weight: 800; font-size: 1rem; }
+.st-pyr-tiers li .box em { font-style: normal; font-size: max(0.72rem, 10.5px); font-weight: 800; color: var(--accent); letter-spacing: 0.04em; }
+.st-pyr-tiers li .tags { grid-column: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; min-width: 0; }
+.st-pyr-tiers li .tag { font-size: max(0.78rem, 11px); font-weight: 800; white-space: nowrap; }
+.st-pyr-tiers li .tag.now { color: var(--accent); }
+.st-pyr-tiers li .tag.now::before { content: '◀ '; }
+.st-pyr-tiers li .tag.was { color: var(--dim); }
+.st-pyr-tiers li .tag.was::before { content: '◀ '; }
+.st-pyr-tiers li.t1 { --w: 26%; } .st-pyr-tiers li.t2 { --w: 32%; } .st-pyr-tiers li.t3 { --w: 38%; } .st-pyr-tiers li.t4 { --w: 44%; } .st-pyr-tiers li.t5 { --w: 50%; } .st-pyr-tiers li.t6 { --w: 56%; }
+.st-pyr-tiers li.best .box { border-color: var(--accent); }
+.st-pyr-tiers li.was .box { border-style: dashed; border-color: var(--accent); color: var(--text); }
+.st-pyr-tiers li.now .box { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.st-pyr-tiers li.now .box em { color: var(--bg); }
+.st-pyr .st-note { justify-self: start; }
+
+/* 「コード進行をつくる」の結果: 満たした条件の ✓・×・あなたの進行・答えの一例 */
+.st-condres { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.st-condres li { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.55rem 0.8rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel); }
+.st-condres li i { flex: none; width: 1.7rem; height: 1.7rem; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-weight: 900; border: 1px solid var(--line-2); }
+.st-condres li.yes { border-color: var(--ok); }
+.st-condres li.yes i { background: var(--ok); color: var(--bg); border-color: var(--ok); }
+.st-condres li.no i { color: var(--danger); border-color: var(--danger); }
+.st-condres li div { display: grid; gap: 0.1rem; min-width: 0; }
+.st-condres li b { font-size: 0.97rem; line-height: 1.6; }
+.st-condres li span { font-size: max(0.84rem, 12px); color: var(--dim); font-weight: 700; }
+.st-condres li.yes span { color: var(--ok); }
+.st-bchips { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.3rem; }
+.st-bchips .bc { display: grid; justify-items: center; gap: 0.1rem; padding: 0.45rem 0.1rem 0.5rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel); font-weight: 800; font-size: max(0.85rem, 12px); line-height: 1.3; text-align: center; min-width: 0; word-break: keep-all; }
+.st-bchips .bc i { font-style: normal; font-family: var(--num); font-size: max(0.7rem, 10px); color: var(--faint); font-weight: 400; }
+.st-bchips .bc.empty { color: var(--faint); border-style: dashed; }
+.st-example { display: grid; gap: 0.5rem; }
+
+/* 説明の図: 条件の見本・自由につくる時間のバーの見本・メロディの帯の音の名前 */
+.st-band .nm { display: block; margin-top: 0.15rem; font-family: var(--num); font-weight: 800; font-size: max(0.72rem, 10.5px); color: var(--text); line-height: 1.3; white-space: nowrap; overflow: hidden; }
+.st-condmock .cm { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 0.8rem; }
+.st-condmock .cm li { display: flex; gap: 0.45rem; align-items: baseline; font-size: 0.92rem; font-weight: 700; line-height: 1.5; }
+.st-condmock .cm i { font-style: normal; color: var(--accent); font-weight: 800; }
+.st-composemock .cb { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; padding: 0.45rem 0.8rem; border: 1px solid var(--accent); border-radius: var(--r); background: var(--panel-2); font-size: 0.92rem; }
+.st-composemock .cb b { color: var(--accent); font-weight: 800; }
+.st-composemock .cb span { color: var(--dim); }
+.st-composemock .cb em { margin-left: auto; font-style: normal; font-weight: 800; padding: 0.15rem 0.7rem; border-radius: 3px; background: var(--accent); color: var(--bg); }
+
+@media (max-width: 640px) {
+  .st-condmock .cm { grid-template-columns: 1fr; }
+  .st-bchips { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .st-pyr-tiers li .tag { font-size: max(0.74rem, 10.5px); }
+}
+
+/* ---------- 2026-12-23: 読みやすさ（文の折り返し）・結果の点の印・自由につくる時間 ---------- */
+.st-p, .st-note, .st-list li, .st-points li, .st-qtext, .st-stem, .st-opt span, .st-condres li b, .st-flow li span, .st-recbox li, .st-check span, .st-more li { text-wrap: pretty; word-break: auto-phrase; }
+.st-h, .st-flow li b { text-wrap: balance; word-break: auto-phrase; }
+.st-flow li span { word-break: auto-phrase; line-break: strict; }
+.st-dots { display: flex; gap: 0.45rem; align-items: center; align-self: center; margin-left: 0.4rem; }
+.st-dots i { width: 1.35rem; height: 1.35rem; border-radius: 50%; border: 2px solid var(--line-2); }
+.st-dots i.on { background: var(--accent); border-color: var(--accent); }
+body.study-compose #guide, body.study-compose #btn-guide-toggle { display: none !important; }
+
+/* 「コード進行をつくる」の帯: スマホ縦は 1列・スマホ横は 短い文（高さをとらない） */
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
+  #melody-roll.bv { padding: 0.3rem 0.5rem 0.4rem; }
+  .bv-conds { grid-template-columns: 1fr; gap: 0.22rem; }
+  .bv-conds li { font-size: 0.84rem; line-height: 1.45; padding: 0.2rem 0.45rem; word-break: auto-phrase; }
+  .bv-conds i { font-size: 0.9rem; line-height: 1.45; }
+  .bv-note { font-size: 0.74rem; margin-bottom: 0.2rem; }
+}
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
+  #melody-roll.bv { padding: 0.2rem 0.5rem 0.25rem; }
+  .bv-conds { grid-template-columns: 1fr 1fr; gap: 0.15rem 0.4rem; }
+  .bv-conds .t-full { display: none; }
+  .bv-conds .t-short { display: inline; }
+  .bv-conds li { font-size: 0.76rem; line-height: 1.35; padding: 0.1rem 0.4rem; }
+  .bv-note { display: none; }
+}
+
+/* 課題のあいだ（コード進行をつくる・メロディにコードをつける）は、上のシークバーを出さない（課題と関係がない。場所を、盤にゆずる） */
+body.study-blind #seekbar { display: none !important; }
+body.study-blind { --seek-h: 0px; }
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
+  .mr-names { height: 1rem; margin-top: 0.05rem; }
+  .mr-nm { font-size: 0.72rem; line-height: 1rem; }
+}
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
+  .mr-names { height: 1.05rem; }
+  .mr-nm { font-size: 0.76rem; line-height: 1.05rem; }
+}
+
+/* 自由につくる時間の下のバー: スマホ横は、盤の手前の列をかくすので、左上（上のバーとシークバーの下）に置く */
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
+  body.study-compose #clear-bar { top: calc(var(--topbar-h, 3.4rem) + var(--seek-h, 1.9rem) + 0.45rem); bottom: auto; left: calc(0.8rem + var(--sa-l, 0px)); transform: none; max-width: 17rem; flex-wrap: wrap; gap: 0.3rem 0.6rem; padding: 0.3rem 0.6rem; }
+  body.study-compose #clear-bar b { font-size: 0.82rem; }
+}
+
+/* 数の範囲（1〜8番・第1〜4章）は、途中で折り返さない */
+.nb { white-space: nowrap; }

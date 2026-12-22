@@ -21,6 +21,13 @@ export class GlossaryPop {
     root.addEventListener('click', (e) => { eat(e); this.hide(); });                // 膜のどこを押しても、閉じる
     root.addEventListener('contextmenu', (e) => { eat(e); this.hide(); });
     root.addEventListener('pointerdown', (e) => { e.stopPropagation(); });          // 押した瞬間は、うしろへ届かせない（閉じるのは、離したとき = click）
+    win.addEventListener('keydown', (e) => {                                          // 用語にフォーカスがあるとき: Enter・スペースで、説明を出す（<span role=button> なので、自分で受ける）
+      if (this.isOpen || (e.key !== 'Enter' && e.key !== ' ')) return;
+      const b = e.target && e.target.closest ? e.target.closest('.gl-term') : null;
+      if (!b) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      this.show(b.getAttribute('data-gl'), b);
+    }, true);
     win.addEventListener('keydown', (e) => {                                          // 開いているあいだは、どのキーでも、閉じる（キーは、うしろの画面へ渡さない）
       if (!this.isOpen || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
       e.preventDefault(); e.stopImmediatePropagation(); this.hide();

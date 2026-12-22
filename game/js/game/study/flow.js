@@ -1,24 +1,28 @@
 // 調査モードの流れ（段階の順番・参加者番号・問題の順番の入れかえ・途中の保存）。画面（DOM）には触れない。
 //   URL: ?study=pilot（パターン A: 観察つきの少人数。自由に遊ぶ時間・観察メモあり）/ ?study=main（パターン B: 前後テスト本番。結果に級を出す）。&k=合言葉 を付けると、記録が自動で届く。&pid=… で、参加者番号を決める
-//   段階: intro（説明・同意）→ bg（背景 + 学ぶ前の自信）→ pre_test → pre_prac → learn_theory → mid → learn_tutorial → selfpost（学んだあとの自信）→ post_prac → post_test → post_survey → result → free（任意）→ end
+//   段階: intro（説明・同意）→ bg（背景 + 学ぶ前の自信）→ pre_build（コード進行をつくる）→ pre_prac（メロディにコードをつける）→ pre_test（知識テスト。答え合わせは、これで出す）→ learn_theory → mid → learn_tutorial → free_compose（自由につくる。4分）→ selfpost（学んだあとの自信）→ post_build → post_prac → post_test → post_survey → result → free（任意）→ end
+//   （2026-12-23: 事前の順番を、課題 → テストに変えた。事前のテストの答え合わせを見せる（ご了承）ので、そのあとの課題に、影響が出ないように、テストを最後に。自由につくる時間を足した）
 //   （2026-12-22: selfpre を bg の 2ページ目に統合・selfpost を、事後の結果を見る前（学習のあと）に移した。テスト・実技のあとには、そのたびに結果の画面が出る。controller.js）
 //   順番の入れかえ（半分の人は、A → B・半分は、B → A。メロディも）: 参加者番号の数字で決める（偶数 = A 形が先・奇数 = B 形が先。メロディは、番号を 2で割った数の偶奇）
 import { hash32 } from './items.js';
 
 export const STORE_KEY = 'chordlines.study.flow';
-export const FLOW_VERSION = 2;
+export const FLOW_VERSION = 3;                                // 3 = 2026-12-23（段階をふやした。前の版の保存は、使わない）
 
-export const PHASES = ['intro', 'bg', 'pre_test', 'pre_prac', 'learn_theory', 'mid', 'learn_tutorial', 'selfpost', 'post_prac', 'post_test', 'post_survey', 'result', 'free', 'end'];
+export const PHASES = ['intro', 'bg', 'pre_build', 'pre_prac', 'pre_test', 'learn_theory', 'mid', 'learn_tutorial', 'free_compose', 'selfpost', 'post_build', 'post_prac', 'post_test', 'post_survey', 'result', 'free', 'end'];
 export const STEP_LABELS = ['はじめに', '学ぶ前', '学習', '学んだあと', 'おわり'];
-const STEP_OF = { intro: 0, bg: 0, pre_test: 1, pre_prac: 1, learn_theory: 2, mid: 2, learn_tutorial: 2, selfpost: 3, post_prac: 3, post_test: 3, post_survey: 3, result: 4, free: 4, end: 4 };
+const STEP_OF = { intro: 0, bg: 0, pre_build: 1, pre_prac: 1, pre_test: 1, learn_theory: 2, mid: 2, learn_tutorial: 2, free_compose: 2, selfpost: 3, post_build: 3, post_prac: 3, post_test: 3, post_survey: 3, result: 4, free: 4, end: 4 };
 export const stepOf = (phase) => (phase in STEP_OF ? STEP_OF[phase] : 0);
 
 // 学習で通すチュートリアルのステージ（ゲームの並びの、はじめの 8つ。順番どおり）。2026-12-22: 4 → 8（ご指摘「どんなコード進行があるのか、初心者は全く分からないので、t07 までの 8ステージくらいはやってよい」）
 export const TUTORIAL_IDS = ['t00', 't01', 't02', 't04', 't05', 't06', 't03', 't07'];
 // 学習で通す理論の章
 export const THEORY_CHAPTERS = ['c1', 'c2', 'c3', 'c4'];
-// 実技のメロディ（stages の id）
-export const PRACTICAL_MELODIES = ['m01', 'm02'];
+// 実技のメロディ（game/study/practical.js の PRACTICAL_SOURCES の id）
+export const PRACTICAL_MELODIES = ['sm1', 'sm2'];
+// 自由につくる時間（学習の3つめ）: 4分。「つぎへ」は、1分30秒から押せる（すぐ飛ばされないように）
+export const COMPOSE_MS = 4 * 60 * 1000;
+export const COMPOSE_MIN_MS = 90 * 1000;
 
 export function modeOf(search) {
   const v = new URLSearchParams(search).get('study');
@@ -42,7 +46,7 @@ export function newState({ mode, pid, now = Date.now(), dev = false }) {
   return {
     v: FLOW_VERSION, mode, pid, dev: !!dev, order: assign(pid), startedAt: now, finishedAt: null,
     consent: null, phase: 'intro', phaseLog: [], tutorialIndex: 0,
-    surveys: {}, answers: { pre: {}, mid: {}, post: {} }, tests: {}, practical: {}, result: null,
+    surveys: {}, answers: { pre: {}, mid: {}, post: {} }, tests: {}, practical: {}, build: {}, compose: null, result: null,
   };
 }
 

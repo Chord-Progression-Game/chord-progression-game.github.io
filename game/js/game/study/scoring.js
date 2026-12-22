@@ -1,8 +1,10 @@
 // 調査モードの採点・まとめ。画面（DOM）には触れない（ブラウザの外でも動く）。
 //   ・知識テスト: 正解 = 1点 / まちがい・「わからない」・出さなかった問題 = 0点。難しさのレベルごとの点も出す
 //   ・伸び: 規格化ゲイン g = (事後 − 事前) ÷ (満点 − 事前)。事前が満点なら、g は出さない（素点の差を見る）。個人の成長カードは、素点を主に出す
-//   ・実技（メロディにコードをつける）: メロディに「合った場所」の数（0〜8。◎ か ○ の場所。多いほど、よく合っている）。ぶつかる（×）場所・△の場所の数も、記録する。ゲームの点（技・ジャッジ）は、使わない
-//       （2026-12-22: 見出しを「ぶつかる場所」→「合った場所」に変えた。ご指摘「『ぶつかる+△』の意味が分からない」。合った場所 = 8 − ぶつかる − △ なので、数える内容は、同じ）
+//   ・実技（メロディにコードをつける）: メロディに「合った場所」の数（0〜8。◎ か ○ の場所）+ つながりが自然な場所の数。ゲームの点（技・ジャッジ）は使わない。数えかたは game/study/practical.js
+//       （2026-12-23: 「合った場所」を、「メロディの音が、和音の構成音になっている場所」の数え方に変えた。以前の数え方は、ゲームの採点（テンション・経過音を広く認める）で、でたらめに置いても 6.7/8 合った。metric = 'tones-v2'）
+//   ・実技（コード進行をつくる）: 4つの条件のうち、満たした数（0〜4）。条件は game/study/build.js
+//   ・自由につくる時間: 記録だけ（得点の最高・置いた回数・見つけた技の数）。伸びの測定には使わない
 //   ・級: 事後（と事前）のテストの点から出す。しきい値は、パイロットの点数を見て決めて固定する（それまでの仮の値）
 import { setItems, midItems, BANK_VERSION, RANGE, LEVELS } from './items.js';
 import { musicalTraining, groupOf, experienceAxis, theoryAxis, PRE_THRESHOLD } from './survey.js';
@@ -46,14 +48,16 @@ export function levelOf(correct, total = 12) {
 export const levelName = (g) => (g ? `${g}級` : '—');
 // 級のひとこと（結果の画面）
 export const GRADE_TEXT = {
-  6: 'ここから、音楽理論を学びはじめるところです。',
-  5: '音の名前や音程の、入口が分かっています。',
-  4: '音程やスケールが、分かってきています。',
-  3: 'スケールとダイアトニックコードまで、分かっています。',
-  2: 'コードのつながり（進行）まで、分かっています。',
-  1: '応用の内容まで、分かっています。',
+  6: 'ここから音楽理論を学びはじめるところです。',
+  5: '音の名前や音程の入口が分かっています。',
+  4: '音程やスケールが分かってきています。',
+  3: 'スケールとダイアトニックコードまで分かっています。',
+  2: 'コードのつながり（進行）まで分かっています。',
+  1: '応用の内容まで分かっています。',
 };
+export const GRADE_BEST = 1;                                    // いちばん上（最高）の級。ピラミッドの頂点
 
+// （2026-12-12〜22 の実技の数えかた。ゲームの採点 judgeMelody の結果から数える。いまは使わない。前の版の記録を読み直すテスト用に残してある）
 // 実技: core/melody.js の judgeMelody の結果 → { clash, mixed, good, perfect, missing, fit, fitOf, match, verdicts }
 //   clash = 「×（ぶつかっている）」の場所の数 / mixed = 「△」 / good = 「○」 / perfect = 「◎」（コードの音・テンションで合っている）
 //   fit = 合った場所（◎ か ○）の数 / fitOf = メロディの音がある場所の数（ふつう 8）
@@ -82,7 +86,9 @@ export function summarize(state) {
   const mt = musicalTraining(bg);
   const preC = have(pre) ? pre.correct : null;
   const preMap = skillMap(pre), postMap = skillMap(post);
-  const f = (rec) => (rec ? { fit: fitOf(rec), of: typeof rec.fitOf === 'number' ? rec.fitOf : (rec.notedSteps || 8) } : null);
+  const f = (rec) => (rec ? { fit: fitOf(rec), of: typeof rec.fitOf === 'number' ? rec.fitOf : (rec.notedSteps || 8), natural: typeof rec.natural === 'number' ? rec.natural : null, naturalOf: typeof rec.naturalOf === 'number' ? rec.naturalOf : null } : null);
+  const bd = state.build || {};
+  const bscore = (r) => (r && typeof r.score === 'number' ? r.score : null);
   const self = (o) => (o && (o.S1 !== undefined || o.S2 !== undefined) ? { S1: o.S1, S2: o.S2 } : null);
   return {
     pid: state.pid, mode: state.mode, bank: BANK_VERSION, range: RANGE, forms: { pre: forms[0], post: forms[1] }, melodies: { pre: state.order.melodies[0], post: state.order.melodies[1] },
@@ -90,9 +96,11 @@ export function summarize(state) {
     byLevel: LEVELS.map((L, k) => ({ no: L.no, name: L.name, short: L.short, taught: L.taught, pre: preMap[k], post: postMap[k] })),
     level: { pre: have(pre) ? levelOf(pre.correct, pre.total) : null, post: have(post) ? levelOf(post.correct, post.total) : null },
     practical: { pre: prac.pre || null, post: prac.post || null, fitPre: f(prac.pre), fitPost: f(prac.post), delta: prac.pre && prac.post ? fitOf(prac.post) - fitOf(prac.pre) : null },
+    build: { pre: bd.pre || null, post: bd.post || null, scorePre: bscore(bd.pre), scorePost: bscore(bd.post), of: 4, delta: bscore(bd.pre) !== null && bscore(bd.post) !== null ? bscore(bd.post) - bscore(bd.pre) : null },
+    compose: state.compose || null,
     mt: mt.total, mtParts: mt.parts, experience: experienceAxis(bg), theory: theoryAxis(bg, preC), group: groupOf(bg, preC), preThreshold: PRE_THRESHOLD,
     self: { pre: self(bg), post: self(sv.selfpost) },
     tests: { pre: state.tests && state.tests.pre ? state.tests.pre : null, post: state.tests && state.tests.post ? state.tests.post : null },
-    minutes: { theory: minutesOf(state.phaseLog, ['learn_theory']), tutorial: minutesOf(state.phaseLog, ['learn_tutorial']), total: minutesOf(state.phaseLog, state.phaseLog.map((x) => x.phase)) },
+    minutes: { theory: minutesOf(state.phaseLog, ['learn_theory']), tutorial: minutesOf(state.phaseLog, ['learn_tutorial']), compose: minutesOf(state.phaseLog, ['free_compose']), total: minutesOf(state.phaseLog, state.phaseLog.map((x) => x.phase)) },
   };
 }

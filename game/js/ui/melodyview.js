@@ -9,6 +9,8 @@ import { stepSegments, VERDICT, KIND_TEXT, SLOTS_PER_STEP, NUM_STEPS } from '../
 // 音の棒の色の凡例（ガイドの欄にも出す）
 export const legendEl = (h2) => h2('div', { class: 'mr-legend' }, ...['chord', 'tension', 'passing', 'unstable', 'avoid'].map((k) => h2('span', { class: `lg-k k-${k}` }, KIND_TEXT[k])));
 
+// 音の名前（英語）。調査の実技の帯で使う（理論コースと同じ書き方）
+const LETTER = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const FN_VAR = { T: 'var(--T)', SD: 'var(--SD)', D: 'var(--D)', X: 'var(--X)', R: 'var(--R)' };
 const signed = (n) => (n < 0 ? `−${-n}` : `+${n}`);
 
@@ -54,12 +56,14 @@ export class MelodyView {
         notes.append(el);
         this.segs.push({ el, step: k, index: s.index, seg: s });
       }
+      // 調査の実技: 音の名前（英語。C D E…）を、棒の下に出す（メロディの音と和音の構成音を、見くらべて選べる）
+      const names = stage.showNames ? h('div', { class: 'mr-names' }, ...all[k].map((s) => h('span', { class: `mr-nm${s.attack ? '' : ' held'}`, style: { '--x': `${(s.from / SLOTS_PER_STEP) * 100}%`, '--w': `${(s.len / SLOTS_PER_STEP) * 100}%` } }, s.attack ? LETTER[s.midi % 12] : ''))) : null;
       const chord = h('div', { class: 'mr-chord' }, '—');
       const pts = h('div', { class: 'mr-pts' }, '');
       const mark = h('div', { class: 'mr-mark' }, '');
       notes.append(h('span', { class: 'mr-no' }, String(k + 1)));
       const col = h('div', { class: 'mr-col v-missing', dataset: { step: String(k) }, onclick: () => this.onPick(k) },
-        notes, chord, h('div', { class: 'mr-foot' }, mark, pts));
+        notes, names, chord, h('div', { class: 'mr-foot' }, mark, pts));
       this.cols.push({ col, notes, chord, pts, mark });
       this.grid.append(col);
     }

@@ -30,6 +30,7 @@ import { GlossaryPop } from './ui/glossarypop.js';
 import { VolumeMenu } from './ui/volumemenu.js';
 import { SeekBar } from './ui/seekbar.js';
 import { MelodyView } from './ui/melodyview.js';
+import { BuildView } from './ui/buildview.js';                        // 調査モードの課題「コード進行をつくる」の帯（メロディの帯と同じ入れ物）
 import { PresetMenu } from './ui/presetmenu.js';
 import { PresetStore, placementPlan, applyMelodyPlan } from './game/presets.js';
 import { MelodyDoc } from './game/usermelody.js';
@@ -106,6 +107,7 @@ async function main() {
   });
   if (scene.figuresOn) setTimeout(() => { const icons = renderPoseIcons(); injectPoseIconCss(icons); scene.setPoseIcons(icons); app.poseIcons = icons; }, 30);       // 小さな絵（下のカード・「→」の駒のうすい影・ヒントの札）は、別の小さな WebGL で、一度だけ作る（最初の表示を待たせない）
   const screens = new Screens();
+  const buildView = new BuildView({ root: $('#melody-roll'), onDone: () => finishBuild(true), onGiveUp: () => finishBuild(false) });
   const melodyView = new MelodyView({ root: $('#melody-roll'), table, onPick: (k) => { if (game.analysis && game.analysis.melody) hud.showMelodyStep(game.analysis.melody.steps[k]); }, onDone: () => finishMelody() });
   const hintsParam = new URLSearchParams(location.search).get('hints');            // ?hints=0 / ?hints=1 で、はじめの状態を決める（テスト・動作確認用）。なければ、保存してある好み（はじめは ON）
   const hintsDefault = hintsParam === '0' ? false : hintsParam === '1' ? true : save.hints !== false;
@@ -345,6 +347,7 @@ async function main() {
     scene.setAnalysis([...result.instances, ...(result.oddities || [])]);         // 「？」（小節の頭の Ⅴ）も、駒を囲んで出す
     hud.setAnalysis(result);
     if (game.mode === 'melody' && result.melody) { melodyView.update(result.melody); melodyView.setDoneEnabled(app.study && app.study.blind ? game.board.every((x) => x !== null) : game.board.some((x) => x !== null)); }          // 調査の実技は、8つ全部に和音を置いてから
+    if (game.mode === 'build') buildView.setCount(game.board.filter((x) => x !== null).length);          // 調査の課題「コード進行をつくる」: 置いた駒の数（8つそろったら「できた！ つぎへ」）
     if (game.mode === 'free' && app.state === 'play') { const prevBest = save.best.free || 0; if (result.score.total > prevBest) { save.best.free = result.score.total; writeSave(save); hud.el.best.textContent = `ベスト ${save.best.free}`; } }
     if (game.mode === 'tutorial') hud.setGoalDone(game.cleared || game.goalMet());
     fxAfter(result);
@@ -521,18 +524,21 @@ async function main() {
       if (!app.engine.playing && app.playing) app.engine.start();
     }
     if (mode === 'challenge') hud.toast('最初の駒を置くとスタート！');
-    if (mode === 'melody') hud.toast(stage.blind && stage.goalText ? stage.goalText : 'メロディが流れます。合う和音を置いてみよう');          // 調査の実技は、「分からなければ、勘でだいじょうぶ」つきの目標の文（スマホは、上の目標の欄が出ない）
+    if (mode === 'melody' || mode === 'build') hud.toast(stage.blind && stage.goalText ? stage.goalText : 'メロディが流れます。合う和音を置いてみよう');          // 調査の実技は、「分からなければ、勘でだいじょうぶ」つきの目標の文（スマホは、上の目標の欄が出ない）
     if (mode === 'trial') hud.toast('条件を守って、ノルマの得点をめざそう');
     if (mode === 'tutorial') maybeAutoSlides(stage);                              // チュートリアルの始まり: 説明のスライド（クリアずみでも、毎回。「ガイド」で、いつでも）
-    if (!slides.isOpen && !stage.blind) scheduleTour(tourIdsFor(mode), 'play');          // はじめてのとき: 遊ぶ画面の機能の案内（フリープレイは、その機能も）。調査の実技では、出さない（使い方の説明になるため）
+    if (!slides.isOpen && !stage.blind && !stage.noTour) scheduleTour(tourIdsFor(mode), 'play');          // はじめてのとき: 遊ぶ画面の機能の案内（フリープレイは、その機能も）。調査の実技では、出さない（使い方の説明になるため）
   }
 
   // メロディのステージに入る / 出る。帯の表示・盤の見え方（帯のぶん、盤を小さく・下へ）・メロディの音
   function enterMode(stage, mode) {
     const melody = mode === 'melody' && stage.melody;
-    document.body.classList.toggle('melody-mode', !!melody);
-    if (melody) { melodyView.show(stage); scene.setView(isPortraitPhone() ? {} : { zoom: 1.14, down: 0.075 }); }
-    else { melodyView.hide(); scene.setView({}); }
+    const build = mode === 'build';                                                                    // 調査モードの課題「コード進行をつくる」: メロディの帯と同じ場所に、4つの条件を出す
+    document.body.classList.toggle('melody-mode', !!melody || build);
+    document.body.classList.toggle('build-mode', build);
+    melodyView.hide(); buildView.hide();
+    if (melody) melodyView.show(stage); else if (build) buildView.show(stage);
+    scene.setView(melody || build ? (isPortraitPhone() ? {} : { zoom: 1.14, down: 0.075 }) : {});
     if (app.engine) app.engine.setMelody(melody ? stage.melody : (mode === 'free' && stage && save.userMelodyOn !== false && melodyDoc.count ? { notes: melodyDoc.notes() } : null));
   }
 
@@ -675,6 +681,9 @@ async function main() {
   }
   function hideClearBar() { $('#clear-bar').classList.add('hidden'); app.clearBarStage = null; app.clearBarKind = null; }
 
+  // 調査モードの課題「コード進行をつくる」: 「できた！ つぎへ」（complete = true）・「むずかしいので この課題を終わる」（false）。調査の進行役が受けとる
+  function finishBuild(complete) { if (app.study && app.study.building) app.study.buildSubmit(complete); }
+
   // メロディのステージ: 「採点する」を押したあと。コード進行の点 + メロディとの相性の点 + ステップごとの結果
   function finishMelody() {
     if (app.study && app.study.blind) { app.study.practicalSubmit(); return; }          // 調査の実技: 点・正解は出さず、調査の進行役が受けとる
@@ -808,7 +817,7 @@ async function main() {
       const a = b.dataset.act;
       if (a === 'resume') { resumeFromPause(); return; }
       if (a === 'study-skip') { resumeFromPause(); if (app.study) app.study.skipStage(); return; }          // 調査: 詰まったとき（5分たってから出る）
-      if (a === 'study-end') { resumeFromPause(); if (app.study) app.study.finishFree(); return; }          // 調査: 自由に遊ぶあと、調査を終える
+      if (a === 'study-end') { resumeFromPause(); if (app.study) app.study.finishFree(); return; }          // 調査: 自由に遊ぶあと、調査を終わる
       if (a === 'study-pause') { resumeFromPause(); if (app.study) app.study.openPauseInfo(); return; }          // 調査: 途中でやめて、あとで続けるしかた
       if (a === 'study-dev') { resumeFromPause(); if (app.study) app.study.openDev(); return; }          // 調査（?dev=1）: 開発用。段階へ移る
       if (a === 'howto') { resumeFromPause(); howto.open(); return; }
@@ -827,7 +836,9 @@ async function main() {
     });
     $('#btn-clear-next').addEventListener('click', () => {
       const st = app.clearBarStage; if (!st) return;
-      const kind = app.clearBarKind; hideClearBar();
+      const kind = app.clearBarKind;
+      if (kind === 'compose') { if (app.study && app.study.composing) app.study.composeNext(); return; }          // 調査の学習の3つめ「自由につくる」: 下のバーを閉じるのは、調査の進行役
+      hideClearBar();
       if (app.study && app.study.active && app.study.phase === 'learn_tutorial') { app.study.stageNext(st); return; }          // 調査の学習中
       if (kind === 'challenge') { startStage(CHALLENGE_STAGE, 'challenge'); return; }
       if (kind === 'trial') { const nt = nextTrialAfter(st); if (nt) startStage(nt, 'trial'); else showTrials(); return; }
@@ -1342,6 +1353,7 @@ async function main() {
     const q = new URLSearchParams(location.search), skipms = Number(q.get('skipms'));
     app.study = new StudyController({
       mode: studyMode, app, ui: new StudyScreens({ root: $('#study'), mode: studyMode }), dev: q.get('dev') === '1', urlPid: q.get('pid') || '', skipAfterMs: skipms > 0 ? skipms : undefined,
+      composeMs: Number(q.get('composems')) > 0 ? Number(q.get('composems')) : undefined, composeMinMs: q.get('composemin') !== null && q.get('composemin') !== '' && Number(q.get('composemin')) >= 0 ? Number(q.get('composemin')) : undefined,
       host: {
         showBase: showStudyBase,
         startStage: (st, m) => startStage(st, m),
@@ -1351,6 +1363,13 @@ async function main() {
         setKey: (k) => (app.recorder ? app.recorder.setKey(k) : Promise.resolve('file')),          // 合言葉を、あとから入れる（合言葉のないリンクのとき）
         resetSave: () => { for (const k of Object.keys(save)) delete save[k]; Object.assign(save, resetSave()); writeSave(save); applyVolume(); applyHelp(); },
         toast: (m) => hud.toast(m),
+        // 自由につくる時間の、下のバー（ステージクリアのあとのバーを使う）。のこり時間の文・「つぎへ」が押せるか
+        composeBar: {
+          show: (o) => showClearBar(game.stage, null, { kind: 'compose', title: o.title, note: o.note, nextLabel: o.nextLabel }),
+          note: (t) => { const el = $('#clear-bar-note'); if (el && el.textContent !== t) el.textContent = t; },
+          next: (on) => { const b = $('#btn-clear-next'); if (b) b.disabled = !on; },
+          hide: () => { if (app.clearBarKind === 'compose') hideClearBar(); },
+        },
         soundCheck: () => { if (app.muted || !theoryAudio.ok()) return false; const c = table.byName('Ⅰ'); if (!c) return false; app.engine.audition(c.id, undefined, 1.4); return true; },
       },
     });

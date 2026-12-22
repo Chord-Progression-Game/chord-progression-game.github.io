@@ -125,3 +125,10 @@ URL に `?rec=...` を付けたときだけ動く。**ふだんの遊びでは�
 - 合言葉は、リポジトリ・画面の文には、出さない。試遊のリンク（合言葉入り）は、`docs/URL.md`（この Mac だけ）。**試遊のリンクに `fresh=1` を付けない**（付けると、開くたびに、前の続きを捨てる）。
 - 調査の出来事に `study_test_stop`（「ここで終わる」）・`study_pause_info`（中断のしかたを開いた）・`yt_open`（技の詳細で、動画を開いた）を足した。
 
+## 調査モードの 2回目の作りなおし（2026-12-23）で増えた記録
+- `study_build_start`（課題「コード進行をつくる」を始めた。`kind` = pre / post）・`study_build`（終えた。8つの盤・置いた数・4つの条件の ○× `conds`・点 `score`（4点満点）・最後まで置いたか `complete`・かかった時間 `ms`）
+- `study_practical` に `metric`（数えかたの版。`tones-v2` = 和音の構成音で数える）・つながりが自然な場所の数 `natural` / `naturalOf` を足した（前の版の記録は、数えかたがちがうので、混ぜない）
+- `study_compose_start`・`study_compose_end`（学習の 3つめ「自由につくる」。最高得点・置いた数・見つけた技の種類・盤・時間。伸びの測定には使わない）
+- 事前アンケートの質問の版 `s3-2026-12-23`（最初の2問が肯定の文）。分析は、版を見て、古い版（s1・s2）の 2問だけ、点を反転する
+- 段階は 17（`pre_build` → `pre_prac` → `pre_test` → `learn_theory` → `mid` → `learn_tutorial` → `free_compose` → `selfpost` → `post_build` → `post_prac` → `post_test` → `post_survey` → `result` → `free` → `end`）。`FLOW_VERSION` = 3（前の版の保存は、読まない）
+- 分析の CSV に、段階ごとの時間 `min_<段階>` の列を足した（パイロットで、所要時間を測るため）
