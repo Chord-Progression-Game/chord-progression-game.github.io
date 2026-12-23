@@ -112,13 +112,13 @@ export async function run(t) {
   {
     const stepsOf = async (spec, opts = {}) => (await make(spec, { seconds: 4.4, drumId: 0, bpm: 240, ...opts })).e.events.filter((x) => x.type === 'step').slice(0, spec.trim().split(/\s+/).length).map((x) => x.notes);
     t.eq('スムーズ（中）: Dm7 → G7 → CM7 を、DFAC / G（ルート）+ DFGB / CEGB で鳴らす', await stepsOf('Ⅱm7 Ⅴ7 ⅠM7', { voicing: 'mid' }), [[50, 53, 57, 60], [43, 50, 53, 55, 59], [48, 52, 55, 59]]);
-    t.eq('スムーズ（大）: ご指定の例（Am7 Dm7 G7 C7 FM7）は、中と同じつなぎ（どれも、4度上）。ただし、ループのつなぎ目（FM7 → Am7）も、動きが少なくなるように選ぶので、最後の和音が、すこしちがう',
+    t.eq('スムーズ（大）: ご指定の例（Am7 Dm7 G7 C7 FM7）は、中と同じつなぎ（どれも、4度上）。ただし、ループのつなぎ目（FM7 → Am7）も、動きが少なくなるように選ぶので、最後の和音が、少し違う',
       (await stepsOf('Ⅵm7 Ⅱm7 Ⅴ7 Ⅰ7 ⅣM7', { voicing: 'high' })).slice(0, 3), [[57, 60, 64, 67], [50, 57, 60, 62, 65], [55, 59, 62, 65]]);
-    t.eq('ふつう（off）: 変わらない（Dm7 → G7 → CM7 = D3 F3 A3 C4 / G3 B3 D4 F4 / C3 E3 G3 B3）', await stepsOf('Ⅱm7 Ⅴ7 ⅠM7'), [[50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59]]);
+    t.eq('普通（off）: 変わらない（Dm7 → G7 → CM7 = D3 F3 A3 C4 / G3 B3 D4 F4 / C3 E3 G3 B3）', await stepsOf('Ⅱm7 Ⅴ7 ⅠM7'), [[50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59]]);
     // 音が、実際に鳴る（ルートの G2 = 43 は、別のベースとして鳴る）
     {
       const { e } = await make('Ⅱm7 Ⅴ7 ⅠM7', { seconds: 4.4, drumId: 0, bpm: 240, voicing: 'mid' });
-      t.ok('スムーズ（中）: 別のベース（G2 = MIDI 43）が、実際に鳴る・ふつう（off）では、鳴らない', e.rec.piano.some((x) => x.note === 43) && !(await make('Ⅱm7 Ⅴ7 ⅠM7', { seconds: 4.4, drumId: 0, bpm: 240 })).e.rec.piano.some((x) => x.note === 43));
+      t.ok('スムーズ（中）: 別のベース（G2 = MIDI 43）が、実際に鳴る・普通（off）では、鳴らない', e.rec.piano.some((x) => x.note === 43) && !(await make('Ⅱm7 Ⅴ7 ⅠM7', { seconds: 4.4, drumId: 0, bpm: 240 })).e.rec.piano.some((x) => x.note === 43));
     }
     t.eq('分割したマス: 前半 Dm7・後半 G7 でも、スムーズにつなぐ（後半に、別のベースの G2）', await (async () => {
       const ctx = new OfflineAudioContext(2, SR * 3, SR);
@@ -128,10 +128,10 @@ export async function run(t) {
       await e.renderOffline(3);
       return e.events.filter((x) => x.type === 'step' || x.type === 'half').slice(0, 3).map((x) => x.notes);
     })(), [[50, 53, 57, 60], [43, 50, 53, 55, 59], [48, 52, 55, 59]]);
-    // 低すぎる進行（和音の音に C1 = MIDI 36 以下がある）は、進行ぜんぶを 1オクターブ上げる
+    // 低すぎる進行（和音の音に C1 = MIDI 36 以下がある）は、進行全部を 1オクターブ上げる
     t.eq('低すぎる進行: 高さ -1（ルートが C2 〜）の Ⅰ Ⅳ は、C1（MIDI 36）を含むので、1オクターブ上がる（C3 E3 G3 C4 / F3 …）', (await stepsOf('Ⅰ Ⅳ', { octave: -1 })).map((n) => n[0]), [48, 53]);
-    t.eq('低すぎる進行: C1 を含まない進行（Ⅳ Ⅴ。いちばん低い音は F2）は、そのまま', (await stepsOf('Ⅳ Ⅴ', { octave: -1 })).map((n) => n[0]), [41, 43]);
-    t.eq('低すぎる進行: ふつうの高さ（C3 〜）の進行は、上がらない', (await stepsOf('Ⅰ Ⅳ')).map((n) => n[0]), [48, 53]);
+    t.eq('低すぎる進行: C1 を含まない進行（Ⅳ Ⅴ。一番低い音は F2）は、そのまま', (await stepsOf('Ⅳ Ⅴ', { octave: -1 })).map((n) => n[0]), [41, 43]);
+    t.eq('低すぎる進行: 普通の高さ（C3 〜）の進行は、上がらない', (await stepsOf('Ⅰ Ⅳ')).map((n) => n[0]), [48, 53]);
   }
 
   // ============ パターンの文字 ============
@@ -279,7 +279,7 @@ export async function run(t) {
     // 「→」は、前のマスの、最後のコード（分割したマスは、後半）を、くり返す
     const e2 = await mk('Ⅰ Ⅴ7 → -', '- Ⅲm7');
     const st2 = e2.events.filter((x) => x.type === 'step');
-    t.eq('分割したマスのあとの「→」: 後半のコード（Ⅲm7）を、のばす', st2[2].chordId, table.byName('Ⅲm7').id);
+    t.eq('分割したマスの後の「→」: 後半のコード（Ⅲm7）を、のばす', st2[2].chordId, table.byName('Ⅲm7').id);
     // 8ビートなど、2拍目にも音があるパターンは、鳴らし直さず、そのパターンの音を、後半のコードで鳴らす
     const arpeggio = presets.backings.find((b) => /アルペ|8分|8ビート/.test(b.name) && /[B1-4Cc]/.test(b.cells.slice(4, 8)));
     if (arpeggio) { const e3 = await mk('Ⅰ Ⅴ7 Ⅵm -', '- Ⅲm7', arpeggio.id); const sec = e3.rec.filter((r) => r.when >= 0.1 + 12 * ss - 1e-6 && r.when < 0.1 + 16 * ss - 1e-6); t.ok(`分割したマス: 2拍目にも音があるパターン（${arpeggio.name}）は、後半のコード（Ⅲm7）の音で鳴る`, sec.length > 0 && sec.every((r) => [2, 4, 7, 11].includes(r.note % 12) || r.note % 12 === 4)); }
@@ -329,7 +329,7 @@ export async function run(t) {
       const dist = (1 - cos) * 10 + Math.abs(a.attack - b.attack) + Math.abs(a.decay - b.decay);
       if (dist < minDist) { minDist = dist; minPair = `${INSTRUMENT_IDS[i]}・${INSTRUMENT_IDS[j]}`; }
     }
-    t.ok(`どの2つの音色も、はっきり違う（いちばん近い組: ${minPair}、違いの大きさ ${minDist.toFixed(2)}）`, minDist > 0.3);
+    t.ok(`どの2つの音色も、はっきり違う（一番近い組: ${minPair}、違いの大きさ ${minDist.toFixed(2)}）`, minDist > 0.3);
     const loudRatio = INSTRUMENT_IDS.filter((id) => id !== 'piano').map((id) => feat[id].loud / feat.piano.loud);
     t.ok(`どの音色も、ピアノと、だいたい同じ大きさ（ピアノの ${Math.min(...loudRatio).toFixed(2)}〜${Math.max(...loudRatio).toFixed(2)} 倍）`, Math.min(...loudRatio) > 0.6 && Math.max(...loudRatio) < 2.0);
     // 時間の形: ピアノ・ギター・ベルは、叩いたあと減っていく。ストリングスは、ゆっくり立ち上がる
@@ -351,7 +351,7 @@ export async function run(t) {
     for (const head of [0.6, 1.1, 1.6]) {
       const env = envAfter(dr.buf, head);
       const dip = env.slice(0, 3).reduce((a, b2) => Math.min(a, b2), 9) / Math.max(...env.slice(8, 40));
-      t.ok(`ドライブシンセ: 拍の頭（${head}秒）で、一瞬、引っ込む（拍の頭の大きさ / そのあとの大きさ = ${dip.toFixed(2)} < 0.35）`, dip < 0.35);
+      t.ok(`ドライブシンセ: 拍の頭（${head}秒）で、一瞬、引っ込む（拍の頭の大きさ / その後の大きさ = ${dip.toFixed(2)} < 0.35）`, dip < 0.35);
       t.ok(`ドライブシンセ: 拍の頭（${head}秒）から 0.1 秒以内に、半分の大きさまで戻る（${timeTo(env, 0.5)}秒）。以前は 約 0.4 秒`, timeTo(env, 0.5) !== null && timeTo(env, 0.5) <= 0.1);
       t.ok(`ドライブシンセ: 拍の頭（${head}秒）から 0.16 秒以内に、7割まで戻る（${timeTo(env, 0.75)}秒）`, timeTo(env, 0.75) !== null && timeTo(env, 0.75) <= 0.16);
     }
@@ -430,7 +430,7 @@ export async function run(t) {
     // 4ステップでループするとき（チュートリアル）は、鳴らさない（メロディは 8ステップの周回のため）
     const four = await makeMel('Ⅰ Ⅵm Ⅳ Ⅴ', { loopSteps: 4 });
     t.eq('4ステップのループでは、鳴らさない', four.e.leads.length, 0);
-    // メロディ専用のバス（音量を、別に動かせる）。止めるとき、いっしょに消える
+    // メロディ専用のバス（音量を、別に動かせる）。止めるとき、一緒に消える
     t.ok('メロディ専用のバスがある（音量を別に変えられる）', !!e.melodyBus && typeof e.setVolumes === 'function');
     // 音の大きさ: 和音のピアノと、だいたい同じ（0.5〜2倍）
     const ctxL = new OfflineAudioContext(2, SR * 2, SR); const eL = new AudioEngine(ctxL, table, presets); await eL.load('../audio/');
@@ -471,15 +471,15 @@ export async function run(t) {
     const idle = await trial(false, null);
     const busy = await trial(true, { step: 0 });
     const rest = await trial(true, null);
-    t.eq('止まっているとき、試聴は、ふつうの大きさ（倍率 1）', idle.level, 1);
-    t.eq('演奏中でも、いまが休み（コードが鳴っていない）なら、ふつうの大きさ', rest.level, 1);
+    t.eq('止まっているとき、試聴は、普通の大きさ（倍率 1）', idle.level, 1);
+    t.eq('演奏中でも、今が休み（コードが鳴っていない）なら、普通の大きさ', rest.level, 1);
     t.ok('演奏中（ほかのコードが鳴っている）は、試聴を小さくする（倍率 0.5 以下）', busy.level <= 0.5 && busy.level > 0);
-    t.ok('演奏中の試聴は、音の強さ（ベロシティ）が、ふつうより小さい', busy.rec.every((x, i) => x.vel < idle.rec[i].vel * 0.6));
+    t.ok('演奏中の試聴は、音の強さ（ベロシティ）が、普通より小さい', busy.rec.every((x, i) => x.vel < idle.rec[i].vel * 0.6));
     t.ok('演奏中の試聴は、音が短い', busy.rec.every((x, i) => x.dur < idle.rec[i].dur * 0.7));
-    t.ok('演奏中の試聴は、やわらかく削る（高い音を削る出口を通る）。ふつうは通らない', busy.rec.every((x) => x.soft) && idle.rec.every((x) => !x.soft));
+    t.ok('演奏中の試聴は、柔らかく削る（高い音を削る出口を通る）。普通は通らない', busy.rec.every((x) => x.soft) && idle.rec.every((x) => !x.soft));
     t.eq('同じ和音（Ⅰ）の音の数は変わらない', busy.rec.map((x) => x.note), idle.rec.map((x) => x.note));
     const rIdle = rms(idle.buf, 0.1, 0.9), rBusy = rms(busy.buf, 0.1, 0.9);
-    t.ok(`演奏中の試聴は、ふつうの 4割以下の大きさ（実際の音: ${rBusy.toFixed(4)} / ${rIdle.toFixed(4)}）`, rIdle > 0.01 && rBusy < 0.4 * rIdle);
+    t.ok(`演奏中の試聴は、普通の 4割以下の大きさ（実際の音: ${rBusy.toFixed(4)} / ${rIdle.toFixed(4)}）`, rIdle > 0.01 && rBusy < 0.4 * rIdle);
     t.ok('演奏中の試聴も、ちゃんと鳴る（消えてしまわない）', rBusy > 0.001);
   }
 
@@ -568,7 +568,7 @@ export async function run(t) {
     };
     const pd = await preview('drums'), pb = await preview('backing'), pp = await preview('backing', true), pn = await preview('???');
     t.ok(`ミックス: ドラムのバーをはなすと、ドラムが鳴る（${pd.level.toFixed(4)}）・バッキングのバーをはなすと、和音が鳴る（${pb.level.toFixed(4)}）`, pd.r === true && pd.level > 0.003 && pb.r === true && pb.level > 0.01);
-    t.ok('ミックス: 演奏中は、聴き比べの音を、鳴らさない（ほんとうの演奏で聴ける）・知らない種類も鳴らさない', pp.r === false && pp.level < 1e-6 && pn.r === false && pn.level < 1e-6);
+    t.ok('ミックス: 演奏中は、聴き比べの音を、鳴らさない（本当の演奏で聴ける）・知らない種類も鳴らさない', pp.r === false && pp.level < 1e-6 && pn.r === false && pn.level < 1e-6);
   }
 
   // ============ シークバー（巻き戻し・早送り。2026-11-25）============
@@ -582,14 +582,14 @@ export async function run(t) {
     t.ok('巻き戻しの音: 向きで、テープの音の高さが変わる（早送りは、巻き戻しより高い）。大きさは同じ', scrubParams(4, 1).toneHz > scrubParams(4, -1).toneHz && scrubParams(4, 1).amp === scrubParams(4, -1).amp);
     // ---- つかんだ位置の、まるめ方（はなしたとき）----
     t.eq('はなした位置: ステップの頭に 2マス以内なら、頭に吸いつく（0.9 → 0・7 → 8・17 → 16・18 → 16・19 → 19（3マス離れている））', [snapSlot(0.9, 64), snapSlot(7, 64), snapSlot(17, 64), snapSlot(18, 64), snapSlot(19, 64)], [0, 8, 16, 16, 19]);
-    t.eq('はなした位置: 頭から遠ければ、いちばん近いマス（5 → 5・12.4 → 12・13.6 → 14）', [snapSlot(5, 64), snapSlot(12.4, 64), snapSlot(13.6, 64)], [5, 12, 14]);
+    t.eq('はなした位置: 頭から遠ければ、一番近いマス（5 → 5・12.4 → 12・13.6 → 14）', [snapSlot(5, 64), snapSlot(12.4, 64), snapSlot(13.6, 64)], [5, 12, 14]);
     t.eq('はなした位置: 周回の終わりをこえたら、頭（0）へ（62.5 → 0・63.9 → 0・4ステップ（32マス）で 31 → 0）', [snapSlot(62.5, 64), snapSlot(63.9, 64), snapSlot(31, 32)], [0, 0, 0]);
     t.eq('はなした位置: 変な値は 0（NaN・マイナス）', [snapSlot(NaN, 64), snapSlot(-5, 64)], [0, 0]);
 
     // ---- 演奏の位置（周回の何マス目か）----
     {
       const { e } = await make('Ⅰ Ⅴ ⅣM7 Ⅰ', { seconds: 3, drumId: 0 });
-      t.eq('演奏の位置: 0.02秒 = 0マス・1.02秒 = 8マス（1ステップ = 1秒）・8.02秒で、頭にもどる（8ステップ = 64マス）', [e.loopPosAt(0.02).pos, e.loopPosAt(1.02).pos, e.loopPosAt(8.02).pos, e.loopPosAt(1.02).len], [0, 8, 0, 64]);
+      t.eq('演奏の位置: 0.02秒 = 0マス・1.02秒 = 8マス（1ステップ = 1秒）・8.02秒で、頭に戻る（8ステップ = 64マス）', [e.loopPosAt(0.02).pos, e.loopPosAt(1.02).pos, e.loopPosAt(8.02).pos, e.loopPosAt(1.02).len], [0, 8, 0, 64]);
       t.ok('演奏の位置: 途中は小数（0.52秒 = 4マス・0.645秒 = 5マス）', Math.abs(e.loopPosAt(0.52).pos - 4) < 1e-9 && Math.abs(e.loopPosAt(0.645).pos - 5) < 1e-9);
       t.eq('演奏の位置: 始まる前（時刻が基準より前）は 0（最後にまわりこまない）', e.loopPosAt(-1).pos, 0);
       t.eq('loopSlotAt は、同じ値（メロディの帯・シークバーの、表示用）', [e.loopSlotAt(1.02), e.loopSlotAt(8.52)], [8, 4]);
@@ -599,7 +599,7 @@ export async function run(t) {
       const e = new AudioEngine(ctx, table, presets); await e.load('../audio/');
       e.getBoard = () => board('Ⅰ Ⅴ'); e.setPatterns({ drumId: 0, backingId: 1 }); e.wantLoopSteps = () => 4;
       await e.renderOffline(5);
-      t.eq('演奏の位置: 4ステップでループするとき、周回は 32マス（4秒）。4.02秒で頭にもどる・5.02秒 = 8マス', [e.loopPosAt(1.02).len, e.loopPosAt(3.52).pos, e.loopPosAt(4.02).pos, e.loopPosAt(5.02).pos], [32, 28, 0, 8]);
+      t.eq('演奏の位置: 4ステップでループするとき、周回は 32マス（4秒）。4.02秒で頭に戻る・5.02秒 = 8マス', [e.loopPosAt(1.02).len, e.loopPosAt(3.52).pos, e.loopPosAt(4.02).pos, e.loopPosAt(5.02).pos], [32, 28, 0, 8]);
     }
 
     // ---- ステップの途中から続きを演奏する（シーク）----
@@ -609,22 +609,22 @@ export async function run(t) {
       // Ⅰ Ⅴ ⅣM7 Ⅰ。2.02秒（= 3ステップ目の頭）に、2ステップ目の 3マス目（slot 11）へ動かす。バッキング「ロング」（ステップの頭に和音を1回。8マスのばす）・ドラムなし
       const { e } = await make('Ⅰ Ⅴ ⅣM7 Ⅰ', { seconds: 4, drumId: 0, seeks: [{ at: 2.02, slot: 11 }] });
       const atSeek = hitsAt(e.rec.piano, 2.02).map((x) => x.note).sort((a, b) => a - b);
-      t.eq('シーク（ステップの途中へ）: 動かした時刻から、そのステップのコード（Ⅴ）が、つづきから鳴る', atSeek, [...CHORD_V].sort((a, b) => a - b));
+      t.eq('シーク（ステップの途中へ）: 動かした時刻から、そのステップのコード（Ⅴ）が、続きから鳴る', atSeek, [...CHORD_V].sort((a, b) => a - b));
       const carried = hitsAt(e.rec.piano, 2.02)[0];
-      t.ok(`シーク: つづきの音の長さは、ステップの終わりまで（残り 5マス = ${(5 * 0.125 * 0.95).toFixed(3)}秒）`, Math.abs(carried.dur - 5 * 0.125 * 0.95) < 1e-6);
+      t.ok(`シーク: 続きの音の長さは、ステップの終わりまで（残り 5マス = ${(5 * 0.125 * 0.95).toFixed(3)}秒）`, Math.abs(carried.dur - 5 * 0.125 * 0.95) < 1e-6);
       const nextStep = e.rec.piano.filter((x) => x.when > 2.02 + 1e-6).map((x) => x.when);
       t.ok('シーク: 次のステップは、残り 5マスぶん（0.625秒）あとに始まる', nextStep.length > 0 && Math.abs(Math.min(...nextStep) - (2.02 + 5 * 0.125)) < 1e-6);
       const stepEv = e.events.filter((x) => x.type === 'step');
-      t.eq('シーク: 画面への知らせ。動かした時刻に、2ステップ目（step 1）が、シークとして届く（技の「きらっ」は鳴らさない）。そのあとは、ふつうの知らせ', [stepEv.map((x) => x.step).slice(0, 4), stepEv.map((x) => !!x.seek).slice(0, 4)], [[0, 1, 1, 2], [false, false, true, false]]);
-      t.eq('シーク: 動かしたあとの位置は、基準が取りなおされる（動かした時刻 = 11マス目）', [e.loopPosAt(2.02).pos, Math.abs(e.loopPosAt(2.02 + 0.625).pos - 16) < 1e-9], [11, true]);
+      t.eq('シーク: 画面への知らせ。動かした時刻に、2ステップ目（step 1）が、シークとして届く（技の「きらっ」は鳴らさない）。その後は、普通の知らせ', [stepEv.map((x) => x.step).slice(0, 4), stepEv.map((x) => !!x.seek).slice(0, 4)], [[0, 1, 1, 2], [false, false, true, false]]);
+      t.eq('シーク: 動かした後の位置は、基準が取り直される（動かした時刻 = 11マス目）', [e.loopPosAt(2.02).pos, Math.abs(e.loopPosAt(2.02 + 0.625).pos - 16) < 1e-9], [11, true]);
     }
     {
-      // ステップの頭（slot 0 と 16）へ: ふつうに、そのステップが始まる（和音が、頭から鳴る）
+      // ステップの頭（slot 0 と 16）へ: 普通に、そのステップが始まる（和音が、頭から鳴る）
       const { e } = await make('Ⅰ Ⅴ ⅣM7 Ⅰ', { seconds: 4, drumId: 0, seeks: [{ at: 2.02, slot: 0 }, { at: 3.02, slot: 16 }] });
-      t.eq('シーク（頭へ）: 1番へ巻きもどすと、Ⅰ が頭から鳴る', hitsAt(e.rec.piano, 2.02).map((x) => x.note).sort((a, b) => a - b), CHORD_I);
+      t.eq('シーク（頭へ）: 1番へ巻き戻すと、Ⅰ が頭から鳴る', hitsAt(e.rec.piano, 2.02).map((x) => x.note).sort((a, b) => a - b), CHORD_I);
       const c3 = hitsAt(e.rec.piano, 3.02);
       t.ok('シーク（頭へ）: 3番（slot 16）へ進めると、ⅣM7 の頭から。長さは、まる 1ステップぶん', c3.length >= 4 && Math.abs(c3[0].dur - 8 * 0.125 * 0.95) < 1e-6);
-      t.eq('シーク（頭へ）: 画面への知らせは、「シーク」ではなく、ふつうのステップ', e.events.filter((x) => x.type === 'step' && x.time >= 2.02 - 1e-6).map((x) => !!x.seek).slice(0, 2), [false, false]);
+      t.eq('シーク（頭へ）: 画面への知らせは、「シーク」ではなく、普通のステップ', e.events.filter((x) => x.type === 'step' && x.time >= 2.02 - 1e-6).map((x) => !!x.seek).slice(0, 2), [false, false]);
     }
     {
       // ドラムは、動かした位置の続きから（パターンの位置が、ずれない）。8ビート: K = 'x.......x.x.....' S = '....x.......x...'（16マス）
@@ -634,9 +634,9 @@ export async function run(t) {
       t.eq(`シーク: ドラムは、動かした位置（slot 12）のパターンから始まる（${want.join('・')}）`, e.rec.drum.filter((x) => Math.abs(x.when - 2.02) < 1e-6).map((x) => x.lane).sort(), want);
     }
     {
-      // 4分チョップ（C...C...C...C... = 短い和音）: 和音が終わっている位置（slot 3）へ動かすと、ふつうの演奏と同じで、次の和音（slot 4）まで無音。その和音は、ちょうど 1マス後
+      // 4分チョップ（C...C...C...C... = 短い和音）: 和音が終わっている位置（slot 3）へ動かすと、普通の演奏と同じで、次の和音（slot 4）まで無音。その和音は、ちょうど 1マス後
       const { e } = await make('Ⅰ Ⅴ', { seconds: 3, drumId: 0, backingId: 2, seeks: [{ at: 1.02, slot: 3 }] });
-      t.eq('シーク（短い和音のパターン）: 和音が終わっている位置では、鳴らさない（ふつうの演奏と同じ）', hitsAt(e.rec.piano, 1.02).length, 0);
+      t.eq('シーク（短い和音のパターン）: 和音が終わっている位置では、鳴らさない（普通の演奏と同じ）', hitsAt(e.rec.piano, 1.02).length, 0);
       t.eq('シーク（短い和音のパターン）: 次の和音は、1マスあと（slot 4）に、ステップのコード（Ⅰ）で鳴る', hitsAt(e.rec.piano, 1.02 + 0.125).map((x) => x.note).sort((a, b) => a - b), CHORD_I);
     }
     {
@@ -649,13 +649,13 @@ export async function run(t) {
       const { e } = await make('Ⅰ Ⅴ', { seconds: 3, drumId: 0, split: '- ⅣM7', seeks: [{ at: 1.02, slot: 14 }] });
       const hit = hitsAt(e.rec.piano, 1.02), c = hit.map((x) => x.note).sort((a, b) => a - b);
       const fm7 = table.byName('ⅣM7');
-      t.ok(`シーク（分割したマスの後半へ）: 後半のコード（ⅣM7 = ${c.join(' ')}）が、つづきから鳴る（前半の Ⅴ ではない）。残り 2マス`, c.length >= 4 && !CHORD_V.every((n) => c.includes(n)) && c.some((n) => n % 12 === fm7.rootPc) && Math.abs(hit[0].dur - 2 * 0.125 * 0.95) < 1e-6);
+      t.ok(`シーク（分割したマスの後半へ）: 後半のコード（ⅣM7 = ${c.join(' ')}）が、続きから鳴る（前半の Ⅴ ではない）。残り 2マス`, c.length >= 4 && !CHORD_V.every((n) => c.includes(n)) && c.some((n) => n % 12 === fm7.rootPc) && Math.abs(hit[0].dur - 2 * 0.125 * 0.95) < 1e-6);
     }
     {
       // メロディ: のびている音（slot 0 から 32 マス）の途中へ動かすと、その音を、つづきから（残りの長さで）鳴らす
       const { e } = await make('Ⅰ Ⅴ ⅣM7 Ⅰ', { seconds: 4, drumId: 0, backingId: 0, melody: { notes: [[0, 32, 72], [40, 8, 76]] }, seeks: [{ at: 2.02, slot: 10 }] });
       const l = hitsAt(e.rec.lead, 2.02);
-      t.ok(`シーク（メロディ）: のびている音（C5）を、残りの 22マスぶんで、つづきから鳴らす`, l.length === 1 && l[0].note === 72 && Math.abs(l[0].dur - 22 * 0.125 * 0.97) < 1e-6);
+      t.ok(`シーク（メロディ）: のびている音（C5）を、残りの 22マスぶんで、続きから鳴らす`, l.length === 1 && l[0].note === 72 && Math.abs(l[0].dur - 22 * 0.125 * 0.97) < 1e-6);
     }
 
     // ---- つかんで動かす（scrubBegin / scrubTo / scrubEnd）の、状態の動き ----
@@ -667,11 +667,11 @@ export async function run(t) {
       t.eq('止まっているとき: 位置は 0（はじめ）。つかめる（つかんだ位置は、その位置）', [e.loopPosAt().pos, e.cueSlot, e.scrubBegin(), e.scrub && e.scrub.pos], [0, 0, true, 0]);
       e.scrubTo(21.3, 100); e.scrubTo(21.3, 116);
       t.eq('止まっているとき: 動かしている間も、つかんでいる位置を、位置として返す', Math.abs(e.loopPosAt().pos - 21.3) < 1e-9, true);
-      t.eq('止まっているとき: はなしても、演奏は始まらない。位置（cueSlot）だけ決まる（21.3 → いちばん近いマス 21）', [e.scrubEnd(21.3, { nowMs: 200 }), e.playing, e.cueSlot, e.scrub, e.loopPosAt().pos], [21, false, 21, null, 21]);
-      t.eq('止まっているとき: つぎに演奏を始めると、その位置（21）から。始めたら、位置は 0 にもどる（つぎに止めたときのため）', (() => { e.start(); const r = [e.playing, e.refSlot, e.slotIndex >= 21, e.cueSlot]; return r; })(), [true, 21, true, 0]);
+      t.eq('止まっているとき: はなしても、演奏は始まらない。位置（cueSlot）だけ決まる（21.3 → 一番近いマス 21）', [e.scrubEnd(21.3, { nowMs: 200 }), e.playing, e.cueSlot, e.scrub, e.loopPosAt().pos], [21, false, 21, null, 21]);
+      t.eq('止まっているとき: つぎに演奏を始めると、その位置（21）から。始めたら、位置は 0 に戻る（つぎに止めたときのため）', (() => { e.start(); const r = [e.playing, e.refSlot, e.slotIndex >= 21, e.cueSlot]; return r; })(), [true, 21, true, 0]);
       t.eq('止まっていたところから始めたときの、画面への知らせ: ステップの途中（21 = 3番目の 6マス目）から。「シーク」として届く', (() => { const st = e.events.filter((x) => x.type === 'step'); return [st.length > 0 && st[0].step, st.length > 0 && !!st[0].seek]; })(), [2, true]);
       e.stop();
-      t.eq('演奏を止めると、位置は 0（はじめ）にもどる', [e.cueSlot, e.loopPosAt().pos], [0, 0]);
+      t.eq('演奏を止めると、位置は 0（はじめ）に戻る', [e.cueSlot, e.loopPosAt().pos], [0, 0]);
       e.seekTo(40);
       t.eq('止まっているとき: seekTo（つかまずに動かす）でも、位置が決まる。演奏は始まらない', [e.cueSlot, e.playing, e.scrub], [40, false, null]);
       e.scrubBegin(); e.scrubTo(12, 10);
@@ -680,7 +680,7 @@ export async function run(t) {
       e.stop();
       e.start();
       const idx0 = e.slotIndex;
-      t.ok('つかむ: 演奏中なら、つかめる。つかんだ位置は、いまの演奏の位置', e.scrubBegin() === true && e.scrub !== null && e.scrub.len === 64 && e.scrub.pos >= 0);
+      t.ok('つかむ: 演奏中なら、つかめる。つかんだ位置は、今の演奏の位置', e.scrubBegin() === true && e.scrub !== null && e.scrub.len === 64 && e.scrub.pos >= 0);
       e._tick(); e._tick();
       t.eq('つかんでいる間: 演奏は進まない（予約するマスが、増えない）・もう一度つかめない', [e.slotIndex, e.scrubBegin()], [idx0, false]);
       e.scrubTo(40.4, 1000); e.scrubTo(44.9, 1016);
@@ -691,7 +691,7 @@ export async function run(t) {
       t.ok('動かす: 右はしをこえても、周回の中（64 未満）', e.scrub.pos < 64 && e.scrub.pos > 63.9);
       e.scrubTo(36.3, 1080);
       const slot = e.scrubEnd(36.3, { nowMs: 5000 });
-      t.eq('はなす: ステップの頭（32）に 2マス以内ではないので、いちばん近いマス（36）から続ける。つかみが外れる', [slot, e.scrub], [36, null]);
+      t.eq('はなす: ステップの頭（32）に 2マス以内ではないので、一番近いマス（36）から続ける。つかみが外れる', [slot, e.scrub], [36, null]);
       t.ok('はなす: 続きの位置が、36マス目になる（基準・予約の位置・周回の記録）', e.refSlot === 36 && e.slotIndex >= 36 && e.loopStart === 0 && Math.abs(e.loopPosAt(e.refTime).pos - 36) < 1e-9);
       t.ok('はなす: 続きが、すぐ予約される（0.05秒あとの 36マス目から）', e.slotIndex >= 37);
       t.eq('はなした直後（続きの演奏が始まる前）: 位置は、はなした位置（36）のまま。後ろにもどらない（0.01秒・0.049秒）。始まる時刻（0.05秒）からは、36 から進む', [e.loopPosAt(0.01).pos, e.loopPosAt(0.049).pos, e.loopPosAt(0.05).pos, Math.abs(e.loopPosAt(0.175).pos - 37) < 1e-9], [36, 36, 36, true]);
@@ -730,7 +730,7 @@ export async function run(t) {
     {
       const buf = await scrubRender([[0, 0, -1], [0.1, 6, -1], [0.5, 0, -1]]);
       const moving = rms(buf, 0.2, 0.45), still = rms(buf, 0.8, 1.0);
-      t.ok(`巻き戻しの音: 動かしている間は鳴る（${moving.toFixed(4)}）・止めているあいだは、ほぼ無音（${still.toExponential(1)}）`, moving > 0.01 && still < moving * 0.01);
+      t.ok(`巻き戻しの音: 動かしている間は鳴る（${moving.toFixed(4)}）・止めている間は、ほぼ無音（${still.toExponential(1)}）`, moving > 0.01 && still < moving * 0.01);
     }
     {
       const r = [];
@@ -795,7 +795,7 @@ export async function run(t) {
         return rms(await ctx.startRendering(), 0.1, 0.7);
       };
       const chord = await lvl('chord'), slow = await lvl('scrub', 0.5), mid = await lvl('scrub', 4), fast = await lvl('scrub', 20);
-      t.log(`巻き戻しの音の大きさ（和音の試聴 ${chord.toFixed(4)} に対して）: ゆっくり ${slow.toFixed(4)} / ふつう ${mid.toFixed(4)} / 速い ${fast.toFixed(4)}`);
+      t.log(`巻き戻しの音の大きさ（和音の試聴 ${chord.toFixed(4)} に対して）: ゆっくり ${slow.toFixed(4)} / 普通 ${mid.toFixed(4)} / 速い ${fast.toFixed(4)}`);
       t.ok(`巻き戻しの音の大きさ: 速くても、和音より大きくない（${(fast / chord).toFixed(2)}倍）・ゆっくりでも、聞こえる（${(slow / chord).toFixed(2)}倍。0.08 倍以上）`, fast < chord * 1.05 && slow > chord * 0.08);
     }
     t.ok('音の通り道: 巻き戻しの音は、専用のバス（試聴・バッキング・ドラムとは別）', (() => { const c = new OfflineAudioContext(2, 100, SR); const e = new AudioEngine(c, table, presets); return !!e.scrubBus && e.scrubBus !== e.sfxBus && e.scrubBus !== e.pianoBus && e.scrubBus !== e.auditionBus; })());

@@ -47,8 +47,8 @@ export async function run(t) {
     t.eq('差: 技にならない駒を1つ置くと、点は動かない（行なし）', [d.total, d.items.length], [0, 0]);
     const a = an('Ⅰ Ⅱm7 Ⅴ7'), b = an('Ⅰ Ⅱm7 Ⅴ7 Ⅵm7');
     d = scoreDelta(a, b);
-    t.eq('差: Ⅴ7 のあとに Ⅵm7 を置く（偽終止）: 差の行の合計 = 合計点の差', [sum(d.items), d.total], [b.score.total - a.score.total, b.score.total - a.score.total]);
-    t.ok('差: 新しく決まった技（偽終止）が、「新しい」行で、いちばん上（差が大きい）に出る', d.items[0].kind === 'trick' && d.items[0].change === 'new' && /偽終止/.test(d.items[0].label) && d.items[0].points > 0, d.items.map((x) => `${x.label}${x.points}`).join(' / '));
+    t.eq('差: Ⅴ7 の後に Ⅵm7 を置く（偽終止）: 差の行の合計 = 合計点の差', [sum(d.items), d.total], [b.score.total - a.score.total, b.score.total - a.score.total]);
+    t.ok('差: 新しく決まった技（偽終止）が、「新しい」行で、一番上（差が大きい）に出る', d.items[0].kind === 'trick' && d.items[0].change === 'new' && /偽終止/.test(d.items[0].label) && d.items[0].points > 0, d.items.map((x) => `${x.label}${x.points}`).join(' / '));
     d = scoreDelta(b, a);
     t.eq('差: Ⅵm7 を外す: 差の合計 = 合計点の差（マイナス）。偽終止が、「なくなった」行で、マイナスで出る', [d.total < 0, sum(d.items) === d.total, d.items.some((x) => x.change === 'gone' && /偽終止/.test(x.label) && x.points < 0)], [true, true, true]);
     t.eq('差: 外すとき、changeText は「なくなった」', changeText(d.items.find((x) => x.change === 'gone')), 'なくなった');
@@ -93,7 +93,7 @@ export async function run(t) {
     let p = pickLines(lines(2), 3);
     t.eq('行の選び方: 3行以内なら、そのまま', [p.lines.length, p.rest], [2, null]);
     p = pickLines(lines(4), 3);
-    t.eq('行の選び方: 4行までは、ぜんぶ見せる（残りが1件だけのとき、「ほか 1 件」にしない）', [p.lines.length, p.rest], [4, null]);
+    t.eq('行の選び方: 4行までは、全部見せる（残りが1件だけのとき、「ほか 1 件」にしない）', [p.lines.length, p.rest], [4, null]);
     p = pickLines(lines(6), 3);
     t.eq('行の選び方: 6行なら、上から3行 + 「ほか3件」（点は、残りの合計）', [p.lines.map((x) => x.key), p.rest], [['k0', 'k1', 'k2'], { count: 3, points: 70 + 60 + 50 }]);
   }

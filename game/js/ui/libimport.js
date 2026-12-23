@@ -77,7 +77,7 @@ export class LibImport {
     const r = this.onImport(this.ta.value);
     if (!r.ok) { this.say(r.error, 'err'); return; }
     const parts = [];
-    if (r.added.length) parts.push(`${r.added.length}つ ふやしました`);
+    if (r.added.length) parts.push(`${r.added.length}つ 増やしました`);
     if (r.updated.length) parts.push(`${r.updated.length}つ 上書きしました`);
     if (r.full.length) parts.push(`${r.full.length}つ は、入りきらないので、とばしました（いらないものを削除してください）`);
     if (r.skipped) parts.push(`読み込めないもの ${r.skipped}つ`);

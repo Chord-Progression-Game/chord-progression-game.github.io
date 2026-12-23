@@ -5,6 +5,7 @@
 //   ・進み具合は、保存（save.theory = { done: { 章の id: true }, last: { 章の id: 何枚目 }, tasks: { 1枚の id: true } }）
 //   ・画面の部品だけ。開く・閉じるときの状態（タイトルの音楽を止める など）は、呼ぶ側（app.js）が決める（使い方の画面と同じやり方）
 //   ・音は audio（app.js が渡す）: { ok(), muted(), now(), play(MIDI の列, opts) → 鳴らせたか, at(MIDI の列, 時刻, 長さ), stop(), toggleMute() → ミュートか }
+import { installTouchTaps } from './touchtap.js';
 import { h, clear } from './dom.js';
 import { richNodes } from './richtext.js';
 import { buildWidgets } from './theorywidgets.js';
@@ -34,6 +35,7 @@ export class TheoryCourse {
     this.lockTimer = null;
     this.guided = null;               // 調査モード用: { list: 通す章の並び, onFinish }。目次・閉じるを出さず、最後の章を終えたら onFinish（openGuided）
     root.addEventListener('click', (e) => { if (e.target === root && !this.guided) this.close(); });          // 外側（暗いところ）を押すと、閉じる（調査用の流れでは、閉じない）
+    installTouchTaps(root, { skip: '.tw-compose' });          // 指ごとの「押した」を、click にする（指が重なる押しかたで、押しが落ちる・前の鍵盤と取り違えるのを防ぐ。ドラッグで駒を運く「自分で並べる」は、対象外）
     // 縦持ちのスマホでは、進み具合の点（四角）を、上の欄の下に置く（下の「つぎへ」の近くに点があると、「つぎへ」を押すつもりが、点に当たる。2026-12-17 のゼミのご指摘）。向きが変わったら、置きなおす
     try {
       const mq = window.matchMedia('(max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait)');
@@ -123,14 +125,14 @@ export class TheoryCourse {
     }));
     const allDone = !nx;
     const card = h('div', { class: 'card th-card th-home', role: 'dialog', 'aria-modal': 'true', 'aria-label': COURSE_TITLE },
-      h('div', { class: 'th-head' }, h('b', {}, 'BASICS'), h('h3', {}, COURSE_TITLE), this._soundBtn(), h('button', { class: 'chip', id: 'th-close', onclick: () => this.close() }, '✕ とじる')),
+      h('div', { class: 'th-head' }, h('b', {}, 'BASICS'), h('h3', {}, COURSE_TITLE), this._soundBtn(), h('button', { class: 'chip', id: 'th-close', onclick: () => this.close() }, '✕ 閉じる')),
       h('div', { class: 'th-body' },
         h('p', { class: 'th-lead' }, ...richNodes(`音の名前から、コード進行のしくみまでを、${CHAPTERS.length}つの章で学びます。鍵盤をさわって音を聴きながら、1枚ずつ進みましょう。課題を終えると、つぎへ進めます。終わったら、チュートリアルで駒を並べてみましょう。`)),
         h('p', { class: 'th-soundhint' }, '音が出ないときは、端末の音量と消音（マナー）モードを確かめてください。'),          // 音を聴いて学ぶので、いちばん最初に（2026-12-08 の点検: 消音スイッチ・音量で音が出ないとき、気づけない）
         chapters),
       h('div', { class: 'th-foot' },
         h('span', { class: 'th-prog' }, `${this.progress().done} / ${CHAPTERS.length} 章 完了`),
-        allDone ? null : h('button', { class: 'chip primary', id: 'th-resume', onclick: () => this.start(nx.id, null) }, (t.last[nx.id] || 0) > 0 ? `つづきから（第${nx.no}章）▶` : `第${nx.no}章から ▶`),
+        allDone ? null : h('button', { class: 'chip primary', id: 'th-resume', onclick: () => this.start(nx.id, null) }, (t.last[nx.id] || 0) > 0 ? `続きから（第${nx.no}章）▶` : `第${nx.no}章から ▶`),
         h('button', { class: `chip${allDone ? ' primary' : ''}`, id: 'th-tutorial', onclick: () => this.toTutorial() }, 'チュートリアルへ ▶')));
     clear(this.root).append(card);
     this._focus(card.querySelector('#th-resume') || card.querySelector('#th-tutorial'));
@@ -268,12 +270,12 @@ export class TheoryCourse {
         body.prepend(h('div', { class: `th-dock${uses(DOCK_USES_BRACE) ? '' : ' no-top'}${uses(DOCK_USES_TAGS) ? '' : ' no-tags'}` }, kb));
       }
     }
-    if (card.finale) body.append(h('div', { class: 'th-finale' }, h('button', { class: 'chip', id: 'th-back-home', onclick: () => this.home() }, '☰ 目次にもどる')));          // 「チュートリアルへ ▶」は、下の欄の右（同じボタンを2つ出さない）
+    if (card.finale) body.append(h('div', { class: 'th-finale' }, h('button', { class: 'chip', id: 'th-back-home', onclick: () => this.home() }, '☰ 目次に戻る')));          // 「チュートリアルへ ▶」は、下の欄の右（同じボタンを2つ出さない）
     const el = h('div', { class: 'card th-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${COURSE_TITLE} 第${c.no}章`, dataset: { chapter: c.id, card: card.id, i: String(this.index + 1) }, style: { '--c': c.color } },
       h('div', { class: 'th-head' },
         h('b', {}, `第${c.no}章 ${c.title}`), h('h3', {}, card.advanced ? h('span', { class: 'th-adv', title: '読まなくても、先へ進めます' }, '発展') : null, card.title), h('span', { class: 'th-count' }, `${this.index + 1} / ${c.cards.length}`),
-        this._soundBtn(), this.guided ? null : h('button', { class: 'chip', id: 'th-home', onclick: () => this.home(), title: '章の一覧' }, '☰ 目次'), this.guided ? null : h('button', { class: 'chip', id: 'th-close', onclick: () => this.close(), 'aria-label': 'とじる' }, '✕'),
-        this.guided && this.guided.onPause ? h('button', { class: 'chip', id: 'th-pause', onclick: () => this.guided.onPause(), title: '途中でやめて、あとで続けるしかた' }, '中断のしかた') : null,
+        this._soundBtn(), this.guided ? null : h('button', { class: 'chip', id: 'th-home', onclick: () => this.home(), title: '章の一覧' }, '☰ 目次'), this.guided ? null : h('button', { class: 'chip', id: 'th-close', onclick: () => this.close(), 'aria-label': '閉じる' }, '✕'),
+        this.guided && this.guided.onPause ? h('button', { class: 'chip', id: 'th-pause', onclick: () => this.guided.onPause(), title: '途中でやめて、後で続ける仕方' }, '中断の仕方') : null,
         this.guided && this.guided.onDev ? h('button', { class: 'chip', id: 'th-dev', onclick: () => this.guided.onDev(), title: '開発用（?dev=1）' }, '開発') : null),
       body,
       h('div', { class: 'th-foot' },

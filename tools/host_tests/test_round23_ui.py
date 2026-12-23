@@ -93,12 +93,12 @@ def read_text(ch, k=0):
 
 
 def answer_quiz(ch, answers, label):
-    """ answers: 問題ごとの、正解の番号。最初の問題だけ、先にまちがえる """
+    """ answers: 問題ごとの、正解の番号。最初の問題だけ、先に間違える """
     for qi, a in enumerate(answers):
         if qi == 0:
             wrong = 0 if a != 0 else 1
             mclick(ch, OPT % wrong)
-            ok("%s: まちがえると、その選びが赤く・押せなくなり、ヒントが出る" % label, jeval(ch, "(() => { const b = document.querySelector('#theory .tq-opt[data-k=\"%d\"]'); const f = document.querySelector('#theory .tq-fb'); return b.classList.contains('ng') && b.disabled && f.classList.contains('ng') && f.textContent.length > 4; })()" % wrong) is True)
+            ok("%s: 間違えると、その選びが赤く・押せなくなり、ヒントが出る" % label, jeval(ch, "(() => { const b = document.querySelector('#theory .tq-opt[data-k=\"%d\"]'); const f = document.querySelector('#theory .tq-fb'); return b.classList.contains('ng') && b.disabled && f.classList.contains('ng') && f.textContent.length > 4; })()" % wrong) is True)
         mclick(ch, OPT % a)
         ok("%s: %d問目の正解が、緑になり、説明が出る" % (label, qi + 1), jeval(ch, "(() => { const b = document.querySelector('#theory .tq-opt[data-k=\"%d\"]'); const f = document.querySelector('#theory .tq-fb'); return b.classList.contains('ok') && f.classList.contains('ok'); })()" % a) is True)
         if qi + 1 < len(answers):
@@ -110,7 +110,7 @@ def run_pc(port):
         open_game(ch, port, audio=True)
         time.sleep(1.0)
         # ---- ① 開く ----
-        check("① タイトルのメニューのいちばん上が「音楽理論の基礎」", ch.eval("document.querySelector('#title .menu button').dataset.act"), "theory")
+        check("① タイトルのメニューの一番上が「音楽理論の基礎」", ch.eval("document.querySelector('#title .menu button').dataset.act"), "theory")
         ok("① はじめは、タイトルの音楽が鳴っている", ch.eval("__app.engine.playing") is True)
         mclick(ch, '#title .menu button[data-act="theory"]', 0.8)
         check("① 押すと開く（state = theory・重ねた画面 = theory）", jeval(ch, "[__app.state, document.body.dataset.overlay, !document.querySelector('#theory').classList.contains('hidden')]"), ["theory", "theory", True])
@@ -135,7 +135,7 @@ def run_pc(port):
         ok("② できたことは、保存される", ch.eval("JSON.parse(localStorage.getItem('chordlines.v1')).theory.tasks['c1-2'] === true") is True)
         # ---- ③ 度・黒鍵・組み立て・同主調・コード・4種類・コード進行 ----
         ch.eval("__app.theory.start('c1', 5)"); time.sleep(0.4)
-        check("③ 度の1枚（半音・黒鍵のあとの 6枚目）", card(ch), "c1-4")
+        check("③ 度の1枚（半音・黒鍵の後の 6枚目）", card(ch), "c1-4")
         mclick(ch, KEY % 60); mclick(ch, KEY % 67, 0.4)
         ok("③ C → G を押すと「完全5度」・「5度（C・D・E・F・G の5つめ）」", "完全5度" in ch.eval("document.querySelector('#theory .iv-l1').textContent") and "5度（C・D・E・F・G の5つめ）" in ch.eval("document.querySelector('#theory .iv-l3').textContent"), ch.eval("document.querySelector('#theory .iv-panel').textContent"))
         check("③ 鍵盤の上のかっこにも「完全5度」", ch.eval("(document.querySelector('#theory .tk-brace b') || {}).textContent"), "完全5度")
@@ -143,7 +143,7 @@ def run_pc(port):
         ok("③ 度の1枚でも、黒鍵が押せる（2026-12-07。C♯ を選んだ表示）", "選びました" in ch.eval("document.querySelector('#theory .iv-l1').textContent"), ch.eval("document.querySelector('#theory .iv-l1').textContent"))
         ch.eval("__app.theory.start('c1', 4)"); time.sleep(0.4)
         mclick(ch, KEY % 67)
-        ok("③ 黒鍵の課題: ちがう鍵盤を押すと「それは… の鍵盤です」（英語の音名）", "それは「G」の鍵盤です" in read_text(ch), read_text(ch))
+        ok("③ 黒鍵の課題: 違う鍵盤を押すと「それは… の鍵盤です」（英語の音名）", "それは「G」の鍵盤です" in read_text(ch), read_text(ch))
         mclick(ch, KEY % 66); mclick(ch, KEY % 70)
         check("③ ファ♯ → シ♭ を押すと、できた", task_text(ch), "✓ できました")
         ch.eval("__app.theory.start('c2', 3)"); time.sleep(0.4)
@@ -152,7 +152,7 @@ def run_pc(port):
         ok("③ 組み立て: 始まりの音（A）から押す。ほかの鍵盤では「始まりの音は A です」", "始まりの音は A" in read_text(ch), read_text(ch))
         mclick(ch, KEY % 69); mclick(ch, KEY % 71)
         mclick(ch, KEY % 74)
-        ok("③ 組み立て: まちがえると「半音3つ上です。次は 全音…」", "半音3つ上" in read_text(ch) and "全音" in read_text(ch), read_text(ch))
+        ok("③ 組み立て: 間違えると「半音3つ上です。次は 全音…」", "半音3つ上" in read_text(ch) and "全音" in read_text(ch), read_text(ch))
         for m in (73, 74, 76):
             mclick(ch, KEY % m)
         ok("③ 組み立て: 6つ目は ファ（白鍵）ではない", (mclick(ch, KEY % 77) and "半音1つ上" in read_text(ch)), read_text(ch))
@@ -187,7 +187,7 @@ def run_pc(port):
         time.sleep(1.3)
         ok("③ コード進行を聴く: 光が、次のマスへ進む", ch.eval("[...document.querySelectorAll('#theory .tp-chip')].findIndex((c) => c.classList.contains('hit'))") >= 1)
         time.sleep(3.8)
-        check("③ コード進行を聴きおわると、できた", task_text(ch), "✓ できました")
+        check("③ コード進行を聴き終わると、できた", task_text(ch), "✓ できました")
         ch.eval("__app.theory.start('c6', 4)"); time.sleep(0.4)
         mclick(ch, '#theory .tp-pick:last-child')
         ok("③ 自分で並べる: 「→」は1番目に置けない（理由が出る）", "1番目には" in read_text(ch) and ch.eval("document.querySelectorAll('#theory .tp-slot.has').length") == 0)
@@ -199,7 +199,7 @@ def run_pc(port):
         mclick(ch, '#theory .tp-pick .tp-chip[data-chord="Ⅱm"]')
         mclick(ch, "#theory .tw-compose .th-btn.play", 0.3)
         time.sleep(5.3)
-        check("③ 自分で並べる: 聴きおわると、できた", task_text(ch), "✓ できました")
+        check("③ 自分で並べる: 聴き終わると、できた", task_text(ch), "✓ できました")
         # ---- ④ 完了・Esc・チュートリアルへ ----
         ch.eval("__app.theory.start('c1', 8)"); time.sleep(0.4)
         ok("④ まとめの1枚まで来ると、その章は完了", ch.eval("JSON.parse(localStorage.getItem('chordlines.v1')).theory.done.c1 === true") is True)
@@ -222,7 +222,7 @@ def run_pc(port):
         check("⑤ もう一度押すと、音が出る", ch.eval("__app.muted"), False)
         ch.key("Escape"); time.sleep(0.3); ch.key("Escape"); time.sleep(1.2)
         check("④ 目次で Esc → 閉じて、タイトルへ", jeval(ch, "[__app.theory.isOpen, __app.state, document.querySelector('#theory').classList.contains('hidden')]"), [False, "title", True])
-        ok("④ 閉じると、タイトルの音楽がもどる", ch.eval("__app.engine.playing") is True)
+        ok("④ 閉じると、タイトルの音楽が戻る", ch.eval("__app.engine.playing") is True)
         ch.eval("__app.theory.open({ chapter: 'c6', index: 5 })"); time.sleep(0.5)
         check("④ 最後の1枚の「つぎへ」は「チュートリアルへ ▶」", ch.eval("document.querySelector('#th-next').textContent"), "チュートリアルへ ▶")
         mclick(ch, "#th-next", 1.0)
@@ -271,11 +271,11 @@ def run_tour(port):
         ch.wait_for("__app.coach.isOpen", timeout=8)
         st = jeval(ch, """(() => { const sp = document.querySelector('.cm-spot').getBoundingClientRect(), b = document.querySelector('#title .menu button[data-act="theory"]').getBoundingClientRect(), bb = document.querySelector('.cm-bubble').getBoundingClientRect();
           return { id: __app.coach.id, title: document.querySelector('.cm-title').textContent, cover: sp.left <= b.left && sp.right >= b.right && sp.top <= b.top && sp.bottom >= b.bottom, inView: bb.left >= 0 && bb.right <= innerWidth && bb.top >= 0 && bb.bottom <= innerHeight, state: __app.state }; })()""")
-        check("⑦ はじめてのタイトル: 案内（音楽理論の基礎のボタンを明るく残す・吹き出しが画面の中）", st, {"id": "title", "title": "音楽理論の基礎", "cover": True, "inView": True, "state": "title"})
+        check("⑦ 初めてのタイトル: 案内（音楽理論の基礎のボタンを明るく残す・吹き出しが画面の中）", st, {"id": "title", "title": "音楽理論の基礎", "cover": True, "inView": True, "state": "title"})
         click(ch, 1100, 700); time.sleep(0.4)
         check("⑦ 暗いところを押すと、つぎへ", ch.eval("__app.coach.index"), 1)
         mclick(ch, '#coach [data-cm="skip"]', 0.4)
-        check("⑦ スキップで、おわる（タイトルのまま）", jeval(ch, "[__app.coach.isOpen, __app.state, document.querySelector('#coach').classList.contains('hidden')]"), [False, "title", True])
+        check("⑦ スキップで、終わる（タイトルのまま）", jeval(ch, "[__app.coach.isOpen, __app.state, document.querySelector('#coach').classList.contains('hidden')]"), [False, "title", True])
         ok("⑦ 見た案内は、保存される", ch.eval("JSON.parse(localStorage.getItem('chordlines.v1')).tours.title === true") is True)
         ch.eval("location.reload()"); time.sleep(0.5)
         ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
@@ -284,18 +284,18 @@ def run_tour(port):
         # フリープレイ: 遊ぶ画面 + フリープレイの案内
         ch.eval("__app.startStage(__free(), 'free')")
         ch.wait_for("__app.coach.isOpen", timeout=8)
-        check("⑦ はじめてのフリープレイ: 遊ぶ画面とフリープレイの案内", ch.eval("__app.coach.id"), "play+free")
+        check("⑦ 初めてのフリープレイ: 遊ぶ画面とフリープレイの案内", ch.eval("__app.coach.id"), "play+free")
         board0 = jeval(ch, "__app.game.board")
         play0 = ch.eval("__app.engine.playing")
         b = jeval(ch, "(() => { const p = __app.scene.slotToScreen(1, 0); return [p.x, p.y]; })()")
         ch.eval("__app.input.setArmed && __app.input.setArmed(__app.table.byName('Ⅰ').id)")
         click(ch, b[0], b[1]); time.sleep(0.4)
-        ok("⑦ 案内のあいだは、盤を押しても、駒は置かれない（案内が進む）", jeval(ch, "__app.game.board") == board0 and ch.eval("__app.coach.index") >= 1)
+        ok("⑦ 案内の間は、盤を押しても、駒は置かれない（案内が進む）", jeval(ch, "__app.game.board") == board0 and ch.eval("__app.coach.index") >= 1)
         i0 = ch.eval("__app.coach.index")
         ch.key(" "); time.sleep(0.3)
-        ok("⑦ 案内のあいだのスペースは、演奏を切りかえない（案内が進む）", ch.eval("__app.engine.playing") == play0 and ch.eval("__app.coach.index") > i0)
+        ok("⑦ 案内の間のスペースは、演奏を切りかえない（案内が進む）", ch.eval("__app.engine.playing") == play0 and ch.eval("__app.coach.index") > i0)
         ch.key("Escape"); time.sleep(0.4)
-        check("⑦ Esc で、おわる（メニューは開かない）", jeval(ch, "[__app.coach.isOpen, __app.state]"), [False, "play"])
+        check("⑦ Esc で、終わる（メニューは開かない）", jeval(ch, "[__app.coach.isOpen, __app.state]"), [False, "play"])
         ok("⑦ 遊ぶ画面・フリープレイの案内も、保存される", jeval(ch, "(() => { const t = JSON.parse(localStorage.getItem('chordlines.v1')).tours; return t.play === true && t.free === true; })()") is True)
         mclick(ch, "#btn-menu", 0.4)
         mclick(ch, '#pause [data-act="tour"]', 0.6)
@@ -312,7 +312,7 @@ def run_tour(port):
         check("⑦ チュートリアル: はじめは説明のスライド（案内は出ない）", jeval(ch, "[__app.state, __app.coach.isOpen]"), ["slides", False])
         ch.eval("__app.slides.close()")
         ch.wait_for("__app.coach.isOpen", timeout=8)
-        check("⑦ スライドを閉じたあとに、遊ぶ画面の案内", jeval(ch, "[__app.coach.id, __app.state]"), ["play", "play"])
+        check("⑦ スライドを閉じた後に、遊ぶ画面の案内", jeval(ch, "[__app.coach.id, __app.state]"), ["play", "play"])
     # スマホ: 横になぞる上のバーの中のボタンも、見えるところまで動かして、案内する
     with ChromeSession(width=390, height=844, mobile=True, dpr=3, touch=True, ua=UA) as ch:
         open_game(ch, port, audio=False, query="?tour=1")
@@ -332,8 +332,8 @@ def run_tour(port):
                 ch.tap(195, 420); time.sleep(0.35)
             return seen
         seen = walk()
-        ok("⑦ スマホ: はじめてのフリープレイの案内は、遊ぶ画面の6つ + フリープレイの4つ（シークバー・音色・音量は、ここでは出さない）・上のバーの外のボタン（プリセット・メロディ）も案内する・吹き出しは画面の中",
-           seen == ["盤", "駒", "演奏", "得点", "ヒント", "MENU", "プリセット", "メロディ", "コードをつくる", "場所を分ける"], json.dumps(seen, ensure_ascii=False))
+        ok("⑦ スマホ: 初めてのフリープレイの案内は、遊ぶ画面の6つ + フリープレイの4つ（シークバー・音色・音量は、ここでは出さない）・上のバーの外のボタン（プリセット・メロディ）も案内する・吹き出しは画面の中",
+           seen == ["盤", "駒", "演奏", "得点", "ヒント", "MENU", "プリセット", "メロディ", "コードを作る", "場所を分ける"], json.dumps(seen, ensure_ascii=False))
         ch.eval("__app.startTour(['tips'], { force: true })")
         ch.wait_for("__app.coach.isOpen", timeout=8)
         seen = walk()
@@ -352,7 +352,7 @@ def run_haptics_page(port):
         time.sleep(0.3)
         ch.touch_drag(p[0], p[1], p[0] - 200, p[1], steps=14)
         time.sleep(0.4)
-        ok("⑧ K1（ふつうの四角）は、横になぞると動く", ch.eval("document.getElementById('rowK1').scrollLeft") > 20)
+        ok("⑧ K1（普通の四角）は、横になぞると動く", ch.eval("document.getElementById('rowK1').scrollLeft") > 20)
         q = jeval(ch, "(() => { const l = document.querySelector('#rowK3 label'); l.scrollIntoView({ block: 'center' }); const b = l.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()")
         time.sleep(0.3)
         c0 = ch.eval("document.getElementById('swK3').checked")

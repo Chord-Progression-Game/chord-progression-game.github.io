@@ -42,7 +42,7 @@ INVARIANTS = r"""
   if (modals.length > 1) bad.push('モーダルが同時に ' + modals.length + ' つ出ている: ' + modals.map((e) => e.id).join(','));
   const vis = (id) => !document.querySelector('#' + id).classList.contains('hidden');
   const pairs = [['trickdetail', A.trickDetail.isOpen], ['presets', A.presetMenu.isOpen], ['studio', A.studio.isOpen], ['chordlab', A.chordLab.isOpen], ['libimport', A.libImport.isOpen], ['howto', A.howto.isOpen], ['slides', A.slides.isOpen], ['theory', A.theory.isOpen]];
-  for (const [id, open] of pairs) if (open !== vis(id)) bad.push(id + ': 「開いている」と覚えている状態（' + open + '）と、見え方（' + vis(id) + '）がちがう');
+  for (const [id, open] of pairs) if (open !== vis(id)) bad.push(id + ': 「開いている」と覚えている状態（' + open + '）と、見え方（' + vis(id) + '）が違う');
   if (A.state === 'play' && modals.length) bad.push('遊ぶ画面（play）なのに、モーダルが出ている: ' + modals.map((e) => e.id).join(','));
   if (A.state === 'title' && !vis('title')) bad.push('state=title なのに、タイトルが出ていない');
   if (A.state === 'stages' && !vis('stages')) bad.push('state=stages なのに、選ぶ画面が出ていない');
@@ -52,7 +52,7 @@ INVARIANTS = r"""
   if (A.slides.isOpen && A.state !== 'slides') bad.push('説明のスライドが開いているのに、state=' + A.state);
   if (A.state === 'theory' && !vis('theory')) bad.push('state=theory なのに、音楽理論の基礎が出ていない');
   if (A.theory.isOpen && A.state !== 'theory') bad.push('音楽理論の基礎が開いているのに、state=' + A.state);
-  if (A.coach.isOpen === document.querySelector('#coach').classList.contains('hidden')) bad.push('機能の案内: 「開いている」（' + A.coach.isOpen + '）と、見え方がちがう');
+  if (A.coach.isOpen === document.querySelector('#coach').classList.contains('hidden')) bad.push('機能の案内: 「開いている」（' + A.coach.isOpen + '）と、見え方が違う');
   if (A.coach.isOpen && !['play', 'title'].includes(A.state)) bad.push('機能の案内が、遊ぶ画面・タイトルのほかで開いている: state=' + A.state);
   if (A.coach.isOpen && modals.length) bad.push('機能の案内と、モーダルが、同時に出ている: ' + modals.map((e) => e.id).join(','));
   if (A.state !== 'result' && vis('result') && A.state !== 'splash') bad.push('結果の画面が出ているのに、state=' + A.state);
@@ -61,11 +61,11 @@ INVARIANTS = r"""
   {
     const mains = ['splash', 'title', 'stages', 'hud'].filter(vis);
     if (mains.length !== 1) bad.push('土台の画面が ' + mains.length + ' つ見えている: ' + mains.join(','));
-    else if (document.body.dataset.screen !== mains[0]) bad.push('data-screen が、見えている土台の画面とちがう: ' + document.body.dataset.screen + ' / 見えているのは ' + mains[0]);
+    else if (document.body.dataset.screen !== mains[0]) bad.push('data-screen が、見えている土台の画面と違う: ' + document.body.dataset.screen + ' / 見えているのは ' + mains[0]);
     const overs = ['pause', 'presets', 'studio', 'chordlab', 'trickdetail', 'libimport', 'howto', 'slides', 'theory', 'result'].filter(vis);
     const ov = document.body.dataset.overlay || '';
     if (overs.length > 1) bad.push('重ねた画面が ' + overs.length + ' つ見えている: ' + overs.join(','));
-    else if ((overs[0] || '') !== ov) bad.push('data-overlay が、見えている重ねた画面とちがう: ' + ov + ' / 見えているのは ' + (overs[0] || 'なし'));
+    else if ((overs[0] || '') !== ov) bad.push('data-overlay が、見えている重ねた画面と違う: ' + ov + ' / 見えているのは ' + (overs[0] || 'なし'));
     // スマホ: 起動・タイトル・選ぶ画面の背景には、技のスタンプを出さない（メニューにかぶさるため）
     if (document.body.classList.contains('is-phone') && ['splash', 'title', 'stages'].includes(document.body.dataset.screen)) {
       const layer = document.querySelector('#stamp-layer');
@@ -82,8 +82,8 @@ INVARIANTS = r"""
     if (s !== null && s !== undefined && s === f) bad.push('分割の決まり: ' + (i + 1) + '番の前半と後半が、同じ駒');
     const p1 = A.scene.pieces[i], p2 = A.scene.pieces2[i];
     const want1 = f !== null && f !== undefined ? A.table.byId(f) : null, want2 = s !== null && s !== undefined ? A.table.byId(s) : null;
-    if ((p1 ? p1.chord : null) !== (want1 || null)) bad.push('3D と盤がちがう: ' + (i + 1) + '番の前半（盤 ' + (want1 && want1.name) + ' / 3D ' + (p1 && p1.chord.name) + '）');
-    if ((p2 ? p2.chord : null) !== (want2 || null)) bad.push('3D と盤がちがう: ' + (i + 1) + '番の後半（盤 ' + (want2 && want2.name) + ' / 3D ' + (p2 && p2.chord.name) + '）');
+    if ((p1 ? p1.chord : null) !== (want1 || null)) bad.push('3D と盤が違う: ' + (i + 1) + '番の前半（盤 ' + (want1 && want1.name) + ' / 3D ' + (p1 && p1.chord.name) + '）');
+    if ((p2 ? p2.chord : null) !== (want2 || null)) bad.push('3D と盤が違う: ' + (i + 1) + '番の後半（盤 ' + (want2 && want2.name) + ' / 3D ' + (p2 && p2.chord.name) + '）');
     if (p1 && want2 && !p1.half) bad.push('3D: ' + (i + 1) + '番は分割しているのに、前半の駒が、半分の大きさでない');
     if (p1 && !want2 && p1.half) bad.push('3D: ' + (i + 1) + '番は分割していないのに、前半の駒が、半分の大きさ');
     // 駒の板の幅（分割したマスの前半・後半 = 0.62・ふつう = 1.34）。描き直しで、半分の大きさが、正方形にもどらないこと（2026-11-24）
@@ -193,8 +193,8 @@ def actions(rng, phone):
         (1, "メロディーを選ぶ", lambda: "(() => { __app.showMelodies(); return 1; })()"),
         (1, "チャレンジステージを選ぶ", lambda: "(() => { __app.showTrials(); return 1; })()"),
         (4, "メニュー", lambda: js_click('#btn-menu')),
-        (3, "メニュー: つづける", lambda: js_click('#pause [data-act=resume]')),
-        (1, "メニュー: やりなおす", lambda: js_click('#pause [data-act=restart]')),
+        (3, "メニュー: 続ける", lambda: js_click('#pause [data-act=resume]')),
+        (1, "メニュー: やり直す", lambda: js_click('#pause [data-act=restart]')),
         (1, "メニュー: 選ぶ", lambda: js_click('#pause [data-act=stages]')),
         (4, "技の詳細を開く", lambda: "(() => { const i = (__app.game.analysis.instances || [])[0]; if (i && __app.state === 'play') __app.trickDetail.show(i); return 1; })()"),
         (3, "技の詳細を閉じる", lambda: "(() => { __app.trickDetail.close(); return 1; })()"),
@@ -285,7 +285,7 @@ def run_one(label, w, h, mobile, n_actions, seed, port, audio=False, slides=Fals
             time.sleep(2.8)
             bad = json.loads(ch.eval(INVARIANTS))
             if bad:
-                fails.append((n_actions, "（最後に待ったあと）", "; ".join(bad)))
+                fails.append((n_actions, "（最後に待った後）", "; ".join(bad)))
     return fails, log
 
 

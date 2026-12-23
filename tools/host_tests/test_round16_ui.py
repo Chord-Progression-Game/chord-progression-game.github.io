@@ -57,7 +57,7 @@ def scenario_audio(ch, port):
     time.sleep(0.8)
     ch.eval(SPY)
     first = jeval(ch, "[...document.querySelector('#guide-body').children].slice(0, 2).map((b) => [b.id, b.textContent.trim()])")
-    check("PC ① 案内の、いちばん上は、黄色の「▶ 説明のスライドを見る」・そのすぐ下に「▶ お手本を聴く」（2026-12-01 夜: 説明は、スライドに）", first, [["btn-slides", "▶ 説明のスライドを見る"], ["btn-listen", "▶ お手本を聴く"]])
+    check("PC ① 案内の、一番上は、黄色の「▶ 説明のスライドを見る」・そのすぐ下に「▶ お手本を聴く」（2026-12-01 夜: 説明は、スライドに）", first, [["btn-slides", "▶ 説明のスライドを見る"], ["btn-listen", "▶ お手本を聴く"]])
     goal = ch.eval("document.querySelector('#goal-text').textContent")
     ok("PC ② 目標の文は、先に聴こえ方・あとに用語（『Ⅴ-Ⅰ終止』）。用語は、言いかえない", goal.index("ほっ") < goal.index("『Ⅴ-Ⅰ終止』") and "ⅣM7・Ⅴ7・Ⅰ" in goal, goal)
     # 演奏をつけて（駒を置くと、演奏が始まる）、聴く
@@ -71,17 +71,17 @@ def scenario_audio(ch, port):
     check("PC ① お手本の和音（ⅣM7・Ⅴ7・Ⅰ）が、順に・1ステップ（2拍 = 1.2秒）ごとに", [a[0] for a in aud], ["ⅣM7", "Ⅴ7", "Ⅰ"])
     gaps = [round(aud[i + 1][1] - aud[i][1], 1) for i in range(len(aud) - 1)]
     check("PC ① 和音の間隔は、1.2秒（BPM 100 の 2拍）", gaps, [1.2, 1.2])
-    ok("PC ① 和音の長さは、ステップの長さに近い（1.1秒〜1.2秒。ふつうの試聴は 1.1秒で、演奏中は短くなる）", all(1.1 <= a[2] <= 1.2 for a in aud), str(aud))
+    ok("PC ① 和音の長さは、ステップの長さに近い（1.1秒〜1.2秒。普通の試聴は 1.1秒で、演奏中は短くなる）", all(1.1 <= a[2] <= 1.2 for a in aud), str(aud))
     time.sleep(4.2)
     st = jeval(ch, "[__app.example, __app.engine.playing, document.querySelector('#btn-listen').classList.contains('on')]")
-    check("PC ① 聴き終わると、演奏が、もとにもどる（聴く前は、演奏中）", st, [False, True, False])
+    check("PC ① 聴き終わると、演奏が、元に戻る（聴く前は、演奏中）", st, [False, True, False])
     # もう一度押すと、止まる
     ch.eval("window.__aud.length = 0; document.querySelector('#btn-listen').click()")
     time.sleep(0.5)
     ch.eval("document.querySelector('#btn-listen').click()")
     time.sleep(0.4)
     st = jeval(ch, "[__app.example, __app.engine.playing]")
-    check("PC ① 聴いている途中で、もう一度押すと、止まる（演奏は、もとにもどる）", st, [False, True])
+    check("PC ① 聴いている途中で、もう一度押すと、止まる（演奏は、元に戻る）", st, [False, True])
     # ミュート中: 鳴らさず、知らせる
     ch.eval("window.__aud.length = 0; __app.muted = true")
     ch.eval("document.querySelector('#btn-listen').click()")
@@ -114,7 +114,7 @@ def scenario_audio(ch, port):
         ok("PC ③ 押すと、その技の和音が、順に鳴る（2つ以上）", len(aud) >= 2 and all(a[0] for a in aud), str(aud))
         ch.wait_for("!__app.example", timeout=12)
         time.sleep(0.3)
-        check("PC ③ 聴き終わると、状態がもどる（詳細は開いたまま・演奏は、つづく）", jeval(ch, "[__app.example, __app.state, __app.engine.playing]"), [False, "trickdetail", True])
+        check("PC ③ 聴き終わると、状態が戻る（詳細は開いたまま・演奏は、続く）", jeval(ch, "[__app.example, __app.state, __app.engine.playing]"), [False, "trickdetail", True])
         ch.eval("document.querySelector('#td-close').click()")
         time.sleep(0.4)
     check("PC ページのエラー", ch.eval("JSON.stringify(window.__errors || [])"), "[]")
@@ -151,7 +151,7 @@ def scenario_help(ch, port):
     ok("PC ④ OFF でも、チュートリアルの案内（「▶ お手本を聴く」・「▶ 説明のスライドを見る」）は、見える", vis('#btn-listen') and vis('#btn-slides'))
     ch.eval("document.querySelector('#btn-help').click()")
     time.sleep(0.3)
-    check("PC ④ もう一度押すと、ON にもどる", jeval(ch, "[document.querySelector('#btn-help').textContent, document.body.classList.contains('help-off'), JSON.parse(localStorage.getItem('chordlines.v1') || '{}').help]"), ["理論の助け ON", False, True])
+    check("PC ④ もう一度押すと、ON に戻る", jeval(ch, "[document.querySelector('#btn-help').textContent, document.body.classList.contains('help-off'), JSON.parse(localStorage.getItem('chordlines.v1') || '{}').help]"), ["理論の助け ON", False, True])
     check("PC ページのエラー", ch.eval("JSON.stringify(window.__errors || [])"), "[]")
 
 

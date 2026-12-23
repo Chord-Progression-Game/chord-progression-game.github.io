@@ -93,10 +93,10 @@ def main():
             check("自動で送る: 秘密のキーが違うと、ことわる（理由が出る）。設定されない", ch.eval("[document.getElementById('cloud-message').textContent.includes('書きこめません'), document.getElementById('cloud-message').className]"), [True, "err"])
             ch.eval("document.getElementById('cloud-secret').value = 'EDITORSECRET'; document.getElementById('cloud-connect').click()")
             ch.wait_for("document.getElementById('cloud-status').textContent.includes('送れています')", timeout=10)
-            check("自動で送る: 合っていれば、つながる。秘密のキーの欄は、空にもどる（画面に残さない）。「やめる」が押せる", ch.eval("[document.getElementById('cloud-secret').value, document.getElementById('cloud-clear').disabled, document.getElementById('cloud-message').className]"), ["", False, "ok"])
+            check("自動で送る: 合っていれば、つながる。秘密のキーの欄は、空に戻る（画面に残さない）。「やめる」が押せる", ch.eval("[document.getElementById('cloud-secret').value, document.getElementById('cloud-clear').disabled, document.getElementById('cloud-message').className]"), ["", False, "ok"])
             check("自動で送る: 状態の表示に、秘密のキーが、出ない", ch.eval("document.body.innerText.includes('EDITORSECRET')"), False)
-            check("自動で送る: にせものの Firebase に、いまのライブラリ（ドラム 1・バッキング 1・進行 1）が、書かれている", [len(mock.value('chordlines/library')['drums']), len(mock.value('chordlines/library')['backings']), len(mock.value('chordlines/library')['progressions'])], [1, 1, 1])
-            lib.put("drum", {"name": "あとから足した", "length": 16, "lanes": {"K": "x...............", "S": "....x..........."}})
+            check("自動で送る: にせものの Firebase に、今のライブラリ（ドラム 1・バッキング 1・進行 1）が、書かれている", [len(mock.value('chordlines/library')['drums']), len(mock.value('chordlines/library')['backings']), len(mock.value('chordlines/library')['progressions'])], [1, 1, 1])
+            lib.put("drum", {"name": "後から足した", "length": 16, "lanes": {"K": "x...............", "S": "....x..........."}})
             check("自動で送る: ライブラリが変わると、自動で、書かれる", (lambda: any(time.sleep(0.1) or len(mock.value('chordlines/library')['drums']) == 2 for _ in range(60)))(), True)
             # サービスアカウントのキー（JSON ファイル）を、選んで、つなぐ
             import subprocess

@@ -7,10 +7,10 @@
 import { hash32 } from './items.js';
 
 export const STORE_KEY = 'chordlines.study.flow';
-export const FLOW_VERSION = 3;                                // 3 = 2026-12-23（段階をふやした。前の版の保存は、使わない）
+export const FLOW_VERSION = 4;                                // 4 = 2026-12-23 の 2回目（順番を変えた: コード進行を作る課題は、基礎と途中のテストのあと・事後は最後。課題の中身を変えた。前の版の保存は、使わない）
 
-export const PHASES = ['intro', 'bg', 'pre_build', 'pre_prac', 'pre_test', 'learn_theory', 'mid', 'learn_tutorial', 'free_compose', 'selfpost', 'post_build', 'post_prac', 'post_test', 'post_survey', 'result', 'free', 'end'];
-export const STEP_LABELS = ['はじめに', '学ぶ前', '学習', '学んだあと', 'おわり'];
+export const PHASES = ['intro', 'bg', 'pre_prac', 'pre_test', 'learn_theory', 'mid', 'pre_build', 'learn_tutorial', 'free_compose', 'selfpost', 'post_prac', 'post_test', 'post_build', 'post_survey', 'result', 'free', 'end'];
+export const STEP_LABELS = ['はじめに', '事前テスト', '学習', '事後テスト', '終わり'];
 const STEP_OF = { intro: 0, bg: 0, pre_build: 1, pre_prac: 1, pre_test: 1, learn_theory: 2, mid: 2, learn_tutorial: 2, free_compose: 2, selfpost: 3, post_build: 3, post_prac: 3, post_test: 3, post_survey: 3, result: 4, free: 4, end: 4 };
 export const stepOf = (phase) => (phase in STEP_OF ? STEP_OF[phase] : 0);
 
@@ -18,8 +18,8 @@ export const stepOf = (phase) => (phase in STEP_OF ? STEP_OF[phase] : 0);
 export const TUTORIAL_IDS = ['t00', 't01', 't02', 't04', 't05', 't06', 't03', 't07'];
 // 学習で通す理論の章
 export const THEORY_CHAPTERS = ['c1', 'c2', 'c3', 'c4'];
-// 実技のメロディ（game/study/practical.js の PRACTICAL_SOURCES の id）
-export const PRACTICAL_MELODIES = ['sm1', 'sm2'];
+// 実技のメロディ（game/melodies.js の、メロディのステージの id。2026-12-23: 新しく書いた sm1・sm2 は、微妙というご指摘で、前の m01・m02 に戻した）
+export const PRACTICAL_MELODIES = ['m01', 'm02'];
 // 自由につくる時間（学習の3つめ）: 4分。「つぎへ」は、1分30秒から押せる（すぐ飛ばされないように）
 export const COMPOSE_MS = 4 * 60 * 1000;
 export const COMPOSE_MIN_MS = 90 * 1000;

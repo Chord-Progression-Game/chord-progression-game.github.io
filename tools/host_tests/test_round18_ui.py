@@ -26,9 +26,9 @@ from game_driver import serve, center, click  # noqa: E402
 ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
 fails = 0
 checks = 0
-T01 = ["Ⅴ7 は「早く家（Ⅰ）に帰りたい」ようなそわそわした響きです。そのあとに Ⅰ を置くと「ほっ」と安心します。これが『Ⅴ-Ⅰ終止』。曲の「おしまい」によく使われます。",
-       "ⅣM7 → Ⅴ7 → Ⅰ と並べてみよう（2〜4番）。終止になるのは後ろの2つ（Ⅴ7 → Ⅰ）です。ⅣM7 は Ⅴ7 へ向かう流れをつくる前ふりです。",
-       "終止はフレーズの終わり（4番か8番。またはいちばん最後）で決まります。Ⅰ を4番に置こう。",
+T01 = ["Ⅴ7 は「早く家（Ⅰ）に帰りたい」ようなそわそわした響きです。その後に Ⅰ を置くと「ほっ」と安心します。これが『Ⅴ-Ⅰ終止』。曲の「おしまい」によく使われます。",
+       "ⅣM7 → Ⅴ7 → Ⅰ と並べてみよう（2〜4番）。終止になるのは後ろの2つ（Ⅴ7 → Ⅰ）です。ⅣM7 は Ⅴ7 へ向かう流れを作る前ふりです。",
+       "終止はフレーズの終わり（4番か8番。または一番最後）で決まります。Ⅰ を4番に置こう。",
        "※ Ⅴ や Ⅲ7・Ⅰ7 などの「ドミナント」を冒頭（1番）に置くと「？」になって減点されます。「次へ進みたい」響きなので、始まりには向きません。"]
 
 
@@ -119,14 +119,14 @@ def scenario_slides(ch, port, label, touch):
     press(ch, "#sl-next", touch)
     check("%s: 4枚目の文（ご指定）" % label, slide_text(ch), T01[3])
     ok("%s: 4枚目の絵: 1番の Ⅴ7 に「？ −100」" % label, ch.eval("(document.querySelector('.sl-cell[data-slot=\"1\"] .sl-badge') || {}).textContent === '？ −100'"))
-    check("%s: 最後の1枚は、ボタンが「▶ はじめる」・案内の文が出る" % label, ch.eval("JSON.stringify([document.querySelector('#sl-next').textContent, !!document.querySelector('.sl-lastnote')])"), '["▶ はじめる",true]')
+    check("%s: 最後の1枚は、ボタンが「▶ 始める」・案内の文が出る" % label, ch.eval("JSON.stringify([document.querySelector('#sl-next').textContent, !!document.querySelector('.sl-lastnote')])"), '["▶ 始める",true]')
     press(ch, "#sl-next", touch)
-    check("%s: 「▶ はじめる」で閉じる（状態 play・重ねなし・隠れる）" % label, state(ch), ["play", "", "hud", False, False])
+    check("%s: 「▶ 始める」で閉じる（状態 play・重ねなし・隠れる）" % label, state(ch), ["play", "", "hud", False, False])
     # --- 閉じたら、ふつうに遊べる（盤の操作）
     ch.eval("__app.game.place(1, __app.table.byName('ⅣM7').id)")
     time.sleep(0.3)
-    ok("%s: 閉じたあと、駒を置ける" % label, ch.eval("__app.game.board[1] !== null"))
-    ok("%s: 閉じたあと、遊ぶ画面の上に、説明の層は、残らない（盤を押せる）" % label, ch.eval("(() => { const r = document.querySelector('#slides').getBoundingClientRect(); const e = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2); return !e || !e.closest('#slides'); })()"))
+    ok("%s: 閉じた後、駒を置ける" % label, ch.eval("__app.game.board[1] !== null"))
+    ok("%s: 閉じた後、遊ぶ画面の上に、説明の層は、残らない（盤を押せる）" % label, ch.eval("(() => { const r = document.querySelector('#slides').getBoundingClientRect(); const e = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2); return !e || !e.closest('#slides'); })()"))
 
     # --- 「ガイド」: 黄色（差し色）・押すと、いつでも、もういちど
     accent = ch.eval(ACCENT)
@@ -138,21 +138,21 @@ def scenario_slides(ch, port, label, touch):
         ok("%s: 左の欄の「ガイド ▶」と「▶ 説明のスライドを見る」は、黄色（差し色）" % label, ch.eval("getComputedStyle(document.querySelector('#guide-label')).backgroundColor") == accent and ch.eval("getComputedStyle(document.querySelector('#btn-slides')).backgroundColor") == accent, accent)
         ok("%s: 左の欄に、長い説明の文（intro）は、並ばない（スライドに任せる）" % label, ch.eval("document.querySelectorAll('#guide-body > p').length") == 0)
         press(ch, "#btn-slides", touch)
-    check("%s: 「ガイド」で、もういちど開く（1 / 4）" % label, [state(ch)[0], counter(ch)], ["slides", "1 / 4"])
+    check("%s: 「ガイド」で、もう一度開く（1 / 4）" % label, [state(ch)[0], counter(ch)], ["slides", "1 / 4"])
     # --- 閉じかた
     if not touch:
         ch.key("?"); time.sleep(0.3)
-        check("%s: 説明が開いているあいだ、? キーで、使い方は、重ならない" % label, ch.eval("[__app.howto.isOpen, __app.state]"), [False, "slides"] if False else [False, "slides"])
+        check("%s: 説明が開いている間、? キーで、使い方は、重ならない" % label, ch.eval("[__app.howto.isOpen, __app.state]"), [False, "slides"] if False else [False, "slides"])
         ch.key("Escape"); time.sleep(0.4)
-        check("%s: Esc で閉じる（メニューが、いっしょに開かない）" % label, state(ch), ["play", "", "hud", False, False])
+        check("%s: Esc で閉じる（メニューが、一緒に開かない）" % label, state(ch), ["play", "", "hud", False, False])
         press(ch, "#btn-guide-toggle" if touch else "#guide-label", touch)
         check("%s: 左の欄の「ガイド ▶」でも、開く" % label, state(ch)[0], "slides")
         click(ch, 6, 6); time.sleep(0.4)
         check("%s: 外（暗いところ）を押して閉じる" % label, state(ch), ["play", "", "hud", False, False])
     else:
         press(ch, "#sl-close", touch)
-        check("%s: 「✕ とじる」で閉じる" % label, state(ch), ["play", "", "hud", False, False])
-    ok("%s: 閉じたあと、演奏は止まっていない" % label, ch.eval("__app.playing === true"))
+        check("%s: 「✕ 閉じる」で閉じる" % label, state(ch), ["play", "", "hud", False, False])
+    ok("%s: 閉じた後、演奏は止まっていない" % label, ch.eval("__app.playing === true"))
 
     # --- 自動で開く条件
     ch.eval("__app.save.cleared.t01 = true")
@@ -264,11 +264,11 @@ def scenario_cards(ch, port, label, touch, phone, landscape=False):
     check("%s: 押した札は、すぐ（0.25秒以内）に、消える（DOM から外れる）" % label, ch.eval("document.contains(window.__card)"), False)
     check("%s: ほかの札は、消えない（押した1枚だけ）" % label, ch.eval("document.querySelectorAll('#score-fx .fx-card').length"), cards_before - 1)
     check("%s: 札を押しても、下の盤には、駒が置かれない" % label, jeval(ch, "__app.game.board"), before)
-    ok("%s: 選んである駒は、そのまま（選びなおさなくてよい）" % label, ch.eval("__app.input.armed") == armed, str(ch.eval("__app.input.armed")))
+    ok("%s: 選んである駒は、そのまま（選び直さなくてよい）" % label, ch.eval("__app.input.armed") == armed, str(ch.eval("__app.input.armed")))
     ch.eval("__app.input.cancel()")
     # 札のないところは、ふつうに盤を押せる
     ch.eval("__app.game.place(2, __app.table.byName('ⅠM7').id)"); time.sleep(0.5)
-    ok("%s: つぎの札も出る（消したあとも、ふつうに動く）" % label, ch.eval("document.querySelectorAll('#score-fx .fx-card').length") >= 1)
+    ok("%s: つぎの札も出る（消した後も、普通に動く）" % label, ch.eval("document.querySelectorAll('#score-fx .fx-card').length") >= 1)
     check("%s: ページのエラー" % label, ch.eval("JSON.stringify(window.__errors || [])"), "[]")
 
 
@@ -284,9 +284,9 @@ def scenario_hint_poses(ch, port):
     rows = jeval(ch, "__app.scene.ghosts.map((g) => ({ id: g.id, pose: g.pose }))")
     ok("ヒントの札が、5つ以上出ている", len(rows) >= 5, str(rows))
     expect = ch.eval("(async () => { const m = await import('./js/core/figuremap.js'); return JSON.stringify(__app.scene.ghosts.map((g) => m.poseForChord(__app.table.byId(g.id)))); })()")
-    check("ヒントの札の人型は、それぞれのコードの姿勢（以前は、すべて cool）", [r["pose"] for r in rows], json.loads(expect))
+    check("ヒントの札の人型は、それぞれのコードの姿勢（以前は、全て cool）", [r["pose"] for r in rows], json.loads(expect))
     poses = set(r["pose"] for r in rows)
-    ok("姿勢は、3種類以上（すべて同じではない）: %s" % sorted(poses), len(poses) >= 3 and poses != {"cool"}, str(poses))
+    ok("姿勢は、3種類以上（全て同じではない）: %s" % sorted(poses), len(poses) >= 3 and poses != {"cool"}, str(poses))
     ok("Ⅴ7 の札は surprise（ドミナント7th）・Ⅰ の札は hips（トニック）", ch.eval("(() => { const g = (n) => __app.scene.ghosts.find((x) => x.id === __app.table.byName(n).id); const a = g('Ⅴ7'), b = g('Ⅰ'); return !!a && a.pose === 'surprise' && (!b || b.pose === 'hips'); })()"))
     check("ページのエラー（ヒントの札）", ch.eval("JSON.stringify(window.__errors || [])"), "[]")
 
@@ -300,7 +300,7 @@ def scenario_figure(ch, port):
     r = jeval(ch, """(() => { const f = __app.scene.pieces[0].group.userData.figure; return { yoke: !!(f.m.yA || f.m.yB || f.m.nk), head: f.m.head.geometry.parameters.radius, torsoR: f.m.torso.geometry.parameters.radius, torsoX: f.m.torso.scale.x }; })()""")
     ok("人型に、肩の管（首のつけ根 → 肩）は、ない（2026-12-01 夜: 肩を、胴の脇にうずめて、腕が、胴から、直接、出る）", not r["yoke"], str(r))
     ok("頭の半径は、0.105 より大きい（以前は 0.098）", r["head"] > 0.105, str(r))
-    ok("胴は、ふつうのカプセル（腰から胸まで、同じ太さ。逆三角形にしない）・半径 0.09 以下・前向きの幅は 1.4 倍まで（がっちりして見えない）", r["torsoR"] <= 0.09 and 1.0 < r["torsoX"] <= 1.4, str(r))
+    ok("胴は、普通のカプセル（腰から胸まで、同じ太さ。逆三角形にしない）・半径 0.09 以下・前向きの幅は 1.4 倍まで（がっちりして見えない）", r["torsoR"] <= 0.09 and 1.0 < r["torsoX"] <= 1.4, str(r))
     # 肩は、胴の脇（胴の半幅より、外に出すぎない）・前向きの姿勢では、肩の奥行き（z）は、胴の真横（0）
     sh = json.loads(ch.eval("""import('./js/core/figuredata.js').then((m) => { const out = {}; for (const n of ['hips', 'armsup', 'pray']) { const s = m.solve(m.poseVector(n)); out[n] = { x: Math.abs(s.A.o[0]), zA: s.zA, zB: s.zB }; } out.torsoHalf = m.DIM.torsoR * (0.6 + 0.75); out.sr = m.DIM.shoulderR; return JSON.stringify(out); })"""))
     ok("肩の位置（胴の軸から）は、胴の半幅より内側（肩の球の中心が、胴の脇にうずまる）", all(sh[n]["x"] < sh["torsoHalf"] for n in ("hips", "armsup", "pray")), str(sh))

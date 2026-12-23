@@ -121,10 +121,10 @@ def main():
         # ---- 失敗 → やり直して、追いつく ----
         mock.fail_puts = 2
         n2 = len(mock.puts)
-        lib.put("drum", {**DRUM, "name": "失敗のあと"})
+        lib.put("drum", {**DRUM, "name": "失敗の後"})
         check("通信が失敗している間は、error・pending。ブリッジは止まらない", wait(lambda: sync.status()["state"] == "error" and sync.status()["pending"]), True)
         check("失敗の理由が出る（秘密のキーを含まない）", [("503" in sync.status()["last_error"]) or ("エラー" in sync.status()["last_error"]), "S3CR3T" in sync.status()["last_error"]], [True, False])
-        check("やり直して、追いつく（「失敗のあと」が届く）。状態は ok にもどる", wait(lambda: any(x["name"] == "失敗のあと" for x in mock.value("chordlines/library")["drums"]) and sync.status()["state"] == "ok", 8), True)
+        check("やり直して、追いつく（「失敗のあと」が届く）。状態は ok に戻る", wait(lambda: any(x["name"] == "失敗の後" for x in mock.value("chordlines/library")["drums"]) and sync.status()["state"] == "ok", 8), True)
         # ---- まるごと落ちている ----
         mock.stop()
         lib.put("drum", {**DRUM, "name": "落ちている間"})
@@ -145,7 +145,7 @@ def main():
         # ---- やめる ----
         sync2.clear()
         n3 = len(mock2.puts)
-        lib.put("drum", {**DRUM, "name": "やめたあと"})
+        lib.put("drum", {**DRUM, "name": "やめた後"})
         time.sleep(1.0)
         check("やめる（clear）: 設定のファイルが消える・送らなくなる", [os.path.exists(cfg_path), len(mock2.puts) == n3, sync2.status()["state"]], [False, True, "off"])
 

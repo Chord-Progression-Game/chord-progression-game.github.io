@@ -122,7 +122,7 @@ export class CoachMarks {
       h('div', { class: 'cm-btns' },
         h('button', { type: 'button', class: 'chip subtle', dataset: { cm: 'skip' } }, last ? '' : 'スキップ'),
         k > 1 ? h('button', { type: 'button', class: 'chip', dataset: { cm: 'prev' }, 'aria-label': 'まえへ' }, '◀') : null,
-        h('button', { type: 'button', class: 'chip primary', dataset: { cm: 'next' } }, last ? 'おわり ✓' : 'つぎへ ▶')),
+        h('button', { type: 'button', class: 'chip primary', dataset: { cm: 'next' } }, last ? '終わり ✓' : 'つぎへ ▶')),
       h('small', { class: 'cm-hint' }, 'どこを押しても、つぎへ進みます'));
     if (last) { const sk = bubble.querySelector('[data-cm="skip"]'); if (sk) sk.remove(); }
     const spotEl = h('div', { class: 'cm-spot', style: { left: `${spot.left}px`, top: `${spot.top}px`, width: `${spot.width}px`, height: `${spot.height}px` } });

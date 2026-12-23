@@ -172,7 +172,7 @@ export function edgeInfo(a, b) {
   else if (m === 3 || m === 4 || m === 8 || m === 9) {
     if (common >= 2) { natural = 1; why = `共通音が${common}つあってなめらか`; }
     else if (sameGroup(a, b)) { natural = 1; why = '同じ働きの和音どうしの入れ替え'; }
-  } else if (m === 6 && a.type === 'dom7' && b.type === 'dom7') { natural = 2; why = '裏コードの関係（ドミナント7th が、増4度はなれて入れ替わる）'; }
+  } else if (m === 6 && a.type === 'dom7' && b.type === 'dom7') { natural = 2; why = '裏コードの関係（ドミナント7th が、増4度離れて入れ替わる）'; }
   return { m, common, natural, why };
 }
 
@@ -227,7 +227,7 @@ export function judge(segments, claimed, opts = {}) {
       const fnA = a.fn, fnB = b.fn, fnC = c.fn;
       if (fnA === 'SD' && fnB === 'D' && fnC === 'T') {
         push({ id: `flow_sdt|${si}|${i}`, kind: 'good', name: '機能のながれ（おしまいへ向かう）', points: SENSE.flowSDT, positions: [seg[i], seg[i + 1], seg[i + 2]].flatMap((e) => e.positions), chords: [a.name, b.name, c.name],
-          reason: `${a.name}（広がり）→ ${b.name}（緊張）→ ${c.name}（安定）。広がって緊張して安定に戻る。コード進行のいちばん基本の流れで名前のついた技にならなくても、耳に馴染みます。` });
+          reason: `${a.name}（広がり）→ ${b.name}（緊張）→ ${c.name}（安定）。広がって緊張して安定に戻る。コード進行の一番基本の流れで名前のついた技にならなくても、耳に馴染みます。` });
       } else if (fnA === 'T' && fnB === 'SD' && fnC === 'D') {
         push({ id: `flow_tsd|${si}|${i}`, kind: 'good', name: '機能のながれ（盛り上がる）', points: SENSE.flowTSD, positions: [seg[i], seg[i + 1], seg[i + 2]].flatMap((e) => e.positions), chords: [a.name, b.name, c.name],
           reason: `${a.name}（安定）→ ${b.name}（広がり）→ ${c.name}（緊張）。安定から、広がって緊張へ。次に安定へ戻りたくなる、盛り上がりの流れです。` });
@@ -270,7 +270,7 @@ export function judge(segments, claimed, opts = {}) {
       const a = seg[i].chord, b = seg[i + 1].chord;
       if (!isSusResolution(a, b)) continue;
       push({ id: `sus|${si}|${i}`, kind: 'good', name: 'サス（sus4）の解決', points: SENSE.susResolve, positions: [...seg[i].positions, ...seg[i + 1].positions], chords: [a.name, b.name],
-        reason: `${a.name} → ${b.name}。sus4 の「4度の音」が半音さがって「3度の音」へ。ルートと5度の音は動かず、内側の声（内声）だけがすっと動いてほどけるように解決します。` });
+        reason: `${a.name} → ${b.name}。sus4 の「4度の音」が半音下がって「3度の音」へ。ルートと5度の音は動かず、内側の声（内声）だけがすっと動いてほどけるように解決します。` });
     }
 
     // ---- G6: 解決（フレーズの終わりを、安定したトニックで終える）----
@@ -410,11 +410,11 @@ export function flowReason(prev, y, ctx = {}) {
   if (!prev || !y || prev.isRepeat || y.isRepeat) return null;
   const e = edgeInfo(prev, y);
   const out = (weight, reason) => ({ weight, reason });
-  if (isSusResolution(prev, y)) return out(6, `${prev.name} → ${y.name}: サス（4度の音）が半音さがって3度の音へ。内声がすっと解決する`);
+  if (isSusResolution(prev, y)) return out(6, `${prev.name} → ${y.name}: サス（4度の音）が半音下がって3度の音へ。内声がすっと解決する`);
   if (isDominantV(prev) && isTonic(y)) return out(6, `${prev.name} → ${y.name}: ほっと解決する（Ⅴ-Ⅰ）`);
   if (isDominantV(prev) && y.rootPc === 9 && (y.type === 'min' || y.type === 'min7')) return out(5, `${prev.name} → ${y.name}: Ⅰに行くと見せかけて、はぐらかす（偽終止）`);
   if (prev.rootPc === 9 && (prev.type === 'min' || prev.type === 'min7') && y.rootPc === 2 && (y.type === 'min' || y.type === 'min7')) return out(5, `${prev.name} → ${y.name}: Ⅵm → Ⅱm と、4度ずつ上がる『循環コード』（Ⅰ-Ⅵm-Ⅱm-Ⅴ）の流れ`);
-  if (prev.rootPc === 2 && (prev.type === 'min' || prev.type === 'min7') && isDominantV(y)) return out(6, `${prev.name} → ${y.name}: Ⅱm → Ⅴ。ツーファイブの流れ（このあと Ⅰ へ）`);
+  if (prev.rootPc === 2 && (prev.type === 'min' || prev.type === 'min7') && isDominantV(y)) return out(6, `${prev.name} → ${y.name}: Ⅱm → Ⅴ。ツーファイブの流れ（この後 Ⅰ へ）`);
   if (isIvPlain(prev) && isMinorIv(y)) return out(4, `${prev.name} → ${y.name}: 同じ Ⅳ を短調の響きに変えて、せつなくする（サブドミナントマイナー）`);
   if (prev.rootPc === 11 && isTonic(y)) return out(5, `${prev.name} → ${y.name}: 導音（シ）がドへ解決する`);
   if (isBorrowed(prev) && naturalAfterBorrowed(prev, y)) return out(4, `${prev.name} → ${y.name}: 借りてきた和音から、自然に着地する`);

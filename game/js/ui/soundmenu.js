@@ -29,7 +29,7 @@ export class SoundMenu {
     if (!this.isOpen) return;
     const m = this.getModel();
     const box = clear(this.root);
-    box.append(h('div', { class: 'sm-head' }, h('b', {}, 'サウンド'), h('span', {}, '音色とリズムをえらぶ'), h('button', { class: 'sm-close', 'aria-label': '閉じる', onclick: () => this.close() }, '閉じる')));
+    box.append(h('div', { class: 'sm-head' }, h('b', {}, 'サウンド'), h('span', {}, '音色とリズムを選ぶ'), h('button', { class: 'sm-close', 'aria-label': '閉じる', onclick: () => this.close() }, '閉じる')));
     for (const [kind, title] of ROWS) {
       const row = m[kind];
       const idx = Math.max(0, row.options.findIndex((o) => o.id === row.value));
@@ -45,7 +45,7 @@ export class SoundMenu {
     }
     const web = document.body.classList.contains('web-only') && this.onImport;               // 公開ページ: ブリッジがないので、取り込み（リンク・ファイル）で増やす
     box.append(h('div', { class: 'sm-foot' },
-      h('button', { class: 'sm-reset', onclick: () => this.onReset() }, 'ステージの標準にもどす'),
+      h('button', { class: 'sm-reset', onclick: () => this.onReset() }, 'ステージの標準に戻す'),
       web ? h('button', { class: 'sm-reset', id: 'sm-import', onclick: () => { this.close(); this.onImport(); } }, 'リズム・コード編集の内容を取り込む') : null,
       h('span', {}, web ? 'パソコンのリズム・コード編集で作ったドラム・バッキングは、リンクかファイルで、取り込めます' : 'リズム・コード編集の画面で名前をつけて「ゲームに送る」と、ここに増えます')));
   }

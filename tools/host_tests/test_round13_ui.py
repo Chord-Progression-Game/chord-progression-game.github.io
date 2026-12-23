@@ -109,12 +109,12 @@ def scenario_stopped_seek_touch(ch, label):
     ch.tap(x, y)
     wait_playing(ch)
     check("%s: 演奏ボタンのタップで、その位置（16）から始まる" % label, [ch.eval("__app.engine.playing"), ch.eval("__app.engine.refSlot"), ch.eval("__app.engine.cueSlot")], [True, 16, 0])
-    ok("%s: 始まったあとの位置は、16 から進む（%.1f）" % (label, ch.eval("__app.engine.loopPosAt().pos")), 16 <= ch.eval("__app.engine.loopPosAt().pos") < 28)
+    ok("%s: 始まった後の位置は、16 から進む（%.1f）" % (label, ch.eval("__app.engine.loopPosAt().pos")), 16 <= ch.eval("__app.engine.loopPosAt().pos") < 28)
     # もう一度止める → はじめにもどる
     x, y = center(ch, '#btn-play')
     ch.tap(x, y)
     time.sleep(0.5)
-    check("%s: もう一度止めると、位置は はじめ（0）にもどる" % label, ch.eval("[__app.engine.playing, __app.engine.cueSlot, __app.seekbar.pos]"), [False, 0, 0])
+    check("%s: もう一度止めると、位置は はじめ（0）に戻る" % label, ch.eval("[__app.engine.playing, __app.engine.cueSlot, __app.seekbar.pos]"), [False, 0, 0])
     # 止めているときの、バーの途中をタップ: 短い音 + 位置が決まる
     x, y = track_xy(ch, 0.5 + 0.009)
     ch.touch_event("touchStart", [(x, y)])
@@ -168,7 +168,7 @@ def scenario_studio_double_tap(ch, label, touch):
     x_u, y_u = center(ch, '#ms-undo')
     tap(x_u, y_u)
     time.sleep(0.3)
-    check("%s: ダブルタップで消したあとも、元に戻せる（1回で、もとの3つ）" % label, notes(ch), base)
+    check("%s: ダブルタップで消した後も、元に戻せる（1回で、もとの3つ）" % label, notes(ch), base)
     time.sleep(0.5)
     x, y = studio_note_xy(ch, 4, 74)
     tap(x, y)
@@ -184,7 +184,7 @@ def scenario_studio_double_tap(ch, label, touch):
     x2, y2 = studio_note_xy(ch, 0, 72)
     tap(x2, y2)
     time.sleep(0.3)
-    check("%s: ちがう音を、続けてタップしても、消えない" % label, notes(ch), base)
+    check("%s: 違う音を、続けてタップしても、消えない" % label, notes(ch), base)
     # 選んだ音が2つのとき: 押した音だけが消える
     ch.eval("__app.melodyDoc.replaceAll([[0,2,72],[4,2,74],[8,12,76]]); __app.studio.select(null)")
     time.sleep(0.3)

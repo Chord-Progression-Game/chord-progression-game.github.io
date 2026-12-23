@@ -232,7 +232,7 @@ def scenario_stamp(ch, port):
             ch.tap(x, y); time.sleep(0.3)
             armed = ch.eval("__app.input.armed")
             ch.tap(r2[0], r2[1]); time.sleep(0.5)
-            check("③ 駒を選んでいるあいだは、札の上をタップしても、技の説明は開かない（札が、置こうとしたタップを横取りしない）", [armed, ch.eval("__app.state"), ch.eval("document.body.classList.contains('placing')")], [cid(ch, "Ⅳ"), "play", False])
+            check("③ 駒を選んでいる間は、札の上をタップしても、技の説明は開かない（札が、置こうとしたタップを横取りしない）", [armed, ch.eval("__app.state"), ch.eval("document.body.classList.contains('placing')")], [cid(ch, "Ⅳ"), "play", False])
             ch.eval("__app.game.place(5, %d)" % cid(ch, "Ⅴ7")); time.sleep(0.15)
             ch.eval("__app.game.place(6, %d)" % cid(ch, "Ⅰ")); time.sleep(0.8)
             r3 = jeval(ch, "(() => { const s = document.querySelector('#stamp-layer .stamp'); if (!s) return null; const b = s.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()")
@@ -262,7 +262,7 @@ def scenario_slides(ch, port, label, touch=False):
         offs = {b["pc"]: round((b["cx"] - keys["bounds"][want[b["pc"]]]) / keys["ww"], 2) for b in keys["blacks"]}
         ok("%s ④ 黒鍵のまん中が、白鍵の境目の近く（白鍵の幅の 25%% 以内。以前は 0.7 本ぶん右）" % label, all(abs(v) <= 0.25 for v in offs.values()), str(offs))
         b1 = [b for b in keys["blacks"] if b["pc"] == 1][0]
-        ok("%s ④ 裏コード: 印のついたレ♭（黒鍵）は、印のついたレ（白鍵）と、ちがう色（同じ黄色で、消えて見えた）" % label, b1["on"] and keys["dOn"] and b1["bg"] != keys["dBg"], str([b1, keys["dBg"]]))
+        ok("%s ④ 裏コード: 印のついたレ♭（黒鍵）は、印のついたレ（白鍵）と、違う色（同じ黄色で、消えて見えた）" % label, b1["on"] and keys["dOn"] and b1["bg"] != keys["dBg"], str([b1, keys["dBg"]]))
     ch.eval("__app.slides.close()"); time.sleep(0.3)
     # はじめに（t00）
     open_slides(ch, "t00", 0)

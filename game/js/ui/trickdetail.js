@@ -58,7 +58,7 @@ export class TrickDetail {
     } else {
       body.append(this.section('どんな技？', P(d.explain), d.groupNote ? P(d.groupNote, 'td-note') : null));
       if (d.variants.length > 1 || (d.variants.length === 1 && !d.variants[0].here)) {
-        body.append(this.section('形のちがい', ...d.variants.map((v) => h('div', { class: `td-var${v.here ? ' here' : ''}` }, h('b', {}, v.name, v.here ? h('em', {}, 'いま盤にある形') : null), P(v.text)))));
+        body.append(this.section('形の違い', ...d.variants.map((v) => h('div', { class: `td-var${v.here ? ' here' : ''}` }, h('b', {}, v.name, v.here ? h('em', {}, 'いま盤にある形') : null), P(v.text)))));
       }
       body.append(this.section('いつ決まる？', P(d.condition), d.overlayNote ? P(d.overlayNote, 'td-note') : null));
       body.append(this.pointsSection(d));
@@ -117,7 +117,7 @@ export class TrickDetail {
     this.onVideo(true);
     const box = h('div', { class: 'td-yt', role: 'group', 'aria-label': `${song.t}（${song.a}）の動画` },
       h('iframe', { src: ytEmbedUrl(song.yt), title: `${song.t}（${song.a}）`, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: '', referrerpolicy: 'strict-origin-when-cross-origin', loading: 'lazy' }),
-      h('div', { class: 'td-ytbar' }, h('span', {}, 'YouTube の公式の動画を表示しています'), h('a', { href: ytWatchUrl(song.yt), target: '_blank', rel: 'noopener noreferrer' }, 'YouTube で開く ↗'), h('button', { type: 'button', class: 'chip yt-close', onclick: () => this.stopVideo() }, 'とじる')));
+      h('div', { class: 'td-ytbar' }, h('span', {}, 'YouTube の公式の動画を表示しています'), h('a', { href: ytWatchUrl(song.yt), target: '_blank', rel: 'noopener noreferrer' }, 'YouTube で開く ↗'), h('button', { type: 'button', class: 'chip yt-close', onclick: () => this.stopVideo() }, '閉じる')));
     li.append(box);
     li.classList.add('playing');
     const btn = li.querySelector('.yt-play'); if (btn) btn.setAttribute('aria-pressed', 'true');

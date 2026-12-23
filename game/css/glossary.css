@@ -24,3 +24,5 @@
   .gl-short { font-size: 0.96rem; }
   .gl-term, button.gl-term { padding: 0 0.08em; }
 }
+
+.gl-short, .gl-ex { text-wrap: balance; }

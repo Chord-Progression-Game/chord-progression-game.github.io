@@ -45,7 +45,7 @@
       <!-- <div class="logo-sub">コード進行を、トリックにする。</div> -->
       <div class="logo-tag">仮題 ／ プロトタイプ</div>
     </div>
-    <button id="btn-start" class="btn-big">はじめる <small>クリック または Enter</small></button>
+    <button id="btn-start" class="btn-big">始める <small>クリック または Enter</small></button>
     <div id="loading" class="hidden"><div class="bar"><i id="loading-bar"></i></div><span id="loading-text">音を読み込んでいます…</span></div>
     <p class="credits">ピアノの音: Salamander Grand Piano（Alexander Holm 作・CC BY 3.0） ／ ドラムの音: GeneralUser GS（S. Christian Collins 作） ／ 3D: three.js（MIT）<a href="./audio/CREDITS.md" target="_blank" rel="noopener">くわしく</a></p>
   </section>
@@ -56,7 +56,7 @@
       <div class="logo small"><div class="logo-main"><span>CHORD</span><span>LINES<i>.</i></span></div><div class="logo-sub"></div></div>
       <nav class="menu">
         <button data-act="theory"><b>知る</b><span>音楽理論の基礎<em>音の名前から、コード進行まで</em></span></button>
-        <button data-act="tutorial"><b>学ぶ</b><span>チュートリアル<em>技をひとつずつ覚える</em></span></button>
+        <button data-act="tutorial"><b>学ぶ</b><span>チュートリアル<em>技を1つずつ覚える</em></span></button>
         <button data-act="stages"><b>選ぶ</b><span>チュートリアルを選ぶ<em>好きな技から練習する</em></span></button>
         <button data-act="melody"><b>合わせる</b><span>メロディーにコードをつける<em>流れるメロディーに和音を合わせる</em></span></button>
         <button data-act="trial"><b>挑む</b><span>チャレンジステージ<em>条件を守って、ノルマの得点をめざす</em></span></button>
@@ -68,7 +68,7 @@
         <button id="btn-howto-title" class="chip" title="操作と機能の説明（絵で見る）。? キー">使い方</button>
         <button id="btn-device" class="chip" title="実機（駒を読み取る盤）につなぐ">実機: <span id="device-state">確認中…</span></button>
         <button id="btn-import" class="chip subtle web-only-show" title="リズム・コード編集の画面で作った、ドラム・バッキング・進行を、取り込む">リズムを取り込む</button>
-        <button id="btn-unlock" class="chip subtle">ぜんぶ開く（デモ用）</button>
+        <button id="btn-unlock" class="chip subtle">全部開く（デモ用）</button>
         <button id="btn-reset" class="chip subtle">進み具合をリセット</button>
       </div>
     </div>
@@ -77,7 +77,7 @@
 
   <!-- ステージ選択 -->
   <section id="stages" class="screen hidden">
-    <header><button class="back" data-act="title">◀ もどる</button><h2><span id="stages-title">TUTORIAL</span> <small id="stages-sub">チュートリアルを選ぶ</small></h2></header>
+    <header><button class="back" data-act="title">◀ 戻る</button><h2><span id="stages-title">TUTORIAL</span> <small id="stages-sub">チュートリアルを選ぶ</small></h2></header>
     <div id="stage-grid"></div>
   </section>
 
@@ -87,7 +87,7 @@
       <div class="tb-left">
         <button id="btn-menu" class="chip">◀ MENU</button>
         <div id="stage-badge"><b id="stage-no">STAGE 01</b><span id="stage-title">Ⅴ-Ⅰ終止</span></div>
-        <button id="btn-guide-toggle" class="chip phone-only" title="ガイド（説明）を開く・とじる">ガイド</button>
+        <button id="btn-guide-toggle" class="chip phone-only" title="ガイド（説明）を開く・閉じる">ガイド</button>
         <div id="goal-chip" class="goal"><i></i><span id="goal-text"></span></div>
       </div>
       <div class="tb-right">
@@ -97,7 +97,7 @@
         <button id="btn-hint" class="chip toggle"><span class="dot"></span>ヒント <b id="hint-state">OFF</b></button>
         <button id="btn-presets" class="chip" title="気に入った進行をプリセットとして保存・呼び出し">☆ プリセット</button>
         <button id="btn-studio" class="chip hidden" title="メロディを自動でつける・書く・直す（フリープレイ）">♪ メロディ</button>
-        <div class="sm-wrap"><button id="btn-soundmenu" class="chip" aria-haspopup="true" title="音色・ビート・バッキングをえらぶ">♪ <b id="sound-menu-label">ピアノ</b></button><div id="soundmenu" class="soundmenu hidden"></div></div>
+        <div class="sm-wrap"><button id="btn-soundmenu" class="chip" aria-haspopup="true" title="音色・ビート・バッキングを選ぶ">♪ <b id="sound-menu-label">ピアノ</b></button><div id="soundmenu" class="soundmenu hidden"></div></div>
         <button id="btn-howto" class="chip" title="使い方（操作と機能の説明）。? キー" aria-label="使い方">？</button>
         <div class="sm-wrap"><button id="btn-sound" class="chip toggle on" aria-haspopup="true" title="音量・ミュート（M キーでミュート）"><span class="dot"></span>音 <b id="sound-state">25%</b></button><div id="volmenu" class="soundmenu volmenu hidden"></div></div>
       </div>
@@ -120,11 +120,11 @@
 
     <aside id="side">
       <div class="score-card">
-        <div class="score-label">いまの得点</div>
+        <div class="score-label">今の得点</div>
         <div class="score-num"><b id="score-num">0</b><span id="score-delta" class="score-delta" aria-live="polite"></span></div>
         <div class="score-meta"><span id="combo-chip" class="pill">COMBO ×1</span><span id="variety-chip" class="pill">種類 0</span><span id="sense-chip" class="pill hidden" title="ジャッジ（講評）: 名前のついた技にならなくても、耳に馴染む並びは加点、進行感のない並びは減点"></span><span id="melody-chip" class="pill hidden" title="メロディとの相性: メロディの音が、和音の構成音・テンションになっているか。アヴォイドノートとぶつかっていないか"></span></div>
         <div class="score-best" id="score-best"></div>
-        <button id="btn-side-toggle" class="chip phone-only" title="技の一覧・理由・図鑑を開く・とじる">技 ▾</button>
+        <button id="btn-side-toggle" class="chip phone-only" title="技の一覧・理由・図鑑を開く・閉じる">技 ▾</button>
       </div>
       <div class="panel-head"><b>技</b><span>いま決まっているもの</span></div>
       <ul id="trick-list"></ul>
@@ -142,7 +142,7 @@
         <button id="btn-play" class="chip toggle on"><span class="dot"></span>演奏 <b id="play-state">ON</b></button>
         <button id="btn-clear" class="chip">全部消す</button>
         <button id="btn-chord-edit" class="chip hidden" title="コードを編集（駒を右クリック・長押しでも。持ち上げた駒を、ここに投げ入れてもよい）">コードを編集</button>
-        <button id="btn-chord-new" class="chip hidden" title="新しいコードをつくる（下の一覧の右はしの「＋」と同じ）">＋ コードをつくる</button>
+        <button id="btn-chord-new" class="chip hidden" title="新しいコードを作る（下の一覧の右はしの「＋」と同じ）">＋ コードを作る</button>
         <div class="legend"><i class="lg T"></i>安定 <i class="lg SD"></i>広がり <i class="lg D"></i>緊張 <i class="lg X"></i>色づけ</div>
       </div>
       <div id="tray"></div>
@@ -153,12 +153,12 @@
   <section id="pause" class="screen modal hidden">
     <div class="card">
       <h3>MENU</h3>
-      <button data-act="resume">つづける</button>
+      <button data-act="resume">続ける</button>
       <button data-act="howto">使い方</button>
       <button data-act="tour">機能の案内</button>
-      <button data-act="restart">このステージをやりなおす</button>
+      <button data-act="restart">このステージをやり直す</button>
       <button data-act="study-skip">このステージをとばす（調査用）</button>
-      <button data-act="study-pause">中断のしかた（調査）</button>
+      <button data-act="study-pause">中断の仕方（調査）</button>
       <button data-act="study-dev">調査（開発用）</button>
       <button data-act="study-end">調査を終わる</button>
       <button data-act="stages" id="pause-stages">チュートリアルを選ぶ</button>

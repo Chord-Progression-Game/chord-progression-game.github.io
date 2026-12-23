@@ -8,8 +8,8 @@ import { makePreset, placementPlan, sliceMelody, MAX_NAME, MAX_PRESETS } from '.
 
 const FN_COLOR = { T: 'var(--T)', SD: 'var(--SD)', D: 'var(--D)', X: 'var(--X)', R: 'var(--R)' };
 const REASONS = {
-  few: '駒を2つ以上えらんでください（空きだけの範囲は保存できません）',
-  range: '保存する範囲をえらんでください',
+  few: '駒を2つ以上選んでください（空きだけの範囲は保存できません）',
+  range: '保存する範囲を選んでください',
   full: `プリセットは${MAX_PRESETS}個までです。いらないものを削除してください`,
 };
 
@@ -82,7 +82,7 @@ export class PresetMenu {
     card.append(
       h('div', { class: 'pm-head' }, h('h3', {}, '☆ プリセット'), h('button', { class: 'chip', id: 'pm-close', onclick: () => this.close() }, '閉じる')),
       h('section', { class: 'pm-sec' },
-        h('div', { class: 'pm-title' }, 'いまの盤から保存', h('small', {}, '保存したい部分をドラッグでえらぶ（ぜんぶでも一部でも）')),
+        h('div', { class: 'pm-title' }, '今の盤から保存', h('small', {}, '保存したい部分をドラッグで選ぶ（全部でも一部でも）')),
         this.strip, this.info, this.melRow,
         h('div', { class: 'pm-save' }, this.nameInput, this.saveBtn), this.msgEl),
       h('section', { class: 'pm-sec' }, this.listTitle, this.startBox, this.list));
@@ -164,7 +164,7 @@ export class PresetMenu {
     const n = r.ok && r.preset.melody ? r.preset.melody.length : sliceMelody(all, this.sel[0], this.sel[1]).length;
     this.melRow.classList.remove('hidden');
     this.melInput.disabled = n === 0;
-    this.melRow.querySelector('#pm-melody-text').textContent = n ? `メロディもいっしょに保存する（選んだ範囲に ${n}音）` : '選んだ範囲には、メロディがありません';
+    this.melRow.querySelector('#pm-melody-text').textContent = n ? `メロディも一緒に保存する（選んだ範囲に ${n}音）` : '選んだ範囲には、メロディがありません';
   }
 
   save() {
@@ -193,7 +193,7 @@ export class PresetMenu {
       sel,
       live ? null : h('small', {}, '（置く範囲の駒は置きかわります）'));
     const box = clear(this.list);
-    if (!items.length) { box.append(h('div', { class: 'pm-empty' }, 'まだありません。気に入った進行ができたら上で範囲をえらんで保存しよう。')); return; }
+    if (!items.length) { box.append(h('div', { class: 'pm-empty' }, 'まだありません。気に入った進行ができたら上で範囲を選んで保存しよう。')); return; }
     for (const p of items) box.append(this.card(p, live));
   }
 
@@ -215,7 +215,7 @@ export class PresetMenu {
     const chips = p.chords.map((nm, i) => {
       if (nm === null) return h('span', { class: 'pm-chip rest', title: 'お休み（空き）' }, '・');
       const c = this.table.byName(nm);
-      if (!c) return h('span', { class: 'pm-chip rest', title: 'いまは、ないコード（削除した自作コードなど）。置くときは、空きになります' }, `？${nm}`);
+      if (!c) return h('span', { class: 'pm-chip rest', title: '今は、ないコード（削除した自作コードなど）。置くときは、空きになります' }, `？${nm}`);
       const c2 = halves[i] === null ? null : this.table.byName(halves[i]);
       return h('span', { class: 'pm-chip', style: { '--c': c.color || FN_COLOR[c.fn] || 'var(--line-2)' }, title: c2 ? `${c.symbol}／${c2.symbol}（分割したマス）` : c.symbol }, nm, halves[i] !== null ? h('i', { class: 'pm-half' }, `／${halves[i]}`) : null);
     });
@@ -223,7 +223,7 @@ export class PresetMenu {
       ? h('button', { class: 'chip danger', dataset: { act: 'delete' }, onclick: () => { clearTimeout(this._confirmTimer); this.store.remove(p.id); this.confirming = null; this.renderList(); } }, '本当に削除')
       : h('button', { class: 'chip', dataset: { act: 'delete' }, onclick: () => { this.confirming = p.id; clearTimeout(this._confirmTimer); this._confirmTimer = setTimeout(() => { this.confirming = null; if (this.isOpen) this.renderList(); }, 3000); this.renderList(); } }, '削除');
     return h('div', { class: `pm-card${p.id === this.newId ? ' new' : ''}`, dataset: { id: p.id } },
-      h('div', { class: 'pm-card-head' }, nameEl, h('span', { class: 'pm-count' }, `${plan.count}つ`), p.melody ? h('span', { class: 'pm-mel', title: 'メロディもいっしょに保存されています' }, `♪ メロディ ${p.melody.length}音`) : null,
+      h('div', { class: 'pm-card-head' }, nameEl, h('span', { class: 'pm-count' }, `${plan.count}つ`), p.melody ? h('span', { class: 'pm-mel', title: 'メロディも一緒に保存されています' }, `♪ メロディ ${p.melody.length}音`) : null,
         h('span', { class: 'pm-where' }, `${plan.start + 1}番〜${plan.end + 1}番${live ? 'を案内します' : 'に置きます'}`)),
       h('div', { class: 'pm-chips' }, chips),
       h('div', { class: 'pm-actions' },

@@ -123,7 +123,7 @@ window.__solve = async () => {
         w.querySelector(`.tq-opt[data-k="${a.items[k].answer}"]`).click(); await sleep(10);
       }
     } else if (a.kind === 'build') {
-      byText(w, 'やりなおす').click();
+      byText(w, 'やり直す').click();
       for (const m of T.buildScale(T.parseNote(a.tonic), T.PATTERNS[a.pattern] || a.pattern).map(T.midiOf)) document.querySelector(`#theory .tk-key[data-midi="${m}"]`).click();
     } else if (a.kind === 'keys' && a.targets) {
       for (const tg of a.targets) document.querySelector(`#theory .tk-key[data-midi="${T.midiOf(T.parseNote(tg.key))}"]`).click();
@@ -195,11 +195,11 @@ def run_pc(port):
         mclick(ch, KEY % 60); mclick(ch, KEY % 67, 0.5)
         c = calls(ch)[n0:]
         check("② 音程: 1つ目（C）・2つ目（G）とも、押したときに鳴る・そのあと2つを同時に（2026-12-05 のご指定）", c, [[60], [67], [60, 67]])
-        check("② 音程: 2つ目を押したあと、音を止めない（自動で鳴らし直さない）", ch.eval("__app.engine.__silence") - s0, 0)
+        check("② 音程: 2つ目を押した後、音を止めない（自動で鳴らし直さない）", ch.eval("__app.engine.__silence") - s0, 0)
         ok("② 音程: 読み上げは英語（C と G の『音程』）", "C と G" in read_text(ch), read_text(ch))
         n1 = len(calls(ch))
         mclick(ch, "#theory .tw-interval .th-btn.play", 0.3)
-        check("② 音程: 「2つの音を聴く」で、低い音 → 高い音 → いっしょに", calls(ch)[n1:], [[60], [67], [60, 67]])
+        check("② 音程: 「2つの音を聴く」で、低い音 → 高い音 → 一緒に", calls(ch)[n1:], [[60], [67], [60, 67]])
         # ---- ③ 組み立ては、始まりの音から ----
         go(ch, "c2", 1)
         ok("③ 組み立て: はじめは「始まりの音 C の鍵盤を押そう」・まだ印なし", "始まりの音 C" in read_text(ch) and ch.eval("document.querySelectorAll('#theory .tk-key.on').length") == 0, read_text(ch))
@@ -268,7 +268,7 @@ def run_pc(port):
             saved = ch.eval("__app.theory.store.tasks[%r] === true" % xid)
             if got != "✓ できました" or not saved:
                 bad.append([xid, got, saved])
-        check("⑥ でたらめな操作のあとでも（1つ進んで戻っても）、課題をやりとげれば「✓ できました」・保存される（課題のある1枚すべて）", bad, [])
+        check("⑥ でたらめな操作の後でも（1つ進んで戻っても）、課題をやりとげれば「✓ できました」・保存される（課題のある1枚全て）", bad, [])
         # クイズのある1枚は、聴く図を押さなくても、クイズだけで「できた」
         ch.eval("(() => { delete __app.theory.store.tasks['c4-3']; return 1; })()")
         go(ch, "c4", 2)
@@ -282,7 +282,7 @@ def run_reset(port):
     with ChromeSession(width=1280, height=800) as ch:
         open_game(ch, port, audio=False, query="?tour=1")
         time.sleep(1.5)
-        ok("⑦ はじめてのタイトルでは、機能の案内が出る", ch.eval("__app.coach.isOpen") is True)
+        ok("⑦ 初めてのタイトルでは、機能の案内が出る", ch.eval("__app.coach.isOpen") is True)
         ch.eval("__app.coach.end('skip')"); time.sleep(0.4)
         ch.eval("(() => { __app.theory.store.tasks['c1-2'] = true; __app.theory.store.done.c1 = true; return 1; })()")
         ch.eval("__app.theory.open({ chapter: 'c1', index: 0 }); __app.theory.close(); 1"); time.sleep(1.2)
@@ -295,7 +295,7 @@ def run_reset(port):
         after = jeval(ch, "(() => { const s = JSON.parse(localStorage.getItem('chordlines.v1')); return [s.tours === undefined || !s.tours.title, !s.theory]; })()")
         check("⑦ 「進み具合をリセット」で、見た案内・基礎の進み具合が消える", after, [True, True])
         time.sleep(1.8)
-        ok("⑦ リセットのあと、タイトルの機能の案内が、もう一度出る", ch.eval("__app.coach.isOpen") is True)
+        ok("⑦ リセットの後、タイトルの機能の案内が、もう一度出る", ch.eval("__app.coach.isOpen") is True)
         check("JS のエラーなし（リセット）", jeval(ch, "window.__errors"), [])
 
 
@@ -324,7 +324,7 @@ def run_pieces(port):
         rest = texts[pages.index("rest")]
         ok("⑧ 使い方の「→」: 前と同じ和音を、もう一度鳴らす（のばす、ではない）", "もう一度鳴らします" in rest and "のばします" not in rest, rest[:80])
         ch.eval("__app.howto.go(%d); 1" % pages.index("modes")); time.sleep(0.3)
-        ok("⑧ 使い方の「あそびかた」に、「知る」（音楽理論の基礎）がある", "音楽理論の基礎" in ch.eval("document.querySelector('#howto .ht-modes').textContent"))
+        ok("⑧ 使い方の「遊び方」に、「知る」（音楽理論の基礎）がある", "音楽理論の基礎" in ch.eval("document.querySelector('#howto .ht-modes').textContent"))
         ch.eval("__app.howto.close()"); time.sleep(0.3)
         check("JS のエラーなし（駒の絵）", jeval(ch, "window.__errors"), [])
 

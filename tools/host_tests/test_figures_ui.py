@@ -115,7 +115,7 @@ def scenario_pc(ch, port, label):
     for cid, pose in cards:
         nm = jeval(ch, "__app.table.byId(%s).name" % cid)
         byname[nm] = pose
-    ok(label + " ⑤ 下の駒のカードに、姿勢（data-pose）が付く（31駒すべて。「→」はなし）", all(byname.get(n) == w for n, w in EXPECT.items() if n in byname) and len(byname) > 20, str({k: v for k, v in byname.items() if EXPECT.get(k) != v}))
+    ok(label + " ⑤ 下の駒のカードに、姿勢（data-pose）が付く（31駒全て。「→」はなし）", all(byname.get(n) == w for n, w in EXPECT.items() if n in byname) and len(byname) > 20, str({k: v for k, v in byname.items() if EXPECT.get(k) != v}))
     css = jeval(ch, "(() => { const s = document.getElementById('pose-icons'); return s ? s.textContent.split('\\n').length : 0; })()")
     check(label + " ⑤ 小さな絵の CSS が、13 姿勢ぶん入る", css, 13)
     ok(label + " ⑤ 小さな絵が、実際に使われている（--fig の値）", jeval(ch, "(() => { const e = document.querySelector('#tray .pc[data-pose=\"hips\"] .ic'); return !!e && getComputedStyle(e).getPropertyValue('--fig').includes('data:image/png'); })()"))
@@ -131,11 +131,11 @@ def scenario_pc(ch, port, label):
     put(ch, ["Ⅰ", "→", "Ⅱm7", "→", "→", None, "Ⅴ7", "→"])
     time.sleep(1.0)
     gh = jeval(ch, "__app.scene.pieces.map((p) => p && p.group.userData.ghost ? [p.group.userData.ghostPose, p.group.userData.ghost.visible] : null)")
-    check(label + " ⑤c 「→」の影: 1番（Ⅰ）→ 腰に手 / 3番（Ⅱm7）→ 片足 / 4・5番は、そのまた前をたどる / 8番（Ⅴ7 のあと）→ 手を上げて片ひざ。空きの先（6番）・駒のない所は、なし", [gh[1], gh[3], gh[4], gh[7], gh[0], gh[2], gh[5], gh[6]], [["hips", True], ["arabesque", True], ["arabesque", True], ["surprise", True], None, None, None, None])
+    check(label + " ⑤c 「→」の影: 1番（Ⅰ）→ 腰に手 / 3番（Ⅱm7）→ 片足 / 4・5番は、そのまた前をたどる / 8番（Ⅴ7 の後）→ 手を上げて片ひざ。空きの先（6番）・駒のない所は、なし", [gh[1], gh[3], gh[4], gh[7], gh[0], gh[2], gh[5], gh[6]], [["hips", True], ["arabesque", True], ["arabesque", True], ["surprise", True], None, None, None, None])
     ok(label + " ⑤c 影は、半透明の絵の板（人型のメッシュではない）・材質の絵は、みんなで使いまわす", jeval(ch, "(() => { const a = __app.scene.pieces[1].group.userData.ghostPlane, b = __app.scene.pieces[3].group.userData.ghostPlane; return a.material.transparent === true && a.material.opacity < 0.6 && a.material.depthWrite === false && a.material.userData.keepMap === true && a.material.map !== b.material.map; })()"))
     put(ch, ["Ⅱm7", "→"])
     time.sleep(0.5)
-    check(label + " ⑤c 前の駒を変えると、影の姿勢も変わる（Ⅱm7 のあとの → は、片足）", jeval(ch, "__app.scene.pieces[1].group.userData.ghostPose"), "arabesque")
+    check(label + " ⑤c 前の駒を変えると、影の姿勢も変わる（Ⅱm7 の後の → は、片足）", jeval(ch, "__app.scene.pieces[1].group.userData.ghostPose"), "arabesque")
     ch.eval("(() => { const G = __app.game, t = __app.table; G.place(0, t.byName('Ⅴ7').id); })()")
     time.sleep(0.6)
     check(label + " ⑤c Ⅴ7 に置きかえると、影は、手を上げて片ひざ", jeval(ch, "__app.scene.pieces[1].group.userData.ghostPose"), "surprise")
@@ -168,7 +168,7 @@ def scenario_pc(ch, port, label):
       const a = sc.pieces[6].group.userData; const shapeGhost = !!(a.ghost && a.ghost.visible);
       sc.setPiece(5, t.byName('ⅣM7'), { animate: false }); sc.refreshFigures();
       const b = sc.pieces[6].group.userData; return [shapeGhost, !!(b.ghost && b.ghost.visible), b.ghostPose]; })()""")
-    check(label + " ⑥b 形を選んだ自作コードの「→」: 影なし / ふつうの駒（ⅣM7）に置きかえて作りなおすと、影が出る（片足）", r, [False, True, "arabesque"])
+    check(label + " ⑥b 形を選んだ自作コードの「→」: 影なし / 普通の駒（ⅣM7）に置きかえて作り直すと、影が出る（片足）", r, [False, True, "arabesque"])
     # ⑦ setFigures で切りかえ
     put(ch, ["Ⅰ", "Ⅲ7", "ⅣM7"])
     ch.eval("__app.scene.setFigures(false)")
@@ -176,7 +176,7 @@ def scenario_pc(ch, port, label):
     check(label + " ⑦ 人型を切ると、盤の駒は、これまでの形（人型なし）", poses(ch)[:3], ["(形)", "(形)", "(形)"])
     ch.eval("__app.scene.setFigures(true)")
     time.sleep(0.3)
-    check(label + " ⑦ 人型を入れると、同じ並びの駒に、人型がもどる", poses(ch)[:3], ["hips", "surprise", "arabesque"])
+    check(label + " ⑦ 人型を入れると、同じ並びの駒に、人型が戻る", poses(ch)[:3], ["hips", "surprise", "arabesque"])
     check(label + " ページのエラー", ch.eval("JSON.stringify(window.__errors || [])"), "[]")
 
 

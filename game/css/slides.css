@@ -246,3 +246,6 @@ body.has-slides .panel-head > b#guide-label::after { content: " ▶"; }
 .sl-text .l { display: block; white-space: pre-line; }
 .sl-text .l + .l, .sl-text .l ~ .l { margin-top: 0.3rem; }
 .sl-text .l:not(.lead) { font-weight: 500; }
+
+/* 折り返しで、1〜2文字だけが次の行に落ちないように（2026-12-23 のご指摘「改行が変」） */
+.sl-text, .sl-notes-ref li, .sl-lastnote { text-wrap: balance; }          /* pretty は、日本語では、効かなかった（Chrome）。短い文（5行まで）は、balance で、行の長さをそろえる */

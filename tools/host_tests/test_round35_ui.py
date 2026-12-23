@@ -106,11 +106,11 @@ def scenario_pc():
         fr = jeval(ch, "(() => { const f = document.querySelector('#trickdetail iframe'); return f ? { src: f.src, allow: f.allow, ref: f.referrerPolicy, n: document.querySelectorAll('#trickdetail iframe').length, title: f.title } : null; })()")
         ok("② 押すと、その曲の下に、YouTube の再生画面（iframe）が、1つだけ出る", fr is not None and fr["n"] == 1, str(fr))
         check("② 埋め込みの URL: youtube-nocookie.com・その動画・自動再生・関連動画は同じチャンネル", [fr["src"].startswith("https://www.youtube-nocookie.com/embed/51CH3dPaWXc?"), "autoplay=1" in fr["src"], "rel=0" in fr["src"]], [True, True, True])
-        ok("② 再生に必要な許可（autoplay・全画面）・参照元の送りかた", "autoplay" in fr["allow"] and "fullscreen" in fr["allow"] and fr["ref"] == "strict-origin-when-cross-origin", str(fr))
+        ok("② 再生に必要な許可（autoplay・全画面）・参照元の送り方", "autoplay" in fr["allow"] and "fullscreen" in fr["allow"] and fr["ref"] == "strict-origin-when-cross-origin", str(fr))
         check("② 再生画面は、その曲の行の中・ボタンは「押されている」状態", ch.eval("(() => { const li = document.querySelector('#td-songs li[data-yt=\"51CH3dPaWXc\"]'); return [!!li.querySelector('iframe'), li.classList.contains('playing'), li.querySelector('.yt-play').getAttribute('aria-pressed')]; })()"), [True, True, "true"])
-        ok("② 「YouTube で開く」のリンク・「とじる」ボタンがある", ch.eval("!!document.querySelector('.td-ytbar a[href*=\"watch?v=51CH3dPaWXc\"]') && !!document.querySelector('.td-ytbar .yt-close')"))
+        ok("② 「YouTube で開く」のリンク・「閉じる」ボタンがある", ch.eval("!!document.querySelector('.td-ytbar a[href*=\"watch?v=51CH3dPaWXc\"]') && !!document.querySelector('.td-ytbar .yt-close')"))
         # ③ ゲームの演奏は、止まる
-        check("③ 動画を見ているあいだ、ゲームの演奏は、止まる", ch.eval("__app.engine.playing"), False)
+        check("③ 動画を見ている間、ゲームの演奏は、止まる", ch.eval("__app.engine.playing"), False)
         # 別の曲を押す → 前のは閉じる・1本だけ
         c = center(ch, "#td-songs li[data-yt=\"EqVoCfSwfUY\"] button.yt-play")
         ch.eval("document.querySelector('#td-songs li[data-yt=\"EqVoCfSwfUY\"]').scrollIntoView({ block: 'center' })")
@@ -121,7 +121,7 @@ def scenario_pc():
         # 「とじる」
         c = center(ch, ".td-ytbar .yt-close")
         click(ch, c[0], c[1]); time.sleep(0.4)
-        check("「とじる」: 再生画面が消える・演奏が、もとにもどる", ch.eval("[document.querySelectorAll('#trickdetail iframe').length, __app.engine.playing]"), [0, True])
+        check("「閉じる」: 再生画面が消える・演奏が、元に戻る", ch.eval("[document.querySelectorAll('#trickdetail iframe').length, __app.engine.playing]"), [0, True])
         # もう一度押す → 開く・もう一度 → 閉じる
         ch.eval("document.querySelector('#td-songs li[data-yt=\"51CH3dPaWXc\"] button.yt-play').click()"); time.sleep(0.3)
         check("もう一度押すと、また開く", ch.eval("document.querySelectorAll('#trickdetail iframe').length"), 1)
@@ -129,7 +129,7 @@ def scenario_pc():
         check("同じボタンを、もう一度押すと、閉じる", ch.eval("document.querySelectorAll('#trickdetail iframe').length"), 0)
         # 詳細の画面を閉じると、動画も消える・演奏がもどる
         ch.eval("document.querySelector('#td-songs li[data-yt=\"51CH3dPaWXc\"] button.yt-play').click()"); time.sleep(0.3)
-        check("動画を開いたまま、Esc で詳細を閉じる: 遊ぶ画面にもどる・演奏がもどる・iframe は、残らない", (ch.key("Escape"), time.sleep(0.4), jeval(ch, "[__app.state, __app.engine.playing, document.querySelectorAll('iframe').length]"))[2], ["play", True, 0])
+        check("動画を開いたまま、Esc で詳細を閉じる: 遊ぶ画面に戻る・演奏が戻る・iframe は、残らない", (ch.key("Escape"), time.sleep(0.4), jeval(ch, "[__app.state, __app.engine.playing, document.querySelectorAll('iframe').length]"))[2], ["play", True, 0])
         # 演奏していなかったときは、動画を閉じても、勝手に演奏を始めない
         ch.eval("__app.engine.stop()"); time.sleep(0.2)
         open_oudou_detail(ch)
@@ -155,7 +155,7 @@ def scenario_phone(w, h, label):
         ch.tap(c[0], c[1]); time.sleep(0.5)
         r2 = jeval(ch, "(() => { const f = document.querySelector('#trickdetail iframe'); if (!f) return null; const q = f.getBoundingClientRect(); const b = document.querySelector('.td-body'); return { w: Math.round(q.width), h: Math.round(q.height), right: q.right <= innerWidth + 1, ovx: b.scrollWidth - b.clientWidth, ratio: Math.round(q.width / q.height * 100) / 100 }; })()")
         ok("⑤ %s: 指で押すと、再生画面が出る・画面の中に入る（16:9）・横にはみ出さない" % label, r2 is not None and r2["right"] and r2["ovx"] <= 1 and abs(r2["ratio"] - 1.78) < 0.05, str(r2))
-        ok("⑤ %s: 「とじる」「YouTube で開く」が、指で押せる高さ（28px 以上）" % label, ch.eval("[...document.querySelectorAll('.td-ytbar .yt-close, .td-ytbar a')].every((e) => e.getBoundingClientRect().height >= 28)"))
+        ok("⑤ %s: 「閉じる」「YouTube で開く」が、指で押せる高さ（28px 以上）" % label, ch.eval("[...document.querySelectorAll('.td-ytbar .yt-close, .td-ytbar a')].every((e) => e.getBoundingClientRect().height >= 28)"))
         check("⑤ %s: JS のエラーが、ない" % label, jeval(ch, "window.__errors"), [])
 
 

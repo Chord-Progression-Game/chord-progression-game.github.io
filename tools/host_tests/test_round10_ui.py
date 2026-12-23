@@ -50,7 +50,7 @@ def scenario_title(ch, label):
     click(ch, *center(ch, '#btn-howto-title')); time.sleep(0.5)
     check("%s: 開く（土台 title・重ね howto。1 / 12）" % label, ch.eval("JSON.stringify([!document.querySelector('#howto').classList.contains('hidden'), document.body.dataset.screen, document.body.dataset.overlay, document.querySelector('.ht-count').textContent, __app.state, __app.howto.isOpen])"), '[true,"title","howto","1 / 12","title",true]')
     check("%s: 開いたら、印が消える・保存される" % label, ch.eval("JSON.stringify([document.querySelector('#btn-howto-title').classList.contains('attn'), __app.save.howtoSeen])"), '[false,true]')
-    check("%s: 点は 12 個・いまのページに印" % label, ch.eval("JSON.stringify([document.querySelectorAll('.ht-dot').length, document.querySelectorAll('.ht-dot.on').length, [...document.querySelectorAll('.ht-dot')].findIndex(d => d.classList.contains('on'))])"), '[12,1,0]')
+    check("%s: 点は 12 個・今のページに印" % label, ch.eval("JSON.stringify([document.querySelectorAll('.ht-dot').length, document.querySelectorAll('.ht-dot.on').length, [...document.querySelectorAll('.ht-dot')].findIndex(d => d.classList.contains('on'))])"), '[12,1,0]')
     check("%s: 1ページ目は「まえ」が押せない" % label, ch.eval("document.querySelector('#ht-prev').disabled"), True)
     click(ch, *center(ch, '#ht-next')); time.sleep(0.3)
     check("%s: 「つぎ」で 2 / 12" % label, counter(ch), "2 / 12")
@@ -92,7 +92,7 @@ def scenario_play(ch, label, touch=False):
     key(ch, ' ')
     check("%s: 開いている間は、スペースキーで演奏が切りかわらない" % label, ch.eval("!!(__app.engine && __app.engine.playing)"), playing)
     key(ch, 'Escape')
-    check("%s: Esc で閉じると、遊ぶ画面にもどる" % label, ch.eval("JSON.stringify([__app.howto.isOpen, __app.state, document.body.dataset.overlay])"), '[false,"play",""]')
+    check("%s: Esc で閉じると、遊ぶ画面に戻る" % label, ch.eval("JSON.stringify([__app.howto.isOpen, __app.state, document.body.dataset.overlay])"), '[false,"play",""]')
     ch.eval("document.querySelector('#btn-howto').scrollIntoView({ inline: 'center', block: 'nearest' })"); time.sleep(0.3)         # スマホ: 上のバーは、横になぞって動かす
     if touch:
         ch.tap(*center(ch, '#btn-howto'))
@@ -101,7 +101,7 @@ def scenario_play(ch, label, touch=False):
     time.sleep(0.4)
     check("%s: 上のバーの「？」でも開く" % label, ch.eval("JSON.stringify([__app.howto.isOpen, __app.state])"), '[true,"howto"]')
     ch.eval("document.querySelector('#ht-close').click()"); time.sleep(0.3)
-    check("%s: 「閉じる」で、遊ぶ画面にもどる" % label, ch.eval("JSON.stringify([__app.howto.isOpen, __app.state])"), '[false,"play"]')
+    check("%s: 「閉じる」で、遊ぶ画面に戻る" % label, ch.eval("JSON.stringify([__app.howto.isOpen, __app.state])"), '[false,"play"]')
     # メニュー（MENU）の「使い方」: メニューを閉じて、使い方を開く。閉じると、遊ぶ画面
     ch.eval("__app.howto.isOpen && __app.howto.close()"); time.sleep(0.2)
     key(ch, 'Escape'); time.sleep(0.3)

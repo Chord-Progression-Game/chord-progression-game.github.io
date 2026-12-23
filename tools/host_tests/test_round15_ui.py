@@ -129,7 +129,7 @@ def scenario(ch, port, label, phone=False):
 
     # ④ まとめて消す: 札は出ず、得点の横に、増減（−）だけ
     time.sleep(4.8)
-    check(label + " ⑤ 札は、3.8秒+で、ぜんぶ消える", len(cards(ch)), 0)
+    check(label + " ⑤ 札は、3.8秒+で、全部消える", len(cards(ch)), 0)
     before = total_now(ch)
     ch.eval("__app.game.clear()")
     time.sleep(0.5)
@@ -160,7 +160,7 @@ def scenario(ch, port, label, phone=False):
       __app.scorefx.show(d(31), 1); __app.scorefx.show(d(32), 2); })()""")
     time.sleep(0.3)
     cs = cards(ch)
-    ok(label + " ⑤b となり合う駒（2番・3番）に、つづけて札を出すと、重なる前の札（2番）は消える（読めなくなる札を、残さない）", [c["slot"] for c in cs] == ["2"] or (len(cs) == 2 and not (min(cs[0]["rect"][2], cs[1]["rect"][2]) - max(cs[0]["rect"][0], cs[1]["rect"][0]) > 0.5 and min(cs[0]["rect"][3], cs[1]["rect"][3]) - max(cs[0]["rect"][1], cs[1]["rect"][1]) > 0.5)), str([(c["slot"], c["rect"]) for c in cs]))
+    ok(label + " ⑤b となり合う駒（2番・3番）に、続けて札を出すと、重なる前の札（2番）は消える（読めなくなる札を、残さない）", [c["slot"] for c in cs] == ["2"] or (len(cs) == 2 and not (min(cs[0]["rect"][2], cs[1]["rect"][2]) - max(cs[0]["rect"][0], cs[1]["rect"][0]) > 0.5 and min(cs[0]["rect"][3], cs[1]["rect"][3]) - max(cs[0]["rect"][1], cs[1]["rect"][1]) > 0.5)), str([(c["slot"], c["rect"]) for c in cs]))
     ch.eval("__app.startStage(__free(), 'free')")
     time.sleep(0.8)
     check(label + " ⑤ ステージが変わると、札は消える", len(cards(ch)), 0)
@@ -202,11 +202,11 @@ def scenario_play(ch, port):
             seen = True
             break
         time.sleep(0.1)
-    ok("PC(音あり) ⑥ 演奏が、王道進行の範囲を通っているあいだ、右の欄の行（.playing）と、3D の囲み（hold）が、光る", seen)
+    ok("PC(音あり) ⑥ 演奏が、王道進行の範囲を通っている間、右の欄の行（.playing）と、3D の囲み（hold）が、光る", seen)
     ch.key(" ", "Space")
     time.sleep(0.6)
     r = jeval(ch, "[document.querySelectorAll('#trick-list li.playing').length, [...__app.scene.enclosures.values()].some((e) => e.hold)]")
-    check("PC(音あり) ⑥ 演奏を止めると、光りは、すべて消える", r, [0, False])
+    check("PC(音あり) ⑥ 演奏を止めると、光りは、全て消える", r, [0, False])
     check("PC(音あり) ページのエラー", ch.eval("JSON.stringify(window.__errors || [])"), "[]")
 
 

@@ -137,7 +137,7 @@ check("ふだん（--lan なし）: LAN の住所の Host は拒む", get(port, 
 lan = game_server.make_server(port=0, bridge_port=bridge.server_address[1], lan=True)
 threading.Thread(target=lan.serve_forever, daemon=True).start()
 lport = lan.server_address[1]
-check("--lan: すべての住所で待つ（0.0.0.0）", lan.server_address[0], "0.0.0.0")
+check("--lan: 全ての住所で待つ（0.0.0.0）", lan.server_address[0], "0.0.0.0")
 check("--lan: LAN の住所（192.168.x.x）・.local の名前の Host でも、ページが開く", [get(lport, "/", host="192.168.0.5:%d" % lport)[0], get(lport, "/", host="mymac.local:%d" % lport)[0]], [200, 200])
 check("--lan: LAN 以外の住所・名前（インターネット側）は、拒む", [get(lport, "/", host="evil.example.com:%d" % lport)[0], get(lport, "/", host="8.8.8.8:%d" % lport)[0], get(lport, "/", host="192.168.0.5:1")[0]], [403, 403, 403])
 check("--lan: このパソコン自身（127.0.0.1）からの /api/ は、ブリッジに中継される", get(lport, "/api/state")[0], 200)

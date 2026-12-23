@@ -97,7 +97,7 @@ export class MelodyStudio {
     e.del = h('button', { class: 'chip', id: 'ms-del', title: '選んだ音を消す（Delete）', onclick: () => this.removeSelected() }, '選んだ音を消す');
     e.selmode = h('button', { class: 'chip toggle', id: 'ms-selmode', title: '入れると、タップ（クリック）で、音を選びたす・はずす。空いているところをドラッグすると、四角でかこんで、まとめて選べる（入れなくても、パソコンでは、ドラッグで選べる）', onclick: () => { this.selecting = !this.selecting; this.renderTools(); } }, h('span', { class: 'dot' }), '範囲選択 ', h('b', {}, 'OFF'));
     e.clear = h('button', { class: 'chip', id: 'ms-clear', onclick: () => this.clearAll() }, '全部消す');
-    e.play = h('button', { class: 'chip toggle', id: 'ms-play', title: 'いまの盤の演奏を、止める・再生する（Space）', onclick: () => { this.togglePlay(); this.renderTools(); } }, h('span', { class: 'dot' }), '演奏 ', h('b', {}, 'ON'));
+    e.play = h('button', { class: 'chip toggle', id: 'ms-play', title: '今の盤の演奏を、止める・再生する（Space）', onclick: () => { this.togglePlay(); this.renderTools(); } }, h('span', { class: 'dot' }), '演奏 ', h('b', {}, 'ON'));
     e.on = h('button', { class: 'chip toggle', id: 'ms-melody-on', title: 'メロディを鳴らす・鳴らさない', onclick: () => { this.setEnabled(!this.getEnabled()); this.renderTools(); } }, h('span', { class: 'dot' }), 'メロディの音 ', h('b', {}, 'ON'));
     // ピアノロール
     e.chords = h('div', { class: 'ms-chords' });
@@ -277,7 +277,7 @@ export class MelodyStudio {
     }
     const it = this.selected !== null ? this.doc.item(this.selected) : null;
     if (this.sel.size > 1) {
-      e.detail.textContent = `選んだ音: ${this.sel.size}つ ／ まとめて動かす（ドラッグ・矢印キー）・長さを変える（右はしをドラッグ）・消す（Delete）。Esc か、空きをクリックで、選びなおし`;
+      e.detail.textContent = `選んだ音: ${this.sel.size}つ ／ まとめて動かす（ドラッグ・矢印キー）・長さを変える（右はしをドラッグ）・消す（Delete）。Esc か、空きをクリックで、選び直し`;
     } else if (it) {
       const inf = (j && j.info.get(it.id)) || null;
       e.detail.textContent = `選んだ音: ${inf ? inf.name : ''}${octaveOf(it.m)} ／ ${it.s + 1}マス目から ${lengthName(it.l)} ／ ${inf && inf.text ? inf.text : '和音のないところです'}`;

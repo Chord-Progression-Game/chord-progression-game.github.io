@@ -68,7 +68,7 @@ function board(spec, ctx) {
     }),
     ...(spec.braces || []).map(([from, span, text, kind = 'trick']) => h('div', { class: `sl-brace ${kind}`, style: { '--from': from, '--span': span } }, h('span', {}, text))));
   const wrap = h('div', { class: 'sl-boardwrap' }, grid);
-  if (spec.loop) wrap.append(h('div', { class: 'sl-loop' }, h('span', {}, typeof spec.loop === 'string' ? spec.loop : '8番のあとは、1番へ（ループ）')));
+  if (spec.loop) wrap.append(h('div', { class: 'sl-loop' }, h('span', {}, typeof spec.loop === 'string' ? spec.loop : '8番の後は、1番へ（ループ）')));
   return wrap;
 }
 

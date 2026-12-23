@@ -35,9 +35,9 @@ export async function run(t) {
 
   // ============ Ⅴ-Ⅰ終止（t01）は、ご指定の4枚 ============
   const t01 = slidesFor('t01').map((s) => s.text);
-  t.eq('t01: ご指定の4枚（1枚目）', t01[0], 'Ⅴ7 は「早く家（Ⅰ）に帰りたい」ようなそわそわした響きです。そのあとに Ⅰ を置くと「ほっ」と安心します。これが『Ⅴ-Ⅰ終止』。曲の「おしまい」によく使われます。');
-  t.eq('t01: ご指定の4枚（2枚目）', t01[1], 'ⅣM7 → Ⅴ7 → Ⅰ と並べてみよう（2〜4番）。終止になるのは後ろの2つ（Ⅴ7 → Ⅰ）です。ⅣM7 は Ⅴ7 へ向かう流れをつくる前ふりです。');
-  t.eq('t01: ご指定の4枚（3枚目）', t01[2], '終止はフレーズの終わり（4番か8番。またはいちばん最後）で決まります。Ⅰ を4番に置こう。');
+  t.eq('t01: ご指定の4枚（1枚目）', t01[0], 'Ⅴ7 は「早く家（Ⅰ）に帰りたい」ようなそわそわした響きです。その後に Ⅰ を置くと「ほっ」と安心します。これが『Ⅴ-Ⅰ終止』。曲の「おしまい」によく使われます。');
+  t.eq('t01: ご指定の4枚（2枚目）', t01[1], 'ⅣM7 → Ⅴ7 → Ⅰ と並べてみよう（2〜4番）。終止になるのは後ろの2つ（Ⅴ7 → Ⅰ）です。ⅣM7 は Ⅴ7 へ向かう流れを作る前ふりです。');
+  t.eq('t01: ご指定の4枚（3枚目）', t01[2], '終止はフレーズの終わり（4番か8番。または一番最後）で決まります。Ⅰ を4番に置こう。');
   t.eq('t01: ご指定の4枚（4枚目）', t01[3], '※ Ⅴ や Ⅲ7・Ⅰ7 などの「ドミナント」を冒頭（1番）に置くと「？」になって減点されます。「次へ進みたい」響きなので、始まりには向きません。');
   t.eq('t01: 4枚（ご指定どおり。それ以上、足さない）', t01.length, 4);
   t.eq('t01 の説明の文は、ステージの intro と、同じ（文が、2か所で、ずれない）', t01, STAGES.find((s) => s.id === 't01').intro);
@@ -71,7 +71,7 @@ export async function run(t) {
   {
     const st = STAGES.find((x) => x.id === 't02');
     t.eq('t02（弱進行）: お手本は Ⅳ → Ⅰ の2つだけ。使える駒に Ⅱm は、ない', [st.solution.map((x) => x[1]), st.pieces.includes('Ⅱm')], [['Ⅳ', 'Ⅰ'], false]);
-    t.ok('t02: 説明に、Ⅱm（Ⅰ のあとにもう1つ駒）という手順が、ない。プラガル終止にも重なる、という説明はある', ![...st.intro, ...st.outro, ...slidesFor('t02').map((x) => x.text)].some((x) => /Ⅱm/.test(x)) && slidesFor('t02').some((x) => /Ⅳ-Ⅰ終止/.test(x.text) && /2つの技/.test(x.text)));
+    t.ok('t02: 説明に、Ⅱm（Ⅰ の後にもう1つ駒）という手順が、ない。プラガル終止にも重なる、という説明はある', ![...st.intro, ...st.outro, ...slidesFor('t02').map((x) => x.text)].some((x) => /Ⅱm/.test(x)) && slidesFor('t02').some((x) => /Ⅳ-Ⅰ終止/.test(x.text) && /2つの技/.test(x.text)));
   }
 
   // ============ 用語集（青い下線の用語 + ※の説明。2026-12-01 夜のご指定）============
@@ -92,8 +92,8 @@ export async function run(t) {
     t.eq('文の中の用語: メロディ・内声の言葉（テンション・アヴォイド・経過音・ガイドトーン・クリシェ・サブドミナントマイナー・同主短調）', [tk('9th はテンション'), tk('アヴォイドノートと経過音'), tk('ガイドトーンのクリシェ'), tk('サブドミナントマイナー'), tk('同主短調から'), tk('短調の曲')], [['tension', 'tension'], ['avoid', 'passingtone'], ['guidetone', 'cliche'], ['sdm'], ['borrowed'], ['minorkey']]);
     t.eq('文の中の用語: 長い言葉が先（ドミナントモーション・セカンダリードミナント・ドミナント終止は、ドミナントではなく、その言葉）', [tk('ドミナントモーション'), tk('セカンダリードミナント'), tk('ドミナント終止')], [['dommotion'], ['secdom'], ['domending']]);
     t.eq('文の中の用語: コードの名前の中（ⅣM7・Ⅴsus47）の M7・sus4 は、用語にしない。単独の sus4 は、用語', [tk('ⅣM7 → Ⅴ7 → Ⅰ'), tk('Ⅴsus47 と Ⅵsus4'), tk('sus4 = 宙ぶらりん')], [[], [], ['sus4']]);
-    t.eq('文の中の用語: ふつうの文は、そのまま全部つながる（文字が増えたり、消えたりしない）', splitRich('ルートが完全4度下がる（＝完全5度上がる）動きが『弱進行』です。', new Set()).map(whole).join(''), 'ルートが完全4度下がる（＝完全5度上がる）動きが『弱進行』です。');
-    // 全スライド・全ステージの文: 文字が、つながるまま（用語に分けても、文は、変わらない）・用語の id は、すべて用語集にある
+    t.eq('文の中の用語: 普通の文は、そのまま全部つながる（文字が増えたり、消えたりしない）', splitRich('ルートが完全4度下がる（＝完全5度上がる）動きが『弱進行』です。', new Set()).map(whole).join(''), 'ルートが完全4度下がる（＝完全5度上がる）動きが『弱進行』です。');
+    // 全スライド・全ステージの文: 文字が、つながるまま（用語に分けても、文は、変わらない）・用語の id は、全て用語集にある
     let bad = 0, linked = 0;
     for (const st of tutorial) for (const sl of slidesFor(st.id)) {
       const parts = splitRich(sl.text, new Set());
@@ -101,7 +101,7 @@ export async function run(t) {
       linked += parts.filter((x) => x.type === 'term').length;
       if (parts.some((x) => x.type === 'term' && !GLOSSARY[x.id])) bad++;
     }
-    t.ok('全スライドの文: 用語に分けても、文字は変わらない・用語はすべて用語集にある', bad === 0);
+    t.ok('全スライドの文: 用語に分けても、文字は変わらない・用語は全て用語集にある', bad === 0);
     t.ok('全スライドの文: 青い下線の用語が、30か所以上ある（初心者が、タップして調べられる）', linked >= 30);
     // ※: id なら、用語集にある / そのまま出す文なら、短い
     for (const st of tutorial) slidesFor(st.id).forEach((sl, i) => {
@@ -119,13 +119,13 @@ export async function run(t) {
       const where = `${s.id} #${i + 1}`;
       t.ok(`${where}: 図の種類は、決まったものだけ`, arts.every((a) => ART_KINDS.includes(a.kind)));
       const missing = chordNamesIn(sl.art).filter((n) => !table.byName(n));
-      t.ok(`${where}: 図の駒の名前は、すべて駒の表にある${missing.length ? '（ない: ' + missing.join('・') + '）' : ''}`, missing.length === 0);
+      t.ok(`${where}: 図の駒の名前は、全て駒の表にある${missing.length ? '（ない: ' + missing.join('・') + '）' : ''}`, missing.length === 0);
       for (const a of arts) {
         if (a.kind === 'board') {
           const cols = a.cols || 8;
           const slots = [...Object.keys(a.cells || {}), ...Object.keys(a.ghost || {}), ...Object.keys(a.flags || {}), ...Object.keys(a.badge || {}), ...(a.mark || []), ...(a.x || [])].map(Number);
           t.ok(`${where}: 盤の場所は、1〜${cols}の中`, slots.every((n) => n >= 1 && n <= cols));
-          t.ok(`${where}: かっこは、盤の中におさまる（はじまり + 長さ ≦ ${cols + 1}）`, (a.braces || []).every(([from, span]) => from >= 1 && span >= 1 && from + span - 1 <= cols));
+          t.ok(`${where}: かっこは、盤の中におさまる（始まり + 長さ ≦ ${cols + 1}）`, (a.braces || []).every(([from, span]) => from >= 1 && span >= 1 && from + span - 1 <= cols));
           t.ok(`${where}: 同じ場所に、駒と、置いてほしい駒（ghost）を、重ねない`, Object.keys(a.ghost || {}).every((k) => !(a.cells || {})[k]));
         }
         if (a.kind === 'story') t.ok(`${where}: 場面は、駒（c）・家・矢印・文字のどれかだけ`, a.items.every((x) => x.c || x.house || x.arrow || x.text || x.gap));
@@ -183,7 +183,7 @@ export async function run(t) {
     t.ok('つぎへ: 2枚目・図も変わる（Ⅳ）', ts.index === 1 && root.querySelector('.sl-text').textContent === 'に。' && !!root.querySelector('[data-chord="Ⅳ"]') && !root.querySelector('#sl-prev').disabled);
     ts.go(-5); t.ok('まえへ（範囲の外）は、1枚目でとまる', ts.index === 0);
     ts.go(99); t.ok('さきへ（範囲の外）は、最後の1枚でとまる', ts.index === 2);
-    t.ok('最後の1枚: ボタンは「▶ はじめる」・案内の文（ヒント・ガイド）が出る', root.querySelector('#sl-next').textContent === '▶ はじめる' && !!root.querySelector('.sl-lastnote'));
+    t.ok('最後の1枚: ボタンは「▶ 始める」・案内の文（ヒント・ガイド）が出る', root.querySelector('#sl-next').textContent === '▶ 始める' && !!root.querySelector('.sl-lastnote'));
     ts.go(0); t.ok('1枚目に、最後の案内は、出ない', !root.querySelector('.sl-lastnote'));
     ts.go(2); ts.next();
     t.ok('最後の1枚で「つぎへ」: 閉じる（onClose が1回・中身は空・隠れる）', !ts.isOpen && root.classList.contains('hidden') && root.childNodes.length === 0 && log.filter((x) => x[0] === 'close').length === 1);
@@ -194,7 +194,7 @@ export async function run(t) {
     root.querySelector('.sl-dot:nth-child(3)').click();
     t.ok('点を押すと、その枚数へ', ts.index === 2);
     root.querySelector('#sl-close').click();
-    t.ok('「とじる」で閉じる', !ts.isOpen);
+    t.ok('「閉じる」で閉じる', !ts.isOpen);
     ts.open(stage);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
     t.ok('→ キーで、つぎへ', ts.index === 1);
@@ -202,14 +202,14 @@ export async function run(t) {
     t.ok('← キーで、まえへ', ts.index === 0);
     const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
     window.dispatchEvent(esc);
-    t.ok('Esc で閉じる（キーの働きを止める = メニューが、いっしょに開かない）', !ts.isOpen && esc.defaultPrevented);
+    t.ok('Esc で閉じる（キーの働きを止める = メニューが、一緒に開かない）', !ts.isOpen && esc.defaultPrevented);
     ts.open(stage);
     root.click();
     t.ok('外（暗いところ）を押して閉じる', !ts.isOpen);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
     t.ok('閉じているときの矢印キーは、何も起こさない', !ts.isOpen && ts.index === 0);
     ts.open(stage); ts.open(stage, { index: 2 });
-    t.ok('開いているときに、もういちど開くと、その枚数へ移るだけ（二重に開かない）', ts.isOpen && ts.index === 2 && log.filter((x) => x[0] === 'open').length === 4 - 0 || ts.index === 2);
+    t.ok('開いているときに、もう一度開くと、その枚数へ移るだけ（二重に開かない）', ts.isOpen && ts.index === 2 && log.filter((x) => x[0] === 'open').length === 4 - 0 || ts.index === 2);
     ts.close(); root.remove();
   }
 
@@ -255,7 +255,7 @@ export async function run(t) {
     ts.go(1);
     root.querySelector('#sl-full').click();
     t.ok('「くわしい説明も見る」: 全部（6枚）になり、省いていた1枚目（度数・3枚目）へ移る。ボタンは、消える', ts.count === 6 && ts.index === 2 && /度数（ディグリー）/.test(root.querySelector('.sl-text').textContent) && !root.querySelector('#sl-full') && root.querySelector('.sl-count').textContent === '3 / 6');
-    t.ok('全部のあいだは、省いた案内の文は、出ない', (() => { ts.go(1); const r = !root.querySelector('.sl-trimnote'); ts.go(2); return r; })());
+    t.ok('全部の間は、省いた案内の文は、出ない', (() => { ts.go(1); const r = !root.querySelector('.sl-trimnote'); ts.go(2); return r; })());
     ts.close();
     ts.open(stage);
     t.ok('閉じて、開き直すと、また 4枚（全部を見るのは、そのときだけ）', ts.count === 4 && !!root.querySelector('#sl-full'));

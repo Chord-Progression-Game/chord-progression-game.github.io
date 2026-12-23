@@ -175,7 +175,7 @@ def run_content(port):
         ok("③ 第4章のまとめに、「（発展）…」の1行がある", "（発展）" in ch.eval("document.querySelector('#theory .th-summary').innerText"))
         go(ch, "c4", 6)
         names = jeval(ch, "[...document.querySelectorAll('#theory .tw-chord .th-btn.play')].map((b) => b.textContent.replace('▶', '').trim())")
-        check("③ 図: C・Cm・Cdim・Caug の4つを聴きくらべる", names, ["C", "Cm", "Cdim", "Caug"])
+        check("③ 図: C・Cm・Cdim・Caug の4つを聴き比べる", names, ["C", "Cm", "Cdim", "Caug"])
         ch.eval("document.querySelectorAll('#theory .tw-chord .th-btn.play')[3].click()"); time.sleep(0.5)
         check("③ Caug を押すと、5度は 半音8つ（増5度）", ch.eval("document.querySelector('#theory .tc-count li.fifth').textContent").replace("\n", ""), "C → G♯: 半音8つ（増5度）")
         ch.eval("document.querySelectorAll('#theory .tw-chord .th-btn.play')[2].click()"); time.sleep(0.5)
@@ -237,7 +237,7 @@ def run_landscape(port, w, h, label, insets):
         # 押せるものを押した状態（増・減の表・クイズ）でも
         go(ch, "c1", 7)
         ch.eval("[...document.querySelectorAll('#theory button.iv-cell')].forEach((b) => b.click())"); time.sleep(0.6)
-        ok("④ %s: 増・減の表を全部押したあとも、見切れない" % label, not jraw(ch, FIT_CALL), jraw(ch, FIT_CALL))
+        ok("④ %s: 増・減の表を全部押した後も、見切れない" % label, not jraw(ch, FIT_CALL), jraw(ch, FIT_CALL))
         # 目次の「閉じる」→ タイトル
         ch.eval("__app.theory.close()"); time.sleep(0.4)
         check("JS のエラーなし（%s）" % label, jeval(ch, "window.__errors"), [])
@@ -298,7 +298,7 @@ def run_overlays(port, w, h, label, insets):
         ch.eval("(()=>{const t=__app.table; ['ⅣM7','Ⅴ7','Ⅲm7','Ⅵm7'].forEach((n,i)=>__app.game.place(i,t.byName(n).id)); return true})()"); time.sleep(0.6)
         ch.eval("document.querySelector('#btn-menu').click()"); time.sleep(0.4)
         r = jraw(ch, CARDS)
-        ok("⑥ %s: MENU（つづける・使い方…）の6つのボタンが、見える高さにおさまる" % label, not r, r)
+        ok("⑥ %s: MENU（続ける・使い方…）の6つのボタンが、見える高さにおさまる" % label, not r, r)
         tops = jeval(ch, "[...document.querySelectorAll('#pause .card > button')].filter((b) => b.getBoundingClientRect().height > 0).map((b) => Math.round(b.getBoundingClientRect().top))")
         ok("⑥ %s: MENU は、横画面で 2列（見えているボタン 5つが、3段に）" % label, len(tops) >= 5 and len(set(tops)) <= 3, tops)
         ch.eval("document.querySelector('#pause [data-act=resume]').click()"); time.sleep(0.4)

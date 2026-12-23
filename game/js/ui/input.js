@@ -115,11 +115,14 @@ export class Input {
       if (ins) { this.onLabel(ins); return; }
     }
     if (!this.enabled()) return;
+    let onPiece = -1;                                               // ヒントの候補の札が、置いてある駒に被っているとき: 駒の上を押したら、駒のほうを動かす（候補は、置かない）
     if (this.armed === null) {                                      // ヒントの候補（透けた札）をクリック: その駒を、そこに置く
       const gh = this.scene.pickGhost(e.clientX, e.clientY);
-      if (gh) { this.scene.setGhostHover(-1); this.audition(gh.id); this.game.place(gh.slot, gh.id); return; }
+      if (gh) onPiece = this.scene.pickPieceSlot(e.clientX, e.clientY);
+      if (gh && onPiece < 0) { this.scene.setGhostHover(-1); this.audition(gh.id); this.game.place(gh.slot, gh.id); return; }
     }
-    const z = this.zoneAt(e.clientX, e.clientY), slot = z.slot;
+    let z = this.zoneAt(e.clientX, e.clientY), slot = z.slot;
+    if (onPiece >= 0 && this.game.board[onPiece] !== null && slot !== onPiece) { z = { slot: onPiece, zone: 'C', dx: 0 }; slot = onPiece; }
     if (this.armed !== null) {                                     // 選んである駒を、ここに置く（駒のあるマスの、左・右なら、マスを2つに分ける）
       if (slot >= 0) { const id = this.armed; this.setArmed(null); this.game.placeAt(slot, z.zone, id); }
       else this.setArmed(null);
@@ -201,7 +204,8 @@ export class Input {
     const z = this.zoneAt(e.clientX, e.clientY), slot = z.slot;
     this.hoverSlot = slot; this.hoverZone = z.zone;
     if (this.armed !== null) { this.setHoverSlot(slot, z.zone); this.canvas.style.cursor = slot >= 0 ? 'copy' : 'default'; return; }
-    const gh = this.enabled() ? this.scene.pickGhost(e.clientX, e.clientY) : null;       // ヒントの候補の上: クリックで置ける
+    let gh = this.enabled() ? this.scene.pickGhost(e.clientX, e.clientY) : null;       // ヒントの候補の上: クリックで置ける（置いてある駒の上は、駒が先）
+    if (gh && this.scene.pickPieceSlot(e.clientX, e.clientY) >= 0) gh = null;
     this.scene.setGhostHover(gh ? gh.index : -1);
     this.scene.setHover(slot >= 0 && this.game.board[slot] !== null ? slot : -1, false);
     this.canvas.style.cursor = gh ? 'pointer' : (slot >= 0 && this.game.board[slot] !== null ? 'grab' : 'default');
@@ -228,7 +232,7 @@ export class Input {
       this._lastTap = { id: p.id, t: now };
       this.audition(p.id);
       this.setArmed(this.armed === p.id ? null : p.id, e);
-      if (this.armed !== null && !this._armHinted) { this._armHinted = true; this.hud.toast(e && e.pointerType === 'touch' ? '盤の場所をタップすると置けます（もういちどタップでもどす）' : '盤の場所をクリックすると置けます（Esc でもどす）'); }
+      if (this.armed !== null && !this._armHinted) { this._armHinted = true; this.hud.toast(e && e.pointerType === 'touch' ? '盤の場所をタップすると置けます（もう一度タップで戻す）' : '盤の場所をクリックすると置けます（Esc で戻す）'); }
     } else {
       this.audition(p.id);                                         // 盤の駒をクリック: その和音を聴く
     }

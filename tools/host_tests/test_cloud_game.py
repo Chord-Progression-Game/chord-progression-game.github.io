@@ -81,7 +81,7 @@ def main():
             ok = wait_js(ch, "__app.presets.backings.some((b) => b.name === '公開バッキング')", 6)
             check("リアルタイム: 編集の画面で、バッキングを追加 → ゲームに、届く", ok, True)
             print("   （追加から、ゲームに届くまで: %.2f 秒）" % (time.time() - t0))
-            check("リアルタイム: 受け取った回数がふえた・ゲームは、リロードしていない", ch.eval("__app.cloud.received") > n0, True)
+            check("リアルタイム: 受け取った回数が増えた・ゲームは、リロードしていない", ch.eval("__app.cloud.received") > n0, True)
             lib.put("progression", PROG)
             check("リアルタイム: 進行を追加 → 図鑑に、新しい技（custom_p…）が増える", wait_js(ch, "document.querySelectorAll('#collection-title .col-dot, #collection .col-dot').length === 27 || __app.game.collection().length === 27"), True)
             lib.put("drum", {**DRUM, "name": "公開ビート", "lanes": {"K": "x.......x.......", "S": "....x.......x..."}})
@@ -98,17 +98,17 @@ def main():
             ch.eval("document.querySelector('#li-close').click()"); time.sleep(0.2)
             # ---- 検査: 危険・おかしな内容は、使わない ----
             mock.set_value("chordlines/library", {"app": "chord-lines-library", "v": 1, "seq": 99, "at": 1,
-                "drums": [{"id": "d1", "name": "ふつう", "length": 16, "lanes": {"K": "x...............", "S": "....x..........."}},
+                "drums": [{"id": "d1", "name": "普通", "length": 16, "lanes": {"K": "x...............", "S": "....x..........."}},
                           {"id": "d2", "name": "<img src=x onerror=alert(1)>" * 3, "length": 16, "lanes": {"K": "x..............."}},
                           {"id": "d3", "name": "長さがおかしい", "length": 15, "lanes": {"K": "x.............."}},
                           {"id": "d4", "name": "文字がおかしい", "length": 16, "lanes": {"K": "x...zzzz........"}}],
-                "backings": [{"id": "b1", "name": "ふつうの", "length": 16, "cells": "C---....C---...."}, {"id": "b2", "name": "のばすが先頭", "length": 8, "cells": "-C------"}],
-                "progressions": [{"id": "p1", "name": "知らない駒", "chords": ["Ⅰ", "ナイショ"], "points": 300}, {"id": "p2", "name": "点が大きすぎる", "chords": ["Ⅰ", "Ⅴ"], "points": 999999}, {"id": "p3", "name": "ふつうの進行", "chords": ["Ⅰ", "Ⅳ", "Ⅴ"], "points": 300}]})
+                "backings": [{"id": "b1", "name": "普通の", "length": 16, "cells": "C---....C---...."}, {"id": "b2", "name": "のばすが先頭", "length": 8, "cells": "-C------"}],
+                "progressions": [{"id": "p1", "name": "知らない駒", "chords": ["Ⅰ", "ナイショ"], "points": 300}, {"id": "p2", "name": "点が大きすぎる", "chords": ["Ⅰ", "Ⅴ"], "points": 999999}, {"id": "p3", "name": "普通の進行", "chords": ["Ⅰ", "Ⅳ", "Ⅴ"], "points": 300}]})
             check("検査: 受け取った内容のうち、正しいものだけ使う（ドラム 1・バッキング 1・進行 1）。ほかは、とばす", wait_js(ch, "__app.cloud.lib.drums.length === 1 && __app.cloud.lib.backings.length === 1 && __app.cloud.lib.progressions.length === 1"), True)
-            check("検査: とばした数が、わかる・名前は、そのまま（HTML として、解釈されない）", ch.eval("JSON.stringify([__app.cloud.lib.skipped, __app.cloud.lib.drums[0].name, __app.cloud.lib.progressions[0].name])"), json.dumps([6, "ふつう", "ふつうの進行"], ensure_ascii=False).replace(" ", ""))
+            check("検査: とばした数が、分かる・名前は、そのまま（HTML として、解釈されない）", ch.eval("JSON.stringify([__app.cloud.lib.skipped, __app.cloud.lib.drums[0].name, __app.cloud.lib.progressions[0].name])"), json.dumps([6, "普通", "普通の進行"], ensure_ascii=False).replace(" ", ""))
             mock.set_value("chordlines/library", {"app": "ほかのアプリ", "v": 1, "drums": []})
             time.sleep(0.8)
-            check("検査: アプリの名前が違う内容は、まるごと、使わない（いまの内容のまま）", ch.eval("__app.cloud.lib.drums.length"), 1)
+            check("検査: アプリの名前が違う内容は、まるごと、使わない（今の内容のまま）", ch.eval("__app.cloud.lib.drums.length"), 1)
             mock.set_value("chordlines/library", None)
             check("データベースが空（null）になると、公開ライブラリも、空になる", wait_js(ch, "__app.cloud.count() === 0"), True)
             # ---- 保存（前に届いたものは、つながらなくても使える）----

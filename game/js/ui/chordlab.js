@@ -41,7 +41,7 @@ export class ChordLab {
 
   // ---------- 開く・閉じる ----------
   openNew(notes = []) {
-    this.start({ mode: 'new', id: null, notes: normalizeNotes(notes), symbol: '', touched: false, level: null, color: null, shape: 'auto', title: 'コードをつくる' });
+    this.start({ mode: 'new', id: null, notes: normalizeNotes(notes), symbol: '', touched: false, level: null, color: null, shape: 'auto', title: 'コードを作る' });
   }
   // 自作コードは、その場で書きかえる。もとの駒は、音と名前をもとにして、新しい自作コードをつくる（もとの駒は、そのまま）
   openEdit(id) {
@@ -53,7 +53,7 @@ export class ChordLab {
     // もとの駒をもとにしてつくるコードは、もとの駒と同じレベルにはしない（「自作」の段に並べる。2026-11-24 夜のご指定）。自作コードの編集は、いまのレベルのまま
     const common = { notes, symbol: c.symbol, touched: !!auto && c.symbol !== auto.symbol, level: c.custom ? (c.level === undefined ? null : c.level) : null, color: c.color || null, shape: c.shape || 'auto', rootPc: c.rootPc };
     if (c.custom) this.start({ ...common, mode: 'custom', id, title: `自作コードを編集: ${c.symbol}` });
-    else this.start({ ...common, mode: 'new', id: null, from: { id: c.id, name: c.name, symbol: c.symbol, level: c.level === undefined ? null : c.level }, title: `「${c.name}（${c.symbol}）」をもとに、自作コードをつくる` });
+    else this.start({ ...common, mode: 'new', id: null, from: { id: c.id, name: c.name, symbol: c.symbol, level: c.level === undefined ? null : c.level }, title: `「${c.name}（${c.symbol}）」をもとに、自作コードを作る` });
     return true;
   }
   start(state) {
@@ -124,7 +124,7 @@ export class ChordLab {
     e.grid = h('div', { class: 'cl-grid' }, e.rows, e.ghost, e.notes, e.box);
     e.body = h('div', { class: 'cl-body' }, e.keys, e.grid);
     e.scroll = h('div', { class: 'cl-scroll' }, e.body);
-    e.hint = h('div', { class: 'cl-hint' }, '空いているところをクリックで音を置きます。空いているところをドラッグすると、四角でかこんだ音を、まとめて選べます（Shift で選びたす）。音をドラッグで上下に動かせます（選んだ音ぜんぶ）。ダブルクリックか × で消します。');
+    e.hint = h('div', { class: 'cl-hint' }, '空いているところをクリックで音を置きます。空いているところをドラッグすると、四角でかこんだ音を、まとめて選べます（Shift で選びたす）。音をドラッグで上下に動かせます（選んだ音全部）。ダブルクリックか × で消します。');
     e.undo = h('button', { class: 'chip', id: 'cl-undo', title: '元に戻す（Ctrl/⌘ + Z）', onclick: () => this.undo() }, '↶ 戻す');
     e.redo = h('button', { class: 'chip', id: 'cl-redo', title: 'やり直す（Ctrl/⌘ + Shift + Z）', onclick: () => this.redo() }, '↷ やり直す');
     e.del = h('button', { class: 'chip', id: 'cl-del', title: '選んだ音を消す（Delete）', onclick: () => this.removeSelected() }, '選んだ音を消す');
@@ -136,7 +136,7 @@ export class ChordLab {
     e.symbol = h('input', { class: 'pm-name', id: 'cl-symbol', type: 'text', maxlength: String(MAX_SYMBOL), placeholder: 'コード名（構成音から、自動で入ります）', 'aria-label': 'コード名' });
     e.symbol.addEventListener('input', () => { s.symbol = e.symbol.value; s.touched = true; this.renderPanel(); });
     e.symbol.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); this.save(); } ev.stopPropagation(); });
-    e.auto = h('button', { class: 'chip', id: 'cl-auto', title: '構成音から決まる名前にもどす', onclick: () => { s.touched = false; this.recompute(); } }, '自動にする');
+    e.auto = h('button', { class: 'chip', id: 'cl-auto', title: '構成音から決まる名前に戻す', onclick: () => { s.touched = false; this.recompute(); } }, '自動にする');
     e.degree = h('div', { class: 'cl-degree', id: 'cl-degree' });
     e.levels = h('div', { class: 'cl-levels', id: 'cl-levels' });
     e.colors = h('div', { class: 'cl-colors', id: 'cl-colors' });
@@ -225,7 +225,7 @@ export class ChordLab {
     const box = clear(e.cands);
     if (!this.cands.length) box.append(h('div', { class: 'cl-none' }, s.notes.length ? `音を${MIN_TONES}つ以上、置くと、名前の候補が出ます` : 'ピアノロールに音を置くと、名前の候補が出ます'));
     this.cands.forEach((c, i) => box.append(h('button', { class: `cl-cand${i === s.candIndex ? ' on' : ''}`, type: 'button', dataset: { index: String(i) }, title: `ルート: ${c.slash ? c.symbol.split('/')[0] : c.symbol}`, onclick: () => { s.candIndex = i; if (!s.touched) s.symbol = c.symbol; this.render(); } },
-      h('b', {}, c.symbol), h('small', {}, `${c.name}${i === 0 ? '（いちばん自然な読み方）' : ''}`))));
+      h('b', {}, c.symbol), h('small', {}, `${c.name}${i === 0 ? '（一番自然な読み方）' : ''}`))));
     // コード名
     if (document.activeElement !== e.symbol) e.symbol.value = s.symbol || '';
     e.auto.disabled = !s.touched;
@@ -233,8 +233,8 @@ export class ChordLab {
     // レベル
     const lv = clear(e.levels);
     [null, 1, 2, 3, 4, 5].forEach((n) => lv.append(h('button', { class: `chip seg${s.level === n ? ' on' : ''}`, type: 'button', dataset: { level: n === null ? '' : String(n) },
-      title: n === null ? 'レベルを決めない（Lv.5 のあとの「自作」の段に並びます）' : `Lv.${n} の段に入ります`, onclick: () => { s.level = n; this.renderPanel(); } }, n === null ? '未設定' : `Lv.${n}`)));
-    lv.append(h('small', { class: 'cl-lvnote' }, s.level === null ? `いまは「自作」の段（Lv.5 の右）${s.from && s.from.level ? `。もとの駒は Lv.${s.from.level} ですが、同じ段には入れません` : ''}` : '高いレベルのコードを使うと「コードの難しさ」の加点がつきます'));
+      title: n === null ? 'レベルを決めない（Lv.5 の後の「自作」の段に並びます）' : `Lv.${n} の段に入ります`, onclick: () => { s.level = n; this.renderPanel(); } }, n === null ? '未設定' : `Lv.${n}`)));
+    lv.append(h('small', { class: 'cl-lvnote' }, s.level === null ? `今は「自作」の段（Lv.5 の右）${s.from && s.from.level ? `。もとの駒は Lv.${s.from.level} ですが、同じ段には入れません` : ''}` : '高いレベルのコードを使うと「コードの難しさ」の加点がつきます'));
     // 色
     const cb = clear(e.colors);
     cb.append(h('button', { class: `cl-sw auto${s.color === null ? ' on' : ''}`, type: 'button', title: '働きの色（トニック系=黄・広がり=青・緊張=赤・色づけ=紫）', onclick: () => { s.color = null; this.renderPanel(); } }, '自動'));

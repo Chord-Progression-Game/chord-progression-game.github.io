@@ -114,6 +114,6 @@ export function pickLines(delta, max = 3) {
 // 行の、ことば（「なくなった」「ふえた」「へった」。新しく決まったときは、コンボ・くり返しの倍率）。画面の行の、小さな添え書きに使う
 export function changeText(it) {
   if (it.change === 'gone') return 'なくなった';
-  if (it.change === 'changed' && it.kind !== 'other') return it.note ? it.note : (it.points > 0 ? 'ふえた' : 'へった');
+  if (it.change === 'changed' && it.kind !== 'other') return it.note ? it.note : (it.points > 0 ? '増えた' : 'へった');
   return it.note || '';
 }

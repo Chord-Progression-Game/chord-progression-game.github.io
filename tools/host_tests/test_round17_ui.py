@@ -110,7 +110,7 @@ def scenario_android(ch, port):
     ch.eval("window.__vib.length = 0")
     put(ch, 3, "Ⅵm7")
     calls = vib(ch)
-    ok("① 技が決まった（王道進行）: 駒を置いたコツのあとに、着地の震え（初めての技は、余韻つき）が出る", calls[:1] == [PLACE] and FIRST in calls and WARN not in calls, str(calls))
+    ok("① 技が決まった（王道進行）: 駒を置いたコツの後に、着地の震え（初めての技は、余韻つき）が出る", calls[:1] == [PLACE] and FIRST in calls and WARN not in calls, str(calls))
     ok("① 着地の震えは、駒を置いたコツより、あとに出る（上書きされない）", calls.index(FIRST) > 0, str(calls))
     # --- 2回目の技（図鑑に載っている技）は、余韻なし
     ch.eval("__app.game.clear()")
@@ -129,7 +129,7 @@ def scenario_android(ch, port):
     ch.eval("window.__vib.length = 0")
     put(ch, 0, "Ⅴ7")
     calls = vib(ch)
-    ok("① 1番の Ⅴ7（「？」）: 駒を置いたコツのあとに、にぶい2回（38・56・38）", calls[:1] == [PLACE] and calls[-1] == WARN, str(calls))
+    ok("① 1番の Ⅴ7（「？」）: 駒を置いたコツの後に、にぶい2回（38・56・38）", calls[:1] == [PLACE] and calls[-1] == WARN, str(calls))
     # --- 指・マウスの操作でないとき（プリセット・デモ・実機の盤・復元）は、震えない
     ch.eval("__app.game.clear()")
     time.sleep(0.6)
@@ -150,15 +150,15 @@ def scenario_android(ch, port):
     r = jeval(ch, "(() => { const b = document.querySelector('#vm-haptics'); if (!b) return null; const bb = b.getBoundingClientRect(), m = document.querySelector('#volmenu'), mb = m.getBoundingClientRect(); return { text: b.textContent, pressed: b.getAttribute('aria-pressed'), h: bb.height, w: bb.width, inside: bb.left >= mb.left - 0.5 && bb.right <= mb.right + 0.5, noScroll: m.scrollWidth <= m.clientWidth + 1, label: !!document.querySelector('.vm-hapticsrow .vm-label') && document.querySelector('.vm-hapticsrow .vm-label').textContent }; })()")
     ok("③ 音量のメニューに「振動」の行がある（ON・押されている）", r is not None and r["text"] == "ON" and r["pressed"] == "true" and r["label"] == "振動", str(r))
     ok("③ 振動のボタンは、指で押せる大きさ（高さ 28px 以上）・メニューの幅に収まる（はみ出さない）", r is not None and r["h"] >= 28 and r["inside"] and r["noScroll"], str(r))
-    ok("③ 「ためす」ボタンがある（ON のあいだは押せる・押しやすい大きさ）", jeval(ch, "(() => { const b = document.querySelector('#vm-haptics-test'); return !!b && !b.disabled && b.getBoundingClientRect().height >= 28; })()") is True, "")
+    ok("③ 「試す」ボタンがある（ON の間は押せる・押しやすい大きさ）", jeval(ch, "(() => { const b = document.querySelector('#vm-haptics-test'); return !!b && !b.disabled && b.getBoundingClientRect().height >= 28; })()") is True, "")
     ch.eval("window.__vib.length = 0")
     ch.eval("document.querySelector('#vm-haptics-test').click()")
     time.sleep(0.3)
-    check("③ 「ためす」: 3回の震え（ステージクリアと同じ。16・44・16・44・70）が出る", vib(ch), [CLEAR])
+    check("③ 「試す」: 3回の震え（ステージクリアと同じ。16・44・16・44・70）が出る", vib(ch), [CLEAR])
     ch.eval("window.__vib.length = 0")
     ch.eval("document.querySelector('#vm-haptics').click()")
     time.sleep(0.3)
-    ok("③ OFF にすると、「ためす」は押せない", jeval(ch, "document.querySelector('#vm-haptics-test').disabled") is True, "")
+    ok("③ OFF にすると、「試す」は押せない", jeval(ch, "document.querySelector('#vm-haptics-test').disabled") is True, "")
     r = jeval(ch, "[document.querySelector('#vm-haptics').textContent, document.querySelector('#vm-haptics').getAttribute('aria-pressed'), __app.save.haptics, __app.haptics.enabled, JSON.parse(localStorage.getItem('chordlines.v1')).haptics]")
     check("③ OFF にする: ボタン・設定・保存が、OFF になる", r, ["OFF", "false", False, False, False])
     check("③ OFF にしたとき、震えているのを止める（vibrate(0)）", vib(ch), [0])
@@ -167,13 +167,13 @@ def scenario_android(ch, port):
     time.sleep(0.5)
     ch.eval("window.__vib.length = 0")
     put(ch, 0, "ⅣM7")
-    check("③ OFF のあいだは、駒を置いても、震えない", vib(ch), [])
+    check("③ OFF の間は、駒を置いても、震えない", vib(ch), [])
     open_volume(ch)
     ch.eval("document.querySelector('#vm-haptics').click()")
     time.sleep(0.3)
-    check("③ ON にもどす: 1回、確かめの震え（24ミリ秒）", vib(ch), [TEST])
+    check("③ ON に戻す: 1回、確かめの震え（24ミリ秒）", vib(ch), [TEST])
     r = jeval(ch, "[document.querySelector('#vm-haptics').textContent, __app.save.haptics]")
-    check("③ ON にもどした: ボタンも ON", r, ["ON", True])
+    check("③ ON に戻した: ボタンも ON", r, ["ON", True])
     # --- 読み込み直しても、同じ（OFF にして、保存したものが、残る）
     ch.eval("document.querySelector('#vm-haptics').click()")        # OFF
     time.sleep(0.3)
@@ -245,7 +245,7 @@ def scenario_iphone(ch, port):
     ok("⑥ iPhone: 駒を置いても、技が決まっても、エラーにならず、遊べる", ch.eval("__app.game.board.slice(0, 4).every((x) => x !== null)") is True, "")
     open_volume(ch)
     check("⑥ iPhone: 音量のメニューに、振動の行が出ない（使えないものは、見せない）", ch.eval("!!document.querySelector('#vm-haptics')"), False)
-    ok("⑥ iPhone: 音量のメニューは、ふつうに開いて、3本のバーがある", ch.eval("document.querySelectorAll('#volmenu .vm-slider').length") == 3, "")
+    ok("⑥ iPhone: 音量のメニューは、普通に開いて、3本のバーがある", ch.eval("document.querySelectorAll('#volmenu .vm-slider').length") == 3, "")
     check("iPhone ページのエラー", ch.eval("JSON.stringify(window.__errors || [])"), "[]")
 
 
@@ -292,7 +292,7 @@ def scenario_ios_experiment(ch, port):
     tx, ty = center(ch, "#vm-haptics-test")
     ch.tap(tx, ty)                                                     # 本物の指のタップ（プログラムの click() は、指の操作として、数えない）
     time.sleep(0.6)
-    check("⑦ 「ためす」（ボタンを指で押した操作の中）: 3回、切りかわる（16・44・16・44・70 = 3つの震え）", ch.eval("window.__ticks"), 3)
+    check("⑦ 「試す」（ボタンを指で押した操作の中）: 3回、切りかわる（16・44・16・44・70 = 3つの震え）", ch.eval("window.__ticks"), 3)
     ch.eval("document.querySelector('#vm-haptics').click()")        # OFF
     time.sleep(0.3)
     close_volume(ch)

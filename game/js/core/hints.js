@@ -249,11 +249,11 @@ export function suggest(board, table, allowedIds, opts = {}) {
       if (afterDom) for (const x of cands) if (x.chord.rootPc === ii7.rootPc && ['min', 'min7'].includes(x.chord.type) && x.start && x.tier === 1) x.tier = 2;       // 名前のついた進行の「最初」としても出ているが、ドミナントのあとの頭では、おすすめにしない（Ⅴ-Ⅰ・偽終止などの流れを先に）
       if (!has || has.tier > 1) {
         addFlow({ chord: ii7, tier: afterDom ? 2 : 1, score: afterDom ? 150 : 900, pattern: null, gain: 0, flow: true, level: ii7Level,
-          reason: `${ii7.name} は、進行の頭によく使われる和音。このあと Ⅴ7 → ⅠM7 とつなげると『ツーファイブワン』になる` });
+          reason: `${ii7.name} は、進行の頭によく使われる和音。この後 Ⅴ7 → ⅠM7 とつなげると『ツーファイブワン』になる` });
       }
     } else if (!has && cursor <= PHRASE * 2 - 2 && (!prevChord || prevChord.fn === 'T' || prevChord.fn === 'SD') && (levelOf(ii7) ?? 1) >= 1) {
       addFlow({ chord: ii7, tier: 2, score: 170, pattern: null, gain: 0, flow: true, level: ii7Level,
-        reason: `${ii7.name} は、よく使われる和音（サブドミナントの代表）。このあと Ⅴ7 → Ⅰ とつなげると『ツーファイブワン』になる` });
+        reason: `${ii7.name} は、よく使われる和音（サブドミナントの代表）。この後 Ⅴ7 → Ⅰ とつなげると『ツーファイブワン』になる` });
     }
   }
 

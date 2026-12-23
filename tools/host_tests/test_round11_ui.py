@@ -60,7 +60,7 @@ def mix_scenario(ch, label, touch=False):
     sliders = json.loads(ch.eval("JSON.stringify([...document.querySelectorAll('#volmenu .vm-slider')].map((e) => [e.id, e.value]))"))
     check("%s: バーは3本（全体・ドラム・バッキング）。ドラム・バッキングは、はじめ 50%%" % label, sliders, [["vm-slider", "50"], ["vm-drums", "50"], ["vm-backing", "50"]])
     check("%s: 見出しの文字（ドラム・バッキング・全体）" % label, ch.eval("[...document.querySelectorAll('#volmenu .vm-row:not(.vm-hapticsrow) .vm-label')].map((e) => e.textContent)"), ["全体", "ドラム", "バッキング"])       # 振動の行（指で遊ぶ端末で、vibrate があるときだけ出る。test_round17_ui.py）は、数えない
-    check("%s: 「標準にもどす」は、すでに標準なので、押せない" % label, ch.eval("document.querySelector('#vm-mixreset').disabled"), True)
+    check("%s: 「標準に戻す」は、すでに標準なので、押せない" % label, ch.eval("document.querySelector('#vm-mixreset').disabled"), True)
     g = gains(ch)
     check("%s: エンジンの通り道は、標準（ドラム・バッキングとも 倍率 1。試聴・メロディ・効果音は別）" % label, [near(g["drums"], 1, 0.01), near(g["backing"], 1, 0.01)], [True, True])
     # 範囲に、全部見える（スマホは、画面の下から出るシート）
@@ -77,7 +77,7 @@ def mix_scenario(ch, label, touch=False):
     check("%s: メニューの数字・保存" % label, [ch.eval("document.querySelector('#vm-drums-readout').textContent") == "%d%%" % mix["drums"], json.loads(ch.eval("localStorage.getItem('chordlines.v1')"))["mix"] == mix, ch.eval("document.querySelector('#vm-readout').textContent")], [True, True, "50%"])
     g = gains(ch)
     check("%s: エンジン: ドラムの通り道だけが、小さくなる（倍率 約 0.5）。バッキング・全体は、そのまま %s %s" % (label, mix, g), [near(g["drums"], mix["drums"] / 50), near(g["backing"], 1, 0.01), ch.eval("__app.save.volume")], [True, True, 50])
-    check("%s: 「標準にもどす」が、押せるようになる" % label, ch.eval("document.querySelector('#vm-mixreset').disabled"), False)
+    check("%s: 「標準に戻す」が、押せるようになる" % label, ch.eval("document.querySelector('#vm-mixreset').disabled"), False)
     # バッキングのバー
     if touch:
         ch.eval("(() => { const e = document.querySelector('#vm-backing'); e.value = 80; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); })()")
@@ -95,8 +95,8 @@ def mix_scenario(ch, label, touch=False):
     # 「標準にもどす」
     ch.eval("document.querySelector('#vm-mixreset').click()"); time.sleep(0.4)
     g = gains(ch)
-    check("%s: 「標準にもどす」→ 両方 50%%（全体の音量は、そのまま）。バー・数字・エンジン" % label, [json.loads(ch.eval("JSON.stringify(__app.save.mix)")), ch.eval("[document.querySelector('#vm-drums').value, document.querySelector('#vm-backing').value, document.querySelector('#vm-drums-readout').textContent, document.querySelector('#vm-backing-readout').textContent]"), near(g["drums"], 1, 0.01) and near(g["backing"], 1, 0.01), ch.eval("__app.save.volume")], [{"drums": 50, "backing": 50}, ["50", "50", "50%", "50%"], True, 50])
-    check("%s: 「標準にもどす」のあと、ボタンは、また押せない" % label, ch.eval("document.querySelector('#vm-mixreset').disabled"), True)
+    check("%s: 「標準に戻す」→ 両方 50%%（全体の音量は、そのまま）。バー・数字・エンジン" % label, [json.loads(ch.eval("JSON.stringify(__app.save.mix)")), ch.eval("[document.querySelector('#vm-drums').value, document.querySelector('#vm-backing').value, document.querySelector('#vm-drums-readout').textContent, document.querySelector('#vm-backing-readout').textContent]"), near(g["drums"], 1, 0.01) and near(g["backing"], 1, 0.01), ch.eval("__app.save.volume")], [{"drums": 50, "backing": 50}, ["50", "50", "50%", "50%"], True, 50])
+    check("%s: 「標準に戻す」の後、ボタンは、また押せない" % label, ch.eval("document.querySelector('#vm-mixreset').disabled"), True)
     check("%s: JS のエラーがない" % label, ch.eval("JSON.stringify(window.__errors || [])"), "[]")
 
 
@@ -125,7 +125,7 @@ def tray_info(ch, name):
 
 
 def level_migration(ch, port):
-    """ 以前の版で保存した、レベルつきの自作コードは、「自作」の段に移る。移したあとに、自分で決めたレベルは、残る """
+    """ 以前の版で保存した、レベルつきの自作コードは、「自作」の段に移る。移した後に、自分で決めたレベルは、残る """
     old = {
         "cleared": {}, "chordbook": {"custom": [
             {"id": 200, "notes": [55, 59, 62, 65, 69], "rootPc": 7, "symbol": "G9", "name": "Ⅴ9", "level": 2, "color": None, "shape": "auto", "at": 1},
@@ -143,7 +143,7 @@ def level_migration(ch, port):
     open_game(ch, port, audio=False)
     ch.eval("__app.startStage(__free(), 'free')"); time.sleep(1.0)
     a2 = tray_info(ch, "Ⅴ9")
-    check("あとから決めたレベル（Ⅴ9 を Lv.3）は、読み込み直しても残る（Lv.3 の段に入る）。もう移さない", [a2["level"], "Lv.3" in a2["pos"], a2["i"] > a2["pos"].get("Lv.3", 10 ** 6) and a2["i"] < a2["pos"].get("Lv.4", a2["pos"].get("Lv.5", 10 ** 6))], [3, True, True])
+    check("後から決めたレベル（Ⅴ9 を Lv.3）は、読み込み直しても残る（Lv.3 の段に入る）。もう移さない", [a2["level"], "Lv.3" in a2["pos"], a2["i"] > a2["pos"].get("Lv.3", 10 ** 6) and a2["i"] < a2["pos"].get("Lv.4", a2["pos"].get("Lv.5", 10 ** 6))], [3, True, True])
     check("JS のエラーがない（移行）", ch.eval("JSON.stringify(window.__errors || [])"), "[]")
 
 

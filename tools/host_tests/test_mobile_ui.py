@@ -73,7 +73,7 @@ def main():
             ch.eval("document.body.classList.add('guide-open')"); time.sleep(0.3)             # ガイドの欄（シート）を、開く（チャレンジステージの始まりでは、開く。チュートリアルでは、スライドに置きかえた）
             check("縦持ち: ガイドの欄（シート）を開くと、表示される", ch.eval("getComputedStyle(document.querySelector('#guide')).display"), "block")
             ch.eval("document.querySelector('#guide-toggle').click()"); time.sleep(0.4)
-            check("縦持ち: シートの「−」で、ガイドがとじる", ch.eval("[document.body.classList.contains('guide-open'), getComputedStyle(document.querySelector('#guide')).display]"), [False, "none"])
+            check("縦持ち: シートの「−」で、ガイドが閉じる", ch.eval("[document.body.classList.contains('guide-open'), getComputedStyle(document.querySelector('#guide')).display]"), [False, "none"])
             check("縦持ち: 技の一覧・理由は、ふだんしまってある（得点だけ見える）", ch.eval("[getComputedStyle(document.querySelector('#trick-list')).display, document.querySelector('#score-num').getBoundingClientRect().top > 0]"), ["none", True])
             # ---- フリープレイ ----
             ch.eval("__app.startStage(__free(), 'free')"); time.sleep(0.8)
@@ -87,7 +87,7 @@ def main():
             check("タップ: 駒を選ぶ（持ち上げの印）。盤には置かない", ch.eval("[__app.input.armed, __app.game.board.every((x) => x === null)]"), [v7, True])
             sx, sy = ch.eval("(() => { const p = __app.scene.slotToScreen(2, 0.4); return [p.x, p.y]; })()")
             ch.tap(sx, sy); time.sleep(0.5)
-            check("タップ: つづけて盤をタップ（3番）で、置ける", ch.eval("[__app.game.board[2], __app.input.armed]"), [v7, None])
+            check("タップ: 続けて盤をタップ（3番）で、置ける", ch.eval("[__app.game.board[2], __app.input.armed]"), [v7, None])
             # ---- ダブルタップで、次の場所 ----
             ch.eval("__app.game.clear()"); time.sleep(0.2)
             for name in ("Ⅰ", "Ⅵm"):
@@ -109,7 +109,7 @@ def main():
             ch.eval("__app.game.clear()"); time.sleep(0.2)
             x, y = card_xy(ch, cid(ch, "Ⅴ7"))
             ch.touch_event("touchStart", [(x, y)]); time.sleep(0.75); ch.touch_event("touchEnd", []); time.sleep(0.4)
-            check("長押し: 右クリックと同じメニュー（これをもとに自作コードをつくる）が出る。駒は、選ばれない", ch.eval("[!document.querySelector('#chordmenu').classList.contains('hidden'), [...document.querySelectorAll('#chordmenu .cm-item')].map((e) => e.textContent), __app.input.armed]"), [True, ["これをもとに自作コードをつくる"], None])
+            check("長押し: 右クリックと同じメニュー（これをもとに自作コードを作る）が出る。駒は、選ばれない", ch.eval("[!document.querySelector('#chordmenu').classList.contains('hidden'), [...document.querySelectorAll('#chordmenu .cm-item')].map((e) => e.textContent), __app.input.armed]"), [True, ["これをもとに自作コードを作る"], None])
             ch.eval("document.querySelectorAll('#chordmenu .cm-item')[0].click()"); time.sleep(0.6)
             check("長押し → 編集: 編集画面が開く。全画面（横にはみ出さない）", ch.eval("[__app.state, document.documentElement.scrollWidth <= window.innerWidth + 1, document.querySelector('.cl-card').getBoundingClientRect().width >= window.innerWidth - 1]"), ["chordlab", True, True])
             # ---- 編集画面: タップで音を置く・ダブルタップで消す ----
@@ -137,9 +137,9 @@ def main():
             check("技の枠をタップ: 詳細が開く（枠より、少し外側を押しても、当たる）。全画面・横にはみ出さない", ch.eval("[__app.state, document.querySelector('.td-card').getBoundingClientRect().width >= window.innerWidth - 1, document.documentElement.scrollWidth <= window.innerWidth + 1]"), ["trickdetail", True, True])
             ch.eval("document.querySelector('#td-close').click()"); time.sleep(0.4)
             ch.tap(*center(ch, '#btn-side-toggle')); time.sleep(0.5)
-            check("「技 ▾」: タップで、技の一覧が開く / もう一度でとじる", ch.eval("[document.body.classList.contains('side-open'), getComputedStyle(document.querySelector('#trick-list')).display, document.querySelector('#btn-side-toggle').textContent]"), [True, "flex", "技 ▴"])
+            check("「技 ▾」: タップで、技の一覧が開く / もう一度で閉じる", ch.eval("[document.body.classList.contains('side-open'), getComputedStyle(document.querySelector('#trick-list')).display, document.querySelector('#btn-side-toggle').textContent]"), [True, "flex", "技 ▴"])
             ch.tap(*center(ch, '#btn-side-toggle')); time.sleep(0.3)
-            check("「技 ▴」: もう一度でとじる", ch.eval("document.body.classList.contains('side-open')"), False)
+            check("「技 ▴」: もう一度で閉じる", ch.eval("document.body.classList.contains('side-open')"), False)
             ch.eval("document.querySelector('#btn-presets').click()"); time.sleep(0.5)
             check("プリセット（縦持ち）: 全画面・横にはみ出さない", ch.eval("[document.querySelector('.preset-card').getBoundingClientRect().width >= window.innerWidth - 1, document.documentElement.scrollWidth <= window.innerWidth + 1]"), [True, True])
             ch.eval("__app.presetMenu.close()"); time.sleep(0.3)

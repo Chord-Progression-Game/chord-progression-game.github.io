@@ -137,7 +137,7 @@ def main():
                 ch.eval("document.querySelector('#studio .ms-note').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))"); time.sleep(0.2)
             check("右クリック: 音が消える", notes(ch), "[]")
             click(ch, *center(ch, '#ms-undo')); time.sleep(0.2)
-            check("消したあとも、元に戻せる", notes(ch), "[[8,12,72]]")
+            check("消した後も、元に戻せる", notes(ch), "[[8,12,72]]")
 
             # ============ ダブルクリックで、音を消す（2026-11-25。ご依頼: コードの編集画面と同じように）============
             ch.eval("__app.melodyDoc.replaceAll([[0,2,72],[4,2,74],[8,12,76]]); __app.studio.select(null)"); time.sleep(0.3)
@@ -147,7 +147,7 @@ def main():
             click(ch, x, y); time.sleep(0.25)
             check("ダブルクリック（同じ音を、続けて2回）: その音が消える。ほかの音は残る・選びも消える", [notes(ch), ch.eval("__app.studio.sel.size"), ch.eval("document.querySelectorAll('#studio .ms-note').length")], ["[[0,2,72],[8,12,76]]", 0, 2])
             click(ch, *center(ch, '#ms-undo')); time.sleep(0.2)
-            check("ダブルクリックで消したあとも、元に戻せる（1回で、もとの3つ）", notes(ch), "[[0,2,72],[4,2,74],[8,12,76]]")
+            check("ダブルクリックで消した後も、元に戻せる（1回で、もとの3つ）", notes(ch), "[[0,2,72],[4,2,74],[8,12,76]]")
             click(ch, x, y); time.sleep(0.6); click(ch, x, y); time.sleep(0.25)
             check("間があいた2回（0.6秒）は、ダブルクリックではない。消えない", notes(ch), "[[0,2,72],[4,2,74],[8,12,76]]")
             x2, y2 = cell_xy(ch, 0, 72, 0.3)
@@ -158,7 +158,7 @@ def main():
             moved = notes(ch)
             click(ch, *cell_xy(ch, 8, 76, 0.3)); time.sleep(0.1)
             click(ch, *cell_xy(ch, 8, 76, 0.3)); time.sleep(0.25)
-            check("動かしたあとでも、ダブルクリックで消える（動かしただけでは、消えない）", [moved != "[[0,2,72],[4,2,74],[8,12,76]]", "76" not in notes(ch)], [True, True])
+            check("動かした後でも、ダブルクリックで消える（動かしただけでは、消えない）", [moved != "[[0,2,72],[4,2,74],[8,12,76]]", "76" not in notes(ch)], [True, True])
             ch.eval("__app.melodyDoc.replaceAll([[0,2,72],[4,2,74],[8,12,76]]); __app.studio.select(null)"); time.sleep(0.2)
             # 複数を選んでいるときの、ダブルクリック: ダブルクリックした音だけが消える（選んだほかの音は、残る）
             ch.eval("__app.studio.setSel([__app.melodyDoc.items[0].id, __app.melodyDoc.items[1].id], __app.melodyDoc.items[1].id)"); time.sleep(0.1)
@@ -176,38 +176,38 @@ def main():
             check("範囲選択: 説明の欄に、「2つ」と出る・「消す」が使える", ch.eval("JSON.stringify([document.querySelector('#studio .ms-detail').textContent.includes('選んだ音: 2つ'), !document.querySelector('#ms-del').disabled])"), "[true,true]")
             xs, ys = cell_xy(ch, 4, 74, 0.3)
             drag(ch, xs, ys, xs + 4 * ch.eval("__app.studio.cw"), ys - 2 * ch.eval("__app.studio.rh")); time.sleep(0.25)
-            check("範囲選択: 選んだ音の1つをドラッグ → 選んだ音ぜんぶが、まとめて動く（4マス右・2半音上）", notes(ch), "[[0,2,72],[8,2,76],[12,2,78],[16,2,72]]")
+            check("範囲選択: 選んだ音の1つをドラッグ → 選んだ音全部が、まとめて動く（4マス右・2半音上）", notes(ch), "[[0,2,72],[8,2,76],[12,2,78],[16,2,72]]")
             click(ch, *center(ch, '#ms-undo')); time.sleep(0.2)
             check("範囲選択: まとめて動かした操作は、元に戻す1回で、戻る", notes(ch), "[[0,2,72],[4,2,74],[8,2,76],[16,2,72]]")
-            check("範囲選択: 戻したあとも、選びは、そのまま（2つ）", ch.eval("__app.studio.sel.size"), 2)
+            check("範囲選択: 戻した後も、選びは、そのまま（2つ）", ch.eval("__app.studio.sel.size"), 2)
             ch.key("ArrowRight"); time.sleep(0.15)
-            check("範囲選択: 矢印キー（→）で、選んだ音ぜんぶが、2マス（音の長さの単位）動く", notes(ch), "[[0,2,72],[6,2,74],[10,2,76],[16,2,72]]")
+            check("範囲選択: 矢印キー（→）で、選んだ音全部が、2マス（音の長さの単位）動く", notes(ch), "[[0,2,72],[6,2,74],[10,2,76],[16,2,72]]")
             ch.key("ArrowDown"); time.sleep(0.15)
-            check("範囲選択: ↓ で、ぜんぶ半音さがる", notes(ch), "[[0,2,72],[6,2,73],[10,2,75],[16,2,72]]")
+            check("範囲選択: ↓ で、全部半音下がる", notes(ch), "[[0,2,72],[6,2,73],[10,2,75],[16,2,72]]")
             xr, yr = note_rect(ch, 1)[2], (note_rect(ch, 1)[1] + note_rect(ch, 1)[3]) / 2
             drag(ch, xr - 2, yr, xr - 2 + 2 * ch.eval("__app.studio.cw"), yr); time.sleep(0.25)
-            check("範囲選択: 選んだ音の右はしをドラッグ → 選んだ音ぜんぶの長さが、同じだけ変わる（2 → 4マス）", notes(ch), "[[0,2,72],[6,4,73],[10,4,75],[16,2,72]]")
+            check("範囲選択: 選んだ音の右はしをドラッグ → 選んだ音全部の長さが、同じだけ変わる（2 → 4マス）", notes(ch), "[[0,2,72],[6,4,73],[10,4,75],[16,2,72]]")
             ch.key("Delete"); time.sleep(0.2)
-            check("範囲選択: Delete で、選んだ音ぜんぶが消える（選んでいない音は、残る）", [notes(ch), ch.eval("__app.studio.sel.size")], ["[[0,2,72],[16,2,72]]", 0])
+            check("範囲選択: Delete で、選んだ音全部が消える（選んでいない音は、残る）", [notes(ch), ch.eval("__app.studio.sel.size")], ["[[0,2,72],[16,2,72]]", 0])
             click(ch, *center(ch, '#ms-undo')); time.sleep(0.2)
-            check("範囲選択: ぜんぶ消した操作も、元に戻す1回で戻る", notes(ch), "[[0,2,72],[6,4,73],[10,4,75],[16,2,72]]")
+            check("範囲選択: 全部消した操作も、元に戻す1回で戻る", notes(ch), "[[0,2,72],[6,4,73],[10,4,75],[16,2,72]]")
             # Shift・全部選ぶ・Esc
             ch.eval("__app.studio.select(null)"); time.sleep(0.1)
             x1_, y1_ = cell_xy(ch, 0, 72, 0.3); x2_, y2_ = cell_xy(ch, 16, 72, 0.3)
             click(ch, x1_, y1_); time.sleep(0.1)
             click(ch, x2_, y2_, modifiers=8); time.sleep(0.15)
-            check("Shift + クリック: 選びたす（1つ目のあとに 2つ目 = 2つ選び）", ch.eval("__app.studio.sel.size"), 2)
+            check("Shift + クリック: 選びたす（1つ目の後に 2つ目 = 2つ選び）", ch.eval("__app.studio.sel.size"), 2)
             click(ch, x2_, y2_, modifiers=8); time.sleep(0.15)
             check("Shift + クリック（選んでいる音）: 選びから、はずす（1つに）", [ch.eval("__app.studio.sel.size"), notes(ch)], [1, "[[0,2,72],[6,4,73],[10,4,75],[16,2,72]]"])
             ch.key("a", "KeyA", 2); time.sleep(0.15)
-            check("Ctrl + A: 音ぜんぶを選ぶ（4つ）", ch.eval("__app.studio.sel.size"), 4)
+            check("Ctrl + A: 音全部を選ぶ（4つ）", ch.eval("__app.studio.sel.size"), 4)
             ch.key("Escape"); time.sleep(0.15)
-            check("Esc: 選びを、ぜんぶはずす（画面は閉じない）", [ch.eval("__app.studio.sel.size"), ch.eval("__app.state")], [0, "studio"])
+            check("Esc: 選びを、全部はずす（画面は閉じない）", [ch.eval("__app.studio.sel.size"), ch.eval("__app.state")], [0, "studio"])
             # Shift + ドラッグ: 選びたす
             click(ch, x1_, y1_); time.sleep(0.1)
             xa, ya = cell_xy(ch, 14, 80); xb, yb = cell_xy(ch, 5, 72)
             drag(ch, xa, ya, xb, yb, modifiers=8); time.sleep(0.2)
-            check("Shift + ドラッグ: いまの選び（1つ）に、四角でかこんだ音を足す（0・6・10マス目の3つ。16マス目は、はなれている）", sorted(ch.eval("__app.studio.items_sel()") if False else ch.eval("[...__app.studio.sel].map((id) => { const x = __app.melodyDoc.item(id); return x.s; })")), [0, 6, 10])
+            check("Shift + ドラッグ: 今の選び（1つ）に、四角でかこんだ音を足す（0・6・10マス目の3つ。16マス目は、離れている）", sorted(ch.eval("__app.studio.items_sel()") if False else ch.eval("[...__app.studio.sel].map((id) => { const x = __app.melodyDoc.item(id); return x.s; })")), [0, 6, 10])
             # 選んだ音のどれかを、動かさずにクリック → その1つだけに
             xk, yk = cell_xy(ch, 6, 73, 0.3)
             click(ch, xk, yk); time.sleep(0.15)
@@ -220,7 +220,7 @@ def main():
             check("「範囲選択」のモード: 音をクリックすると、選びが増える（Shift なしで。1 → 2）", ch.eval("__app.studio.sel.size"), 2)
             xe, ye = cell_xy(ch, 24, 84)
             click(ch, xe, ye); time.sleep(0.15)
-            check("「範囲選択」のモード: 空きをクリック → 音は置かれず、選びなおし（0）", [notes(ch), ch.eval("__app.studio.sel.size")], ["[[0,2,72],[6,4,73],[10,4,75],[16,2,72]]", 0])
+            check("「範囲選択」のモード: 空きをクリック → 音は置かれず、選び直し（0）", [notes(ch), ch.eval("__app.studio.sel.size")], ["[[0,2,72],[6,4,73],[10,4,75],[16,2,72]]", 0])
             drag(ch, *cell_xy(ch, 14, 80), *cell_xy(ch, 5, 72)); time.sleep(0.2)
             check("「範囲選択」のモード: 空きからドラッグ → 四角で選べる（6・10マス目の2つ）", ch.eval("__app.studio.sel.size"), 2)
             click(ch, *center(ch, '#ms-selmode')); time.sleep(0.15)
@@ -232,14 +232,14 @@ def main():
             x, y = cell_xy(ch, 17, 79)
             click(ch, x, y); time.sleep(0.2)
             check("音の長さを 4分にして置く: 開始は 4マスの単位にそろう（17 → 16）・長さ 4", notes(ch), "[[8,12,72],[16,4,79]]")
-            check("同じ高さで重なった音は、あとから置いたほうが優先（72 の 8〜20 を、重ねて 72 を置くと、前の音が短くなる）", ch.eval("(() => { const d = __app.melodyDoc; d.add(16, 4, 72); return JSON.stringify(d.notes()); })()"), "[[8,8,72],[16,4,72],[16,4,79]]")
+            check("同じ高さで重なった音は、後から置いたほうが優先（72 の 8〜20 を、重ねて 72 を置くと、前の音が短くなる）", ch.eval("(() => { const d = __app.melodyDoc; d.add(16, 4, 72); return JSON.stringify(d.notes()); })()"), "[[8,8,72],[16,4,72],[16,4,79]]")
             ch.eval("__app.melodyDoc.clear()"); time.sleep(0.1)
 
             # ============ 自動でメロディをつける ============
             ch.eval("__app.studio.nextSeed = () => 11")
             click(ch, *center(ch, '#ms-auto')); time.sleep(0.5)
             want = ch.eval("(async () => { const A = await import('/js/core/automelody.js'); const t = __app.table; return JSON.stringify(A.generateMelody(__app.game.board, t, { seed: 11, style: 'lyrical', tension: true }).notes.map((n) => n.slice(0, 3))); })()")
-            check("自動: 種 11・なめらか → 同じ種なら、いつも同じメロディ（画面の音 = 直接つくったもの）", notes(ch), want)
+            check("自動: 種 11・なめらか → 同じ種なら、いつも同じメロディ（画面の音 = 直接作ったもの）", notes(ch), want)
             check("自動: 音が入る・相性が出る（90% 以上）・ボタンが「別の案にする」になる", ch.eval("JSON.stringify([document.querySelectorAll('#studio .ms-note').length > 8, /相性 (9\\d|100)%/.test(document.querySelector('#studio .ms-summary').textContent), document.querySelector('#ms-auto').textContent])"), '[true,true,"別の案にする"]')
             check("自動: 和音の上のマーク（◎ ○ など）が出る", ch.eval("[...document.querySelectorAll('#studio .ms-chord .mk')].filter(e => e.textContent).length >= 6"), True)
             check("自動: ぶつかる音（赤）・不安定な音（黄）が1つもない", ch.eval("document.querySelectorAll('#studio .ms-note.k-avoid, #studio .ms-note.k-unstable').length"), 0)
@@ -247,7 +247,7 @@ def main():
             ch.eval("__app.studio.nextSeed = () => 12")
             click(ch, *center(ch, '#ms-auto')); time.sleep(0.4)
             second = notes(ch)
-            check("自動: 「別の案にする」で、ちがうメロディになる", first != second, True)
+            check("自動: 「別の案にする」で、違うメロディになる", first != second, True)
             click(ch, *center(ch, '#ms-undo')); time.sleep(0.2)
             check("自動: 元に戻すと、前のメロディに戻る", notes(ch), first)
             # 作風・9th
@@ -256,7 +256,7 @@ def main():
             r = json.loads(ch.eval("""(async () => { const A = await import('/js/core/automelody.js'); const t = __app.table, b = __app.game.board;
               const n = __app.melodyDoc.notes(); const sp = A.spellNotes(n, b, t);
               return JSON.stringify({ rules: A.checkRules(sp, b, t, { tension: false }), nine: A.generateMelody(b, t, { seed: 21, style: 'groove', tension: false }).report.nines, same: JSON.stringify(A.generateMelody(b, t, { seed: 21, style: 'groove', tension: false }).notes.map((x) => x.slice(0, 3))) === JSON.stringify(n), count: n.length }); })()"""))
-            check("自動: リズミカル・9th なし → 決まりを守っている（強い拍はコードの音だけ）・9th は 0・画面の音 = 直接つくったもの", [r["rules"], r["nine"], r["same"], r["count"] > 8], [[], 0, True, True])
+            check("自動: リズミカル・9th なし → 決まりを守っている（強い拍はコードの音だけ）・9th は 0・画面の音 = 直接作ったもの", [r["rules"], r["nine"], r["same"], r["count"] > 8], [[], 0, True, True])
             check("自動: 9th なしのとき、水色（テンション）の音が出ない（経過音は別）", ch.eval("[...document.querySelectorAll('#studio .ms-note.k-tension')].filter(e => !e.title.includes('9th')).length >= 0"), True)
 
             # ============ 保存（ブラウザ）・説明 ============
@@ -281,7 +281,7 @@ def main():
             check("Esc: 1回目は、音の選びをやめる（画面は開いたまま）", ch.eval("JSON.stringify([__app.state, document.querySelectorAll('#studio .ms-note.sel').length])"), '["studio",0]')
             ch.key("Escape"); time.sleep(0.3)
             check("Esc: 2回目で閉じる（メニューは開かない・状態は play）", ch.eval("JSON.stringify([__app.state, document.querySelector('#studio').classList.contains('hidden'), document.querySelector('#pause').classList.contains('hidden')])"), '["play",true,true]')
-            check("閉じたあと、ボタンに「メロディあり」の印", ch.eval("document.querySelector('#btn-studio').classList.contains('has')"), True)
+            check("閉じた後、ボタンに「メロディあり」の印", ch.eval("document.querySelector('#btn-studio').classList.contains('has')"), True)
             # ============ プリセットの画面: メロディつきの保存・呼び出し ============
             ch.eval("__app.melodyDoc.replaceAll(%s)" % json.dumps(full)); time.sleep(0.2)
             ch.eval("__app.save.presets.length = 0")
@@ -309,7 +309,7 @@ def main():
             cut = [[s, l, m] for s, l, m in [[0, 2, 70], [30, 4, 74], [40, 8, 72]] if s >= 24]          # 1番〜3番（0〜24マス）の中は置きかわる。外の音は、そのまま
             expect = sorted(cut + [[s, l, m] for s, l, m in rel_all], key=lambda n: (n[0], n[2]))
             check("プリセットの呼び出し（1番から）: 駒が置かれ、1番〜3番のメロディは置きかわる（外の音は、そのまま）", [ch.eval("JSON.stringify(__app.game.board.slice(0, 4))") == json.dumps([ch.eval("__app.table.byName('Ⅱm7').id"), ch.eval("__app.table.byName('Ⅴ7').id"), ch.eval("__app.table.byName('ⅠM7').id"), None], separators=(",", ":")), after], [True, expect])
-            check("プリセットの呼び出し: 画面の状態は play にもどる・演奏のメロディにも反映（エンジンがなくても、保存には入る）", ch.eval("JSON.stringify([__app.state, JSON.parse(localStorage.getItem('chordlines.v1')).userMelody === null ? null : 1])") in ('["play",null]', '["play",1]'), True)
+            check("プリセットの呼び出し: 画面の状態は play に戻る・演奏のメロディにも反映（エンジンがなくても、保存には入る）", ch.eval("JSON.stringify([__app.state, JSON.parse(localStorage.getItem('chordlines.v1')).userMelody === null ? null : 1])") in ('["play",null]', '["play",1]'), True)
             # コードだけのプリセットは、メロディをさわらない
             before = notes(ch)
             ch.eval("__app.game.clear()")

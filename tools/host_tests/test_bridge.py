@@ -61,7 +61,7 @@ check("All Notes Off", mb.split_messages([0xB0, 123, 0]), [[0xB0, 123, 0]])
 check("ノートオフ", mb.split_messages([0x80, 48, 0]), [[0x80, 48, 0]])
 check("途切れたメッセージは捨てる", mb.split_messages([0x90, 48, 80, 0x90, 52]), [[0x90, 48, 80]])
 check("状態バイトのないデータは捨てる", mb.split_messages([48, 80]), [])
-check("プログラムチェンジのあとに和音", mb.split_messages([0xC0, 0, 0x90, 60, 80]), [[0xC0, 0], [0x90, 60, 80]])
+check("プログラムチェンジの後に和音", mb.split_messages([0xC0, 0, 0x90, 60, 80]), [[0xC0, 0], [0x90, 60, 80]])
 check("空", mb.split_messages([]), [])
 try:
     mb.split_messages([300])
@@ -75,14 +75,14 @@ check("C++側の和音ONの行", mb.split_messages(mb.parse_bridge_line("~M 90 3
 
 # ---- ドラム（チャンネル10）の送り先 ----
 mixed = [[0x90, 48, 80], [0x99, 36, 100], [0x89, 36, 0], [0xC0, 0], [0xB9, 123, 0]]
-check("merge: 全部ふつうのポート", mb.route_messages(mixed, "merge"), [(0, m) for m in mixed])
+check("merge: 全部普通のポート", mb.route_messages(mixed, "merge"), [(0, m) for m in mixed])
 check("split: チャンネル10 だけドラムのポート", mb.route_messages(mixed, "split"),
       [(0, [0x90, 48, 80]), (1, [0x99, 36, 100]), (1, [0x89, 36, 0]), (0, [0xC0, 0]), (1, [0xB9, 123, 0])])
 check("off: チャンネル10 は捨てる", mb.route_messages(mixed, "off"), [(0, [0x90, 48, 80]), (0, [0xC0, 0])])
 check("PANIC は ch1 と ch10", mb.PANIC_MESSAGES, [[0xB0, 123, 0], [0xB9, 123, 0]])
 
 # ---- ファイルのコマンド（!load）----
-check("コメントと空行は飛ばす", mb.parse_command_file("# メモ\n\nDRUM COPY 2 11\n  DRUM SET 11 K x...x...x...x...  \n#あとで\nBACKING 6\n"),
+check("コメントと空行は飛ばす", mb.parse_command_file("# メモ\n\nDRUM COPY 2 11\n  DRUM SET 11 K x...x...x...x...  \n#後で\nBACKING 6\n"),
       ["DRUM COPY 2 11", "DRUM SET 11 K x...x...x...x...", "BACKING 6"])
 check("空のファイル", mb.parse_command_file(""), [])
 check("Windows の改行", mb.parse_command_file("BPM 100\r\nKEY D\r\n"), ["BPM 100", "KEY D"])
@@ -97,16 +97,16 @@ def feed_all(editor, text):
 ed = mb.LineEditor()
 check("行の最初の + は、すぐ送る", ed.feed("+"), [("key", "+")])
 check("行の最初の ] [ - も", [ed.feed(c) for c in "][-"], [[("key", "]")], [("key", "[")], [("key", "-")]])
-check("行の途中の + は、ふつうの文字", feed_all(ed, "KEY +1"),
+check("行の途中の + は、普通の文字", feed_all(ed, "KEY +1"),
       [("echo", c) for c in "KEY +1"])
 check("Enter で1行になる", ed.feed("\r"), [("line", "KEY +1")])
-check("Enter のあとは、また最初の1文字", ed.feed("+"), [("key", "+")])
+check("Enter の後は、また最初の1文字", ed.feed("+"), [("key", "+")])
 check("Enter だけの空行", ed.feed("\n"), [("line", "")])
 ed = mb.LineEditor()
 feed_all(ed, "BPM 9")
 check("バックスペースで1文字消す", ed.feed("\x7f"), [("erase", 1)])
 feed_all(ed, "8")
-check("消したあとの行（9 を消して 8 を打った）", ed.feed("\r"), [("line", "BPM 8")])
+check("消した後の行（9 を消して 8 を打った）", ed.feed("\r"), [("line", "BPM 8")])
 check("空のときのバックスペースは何もしない", ed.feed("\x7f"), [])
 feed_all(ed, "DRUM NAME 11 あい")
 check("全角文字は2桁ぶん消す", ed.feed("\x7f"), [("erase", 2)])
@@ -116,7 +116,7 @@ feed_all(ed, "A")
 check("行があるとき Ctrl+D は無視", ed.feed("\x04"), [])
 ed = mb.LineEditor()
 check("矢印キー（ESC [ A）は読み捨てる", feed_all(ed, "\x1b[A"), [])
-check("矢印キーのあとも、ふつうに入力できる", feed_all(ed, "ab"), [("echo", "a"), ("echo", "b")])
+check("矢印キーの後も、普通に入力できる", feed_all(ed, "ab"), [("echo", "a"), ("echo", "b")])
 check("その他の制御文字は無視", ed.feed("\x01"), [])
 check("日本語の入力", feed_all(mb.LineEditor(), "あ"), [("echo", "あ")])
 check("全角は2桁", mb.char_width("あ"), 2)
@@ -221,7 +221,7 @@ try:
     got = []
     while not received.empty():
         got.append(received.get()[1])
-    check("壊れた行のあとも、次の行は処理される", got[-1] if got else None, [0x90, 0x3C, 0x50])
+    check("壊れた行の後も、次の行は処理される", got[-1] if got else None, [0x90, 0x3C, 0x50])
 
     # ブリッジに打った文字が、ESP32 に届く
     proc.stdin.write("BPM 90\n".encode("utf-8"))
@@ -358,7 +358,7 @@ try:
     fb.type("BPM 90\r")
     check("端末入力: 打った行は Enter で届く", fb.read_serial(0.6), "BPM 90\n")
     fb.type("KEY +1\r")
-    check("端末入力: 行の途中の + は、ふつうの文字", fb.read_serial(0.6), "KEY +1\n")
+    check("端末入力: 行の途中の + は、普通の文字", fb.read_serial(0.6), "KEY +1\n")
     fb.type("BPM 9\x7f8\r")
     check("端末入力: バックスペースで直せる", fb.read_serial(0.6), "BPM 8\n")
     fb.type("\x1b[A\x1b[BSTATUS\r")
@@ -436,8 +436,8 @@ finally:
 fb = FakeBoard("BridgeTestControl")
 try:
     check("操作: 起動した", fb.wait_ready(), True)
-    check("PING: ESP32 の起動の合図([READY])のすぐあとに、PING が届く（駒の最初の読み取りより前に、ブザーを止められる）", fb.pings >= 1, True)
-    check("PING: そのあとも、約1秒ごとに届く", fb.read_serial(2.6, keep_ping=True).count("PING\n") >= 2, True)
+    check("PING: ESP32 の起動の合図([READY])のすぐ後に、PING が届く（駒の最初の読み取りより前に、ブザーを止められる）", fb.pings >= 1, True)
+    check("PING: その後も、約1秒ごとに届く", fb.read_serial(2.6, keep_ping=True).count("PING\n") >= 2, True)
     m = _re.search(r"(http://127\.0\.0\.1:\d+)/(?=\s)", fb.read_screen(0.3))
     base_url = m.group(1) if m else None
 
@@ -493,7 +493,7 @@ try:
     hr.readline()
     check("状態の行(~S)も、画面に即時に流れる（type=state・bpm・step・順番号つき）", (st_ev["type"], st_ev["s"]["bpm"], st_ev["s"]["step"], st_ev["seq"] > ev["seq"]), ("state", 100, 0, True))
     check("状態の行: ESP32 の行から画面への配信まで 150ms 未満（%.1f ms）" % (state_latency * 1000), state_latency < 0.15, True)
-    check("合図: そのあとに届いた STATE のほうが新しければ、そちらの step(0)になる", get_json("/api/state")["s"]["step"], 0)
+    check("合図: その後に届いた STATE のほうが新しければ、そちらの step(0)になる", get_json("/api/state")["s"]["step"], 0)
     os.write(fb.master, b"~T -1\r\n")
     ev2 = _json.loads(hr.readline()[len(b"data: "):].decode("utf-8"))
     check("合図: 停止(-1)は playing=0 で届く・順番号が増える", (ev2["step"], ev2["playing"], ev2["seq"] > ev["seq"]), (-1, 0, True))
@@ -508,7 +508,7 @@ try:
     fb.read_serial(0.3)
     check("操作: BPM を受け付ける", post_json("/api/control", {"action": "bpm", "value": 130})["ok"], True)
     got = fb.read_serial(0.6)
-    check("操作: すぐ（待たずに）ESP32 に届く。そのあと、すぐ状態も読み直す", got.startswith("BPM 130\n") and "STATE\n" in got, True)
+    check("操作: すぐ（待たずに）ESP32 に届く。その後、すぐ状態も読み直す", got.startswith("BPM 130\n") and "STATE\n" in got, True)
     post_json("/api/control", {"action": "drum", "value": 5})
     post_json("/api/control", {"action": "key", "value": "Eb"})
     got = fb.read_serial(0.6)
@@ -590,7 +590,7 @@ try:
     scr = d_screen(3.5)
     check("常駐: 挿し直したら、自動でつなぎ直す", scr.count("ESP32 につなぎました") > n_before, True)
     os.write(m2, b"[READY]\r\n")
-    check("常駐: つなぎ直したあとも、MIDI BRIDGE を頼む", "MIDI BRIDGE" in read_master(m2, 1.5), True)
+    check("常駐: つなぎ直した後も、MIDI BRIDGE を頼む", "MIDI BRIDGE" in read_master(m2, 1.5), True)
     # ---- ほかのプログラムがポートを開いたら退く / 画面の「接続する」で、Serial Monitor だけを閉じて、つなぐ ----
     import json as _json
     import re as _re2
@@ -659,7 +659,7 @@ try:
     check("解除: 「切れた」の警告は出さず、解除したことを知らせる", ("ブリッジを解除しました" in scr, scr.count("接続が切れました") - n_cut), (True, 0))
     res = api("/api/bridge", {"action": "connect"})
     check("つなぐ: 解除が外れる", res["ok"], True)
-    check("つなぐ: 解除のあと、また、つながる", wait_open(True, 6), True)
+    check("つなぐ: 解除の後、また、つながる", wait_open(True, 6), True)
     check("つなぐ: 状態の released が False に戻る", api("/api/state")["serial"]["released"], False)
     # つなぎ直したあと、MIDI が仮想ポートに出る（ブリッジが読み取りを続けている）
     os.write(m2, b"~M 90 3C 50 \r\n")
@@ -714,7 +714,7 @@ for mode in ("split", "off"):
     try:
         check("--drums %s: 起動した" % mode, fb.wait_ready(), True)
         mi = find_port(main_in, name, exclude="Drums")
-        check("--drums %s: ふつうのポートができた" % mode, mi is not None, True)
+        check("--drums %s: 普通のポートができた" % mode, mi is not None, True)
         if mi is None:
             continue
         main_in.open_port(mi)
@@ -727,7 +727,7 @@ for mode in ("split", "off"):
         time.sleep(0.3)
         os.write(fb.master, b"~M 90 30 50 99 24 6E 99 2A 55 \n")
         time.sleep(0.4)
-        check("--drums %s: ピアノはふつうのポートに届く" % mode, main_got, [[0x90, 0x30, 0x50]])
+        check("--drums %s: ピアノは普通のポートに届く" % mode, main_got, [[0x90, 0x30, 0x50]])
         check("--drums %s: ドラム(ch10)のポート" % mode, drums_got, [[0x99, 0x24, 0x6E], [0x99, 0x2A, 0x55]] if mode == "split" else [])
         fb.type("!panic\n")
         time.sleep(0.4)

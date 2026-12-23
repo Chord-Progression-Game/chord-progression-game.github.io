@@ -49,7 +49,7 @@ export class Screens {
         h('span', { class: 'no' }, `STAGE ${String(s.no).padStart(2, '0')}`),
         h('span', { class: 'ttl' }, s.title),
         h('span', { class: 'sub' }, s.sub),
-        h('span', { class: 'st' }, !unlocked ? '🔒 ひとつ前をクリアで開く' : rec ? `✓ クリア ／ ベスト ${rec.best}` : 'NEW'));
+        h('span', { class: 'st' }, !unlocked ? '🔒 1つ前をクリアで開く' : rec ? `✓ クリア ／ ベスト ${rec.best}` : 'NEW'));
       grid.append(card);
     });
     for (const sp of specials) {
@@ -80,7 +80,7 @@ export class Screens {
         h('span', { class: 'no' }, `CHALLENGE ${String(s.no).padStart(2, '0')}`),
         h('span', { class: 'ttl' }, s.title),
         h('span', { class: 'sub' }, s.sub),
-        h('span', { class: 'st' }, !unlocked ? '🔒 ひとつ前をクリアで開く' : rec ? `${stars}  ベスト ${rec.best}（ノルマ ${s.norm}）` : `NEW ／ ノルマ ${s.norm}点`)));
+        h('span', { class: 'st' }, !unlocked ? '🔒 1つ前をクリアで開く' : rec ? `${stars}  ベスト ${rec.best}（ノルマ ${s.norm}）` : `NEW ／ ノルマ ${s.norm}点`)));
     });
   }
 

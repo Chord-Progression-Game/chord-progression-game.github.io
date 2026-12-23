@@ -97,10 +97,10 @@ def scenario_iphone(ch, port, label):
     # --- 盤をタップ: 置かれる + スイッチが切りかわる
     sx, sy = ch.eval("(() => { const p = __app.scene.slotToScreen(2, 0.4); return [p.x, p.y]; })()")
     ch.tap(sx, sy); time.sleep(0.5)
-    check("%s: 盤をタップ → 3番に置かれる・選びは、おわる" % label, ch.eval("[__app.game.board[2], __app.input.armed]"), [v7, None])
+    check("%s: 盤をタップ → 3番に置かれる・選びは、終わる" % label, ch.eval("[__app.game.board[2], __app.input.armed]"), [v7, None])
     check("%s: 盤のスイッチが、1回、切りかわった（置いた指が、さわった = 触覚）" % label, [hx(ch)["card"], hx(ch)["board"]], [0, 1])
     time.sleep(0.5)
-    ok("%s: 置いたあと、盤のスイッチは、さわれなくなる（ふだんの操作にもどる）" % label, not hx(ch)["active"] and ch.eval("""(() => { const p = __app.scene.slotToScreen(5, 0.4); return document.elementFromPoint(p.x, p.y) === document.querySelector('#gl'); })()"""))
+    ok("%s: 置いた後、盤のスイッチは、さわれなくなる（ふだんの操作に戻る）" % label, not hx(ch)["active"] and ch.eval("""(() => { const p = __app.scene.slotToScreen(5, 0.4); return document.elementFromPoint(p.x, p.y) === document.querySelector('#gl'); })()"""))
     # --- 同じ駒をもう一度さわると、選びが、はずれる
     ch.eval("__app.game.clear()"); time.sleep(0.2)
     ch.tap(x, y); time.sleep(0.4)
@@ -144,10 +144,10 @@ def scenario_iphone(ch, port, label):
     # --- 設定の「振動」を OFF → スイッチは、すべて消える（うまく動かないときの、逃げ道）
     ch.eval("document.querySelector('#vm-haptics').scrollIntoView({ block: 'center' })"); time.sleep(0.3)
     ch.tap(*center(ch, '#vm-haptics')); time.sleep(0.4)
-    ok("%s: 「振動」OFF → スイッチは、すべて、見えなくなる（hx-off）" % label, ch.eval("document.body.classList.contains('hx-off') && [...document.querySelectorAll('.hx-sw')].every((s) => getComputedStyle(s).display === 'none')"))
+    ok("%s: 「振動」OFF → スイッチは、全て、見えなくなる（hx-off）" % label, ch.eval("document.body.classList.contains('hx-off') && [...document.querySelectorAll('.hx-sw')].every((s) => getComputedStyle(s).display === 'none')"))
     ch.eval("document.querySelector('#vm-haptics').scrollIntoView({ block: 'center' })"); time.sleep(0.3)
     ch.tap(*center(ch, '#vm-haptics')); time.sleep(0.4)
-    ok("%s: 「振動」ON → もどる" % label, ch.eval("!document.body.classList.contains('hx-off') && document.querySelectorAll('.hx-sw').length > 0 && [...document.querySelectorAll('.hx-sw')].every((s) => getComputedStyle(s).display !== 'none')"))
+    ok("%s: 「振動」ON → 戻る" % label, ch.eval("!document.body.classList.contains('hx-off') && document.querySelectorAll('.hx-sw').length > 0 && [...document.querySelectorAll('.hx-sw')].every((s) => getComputedStyle(s).display !== 'none')"))
     # --- 駒を作りなおしても（ステージを変えても）、スイッチは、ある
     ch.eval("__app.startStage(__stages.find((s) => s.id === 't01'), 'tutorial')"); time.sleep(0.9)
     n_cards = ch.eval("document.querySelectorAll('#tray .pc').length")
@@ -196,7 +196,7 @@ def scenario_hints(ch, port):
     start_free(ch)
     check("ヒント: OFF にした好みは、読み込み直しても、残る", ch.eval("[__app.game.hintsOn, __app.save.hints]"), [False, False])
     click(ch, *center(ch, '#btn-hint')); time.sleep(0.4)
-    check("ヒント: もういちど押すと ON にもどり、その好みも、保存される", ch.eval("[__app.game.hintsOn, JSON.parse(localStorage.getItem('chordlines.v1')).hints]"), [True, True])
+    check("ヒント: もう一度押すと ON に戻り、その好みも、保存される", ch.eval("[__app.game.hintsOn, JSON.parse(localStorage.getItem('chordlines.v1')).hints]"), [True, True])
     ch.open("http://127.0.0.1:%d/index.html?slides=0&hints=0&tour=0" % port, auto_query=False)
     ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
     ch.eval("__app.begin(false).then(() => true)")
@@ -251,7 +251,7 @@ def scenario_slides(ch, port, label, phone):
     else:
         click(ch, nx, ny)
     time.sleep(0.4)
-    check("%s: もう一度押すと、ふつうに、つぎへ" % label, ch.eval("__app.slides.index"), 2)
+    check("%s: もう一度押すと、普通に、つぎへ" % label, ch.eval("__app.slides.index"), 2)
     if not phone:
         # --- Esc: ポップアップだけ閉じる（スライドは、開いたまま）
         ch.eval("__app.slides.go(1)"); time.sleep(0.3)
@@ -264,7 +264,7 @@ def scenario_slides(ch, port, label, phone):
         check("%s: ポップアップが開いているとき、→ キーは、ポップアップを閉じるだけ（スライドは、進まない）" % label, ch.eval("[__app.glossary.isOpen, __app.slides.index]"), [False, 1])
     # --- 閉じたあと、ふつうに遊べる
     ch.eval("__app.slides.close()"); time.sleep(0.4)
-    check("%s: 閉じると、遊ぶ画面にもどる（状態 play）" % label, ch.eval("[__app.state, __app.glossary.isOpen]"), ["play", False])
+    check("%s: 閉じると、遊ぶ画面に戻る（状態 play）" % label, ch.eval("[__app.state, __app.glossary.isOpen]"), ["play", False])
     # --- ステージを選び直しても、また、開く（クリアずみのまま）
     ch.eval("__app.startStage(__stages.find((s) => s.id === 't01'), 'tutorial')"); time.sleep(1.0)
     check("%s: クリアずみの t01 でも、また、開く" % label, ch.eval("[__app.state, document.querySelector('.sl-card').dataset.stage]"), ["slides", "t01"])
@@ -281,9 +281,9 @@ def scenario_weak(ch, port):
     check("弱進行（チュートリアル）: 手順は、2つだけ（1番に Ⅳ・2番に Ⅰ）・Ⅱm は、駒にない", ch.eval("[[...document.querySelectorAll('#guide-body .steps .step')].map((e) => e.querySelector(':scope > span:last-child').textContent.replace(/^\\d+/, '')), !!document.querySelector('#tray .pc[data-id=\"%d\"]')]" % cid(ch, "Ⅱm")), [["番に「Ⅳ」を置こう", "番に「Ⅰ」を置こう"], False])
     ch.eval("__app.game.place(0, __app.table.byName('Ⅳ').id)"); time.sleep(0.3)
     ch.eval("__app.game.place(1, __app.table.byName('Ⅰ').id)"); time.sleep(0.8)
-    check("弱進行（チュートリアル）: Ⅳ → Ⅰ だけで、クリア（Ⅰ のあとの Ⅱm は、いらない）", ch.eval("__app.game.cleared"), True)
+    check("弱進行（チュートリアル）: Ⅳ → Ⅰ だけで、クリア（Ⅰ の後の Ⅱm は、いらない）", ch.eval("__app.game.cleared"), True)
     ks = ch.eval("JSON.stringify(__app.game.analysis.instances.map((i) => i.id + (i.overlay ? '(重ね)' : '')))")
-    check("弱進行: Ⅳ → Ⅰ（いちばん最後）= プラガル終止 + 重ねた弱進行（2つの技）", json.loads(ks), ["plagal", "weak(重ね)"])
+    check("弱進行: Ⅳ → Ⅰ（一番最後）= プラガル終止 + 重ねた弱進行（2つの技）", json.loads(ks), ["plagal", "weak(重ね)"])
     ch.eval("document.querySelector('#result') && 0")
     time.sleep(0.2)
 

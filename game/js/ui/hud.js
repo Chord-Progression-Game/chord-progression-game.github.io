@@ -106,7 +106,7 @@ export class HUD {
       if (!hasSlides) for (const p of s.intro) body.append(h('p', {}, ...R(p)));
       this.stepBox = h('div', { class: 'steps' });
       body.append(this.stepBox);
-      body.append(h('div', { class: 'note' }, 'わからなくなったら右上の「ヒント」を押すと、次の候補がうっすら出ます。'));
+      body.append(h('div', { class: 'note' }, '分からなくなったら右上の「ヒント」を押すと、次の候補がうっすら出ます。'));
     } else if (this.mode === 'trial') {
       // チャレンジステージ: 条件の一覧（守れているものに ✓）・ノルマ・「提出する」ボタン。条件の一覧は setTrial が作る（案内の欄 stepBox は使わない）
       for (const p of s.intro) body.append(h('p', {}, ...R(p)));
@@ -115,9 +115,9 @@ export class HUD {
       this.trialBox = h('div', { class: 'steps trial-rules' });
       this.trialBtn = h('button', { class: 'chip primary', id: 'btn-trial-done', disabled: true, onclick: () => { if (this.onTrialDone) this.onTrialDone(); } }, 'できた！ 提出する');
       body.append(this.trialNorm, this.trialBox, this.trialBtn,
-        h('div', { class: 'note' }, ...R('条件が全部そろって、得点がノルマ以上になったら、「提出する」を押そう。得点が高いほど、星がふえます（ノルマの1.4倍で ★★・1.8倍で ★★★）。')));
+        h('div', { class: 'note' }, ...R('条件が全部そろって、得点がノルマ以上になったら、「提出する」を押そう。得点が高いほど、星が増えます（ノルマの1.4倍で ★★・1.8倍で ★★★）。')));
     } else if (this.mode === 'challenge') {
-      body.append(h('p', {}, ...R('制限時間のあいだに技を決めて、得点をのばそう。')), h('p', {}, ...R('得点は「いま盤の上で決まっている技」の合計です。駒をはずしても点がなくなるだけ。何度でも組み替えられます。')),
+      body.append(h('p', {}, ...R('制限時間の間に技を決めて、得点をのばそう。')), h('p', {}, ...R('得点は「いま盤の上で決まっている技」の合計です。駒をはずしても点がなくなるだけ。何度でも組み替えられます。')),
         h('p', {}, ...R('ドラッグした駒を盤の外に出すと、取りやめになります。')));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
     } else if (this.mode === 'melody') {
@@ -129,7 +129,7 @@ export class HUD {
     } else {
       const ht = (t) => h('p', { class: 'ht' }, ...R(t));                                  // ht: 理論の助けを OFF にすると、かくす文（操作・機能の説明）
       body.append(ht('駒をドラッグして盤に置こう。1〜8の順番にループして演奏されます。'), ht(`技が決まると、その部分が光って名前が出ます。駒を置く・外すと、その駒の上に、点が動いた理由が出ます。${Object.keys(TRICKS).length}種類の技を全部見つけてみよう。`),
-        ht('置いた駒はドラッグで動かせます。ダブルクリックではずせます。'), ht('上の帯（シークバー）をつかんで動かすと、演奏を巻き戻したり、先へ進めたりできます。止めているときも動かせます。'), ht('置いた駒の左がわ・右がわに、別の駒を重ねると、1つのマスを2つ（1拍ずつ）に分けられます。分けたマスの駒は、指した側だけ、はずせます。'), ht('気に入った進行は上の「☆ プリセット」で保存できます。'), ht('できた進行には上の「♪ メロディ」でメロディをつけられます。自動でつけることも自分で書くこともできます。プリセットにはメロディもいっしょに保存できます。'));
+        ht('置いた駒はドラッグで動かせます。ダブルクリックではずせます。'), ht('上の帯（シークバー）をつかんで動かすと、演奏を巻き戻したり、先へ進めたりできます。止めているときも動かせます。'), ht('置いた駒の左がわ・右がわに、別の駒を重ねると、1つのマスを2つ（1拍ずつ）に分けられます。分けたマスの駒は、指した側だけ、はずせます。'), ht('気に入った進行は上の「☆ プリセット」で保存できます。'), ht('できた進行には上の「♪ メロディ」でメロディをつけられます。自動でつけることも自分で書くこともできます。プリセットにはメロディも一緒に保存できます。'));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
     }
   }
@@ -166,13 +166,13 @@ export class HUD {
     if (!on) return;
     const next = guide.next;
     bar.classList.toggle('done', !next);
-    clear(bar).append(h('span', { class: 'n' }, next ? String(guide.steps.indexOf(next) + 1) : '✓'), h('span', {}, next ? next.text : 'ぜんぶ置けました！'));
+    clear(bar).append(h('span', { class: 'n' }, next ? String(guide.steps.indexOf(next) + 1) : '✓'), h('span', {}, next ? next.text : '全部置けました！'));
   }
 
   // チャレンジステージ: 条件・ノルマの、いまの様子を出す（案内の欄・上のバー・スマホの細い帯・「提出する」ボタン）
   setTrial(st) {
     if (this.mode !== 'trial' || !st) return;
-    if (this.trialNorm) clear(this.trialNorm).append(h('b', {}, `ノルマ ${st.norm}点`), h('span', { class: st.normOk ? 'ok' : '' }, `いま ${st.score}点${st.normOk ? ' ✓' : ''}`));
+    if (this.trialNorm) clear(this.trialNorm).append(h('b', {}, `ノルマ ${st.norm}点`), h('span', { class: st.normOk ? 'ok' : '' }, `今 ${st.score}点${st.normOk ? ' ✓' : ''}`));
     if (this.trialBox) {
       clear(this.trialBox);
       st.rules.forEach((r, i) => this.trialBox.append(h('div', { class: `step${r.ok ? ' done' : ''}` },
@@ -221,8 +221,8 @@ export class HUD {
       if (added) return;
       added = true;
       if (grouped && lastGroup !== 'my') { sep('自作'); lastGroup = 'my'; }
-      tray.append(h('button', { class: 'pcadd', id: 'btn-chord-add', title: '新しいコードをつくる（ピアノロールのような画面で、音を置いて作ります）', onclick: () => { if (this.onAddChord) this.onAddChord(); } },
-        h('div', { class: 'plus' }, '＋'), h('div', { class: 'nm' }, 'つくる'), h('div', { class: 'sy' }, 'コードを追加')));
+      tray.append(h('button', { class: 'pcadd', id: 'btn-chord-add', title: '新しいコードを作る（ピアノロールのような画面で、音を置いて作ります）', onclick: () => { if (this.onAddChord) this.onAddChord(); } },
+        h('div', { class: 'plus' }, '＋'), h('div', { class: 'nm' }, '作る'), h('div', { class: 'sy' }, 'コードを追加')));
     };
     for (const id of ids) {
       const c = this.table.byId(id);

@@ -83,7 +83,7 @@ def scenario_off(ch, port):
 
 def scenario_bridge(ch, port, sessions):
     load(ch, bridge_url(port, "rec=1"))
-    check("② ?rec=1: 選ぶ画面が出て、「はじめる」は隠れている・記録はまだ始まっていない", jeval(ch, "[!!document.getElementById('rec-gate'), getComputedStyle(document.getElementById('btn-start')).display, __app.recorder.ready, document.body.classList.contains('rec-wait')]"), [True, "none", False, True])
+    check("② ?rec=1: 選ぶ画面が出て、「始める」は隠れている・記録はまだ始まっていない", jeval(ch, "[!!document.getElementById('rec-gate'), getComputedStyle(document.getElementById('btn-start')).display, __app.recorder.ready, document.body.classList.contains('rec-wait')]"), [True, "none", False, True])
     ch.key("Enter")
     time.sleep(0.4)
     check("② 選ぶまで、Enter でも始まらない", ch.eval("__app.state"), "splash")
@@ -91,7 +91,7 @@ def scenario_bridge(ch, port, sessions):
     x, y = center(ch, '#rec-gate [data-cohort="novice"]')
     click(ch, x, y)
     time.sleep(0.4)
-    check("② 初心者を選ぶと、記録が始まる（印が出る・選ぶ画面が消える・「はじめる」が出る）", jeval(ch, "[__app.recorder.ready, __app.recorder.cohort, __app.recorder.pid, !!document.getElementById('rec-badge'), !!document.getElementById('rec-gate'), getComputedStyle(document.getElementById('btn-start')).display !== 'none']"), [True, "novice", "B01", True, False, True])
+    check("② 初心者を選ぶと、記録が始まる（印が出る・選ぶ画面が消える・「始める」が出る）", jeval(ch, "[__app.recorder.ready, __app.recorder.cohort, __app.recorder.pid, !!document.getElementById('rec-badge'), !!document.getElementById('rec-gate'), getComputedStyle(document.getElementById('btn-start')).display !== 'none']"), [True, "novice", "B01", True, False, True])
     ok("② 印に、種類と呼び名が出る", "初心者 B01" in ch.eval("document.getElementById('rec-badge').textContent"))
     start_game(ch)
     ch.eval("__app.startStage(__free(), 'free')")
@@ -159,7 +159,7 @@ def scenario_bridge(ch, port, sessions):
     n0 = len(lines)
     ch.eval("__app.game.place(5, __app.table.byName('Ⅴ7').id)")
     time.sleep(2.6)
-    check("⑤ 終わったあとは、記録しない", len(read_jsonl(path)), n0)
+    check("⑤ 終わった後は、記録しない", len(read_jsonl(path)), n0)
     check("⑤ 印: 記録は終わりました", "記録は終わりました" in ch.eval("document.querySelector('#rec-badge .sv').textContent"), True)
     check("ページのエラー（ブリッジから開いた記録つき）", ch.eval("JSON.stringify(window.__errors || [])"), "[]")
     return path

@@ -163,7 +163,7 @@ window.__solve = async () => {
         w.querySelector(`.tq-opt[data-k="${a.items[k].answer}"]`).click(); await sleep(10);
       }
     } else if (a.kind === 'build') {
-      byText(w, 'やりなおす').click();
+      byText(w, 'やり直す').click();
       for (const m of T.buildScale(T.parseNote(a.tonic), T.PATTERNS[a.pattern] || a.pattern).map(T.midiOf)) document.querySelector(`#theory .tk-key[data-midi="${m}"]`).click();
     } else if (a.kind === 'keys' && a.targets) {
       for (const tg of a.targets) document.querySelector(`#theory .tk-key[data-midi="${T.midiOf(T.parseNote(tg.key))}"]`).click();
@@ -267,7 +267,7 @@ def run_pc(port):
         mclick(ch, KEY % 60, 0.15); mclick(ch, KEY % 63, 0.5)
         check("① 度の1枚: 本物のマウスで C → E♭（黒鍵）を押すと、押した音が鳴り、そのあと2つ同時に", calls(ch)[n0:], [[60], [63], [60, 63]])
         check("① 度の1枚: 結果「C → E♭ ＝ 短3度」", ch.eval("document.querySelector('#theory .iv-l1').textContent"), "C → E♭ ＝ 短3度")
-        ok("① 度の1枚: 名前の意味（長3度より半音1つせまい）・度の数え方・D♯ と書くと 増2度", all(x in ch.eval("document.querySelector('#theory .iv-panel').textContent") for x in ("長3度より半音1つせまい", "C・D・E♭ の3つめ", "半音: 3つ", "増2度")), ch.eval("document.querySelector('#theory .iv-panel').textContent"))
+        ok("① 度の1枚: 名前の意味（長3度より半音1つ狭い）・度の数え方・D♯ と書くと 増2度", all(x in ch.eval("document.querySelector('#theory .iv-panel').textContent") for x in ("長3度より半音1つ狭い", "C・D・E♭ の3つめ", "半音: 3つ", "増2度")), ch.eval("document.querySelector('#theory .iv-panel').textContent"))
         mclick(ch, KEY % 60, 0.1); mclick(ch, KEY % 66, 0.3)
         ok("① 度の1枚: C → F♯（G♭）は 増4度 ／ 減5度（三全音）", "増4度 ／ 減5度" in ch.eval("document.querySelector('#theory .iv-l1').textContent") and "三全音" in ch.eval("document.querySelector('#theory .iv-l2').textContent"))
         # ---- ① 音程の表 ----
@@ -277,7 +277,7 @@ def run_pc(port):
         mclick(ch, '#theory .iv-cell[data-name="短3度"]', 1.8)
         check("① 長・短・完全: 「短3度」を押すと、C と E♭（C4・E♭4）が、低い → 高い → 同時", calls(ch)[n0:], [[60], [63], [60, 63]])
         go(ch, "c1", 7)
-        check("① 増・減の1枚（2026-12-07 の2回目・12-08 に増5度を追加）: 押せるマスは 5つ・うすいマスは 1つ（減5度・増4度・増5度だけ、くわしく。減4度はうすい名前だけ）", [ch.eval("document.querySelectorAll('#theory button.iv-cell').length"), ch.eval("document.querySelectorAll('#theory .iv-cell.faint').length")], [5, 1])
+        check("① 増・減の1枚（2026-12-07 の2回目・12-08 に増5度を追加）: 押せるマスは 5つ・薄いマスは 1つ（減5度・増4度・増5度だけ、くわしく。減4度は薄い名前だけ）", [ch.eval("document.querySelectorAll('#theory button.iv-cell').length"), ch.eval("document.querySelectorAll('#theory .iv-cell.faint').length")], [5, 1])
         mclick(ch, '#theory button.iv-cell[data-name="減5度"]', 0.3)
         check("① 増・減: 「減5度」を押すと、同じ高さの「増4度」に点線", jeval(ch, "[...document.querySelectorAll('#theory .iv-cell.twin')].map((c) => c.dataset.name)"), ["増4度"])
         ok("① 増・減: 「C → G♭ ＝ 減5度（半音6つ）」・同じ高さの別の名前 C → F♯ ＝ 増4度", "C → G♭ ＝ 減5度" in ch.eval("document.querySelector('#theory .iv-l1').textContent") and "C → F♯ ＝ 増4度" in ch.eval("document.querySelector('#theory .iv-l3').textContent"))
@@ -294,7 +294,7 @@ def run_pc(port):
         ok("③ 第2章 4枚目: 題は「A から始めてみる」", ch.eval("document.querySelector('#theory .th-head h3').textContent") == "A から始めてみる")
         mclick(ch, KEY % 69, 0.12); mclick(ch, KEY % 71, 0.12)
         mclick(ch, KEY % 72, 0.2)      # C（C♯ のつもりで C）= ちがう
-        ok("③ A メジャー: 3つ目に C（白鍵）を押すと、ちがうと出る", "そこは" in ch.eval("document.querySelector('#theory .tk-read').textContent"), ch.eval("document.querySelector('#theory .tk-read').textContent"))
+        ok("③ A メジャー: 3つ目に C（白鍵）を押すと、違うと出る", "そこは" in ch.eval("document.querySelector('#theory .tk-read').textContent"), ch.eval("document.querySelector('#theory .tk-read').textContent"))
         for m in (73, 74, 76, 78, 80, 81):
             mclick(ch, KEY % m, 0.12)
         check("③ A メジャー: A B C♯ D E F♯ G♯ A の順に押すと、できた", task_text(ch), "✓ できました")
@@ -343,7 +343,7 @@ def run_pc(port):
         # ---- ⑦ 「つぎへ」: 課題が終わるまで ----
         ch.eval("(() => { const s = __app.theory.store; for (const k of Object.keys(s.tasks)) delete s.tasks[k]; return 1; })()")
         go(ch, "c1", 1)
-        check("⑦ 課題のある1枚: 「つぎへ」は、うすい色で押せない（aria-disabled）", jeval(ch, "(() => { const b = document.querySelector('#th-next'); return [b.classList.contains('locked'), b.getAttribute('aria-disabled')]; })()"), [True, "true"])
+        check("⑦ 課題のある1枚: 「つぎへ」は、薄い色で押せない（aria-disabled）", jeval(ch, "(() => { const b = document.querySelector('#th-next'); return [b.classList.contains('locked'), b.getAttribute('aria-disabled')]; })()"), [True, "true"])
         mclick(ch, "#th-next", 0.4)
         check("⑦ 押しても、進まない", card(ch), "c1-2")
         ok("⑦ 押すと、理由が出る（上の「やってみよう」を終えると、つぎへ進めます）・課題の図が光る", ch.eval("document.querySelector('#theory .th-lockmsg').classList.contains('show')") is True and ch.eval("document.querySelectorAll('#theory .tw.nudge').length") >= 1)
@@ -355,7 +355,7 @@ def run_pc(port):
         check("⑦ 先の点も、課題が終わるまで押せない（2026-12-07 の2回目のご指定）", card(ch), "c1-2")
         go(ch, "c1", 3)
         mclick(ch, "#th-prev", 0.3)
-        check("⑦ ◀（もどる）は、動ける", card(ch), "c1-3")
+        check("⑦ ◀（戻る）は、動ける", card(ch), "c1-3")
         go(ch, "c1", 0)
         check("⑦ 課題のない1枚（音には名前がある）: 「つぎへ」は押せる", ch.eval("document.querySelector('#th-next').classList.contains('locked')"), False)
         mclick(ch, "#th-next", 0.4)
@@ -400,7 +400,7 @@ def run_pc(port):
         mclick(ch, "#th-next", 0.5)
         check("⑧ 第7章（コード進行とは）の1枚目へ", [ch.eval("__app.theory.chapter.id"), card(ch)], ["c6", "c6-1"])
         go(ch, "c6", 5)
-        ok("⑧ コード進行とは の最後: 目次にもどるボタン・次は「チュートリアルへ ▶」", ch.eval("document.querySelector('#th-next').textContent") == "チュートリアルへ ▶")
+        ok("⑧ コード進行とは の最後: 目次に戻るボタン・次は「チュートリアルへ ▶」", ch.eval("document.querySelector('#th-next').textContent") == "チュートリアルへ ▶")
         # ---- 全部の1枚を、解く ----
         bad = []
         for k, (cid, i, xid, n) in enumerate(ids):
@@ -420,7 +420,7 @@ def run_pc(port):
             got = ch.eval("__solve()")
             if got != "✓ できました" or ch.eval("document.querySelector('#th-next').classList.contains('locked')") is not False:
                 bad.append([xid, got])
-        check("⑦ 課題のある1枚は、すべて、はじめは押せず・解くと押せる（%d枚。「発展」の1枚（c4-8）は、はじめから押せる）" % len([1 for x in ids if x[3]]), bad, [])
+        check("⑦ 課題のある1枚は、全て、はじめは押せず・解くと押せる（%d枚。「発展」の1枚（c4-8）は、はじめから押せる）" % len([1 for x in ids if x[3]]), bad, [])
         check("JS のエラーなし（パソコン）", jeval(ch, "window.__errors"), [])
 
 
@@ -495,7 +495,7 @@ def run_phone(port, w, h, label):
         x1, y1 = center_ns(ch, '#theory .tp-slot[data-i="0"]')
         ch.touch_drag(x0, y0, x1, y1 + 38, steps=14); time.sleep(0.5)
         check("⑥ %s: 指で、マスの駒を、1番目へ動かす" % label, jeval(ch, "[...document.querySelectorAll('#theory .tp-slot')].map((s) => s.querySelector('.pz') ? s.querySelector('.pz').dataset.chord : null)"), ["Ⅳ", None, None, None])
-        ok("⑥ %s: ドラッグのあと、影が残らない" % label, ch.eval("document.querySelectorAll('.pz.tp-ghost').length") == 0)
+        ok("⑥ %s: ドラッグの後、影が残らない" % label, ch.eval("document.querySelectorAll('.pz.tp-ghost').length") == 0)
         ch.tap(*pos(ch, '#theory .tp-pick[data-chord="Ⅴ"]')); time.sleep(0.3)
         check("⑥ %s: 指で押すだけでも、空いている最初のマスに入る" % label, jeval(ch, "[...document.querySelectorAll('#theory .tp-slot')].map((s) => s.querySelector('.pz') ? s.querySelector('.pz').dataset.chord : null)"), ["Ⅳ", "Ⅴ", None, None])
         # ドラッグしているあいだ、本文がスクロールしない（指で駒を運べる）
@@ -511,7 +511,7 @@ def run_phone(port, w, h, label):
         ch.eval("(() => { const s = __app.theory.store; for (const k of Object.keys(s.tasks)) delete s.tasks[k]; return 1; })()")
         ch.eval("__app.theory.start('c1', 1)"); time.sleep(0.5)
         ch.tap(*pos(ch, "#th-next")); time.sleep(0.5)
-        check("⑦ %s: 課題が残るあいだ、指で「つぎへ」を押しても、進まない" % label, card(ch), "c1-2")
+        check("⑦ %s: 課題が残る間、指で「つぎへ」を押しても、進まない" % label, card(ch), "c1-2")
         ok("⑦ %s: 理由の文が、カードの中に出る（画面の外に出ない）" % label, jeval(ch, "(() => { const m = document.querySelector('#theory .th-lockmsg'); const c = document.querySelector('#theory .th-card').getBoundingClientRect(); const r = m.getBoundingClientRect(); return m.classList.contains('show') && r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom; })()") is True)
         check("JS のエラーなし（%s）" % label, jeval(ch, "window.__errors"), [])
 

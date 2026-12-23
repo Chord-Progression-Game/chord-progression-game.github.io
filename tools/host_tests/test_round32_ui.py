@@ -90,14 +90,14 @@ def scenario_tours():
         # チュートリアル（説明のスライドは、?slides=0 で自動では開かない）: はじめての、遊ぶ画面の案内
         ch.eval("__app.startStage(__stages[0], 'tutorial')")
         ch.wait_for("__app.coach.isOpen", timeout=10)
-        check("① はじめてのステージ: 遊ぶ画面の案内（id）", ch.eval("__app.coach.id"), "play")
+        check("① 初めてのステージ: 遊ぶ画面の案内（id）", ch.eval("__app.coach.id"), "play")
         seen = tour_titles(ch)
         check("① 遊ぶ画面の案内は、使う順の6つ（盤・駒・演奏・得点・ヒント・MENU）", seen, ["盤", "駒", "演奏", "得点", "ヒント", "MENU"])
         ok("① 見た案内は、保存される（play）。便利な機能は、まだ（tips なし）", jeval(ch, "(() => { const t = JSON.parse(localStorage.getItem('chordlines.v1')).tours; return [t.play === true, !!t.tips]; })()") == [True, False])
         # クリアする前の、別のステージの始まり: 便利な機能は、出ない
         ch.eval("__app.startStage(__stages[1], 'tutorial')")
         time.sleep(1.8)
-        check("① 1つもクリアしていないあいだは、便利な機能は、出ない", ch.eval("__app.coach.isOpen"), False)
+        check("① 1つもクリアしていない間は、便利な機能は、出ない", ch.eval("__app.coach.isOpen"), False)
         check("① 案内の一覧（チュートリアル・まだクリアなし）", jeval(ch, "__app.tourIdsFor('tutorial')"), ["play"])
         check("① 案内の一覧（フリープレイ・基本を見ていない: free だけ → play は見たので free と tips）", jeval(ch, "__app.tourIdsFor('free')"), ["play", "free"])
         # 1つクリアしたことにする → 次のステージの始まりに、便利な機能
@@ -125,9 +125,9 @@ def scenario_tours():
         ch.eval("__app.coach.end('skip')")
         ch.eval("__app.startStage(__free(), 'free')")
         ch.wait_for("__app.coach.isOpen", timeout=10)
-        check("① はじめてのフリープレイ: 遊ぶ画面 + フリープレイ（便利な機能は、まだ）", ch.eval("__app.coach.id"), "play+free")
+        check("① 初めてのフリープレイ: 遊ぶ画面 + フリープレイ（便利な機能は、まだ）", ch.eval("__app.coach.id"), "play+free")
         seen = tour_titles(ch)
-        check("① その案内は、6 + 4 = 10", seen, ["盤", "駒", "演奏", "得点", "ヒント", "MENU", "プリセット", "メロディ", "コードをつくる", "場所を分ける"])
+        check("① その案内は、6 + 4 = 10", seen, ["盤", "駒", "演奏", "得点", "ヒント", "MENU", "プリセット", "メロディ", "コードを作る", "場所を分ける"])
         check("① 2回目のフリープレイからは、便利な機能が加わる", jeval(ch, "__app.tourIdsFor('free')"), ["play", "free", "tips"])
         ch.eval("__app.startStage(__free(), 'free')")
         ch.wait_for("__app.coach.isOpen", timeout=10)
@@ -138,7 +138,7 @@ def scenario_tours():
         ch.eval("document.querySelector('#pause [data-act=tour]').click()"); time.sleep(0.8)
         check("① MENU の「機能の案内」: 全部（遊ぶ画面・フリープレイ・便利な機能）", ch.eval("__app.coach.id"), "play+free+tips")
         seen = tour_titles(ch)
-        check("① その全部は、6 + 4 + 3 = 13（見出しの並び）", seen, ["盤", "駒", "演奏", "得点", "ヒント", "MENU", "プリセット", "メロディ", "コードをつくる", "場所を分ける", "シークバー", "音色", "音量"])
+        check("① その全部は、6 + 4 + 3 = 13（見出しの並び）", seen, ["盤", "駒", "演奏", "得点", "ヒント", "MENU", "プリセット", "メロディ", "コードを作る", "場所を分ける", "シークバー", "音色", "音量"])
         check("JS のエラーなし（案内）", jeval(ch, "window.__errors || []"), [])
 
 
@@ -147,7 +147,7 @@ def scenario_title():
     with ChromeSession(width=1280, height=800) as ch:
         open_page(ch, "tour=0&slides=0&cloud=off")
         st = jeval(ch, "(() => { const b = document.querySelector('#title .menu button[data-act=theory]'), h = b.querySelector('.menu-hint'); const r = b.getBoundingClientRect(), vh = innerHeight; return { first: b.classList.contains('first'), hint: h ? h.textContent : null, others: [...document.querySelectorAll('#title .menu button')].filter((x) => x !== b && x.classList.contains('first')).length, inView: r.top >= 0 && r.bottom <= vh && r.left >= 0 && r.right <= innerWidth, border: getComputedStyle(b).boxShadow }; })()")
-        ok("② はじめての人: 「音楽理論の基礎」が強調される（黄色い枠）+「はじめての人は、ここから」・ほかのボタンは、強調しない・画面の中", st["first"] and st["hint"] == "はじめての人は、ここから" and st["others"] == 0 and st["inView"] and st["border"] != "none", str(st))
+        ok("② 初めての人: 「音楽理論の基礎」が強調される（黄色い枠）+「初めての人は、ここから」・ほかのボタンは、強調しない・画面の中", st["first"] and st["hint"] == "初めての人は、ここから" and st["others"] == 0 and st["inView"] and st["border"] != "none", str(st))
         ok("② 所要時間は、書かない（まだ測っていない。パイロットで測ってから）", not any(ch in (st["hint"] or "") for ch in "分時間"), st["hint"])
         # 目次だけ開いても、まだ消えない。基礎の1枚目を開くと、消える
         ch.eval("__app.theory.open()"); time.sleep(0.7)
@@ -156,7 +156,7 @@ def scenario_title():
         ch.eval("__app.theory.open()"); time.sleep(0.5)
         ch.eval("__app.theory.start('c1', 0)"); time.sleep(0.7)
         ch.eval("__app.theory.close()"); time.sleep(0.6)
-        check("② 基礎の1枚目を開いたあと、タイトルにもどると、強調は消える", jeval(ch, "[document.querySelector('#title .menu button[data-act=theory]').classList.contains('first'), !!document.querySelector('.menu-hint')]"), [False, False])
+        check("② 基礎の1枚目を開いた後、タイトルに戻ると、強調は消える", jeval(ch, "[document.querySelector('#title .menu button[data-act=theory]').classList.contains('first'), !!document.querySelector('.menu-hint')]"), [False, False])
         # 読み込み直しても、消えたまま
         ch.eval("window.__stale = true; location.reload()")
         ch.wait_for("window.__stale === undefined && window.__ready === true && window.__frames > 5", timeout=60)
@@ -238,7 +238,7 @@ def scenario_connections(mock):
         ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
         ch.eval("__app.begin(false).then(() => true)")
         ch.wait_for("__app.state === 'title'", timeout=60)
-        ok("④ ふつうのページ: 公開ライブラリを受け取る（cloud が動いている）", until(lambda: ch.eval("__app.cloud.enabled === true && !!__app.cloud._es")), "")
+        ok("④ 普通のページ: 公開ライブラリを受け取る（cloud が動いている）", until(lambda: ch.eval("__app.cloud.enabled === true && !!__app.cloud._es")), "")
         ch.eval("Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'))")
         time.sleep(0.4)
         check("④ タブが隠れると、つなぎっぱなしを閉じる（paused・_es なし）", jeval(ch, "[__app.cloud.paused, __app.cloud._es === null]"), [True, True])
@@ -255,7 +255,7 @@ def scenario_connections(mock):
         ch.wait_for("__app.state === 'title'", timeout=60)
         time.sleep(1.5)
         check("④ 記録の参加者（?rec）: 公開ライブラリは、受け取らない（cloud は、動かない・つなぎっぱなしなし）", jeval(ch, "[__app.cloud.enabled, __app.cloud._es === null, __app.cloud.state]"), [False, True, "off"])
-        check("④ 記録の参加者: ゲームは、ふつうに動く（タイトルまで進めた）", ch.eval("__app.state"), "title")
+        check("④ 記録の参加者: ゲームは、普通に動く（タイトルまで進めた）", ch.eval("__app.state"), "title")
 
 
 if __name__ == "__main__":

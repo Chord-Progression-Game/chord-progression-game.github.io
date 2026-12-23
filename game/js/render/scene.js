@@ -802,6 +802,32 @@ export class SceneManager {
     const index = this.ghosts.findIndex((g) => g.sprite === hits[0].object);
     return index < 0 ? null : { id: this.ghosts[index].id, slot: this.ghostSlot, index };
   }
+  // 置いてある駒（板と人型）の上にいるか。いれば、そのマスの番号。なければ -1（2026-12-23 のご指摘: ヒントの候補の札が駒に被って、駒を動かそうとして押すと、候補のほうを置いてしまった）
+  //   駒の箱（板 + 人型）を画面に写した四角に、指が入っているか。重なる駒は、画面の手前（z が大きいほう）を選ぶ
+  pickPieceSlot(clientX, clientY) {
+    const rect = this.canvas.getBoundingClientRect();
+    this.board.updateMatrixWorld(true);
+    const box = new THREE.Box3(), v = new THREE.Vector3();
+    let best = -1, bestZ = -1e9;
+    for (const list of [this.pieces, this.pieces2]) {
+      for (let i = 0; i < list.length; i++) {
+        const pc = list[i];
+        if (!pc || !pc.group || !pc.group.visible) continue;
+        box.setFromObject(pc.group);
+        if (box.isEmpty()) continue;
+        let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+        for (let k = 0; k < 8; k++) {
+          v.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).project(this.camera);
+          const sx = rect.left + (v.x * 0.5 + 0.5) * rect.width, sy = rect.top + (-v.y * 0.5 + 0.5) * rect.height;
+          if (sx < x0) x0 = sx; if (sx > x1) x1 = sx; if (sy < y0) y0 = sy; if (sy > y1) y1 = sy;
+        }
+        if (clientX < x0 || clientX > x1 || clientY < y0 || clientY > y1) continue;
+        const z = (box.min.z + box.max.z) / 2;
+        if (z > bestZ) { bestZ = z; best = i; }
+      }
+    }
+    return best;
+  }
   // 技の名前の枠（3D のラベル）の上にいるか。いれば、その技（判定の instance。「？」を含む）。なければ null（クリックで、詳細を出す）
   //   枠の画面の上の大きさに、指で押せるだけの余白（pad px）を足して、当たりにする。スマホの小さな枠でも、押しやすいように
   pickLabel(clientX, clientY, pad = 10) {

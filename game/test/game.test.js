@@ -19,7 +19,7 @@ export async function run(t) {
   t.eq('ステージ番号は 0〜13', STAGES.map((s) => s.no), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
   t.eq('ステージの id は重複しない', new Set(STAGES.map((s) => s.id)).size, STAGES.length);
   const goalKinds = new Set(STAGES.flatMap((s) => (s.goal && s.goal.kinds) || (s.goal && s.goal.kind ? [s.goal.kind] : [])));
-  t.ok('チュートリアルが扱う技は、すべて、技の一覧にある', [...goalKinds].every((k) => TRICKS[k]));
+  t.ok('チュートリアルが扱う技は、全て、技の一覧にある', [...goalKinds].every((k) => TRICKS[k]));
   t.ok('最初の10個の技と、偽終止・丸サ進行が、チュートリアルにそろっている',
     ['dominant_motion', 'weak_motion', 'half_step_down', 'authentic_cadence', 'dominant_ending', 'picardy', 'iv_iii_vi', 'iv_v_vi', 'oudou', 'komuro', 'deceptive_cadence', 'maru_sa', 'confirmation'].every((k) => goalKinds.has(k)));
   t.ok('名前を「前半」「途中まで」とした、ステージ・文章がない', STAGES.every((s) => ![s.title, s.sub, s.goalText, ...s.intro, ...s.outro].some((x) => /前半|途中まで/.test(x || ''))));
@@ -31,7 +31,7 @@ export async function run(t) {
     t.ok(`${s.id}: お手本（solution）がある（「▶ お手本を聴く」で鳴らす）`, Array.isArray(s.solution) && s.solution.length >= 2);          // 弱進行（t02）は、Ⅳ → Ⅰ の2つだけ（2026-12-01 夜）
   }
   for (const s of STAGES) {
-    t.ok(`${s.id}: 使う駒が、すべて表にある`, s.pieces.every((n) => !!table.byName(n)));
+    t.ok(`${s.id}: 使う駒が、全て表にある`, s.pieces.every((n) => !!table.byName(n)));
     t.ok(`${s.id}: お手本の駒が、使える駒の中にある`, s.solution.every(([, n]) => s.pieces.includes(n)));
     // お手本どおりに置くと、クリアになる
     const g = mk(); g.loadStage(s, 'tutorial');
@@ -91,7 +91,7 @@ export async function run(t) {
     g.place(0, id('Ⅰ')); t.eq('空きへ動かす', [g.move(0, 3), g.board[0], g.board[3] === id('Ⅰ')], [true, null, true]); t.eq('埋まっているところへは動かせない（入れ替えを使う）', [g.place(5, id('Ⅴ')), g.move(3, 5)], [true, false]); g.clear();
     g.place(2, id('Ⅰ')); g.place(3, id('Ⅴ')); g.swap(2, 3);
     t.eq('入れ替え', [g.board[2], g.board[3]], [id('Ⅴ'), id('Ⅰ')]);
-    t.eq('入れ替えたあとは、Ⅴ→Ⅰ（3→4番 = Ⅴ-Ⅰ終止 + 重ねた強進行）', g.analysis.instances.map((i) => i.kind), ['authentic_cadence', 'dominant_motion']);
+    t.eq('入れ替えた後は、Ⅴ→Ⅰ（3→4番 = Ⅴ-Ⅰ終止 + 重ねた強進行）', g.analysis.instances.map((i) => i.kind), ['authentic_cadence', 'dominant_motion']);
   }
 
   // ============ 「？」（小節の頭の Ⅴ）============
@@ -102,7 +102,7 @@ export async function run(t) {
     g.place(1, id('Ⅰ')); g.place(0, id('Ⅴ7'));
     t.eq('1番に Ⅴ7 を置くと、「？」のイベント（1回）。Ⅴ7→Ⅰ は、技にならない', [odd, tricks, g.analysis.score.total], [[[0, -100]], [], 0]);
     g.place(2, id('Ⅳ'));
-    t.eq('そのあと、ほかの駒を置いても、「？」は増えない（同じ「？」を、くり返し知らせない）', odd.length, 1);
+    t.eq('その後、ほかの駒を置いても、「？」は増えない（同じ「？」を、くり返し知らせない）', odd.length, 1);
     t.eq('技の点から、100点引く（Ⅰ→Ⅳ 強進行 100 - 100 = 0）', [g.analysis.score.base, g.analysis.score.penalty, g.analysis.score.total], [100, 100, 0]);
     g.remove(0);
     t.eq('Ⅴ7 をはずすと、「？」が消える', [g.analysis.oddities.length, g.analysis.score.penalty], [0, 0]);
@@ -231,7 +231,7 @@ export async function run(t) {
 
   // ============ 最後まで置かせるステージ（finish）と、ステージの順番 ============
   {
-    t.eq('ステージの順番: ドミナント終止は、Ⅳ-Ⅴ-Ⅵ進行のあと（id は変えない）', STAGES.map((s) => s.id).slice(3, 8), ['t04', 't05', 't06', 't03', 't07']);
+    t.eq('ステージの順番: ドミナント終止は、Ⅳ-Ⅴ-Ⅵ進行の後（id は変えない）', STAGES.map((s) => s.id).slice(3, 8), ['t04', 't05', 't06', 't03', 't07']);
     t.eq('ステージの番号（no）は、並び順どおり 0〜13', STAGES.map((s) => s.no), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     const byId = (sid) => STAGES.find((s) => s.id === sid);
     // 小室進行: Ⅵm・Ⅳ・Ⅴ だけでは、まだ。Ⅰ に着地してクリア
@@ -256,7 +256,7 @@ export async function run(t) {
     { const g = mk(); g.loadStage(byId('t09'), 'tutorial');
       for (const [slot, name] of [[0, 'ⅣM7'], [1, 'Ⅲ7'], [2, 'Ⅵm7']]) g.place(slot, id(name));
       const before = g.cleared; g.place(3, id('Ⅰ7'));
-      t.eq('丸サ進行: ⅣM7・Ⅲ7・Ⅵm7 のあと、Ⅰ7 でクリア（Ⅰ7まで = 700点）', [before, g.cleared, g.analysis.instances.map((i) => [i.kind, i.variant])], [false, true, [['maru_sa', 'Ⅰ7まで'], ['dominant_motion', 'セカンダリードミナント']]]); }
+      t.eq('丸サ進行: ⅣM7・Ⅲ7・Ⅵm7 の後、Ⅰ7 でクリア（Ⅰ7まで = 700点）', [before, g.cleared, g.analysis.instances.map((i) => [i.kind, i.variant])], [false, true, [['maru_sa', 'Ⅰ7まで'], ['dominant_motion', 'セカンダリードミナント']]]); }
     // 裏コード: Ⅱm7 → Ⅱ♭7 → ⅠM7
     { const g = mk(); g.loadStage(byId('t10'), 'tutorial');
       g.place(1, id('Ⅱ♭7')); g.place(2, id('ⅠM7'));
@@ -318,7 +318,7 @@ export async function run(t) {
     t.eq('チャレンジ: 最初の残り', g.timeLeft, 90);
     for (let i = 0; i < 905; i++) g.tick(0.1);
     t.eq('チャレンジ: 90秒で終わる', [end !== null, g.timerRunning], [true, false]);
-    t.eq('チャレンジ: 得点は、いちばん高かった盤（小室進行 = 240）', end.score, 240);
+    t.eq('チャレンジ: 得点は、一番高かった盤（小室進行 = 240）', end.score, 240);
     t.eq('チャレンジ: 星（300・600・1100 に届いていない → 0）', end.stars, 0);
     t.eq('チャレンジ: タイマーの通知は、1秒ごと', [ev[0], ev[ev.length - 1], ev.length], [89, 0, 90]);
     t.eq('ベストが保存される', g.save.best.challenge, 240);
@@ -345,15 +345,15 @@ export async function run(t) {
     t.eq('お手本どおり: 得点 = お手本の得点（par）・相性 100%', [g.analysis.score.total, g.analysis.score.melodyMatch], [par.total, 1]);
     const r = g.finishMelody();
     t.eq('採点する: melodyEnd のイベント（得点・星3・ベスト更新）と、記録の保存', [end !== null, r.score, r.stars, r.isBest, g.save.melody.m01.stars, g.save.melody.m01.best, Math.round(g.save.melody.m01.match * 100)], [true, par.total, 3, true, 3, par.total, 100]);
-    t.eq('星の条件の一覧（3つ。ぜんぶ ✓）', [r.conds.length, r.conds.every((c) => c.ok)], [3, true]);
+    t.eq('星の条件の一覧（3つ。全部 ✓）', [r.conds.length, r.conds.every((c) => c.ok)], [3, true]);
     // 悪い盤に替えて採点しなおしても、ベストは下がらない・星は上書きで下がらない
     g.clear(); for (let i = 0; i < 8; i++) g.place(i, id('Ⅲm'));
     const r2 = g.finishMelody();
-    t.eq('採点しなおし（ぜんぶ Ⅲm。相性 27%）: ベストは下がらない・今回の星は 0', [g.save.melody.m01.best, g.save.melody.m01.stars, r2.stars, r2.isBest], [par.total, 3, 0, false]);
+    t.eq('採点し直し（全部 Ⅲm。相性 27%）: ベストは下がらない・今回の星は 0', [g.save.melody.m01.best, g.save.melody.m01.stars, r2.stars, r2.isBest], [par.total, 3, 0, false]);
     // 星の条件
     const mk8 = (names) => { const x = mk(); x.loadStage(st, 'melody'); names.forEach((n, i) => x.place(i, id(n))); return x; };
     const starsOf = (names) => melodyStars(mk8(names).analysis, par).stars;
-    t.eq('星: ぜんぶ Ⅰ（相性 63%）= 1 / お手本 = 3 / ぜんぶ Ⅲm（相性 27%）= 0', [starsOf(Array(8).fill('Ⅰ')), starsOf(st.answer), starsOf(Array(8).fill('Ⅲm'))], [1, 3, 0]);
+    t.eq('星: 全部 Ⅰ（相性 63%）= 1 / お手本 = 3 / 全部 Ⅲm（相性 27%）= 0', [starsOf(Array(8).fill('Ⅰ')), starsOf(st.answer), starsOf(Array(8).fill('Ⅲm'))], [1, 3, 0]);
     { const x = mk8(['Ⅰ', 'Ⅱm', 'Ⅳ', 'Ⅴ', 'Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅰ']); const rs = melodyStars(x.analysis, par);
       const half = Math.round(par.progression * 0.5);
       t.eq(`星の条件: 相性が 90% 以上で、コード進行の点が、お手本の 5割（${half}）以上 → 星3。5割に届かないと、星2（2番を Ⅱm にした例）`, [x.analysis.score.melodyMatch >= 0.9, x.analysis.score.raw >= half, rs.stars, rs.conds.map((c) => c.ok)], [true, x.analysis.score.raw >= half, x.analysis.score.raw >= half ? 3 : 2, [true, true, x.analysis.score.raw >= half]]); }
@@ -390,7 +390,7 @@ export async function run(t) {
     g.setBoard([null, id('Ⅱm7'), id('Ⅳ'), null, null, null, null, null], { source: 'device' });
     t.eq('プリセットの案内: 違う駒（Ⅳ）が置かれたら、「替えよう」', guides[guides.length - 1].next.text, '3番を「Ⅴ7」に替えよう');
     g.setBoard([null, id('Ⅱm7'), id('Ⅴ7'), null, null, null, null, null], { source: 'device' });
-    t.eq('プリセットの案内: ぜんぶ置かれたら、案内は終わる（presetDone）', [done, g.presetGuide, guides[guides.length - 1].active], [['二五'], null, false]);
+    t.eq('プリセットの案内: 全部置かれたら、案内は終わる（presetDone）', [done, g.presetGuide, guides[guides.length - 1].active], [['二五'], null, false]);
     g.setPresetGuide([{ slot: 5, id: id('Ⅰ'), name: 'Ⅰ' }], 'もう一つ'); g.setPresetGuide(null);
     t.eq('プリセットの案内: null で、やめられる', [g.presetGuide, guides[guides.length - 1].active], [null, false]);
     g.setPresetGuide([{ slot: 5, id: id('Ⅰ'), name: 'Ⅰ' }], 'もう一つ'); g.loadStage(FREE_STAGE, 'free');
@@ -406,13 +406,13 @@ export async function run(t) {
     for (const [slot, name] of STAGES[0].solution) g.place(slot, id(name));
     t.eq('クリアすると、次が開く', g.isUnlocked(STAGES, 1), true);
     g.save.unlockAll = true;
-    t.eq('「ぜんぶ開く」', g.isUnlocked(STAGES, 7), true);
+    t.eq('「全部開く」', g.isUnlocked(STAGES, 7), true);
   }
   // ============ チャレンジステージ（2026-11-23。内部の名前は 'trial'）============
   {
     t.eq('チャレンジステージ: 9ステージ・id は重複しない・番号は 1〜9', [TRIAL_STAGES.length, new Set(TRIAL_STAGES.map((s) => s.id)).size, TRIAL_STAGES.map((s) => s.no)], [9, 9, [1, 2, 3, 4, 5, 6, 7, 8, 9]]);
     const RULE_TYPES = ['kind', 'group', 'kinds', 'combo', 'sense', 'only', 'use', 'level', 'max', 'min', 'fill', 'noDup', 'maxSame', 'ban', 'at', 'noOddity'];
-    t.ok('チャレンジステージ: 条件の種類は、すべて、知っているもの・技の名前・使う駒は、表にある', TRIAL_STAGES.every((s) => s.rules.length > 0 && s.rules.every((r) => RULE_TYPES.includes(r.type) && (!r.kind || TRICKS[r.kind]) && (!r.names || r.names.every((n) => !!table.byName(n)))) && (!s.pieces || s.pieces.every((n) => !!table.byName(n)))));
+    t.ok('チャレンジステージ: 条件の種類は、全て、知っているもの・技の名前・使う駒は、表にある', TRIAL_STAGES.every((s) => s.rules.length > 0 && s.rules.every((r) => RULE_TYPES.includes(r.type) && (!r.kind || TRICKS[r.kind]) && (!r.names || r.names.every((n) => !!table.byName(n)))) && (!s.pieces || s.pieces.every((n) => !!table.byName(n)))));
     t.ok('チャレンジステージ: ノルマは、だんだん高くなる（1つ前の半分より上）・星のしきい値は、ノルマ ≦ 星2 ≦ 星3', TRIAL_STAGES.every((s, i) => s.stars[0] === s.norm && s.stars[1] > s.norm && s.stars[2] > s.stars[1] && (i === 0 || s.norm > TRIAL_STAGES[i - 1].norm / 2)));
     // 各ステージに、条件を全部守って、ノルマに届く盤がある（お手本）。星も付く
     const SOL = {
@@ -486,7 +486,7 @@ export async function run(t) {
     t.eq('判定: 分割がない盤は、これまでどおり（split を渡さなくても、渡しても、同じ）', JSON.stringify(A('Ⅱm7 Ⅴ7 ⅠM7 - - - - -').score) === JSON.stringify(A('Ⅱm7 Ⅴ7 ⅠM7 - - - - -', '- - - - - - - -').score), true);
     t.eq('「→」は、分割したマスの、後半のコードをのばす（Ⅱm7 | Ⅴ7 → のばす: 後半の Ⅴ7 が続く）', (() => { const r = A('Ⅱm7 → ⅠM7 - - - - -', 'Ⅴ7 - - - - - - -'); return r.segments[0].map((e) => `${e.chord.name}:${e.first}-${e.last}:${e.half}`); })(), ['Ⅱm7:0-0:0', 'Ⅴ7:0-1:1', 'ⅠM7:2-2:null']);
     // ヒント: 分割したマスの、後半を、「前の駒」として使う
-    t.eq('ヒント: 分けたマスの後半（Ⅴ7）のあとには、Ⅰ 系が、「Ⅴ7 → Ⅰ」としておすすめになる（前半の Ⅱm7 ではなく）。文脈は Ⅱm7 > Ⅴ7', (() => { const sg = suggest([id('Ⅱm7'), null, null, null, null, null, null, null], table, table.pieces().map((c) => c.id), { split: [id('Ⅴ7'), null, null, null, null, null, null, null] }); return [sg.cursor, sg.context.join('>'), [...sg.primary, ...sg.advanced].some((c) => /^Ⅰ/.test(c.name) && /^Ⅴ7 → Ⅰ/.test(c.reason))]; })(), [1, 'Ⅱm7>Ⅴ7', true]);
+    t.eq('ヒント: 分けたマスの後半（Ⅴ7）の後には、Ⅰ 系が、「Ⅴ7 → Ⅰ」としておすすめになる（前半の Ⅱm7 ではなく）。文脈は Ⅱm7 > Ⅴ7', (() => { const sg = suggest([id('Ⅱm7'), null, null, null, null, null, null, null], table, table.pieces().map((c) => c.id), { split: [id('Ⅴ7'), null, null, null, null, null, null, null] }); return [sg.cursor, sg.context.join('>'), [...sg.primary, ...sg.advanced].some((c) => /^Ⅰ/.test(c.name) && /^Ⅴ7 → Ⅰ/.test(c.reason))]; })(), [1, 'Ⅱm7>Ⅴ7', true]);
   }
 
 }

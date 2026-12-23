@@ -141,7 +141,7 @@ export class Recorder {
     this.splash = splash;
     if (this.study) {                                                         // 調査モード: 種類を選ぶ画面は出さない。「はじめる」のあと、説明と同意の画面（進行役）から始まる。同意までは、何も記録しない
       document.body.classList.add('rec-study');
-      splash.insertBefore(h('p', { class: 'rec-note rec-studynote', id: 'rec-studynote' }, '学習調査のページです。「はじめる」を押すと、説明が出ます。'), splash.querySelector('#btn-start') || null);
+      splash.insertBefore(h('p', { class: 'rec-note rec-studynote', id: 'rec-studynote' }, '学習調査のページです。「始める」を押すと、説明が出ます。'), splash.querySelector('#btn-start') || null);
       if (this.sink === 'deciding') this.decided = this.decide();
       return;
     }
@@ -468,13 +468,13 @@ export class Recorder {
     const text = (key, label) => h('div', { class: 'rs-q' }, h('p', {}, label), h('textarea', { name: key, maxlength: '300', rows: '2' }));
     const submit = { cloud: '送って、記録を終わる', bridge: '記録を終わる', deciding: '送って、記録を終わる' }[this.sink] || '記録を終わって、ファイルに保存する';
     const form = h('form', { id: 'rec-survey', onsubmit: (ev) => { ev.preventDefault(); this.finish(form); } },
-      h('b', {}, '遊んでみて、どうでしたか？（答えたいところだけで、かまいません）'),
+      h('b', {}, '遊んでみて、どうでしたか？（答えたいところだけで、構いません）'),
       scale('why', '点が上がった（下がった）理由は、分かりましたか？', '分からなかった', 'よく分かった'),
       scale('fun', '楽しかったですか？', 'つまらない', '楽しい'),
       text('lost', '迷ったところ・分からなかったところは？'),
       text('note', '観察メモ（観察する人が書く）'),
-      this.sink === 'file' ? h('p', { class: 'rs-note' }, 'このあと、記録のファイルを保存する確認が出ます。保存しないと、分析できません（この端末の外へは、送られていません）。') : null,
-      h('div', { class: 'rs-act' }, h('button', { type: 'submit' }, submit), h('button', { type: 'button', onclick: () => { form.remove(); this.survey = null; this.log('survey_cancel'); } }, 'もどる')));
+      this.sink === 'file' ? h('p', { class: 'rs-note' }, 'この後、記録のファイルを保存する確認が出ます。保存しないと、分析できません（この端末の外へは、送られていません）。') : null,
+      h('div', { class: 'rs-act' }, h('button', { type: 'submit' }, submit), h('button', { type: 'button', onclick: () => { form.remove(); this.survey = null; this.log('survey_cancel'); } }, '戻る')));
     this.survey = form;
     document.body.appendChild(form);
   }
@@ -502,7 +502,7 @@ export class Recorder {
     }
     if (this.sink === 'cloud' && left === 0) {
       this._clearPending(); this.pendingSaved = false;
-      this._notice('記録を送りました。ありがとうございました。このページは、閉じてかまいません。');
+      this._notice('記録を送りました。ありがとうございました。このページは、閉じて構いません。');
     } else if (this.sink === 'bridge' && left === 0) {
       this._notice('記録は、このパソコンに保存しました。');
     } else {

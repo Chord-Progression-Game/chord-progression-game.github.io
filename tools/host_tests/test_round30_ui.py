@@ -108,16 +108,16 @@ def scenario_gate(mock):
             ok("① %s: 選ぶ画面と、「終わる」の案内が出る" % label, p["gate"] and p["note"] is not None and p["note"]["d"] == "flex", str(p["note"]))
             check("① %s: 案内の見出し（文）" % label, p["head"], HEAD)
             ok("① %s: 案内の2行目（押すと質問・押さずに閉じると届かない）" % label, "最後の質問" in p["body"] and "押さずに閉じると" in p["body"], p["body"])
-            check("① %s: 順番は、「● 記録用」→ 案内 → 説明 → 呼び名 → 選ぶボタン（案内が、いちばん上）" % label, p["order"][:5], ["b", "rec-endnote", "rec-note", "rec-pid", "rec-pick"])
+            check("① %s: 順番は、「● 記録用」→ 案内 → 説明 → 呼び名 → 選ぶボタン（案内が、一番上）" % label, p["order"][:5], ["b", "rec-endnote", "rec-note", "rec-pid", "rec-pick"])
             ok("① %s: 案内が、画面の中に入っている" % label, inside(p["note"], p["vw"], p["vh"]), str(p["note"]))
             ok("① %s: 「初心者として始める」「経験者として始める」が、スクロールしなくても、画面の中に入っている" % label, inside(p["nov"], p["vw"], p["vh"]) and inside(p["exp"], p["vw"], p["vh"]), "%s / %s / 画面 %sx%s" % (p["nov"], p["exp"], p["vw"], p["vh"]))
             ok("① %s: 起動の画面が、横にスクロールできない" % label, p["scrollW"] <= p["clientW"] + 1, "%s > %s" % (p["scrollW"], p["clientW"]))
-            check("① %s: 「はじめる」は、選ぶまで隠れている" % label, p["start"]["d"], "none")
+            check("① %s: 「始める」は、選ぶまで隠れている" % label, p["start"]["d"], "none")
             if label.startswith(("ユーザーの iPhone", "低い横持ち", "小さいスマホ縦")):
                 x, y = center(ch, '[data-cohort="novice"]')
                 (ch.click if desktop else ch.tap)(x, y)
                 ok("① %s: 実際にタップして、始められる（記録が始まる）" % label, until(lambda: ch.eval("!!(__app.recorder && __app.recorder.ready)")))
-                check("① %s: 選ぶと、選ぶ画面が消えて、「はじめる」が出る" % label, jeval(ch, "[!!document.getElementById('rec-gate'), getComputedStyle(document.getElementById('btn-start')).display !== 'none']"), [False, True])
+                check("① %s: 選ぶと、選ぶ画面が消えて、「始める」が出る" % label, jeval(ch, "[!!document.getElementById('rec-gate'), getComputedStyle(document.getElementById('btn-start')).display !== 'none']"), [False, True])
         finally:
             ch.__exit__(None, None, None)
 
@@ -129,9 +129,9 @@ def scenario_direct(mock):
         try:
             p = json.loads(ch.eval(START_PROBE))
             ok("② %s: 選ぶ画面は出ない（すぐ始まる）" % label, (not p["gate"]) and ch.eval("!!(__app.recorder && __app.recorder.ready)"))
-            check("② %s: 「はじめる」の上に、同じ案内が出る（見出し）" % label, p["head"], HEAD)
-            ok("② %s: 案内が、「はじめる」より上にある" % label, p["note"] is not None and p["start"] is not None and p["note"]["b"] <= p["start"]["t"] + 1, "%s / %s" % (p["note"], p["start"]))
-            ok("② %s: 案内も「はじめる」も、画面の中に入っている" % label, inside(p["note"], p["vw"], p["vh"]) and inside(p["start"], p["vw"], p["vh"]), "%s / %s / %sx%s" % (p["note"], p["start"], p["vw"], p["vh"]))
+            check("② %s: 「始める」の上に、同じ案内が出る（見出し）" % label, p["head"], HEAD)
+            ok("② %s: 案内が、「始める」より上にある" % label, p["note"] is not None and p["start"] is not None and p["note"]["b"] <= p["start"]["t"] + 1, "%s / %s" % (p["note"], p["start"]))
+            ok("② %s: 案内も「始める」も、画面の中に入っている" % label, inside(p["note"], p["vw"], p["vh"]) and inside(p["start"], p["vw"], p["vh"]), "%s / %s / %sx%s" % (p["note"], p["start"], p["vw"], p["vh"]))
             ok("② %s: 案内は、1つだけ" % label, ch.eval("document.querySelectorAll('.rec-endnote').length") == 1)
             # 左下の印と、起動の画面の下の著作者の表示が、重ならない
             ov = jeval(ch, "(() => { const b = document.getElementById('rec-badge').getBoundingClientRect(), c = document.querySelector('#splash .credits').getBoundingClientRect(); return [Math.round(b.top), Math.round(c.bottom)]; })()")
@@ -210,7 +210,7 @@ def scenario_badge(mock):
         ok("⑤ 「終わる」を指で押すと、最後の質問が出る", until(lambda: ch.eval("!!document.getElementById('rec-survey')")))
         ch.eval("document.querySelector('#rec-survey .rs-act button[type=button]').click()")      # もどる
         time.sleep(0.3)
-        ok("⑤ 「もどる」で、質問が閉じて、遊びに戻れる", not ch.eval("!!document.getElementById('rec-survey')"))
+        ok("⑤ 「戻る」で、質問が閉じて、遊びに戻れる", not ch.eval("!!document.getElementById('rec-survey')"))
         # ---- ガイドの欄（スマホの下から出るシート。フリープレイ）の下の、印の枠
         ch.eval("(() => { const g = document.getElementById('guide'); if (getComputedStyle(g).display === 'none') document.getElementById('btn-guide-toggle').click(); return 1; })()")
         time.sleep(0.8)

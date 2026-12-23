@@ -90,7 +90,7 @@ def main():
             check("取り込む前は、ゲームに入っていない", ch.eval("JSON.stringify([__app.presets.drums.filter(d => d.user).length, __app.save.library.drums.length])"), "[0,0]")
             ch.eval("document.querySelector('#li-apply').click()")
             time.sleep(0.4)
-            check("取り込む: 3つ増えた・一覧に出る", ch.eval("JSON.stringify([document.querySelectorAll('.li-item').length, /3つ ふやしました/.test(document.querySelector('#li-msg').textContent)])"), "[3,true]")
+            check("取り込む: 3つ増えた・一覧に出る", ch.eval("JSON.stringify([document.querySelectorAll('.li-item').length, /3つ 増やしました/.test(document.querySelector('#li-msg').textContent)])"), "[3,true]")
             check("ゲームに増える: ドラム・バッキング（番号 1000 以上）", ch.eval("JSON.stringify([__app.presets.drums.filter(d => d.user).map(d => [d.name, d.id >= 1000]), __app.presets.backings.filter(d => d.user).map(d => [d.name, d.id >= 1000])])"), '[[["夕焼けビート",true]],[["ゆったり",true]]]')
             check("ゲームに増える: 進行は、図鑑に新しい技（custom）", ch.eval("JSON.stringify(__app.game.collection().filter(c => /custom/.test(c.kind)).map(c => c.name))"), '["テスト進行"]')
             check("取り込んだ内容は、ブラウザに保存される（localStorage）", ch.eval("JSON.parse(localStorage.getItem('chordlines.v1')).library.drums[0].name"), "夕焼けビート")
@@ -136,7 +136,7 @@ def main():
             check("削除: 一覧からもゲームからも、なくなる", ch.eval("JSON.stringify([document.querySelectorAll('.li-item').length, __app.presets.drums.filter(d => d.user).length, __app.save.library.drums.length])"), "[2,0,0]")
             ch.eval("document.querySelector('#li-close').click()")
             time.sleep(0.2)
-            check("音のメニューから開いて閉じる: 遊ぶ画面（play）にもどる", ch.eval("__app.state"), "play")
+            check("音のメニューから開いて閉じる: 遊ぶ画面（play）に戻る", ch.eval("__app.state"), "play")
             api = [l for l in log if "/api/" in l]
             check("/api/ への問い合わせが 0 件（ブリッジなし）", api, [])
             check("JS のエラーがない", ch.eval("JSON.stringify(window.__errors)"), "[]")

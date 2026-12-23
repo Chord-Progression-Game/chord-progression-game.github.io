@@ -95,7 +95,7 @@ def main():
             check("メニューを開いている間は、クリアの結果は出ない", ch.eval("document.querySelector('#result').classList.contains('hidden')"), True)
             ch.eval("document.querySelector('#pause [data-act=resume]').click()")
             time.sleep(1.2)
-            check("メニューから「つづける」: クリアの結果が出る", ch.eval("!document.querySelector('#result').classList.contains('hidden')"), True)
+            check("メニューから「続ける」: クリアの結果が出る", ch.eval("!document.querySelector('#result').classList.contains('hidden')"), True)
             # 結果が出るときに、開いていた画面が、きちんと閉じる（あとで、また開ける）
             ch.eval("__app.startStage(__free(), 'free')")
             time.sleep(0.6)
@@ -291,7 +291,7 @@ def main():
             time.sleep(0.5)
             ch.eval("document.querySelector('#btn-melody-done').click()")
             time.sleep(0.6)
-            check("スマホ・結果のボタン: 2列（「次へ」は1行ぜんぶ）", ch.eval("(() => { const b = [...document.querySelectorAll('#result-btns button')].map((e) => e.getBoundingClientRect()); const cols = new Set(b.map((r) => Math.round(r.left))).size; return [b.length, cols, b[0].width > b[1].width * 1.7]; })()"), [4, 2, True])
+            check("スマホ・結果のボタン: 2列（「次へ」は1行全部）", ch.eval("(() => { const b = [...document.querySelectorAll('#result-btns button')].map((e) => e.getBoundingClientRect()); const cols = new Set(b.map((r) => Math.round(r.left))).size; return [b.length, cols, b[0].width > b[1].width * 1.7]; })()"), [4, 2, True])
             # 結果が出たとき: ガイドのシートが、結果の上に出ていない（モーダルのほうが上）
             ch.eval("__app.startStage(__stages.find(s => s.id === 't01'), 'tutorial')")
             time.sleep(0.8)

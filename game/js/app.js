@@ -190,9 +190,9 @@ async function main() {
   }
   // 和音のつなぎ方（ステージの標準はない。ユーザーが選んだものだけ。ふつう / スムーズ（中）/ スムーズ（大））
   const VOICINGS = [
-    { id: 'off', name: 'ふつう', desc: 'ルートの高さを決めて、その上に和音を重ねる（いつもの音）' },
+    { id: 'off', name: '普通', desc: 'ルートの高さを決めて、その上に和音を重ねる（いつもの音）' },
     { id: 'mid', name: 'スムーズ（中）', desc: 'ルートが4度・5度で動くとき、前の和音から、音の動きを少なくつなぐ（例: Dm7 → G7 → CM7 = DFAC → DFGB → CEGB。ルートの G は、別にベースに）' },
-    { id: 'high', name: 'スムーズ（大）', desc: 'ぜんぶの和音のつなぎで、内声の動きが、いちばん少なくなるように、つなぐ（ルートは、別にベースに）' },
+    { id: 'high', name: 'スムーズ（大）', desc: '全部の和音のつなぎで、内声の動きが、一番少なくなるように、つなぐ（ルートは、別にベースに）' },
   ];
   const effectiveVoicing = () => { const v = (save.sound || {}).voicing; return VOICINGS.some((o) => o.id === v) ? v : 'off'; };
   const soundModel = () => {
@@ -212,7 +212,7 @@ async function main() {
       applySound();
       if (kind === 'instrument' && app.engine && !app.muted) app.engine.audition(table.byName('Ⅰ').id);        // 音色を変えたら、すぐ聴ける
     },
-    onReset: () => { save.sound = { instrument: null, drum: null, backing: null, voicing: effectiveVoicing() }; writeSave(save); applySound(); hud.toast('音はステージの標準にもどしました（和音のつなぎ方は、そのまま）'); },
+    onReset: () => { save.sound = { instrument: null, drum: null, backing: null, voicing: effectiveVoicing() }; writeSave(save); applySound(); hud.toast('音はステージの標準に戻しました（和音のつなぎ方は、そのまま）'); },
     onImport: () => libImport.open(),                       // 公開ページ: リズム・コード編集の内容の取り込み
   });
   app.soundMenu = soundMenu;
@@ -510,8 +510,8 @@ async function main() {
     hud.setCollection(game.collection());
     hud.setBpm(stage.bpm);
     hud.setToggle('#btn-hint', game.hintsOn, '#hint-state');
-    if (mode === 'free' && chordStore.levelsMoved) { hud.toast(`自作コード ${chordStore.levelsMoved}つを、「自作」の段に移しました（レベルを使いたいコードは、編集画面で選びなおせます）`); chordStore.levelsMoved = 0; }
-    if (mode === 'free' && chordStore.migrated) { hud.toast(`以前に編集したコード ${chordStore.migrated}つは、新しい自作コードに引っ越しました（もとのコードは、もとの姿にもどっています）`); chordStore.migrated = 0; }
+    if (mode === 'free' && chordStore.levelsMoved) { hud.toast(`自作コード ${chordStore.levelsMoved}つを、「自作」の段に移しました（レベルを使いたいコードは、編集画面で選び直せます）`); chordStore.levelsMoved = 0; }
+    if (mode === 'free' && chordStore.migrated) { hud.toast(`以前に編集したコード ${chordStore.migrated}つは、新しい自作コードに引っ越しました（もとのコードは、もとの姿に戻っています）`); chordStore.migrated = 0; }
     if (mode === 'challenge') hud.setTimer(stage.seconds);
     $('#btn-presets').classList.toggle('hidden', mode === 'tutorial' || mode === 'challenge' || mode === 'trial');       // プリセットは、自由に組み立てるとき（フリープレイ・メロディ）だけ
     $('#btn-studio').classList.toggle('hidden', mode !== 'free');                                    // メロディの画面は、フリープレイだけ
@@ -590,7 +590,7 @@ async function main() {
     const first = isFirstTimer();
     b.classList.toggle('first', first);
     const old = b.querySelector('.menu-hint');
-    if (first && !old) b.querySelector('span').append(h('i', { class: 'menu-hint' }, 'はじめての人は、ここから'));
+    if (first && !old) b.querySelector('span').append(h('i', { class: 'menu-hint' }, '初めての人は、ここから'));
     else if (!first && old) old.remove();
   }
   app.renderTitleGuide = renderTitleGuide;
@@ -708,7 +708,7 @@ async function main() {
       tricks: e.result.instances,
       buttons: [
         { label: next ? '次のメロディーへ ▶' : 'メロディーを選ぶ ▶', primary: true, onClick: () => (next ? startStage(next, 'melody') : showMelodies()) },
-        { label: '盤面にもどる', onClick: () => { screens.hide('result'); app.state = 'play'; } },
+        { label: '盤面に戻る', onClick: () => { screens.hide('result'); app.state = 'play'; } },
         { label: 'もう一度', onClick: () => startStage(e.stage, 'melody') },
         { label: 'メロディーを選ぶ', onClick: showMelodies },
       ],
@@ -720,7 +720,7 @@ async function main() {
     app.lastChallenge = { score, stars, best };
     screens.showResult({
       kicker: 'TIME UP', title: 'タイムアタック', stars, score, scoreNote: score >= best ? 'NEW BEST!' : `ベスト ${best}`,
-      paragraphs: [stars === 3 ? 'すばらしい！ 技がしっかり連鎖しています。' : stars >= 1 ? 'いい調子です。技を連鎖させると、コンボで得点がのびます。' : '技を決めるほど、得点がのびます。「ヒント」も使ってみよう。', '得点は90秒のあいだでいちばん高かったときの盤の得点です。'],
+      paragraphs: [stars === 3 ? '素晴らしい！ 技がしっかり連鎖しています。' : stars >= 1 ? 'いい調子です。技を連鎖させると、コンボで得点がのびます。' : '技を決めるほど、得点がのびます。「ヒント」も使ってみよう。', '得点は90秒の間で一番高かったときの盤の得点です。'],
       tricks: game.analysis.instances,
       buttons: [
         { label: 'もう一度', primary: true, onClick: () => startStage(CHALLENGE_STAGE, 'challenge') },
@@ -742,7 +742,7 @@ async function main() {
     const next = nextTrialAfter(e.stage);
     screens.showResult({
       kicker: 'CHALLENGE CLEAR', title: e.stage.title, stars: e.stars, score: e.score, scoreNote: `ノルマ ${e.stage.norm}点 ／ ${e.isBest ? 'NEW BEST!' : `ベスト ${e.best}`}`,
-      paragraphs: [`条件を全部守って、ノルマ ${e.stage.norm}点に届きました。`, e.stars < 3 ? `つぎの星は ${e.stage.stars[e.stars]}点です。` : '星3つです。すばらしい！', ...e.stage.outro],
+      paragraphs: [`条件を全部守って、ノルマ ${e.stage.norm}点に届きました。`, e.stars < 3 ? `つぎの星は ${e.stage.stars[e.stars]}点です。` : '星3つです。素晴らしい！', ...e.stage.outro],
       extras: [h('div', { class: 'mr-conds' }, e.state.rules.map((r) => h('div', { class: 'ok' }, `✓ ${r.text}`)))],
       tricks: e.result.instances,
       buttons: [
@@ -810,7 +810,7 @@ async function main() {
     $('#btn-unlock').addEventListener('click', () => { save.unlockAll = !save.unlockAll; writeSave(save); hud.toast(save.unlockAll ? '全ステージを開きました（デモ用）' : '元に戻しました'); });
     // 進み具合のリセット: クリア・図鑑・ベスト・メロディの記録・音楽理論の基礎の進み具合・機能の案内（はじめての人への吹き出し）を、はじめにもどす（展示で、次の人に、はじめからの案内が出る。2026-12-04 のご指定）
     //   保存の中の、残すもの（keep）以外は、全部消す（以前は Object.assign で上書きしただけで、はじめの形にないキー〈tours・theory〉が残っていた）
-    $('#btn-reset').addEventListener('click', () => { if (confirm('進み具合（クリア・図鑑・ベスト・メロディの記録・音楽理論の基礎・機能の案内の表示）をすべてリセットしますか？\n（保存したプリセットと、つくったメロディ・自作コード・取り込んだリズムは残ります）')) { const keep = { presets: save.presets, library: save.library, chordbook: save.chordbook, userMelody: save.userMelody, userMelodyOn: save.userMelodyOn, volume: save.volume, volumeSet: save.volumeSet, mix: save.mix, help: save.help, haptics: save.haptics, hints: save.hints }; for (const k of Object.keys(save)) delete save[k]; Object.assign(save, resetSave(), keep); writeSave(save); hud.toast('リセットしました（機能の案内も、もう一度出ます。プリセット・メロディ・自作コード・取り込んだリズムは残してあります）'); showTitle(); } });
+    $('#btn-reset').addEventListener('click', () => { if (confirm('進み具合（クリア・図鑑・ベスト・メロディの記録・音楽理論の基礎・機能の案内の表示）を全てリセットしますか？\n（保存したプリセットと、作ったメロディ・自作コード・取り込んだリズムは残ります）')) { const keep = { presets: save.presets, library: save.library, chordbook: save.chordbook, userMelody: save.userMelody, userMelodyOn: save.userMelodyOn, volume: save.volume, volumeSet: save.volumeSet, mix: save.mix, help: save.help, haptics: save.haptics, hints: save.hints }; for (const k of Object.keys(save)) delete save[k]; Object.assign(save, resetSave(), keep); writeSave(save); hud.toast('リセットしました（機能の案内も、もう一度出ます。プリセット・メロディ・自作コード・取り込んだリズムは残してあります）'); showTitle(); } });
     $('#btn-menu').addEventListener('click', openPause);
     $$('#pause [data-act]').forEach((b) => b.addEventListener('click', () => {
       if (app.state !== 'pause') return;                         // メニューが開いているときだけ（見えていないボタンが、押されても、何も起きない）
@@ -1030,7 +1030,7 @@ async function main() {
     }
     const r = game.placeMany(plan.entries, { source: 'preset' });
     if (r.changed && app.sfx && !app.muted) app.sfx.place();
-    hud.toast(r.changed ? `「${preset.name}」を${plan.start + 1}番〜${plan.end + 1}番に置きました${withMelody ? '（メロディも入れました）' : ''}${r.blocked.length ? `（使えない駒が${r.blocked.length}つありました）` : ''}${plan.missing.length ? `（いまはない駒「${plan.missing.join('」「')}」は、空きにしました）` : ''}` : `「${preset.name}」はそのとおりに置いてあります${withMelody ? '（メロディは入れました）' : ''}`);
+    hud.toast(r.changed ? `「${preset.name}」を${plan.start + 1}番〜${plan.end + 1}番に置きました${withMelody ? '（メロディも入れました）' : ''}${r.blocked.length ? `（使えない駒が${r.blocked.length}つありました）` : ''}${plan.missing.length ? `（いまはない駒「${plan.missing.join('」「')}」は、空きにしました）` : ''}` : `「${preset.name}」はその通りに置いてあります${withMelody ? '（メロディは入れました）' : ''}`);
   }
 
   // ============================================================ メロディの画面（♪ メロディ。自動でつける・ピアノロールで書く・直す）
@@ -1095,13 +1095,13 @@ async function main() {
     app.editPick = !!on;
     document.body.classList.toggle('edit-pick', app.editPick);
     $('#btn-chord-edit').classList.toggle('on', app.editPick);
-    if (on) hud.toast('編集するコードを、下の一覧か盤の上から選んでください（もういちど押すか Esc でやめる）');
+    if (on) hud.toast('編集するコードを、下の一覧か盤の上から選んでください（もう一度押すか Esc でやめる）');
   }
   function openChordMenu({ id, x, y, touch = false }) {
     if (game.mode !== 'free' || app.state !== 'play') return;
     const c = table.byId(id);
     if (!c || c.isRepeat) return;
-    const items = [{ label: c.custom ? 'コードを編集' : 'これをもとに自作コードをつくる', hint: c.custom ? '' : 'もとのコードは、そのままです', onClick: () => startEdit(id) }];
+    const items = [{ label: c.custom ? 'コードを編集' : 'これをもとに自作コードを作る', hint: c.custom ? '' : 'もとのコードは、そのままです', onClick: () => startEdit(id) }];
     if (c.custom) items.push({ label: 'このコードを削除', danger: true, hint: '盤の上にある同じ駒も、はずれます', onClick: () => { chordStore.removeCustom(id); hud.toast(`自作コード「${c.name}」を削除しました`); } });
     chordMenu.open({ x, y, title: `${c.name}（${c.symbol}）`, items, touch });
   }
@@ -1222,7 +1222,7 @@ async function main() {
   };
   const TOURS = {
     title: [
-      { target: '#title .menu button[data-act="theory"]', title: '音楽理論の基礎', text: '音楽理論がはじめてなら、ここから。音の名前からコード進行のしくみまでを、鍵盤をさわりながら学べます。' },
+      { target: '#title .menu button[data-act="theory"]', title: '音楽理論の基礎', text: '音楽理論が初めてなら、ここから。音の名前からコード進行のしくみまでを、鍵盤をさわりながら学べます。' },
       { target: '#title .menu button[data-act="tutorial"]', title: 'チュートリアル', text: '駒の並べ方と「技」（特徴のあるコードのつながり）を、1つずつ覚えます。' },
       { target: '#title .menu button[data-act="free"]', title: 'フリープレイ', text: '全部の駒を使って、自由にコード進行を作れます。' },
       { target: '#btn-howto-title', title: '使い方', text: '操作や機能の説明は、いつでもここから見られます。' },
@@ -1234,7 +1234,7 @@ async function main() {
       { target: '#btn-play', title: '演奏', text: '演奏を止める・始める（スペースキーでも）。' },
       { target: '#side .score-card', title: '得点', text: '技が決まると、点が入ります。点が動いた理由は、駒の上の札と「技」の一覧に出ます。' },
       { target: '#btn-hint', title: 'ヒント', text: '次に置くとよい駒が、盤の上にうっすら出ます。' },
-      { target: '#btn-menu', title: 'MENU', text: '使い方を見る・やりなおす・タイトルへもどる・この案内をもう一度見る、はここから。' },
+      { target: '#btn-menu', title: 'MENU', text: '使い方を見る・やり直す・タイトルへ戻る・この案内をもう一度見る、はここから。' },
     ],
     // 便利な機能: 最初のクリアのあと（次のステージの始まり）と、フリープレイの、2回目以降の始まりに、はじめてだけ出す
     tips: [
@@ -1243,9 +1243,9 @@ async function main() {
       { target: '#btn-sound', title: '音量', text: '全体・ドラム・伴奏の音量を変えられます。' },
     ],
     free: [
-      { target: '#btn-presets', title: 'プリセット', text: '気に入ったコード進行を保存して、あとで呼び出せます。' },
+      { target: '#btn-presets', title: 'プリセット', text: '気に入ったコード進行を保存して、後で呼び出せます。' },
       { target: '#btn-studio', title: 'メロディ', text: 'コード進行に合うメロディを、自動でつけたり、自分で書いたりできます。' },
-      { target: '#btn-chord-new', title: 'コードをつくる', text: '音を選んで、自分だけのコードを作れます（駒の右クリック・長押しでも）。' },
+      { target: '#btn-chord-new', title: 'コードを作る', text: '音を選んで、自分だけのコードを作れます（駒の右クリック・長押しでも）。' },
       { target: boardRect, title: '場所を分ける', text: '置いてある駒の左がわ・右がわに、別の駒を重ねると、1つの場所を前半・後半に分けられます。', pad: 4 },
     ],
   };
@@ -1357,6 +1357,7 @@ async function main() {
       host: {
         showBase: showStudyBase,
         startStage: (st, m) => startStage(st, m),
+        caption: (t) => { const el = document.querySelector('#stage-no'); if (el && t) el.textContent = t; },          // 左上の小さな見出し（「STAGE 02」の場所）を、調査の「いまどこか」にする
         openTheory: (o) => theory.openGuided(o),
         art: (spec) => buildArt(spec, { table, icons: app.poseIcons || {}, poseFor: poseForChord, play: (notes) => { if (app.engine && !app.muted) app.engine.auditionNotes(notes, { duration: 0.9 }); } }),          // 説明のページの図（ゲームの駒と同じ見た目の盤・駒・鍵盤）
         recStatus: () => ({ sink: app.recorder ? app.recorder.sink : 'file' }),          // 記録の送り先（cloud = 自動で届く / bridge = このパソコンに保存 / file = 最後にファイルを保存）

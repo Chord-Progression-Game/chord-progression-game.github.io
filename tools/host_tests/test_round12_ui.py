@@ -125,14 +125,14 @@ def drag_scenario(ch, label, touch=False):
         time.sleep(0.03)
         gains.append(gain(ch))
     pos_moved = ch.eval("__app.engine.scrub.pos")
-    ok("%s: 動かしているあいだ、巻き戻しの音が鳴る（音の大きさ 最大 %.3f）" % (label, max(gains)), max(gains) > 0.05)
+    ok("%s: 動かしている間、巻き戻しの音が鳴る（音の大きさ 最大 %.3f）" % (label, max(gains)), max(gains) > 0.05)
     ok("%s: 左へ動かしている（巻き戻し）。速さがマイナス・向きの印 ◀◀ が出る（%s）" % (label, ch.eval("document.querySelector('.sk-dir').textContent")), ch.eval("__app.engine.scrub.v") < 0 and ch.eval("document.querySelector('#seekbar').classList.contains('dir-back')"))
     ok("%s: 位置は、つかんだところ（25%% = 16マス目）についてくる（%.1f）" % (label, pos_moved), abs(pos_moved - 16) < 2.5)
     check("%s: 3D の盤の「いま」の印が、つかんだ位置のステップ（3番目 = step 1。16マス目は 3番目の頭）についてくる" % label, ch.eval("__app.scene.playStep"), 2)
     time.sleep(0.6)
     held = gain(ch)
-    ok("%s: 動かさずに止めているあいだは、無音（音の大きさ %.4f）" % (label, held), 0 <= held < 0.005)
-    check("%s: 止めているあいだは、演奏は進まない（予約するマスが増えない）・つかんだまま" % label, [ch.eval("__app.engine.slotIndex"), scrubbing(ch)], [idx0, True])
+    ok("%s: 動かさずに止めている間は、無音（音の大きさ %.4f）" % (label, held), 0 <= held < 0.005)
+    check("%s: 止めている間は、演奏は進まない（予約するマスが増えない）・つかんだまま" % label, [ch.eval("__app.engine.slotIndex"), scrubbing(ch)], [idx0, True])
     ok("%s: 向きの印 ◀◀ は、止めると消える" % label, not ch.eval("document.querySelector('#seekbar').classList.contains('dir-back')"))
     P.up(x1, y)
     time.sleep(0.3)
@@ -142,7 +142,7 @@ def drag_scenario(ch, label, touch=False):
     p = pos_now(ch)
     ok("%s: そこから進んでいる（16 + 0.5秒ぶん = 20 前後。%.1f）" % (label, p), 17 < p < 26)
     ok("%s: バーの印も、そこから進む（%.1f）" % (label, ch.eval("__app.seekbar.pos")), abs(ch.eval("__app.seekbar.pos") - p) < 3)
-    ok("%s: 巻き戻しの音は、はなしたあと、消える（%.4f）" % (label, ch.eval("(() => { const s = __app.engine.scrubSound; return s && s.out ? s.out.gain.value : 0; })()")), ch.eval("(() => { const s = __app.engine.scrubSound; return s && s.out ? s.out.gain.value : 0; })()") < 0.005)
+    ok("%s: 巻き戻しの音は、はなした後、消える（%.4f）" % (label, ch.eval("(() => { const s = __app.engine.scrubSound; return s && s.out ? s.out.gain.value : 0; })()")), ch.eval("(() => { const s = __app.engine.scrubSound; return s && s.out ? s.out.gain.value : 0; })()") < 0.005)
     return before
 
 
@@ -161,9 +161,9 @@ def click_scenario(ch, label, touch=False):
     x, y = track_xy(ch, 0.0)
     P.down(x + 1, y); time.sleep(0.04); P.up(x + 1, y)
     time.sleep(0.25)
-    check("%s: 左はしを押すと、1番（0 マス目）から（巻きもどし）" % label, ref_slot(ch), 0)
+    check("%s: 左はしを押すと、1番（0 マス目）から（巻き戻し）" % label, ref_slot(ch), 0)
     time.sleep(0.2)
-    ok("%s: 巻きもどしたあと、すぐ進む（%.1f）" % (label, pos_now(ch)), 0 < pos_now(ch) < 8)
+    ok("%s: 巻き戻した後、すぐ進む（%.1f）" % (label, pos_now(ch)), 0 < pos_now(ch) < 8)
     check("%s: 巻き戻しの音の部品は、はなしたあと片づく" % label, ch.eval("!!(__app.engine.scrubSound && __app.engine.scrubSound.active)"), False)
 
 
@@ -200,7 +200,7 @@ def pc_scenario(ch):
     ch.eval("__app.engine.seekTo(62)")
     time.sleep(0.2)
     ch.wait_for("__app.seekbar.pos < 8 && __app.engine.loopPosAt().pos < 8", timeout=6)
-    ok("PC: 8番のあとは、1番へ（印が、左はしへもどる。%.1f）" % ch.eval("__app.seekbar.pos"), ch.eval("__app.seekbar.pos") < 10)
+    ok("PC: 8番の後は、1番へ（印が、左はしへ戻る。%.1f）" % ch.eval("__app.seekbar.pos"), ch.eval("__app.seekbar.pos") < 10)
     # ---- つかんで動かす ----
     drag_scenario(ch, "PC")
     click_scenario(ch, "PC")
@@ -248,10 +248,10 @@ def pc_scenario(ch):
     ch.key(" ", "Space")
     wait_playing(ch)
     check("PC: スペースで、その位置（16）から、演奏が始まる", [ch.eval("__app.engine.playing"), ref_slot(ch), ch.eval("__app.engine.cueSlot")], [True, 16, 0])
-    ok("PC: 始まったあとの印は、16 から進む（%.1f）" % pos_now(ch), 16 <= pos_now(ch) < 26)
+    ok("PC: 始まった後の印は、16 から進む（%.1f）" % pos_now(ch), 16 <= pos_now(ch) < 26)
     ch.key(" ", "Space")
     time.sleep(0.4)
-    check("PC: もう一度止めると、位置は はじめ（0）にもどる", [ch.eval("__app.engine.playing"), ch.eval("__app.engine.cueSlot"), ch.eval("__app.seekbar.pos")], [False, 0, 0])
+    check("PC: もう一度止めると、位置は はじめ（0）に戻る", [ch.eval("__app.engine.playing"), ch.eval("__app.engine.cueSlot"), ch.eval("__app.seekbar.pos")], [False, 0, 0])
     # 止めているときの、バーの途中を押す（飛ぶ）
     x, y = track_xy(ch, 0.5 + 0.009)
     P.down(x, y); time.sleep(0.05)
@@ -284,7 +284,7 @@ def pc_scenario(ch):
     P.down(x, y); time.sleep(0.1); P.move(x - 60, y); time.sleep(0.1)
     ch.eval("__app.showTitle()")
     time.sleep(0.5)
-    check("PC: つかんでいる途中で、タイトルにもどっても、つかみは外れる（演奏が止まったままにならない）", [scrubbing(ch), ch.eval("document.querySelector('#seekbar').classList.contains('is-scrubbing')")], [False, False])
+    check("PC: つかんでいる途中で、タイトルに戻っても、つかみは外れる（演奏が止まったままにならない）", [scrubbing(ch), ch.eval("document.querySelector('#seekbar').classList.contains('is-scrubbing')")], [False, False])
     P.up(x - 60, y)
     check("PC: JS のエラーがない", ch.eval("JSON.stringify(window.__errors || [])"), "[]")
 

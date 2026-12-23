@@ -131,7 +131,7 @@ export class TutorialSlides {
     const card = h('div', { class: 'card sl-card', role: 'dialog', 'aria-label': 'チュートリアルの説明', dataset: { stage: stage.id, slide: String(this.index + 1) }, style: { '--c': stage.color || '' } },
       h('div', { class: 'sl-head' },
         h('b', {}, kicker), h('h3', {}, stage.title), h('span', { class: 'sl-count' }, `${this.index + 1} / ${deck.length}`),
-        h('button', { class: 'chip', id: 'sl-close', onclick: () => this.close() }, '✕ とじる')),
+        h('button', { class: 'chip', id: 'sl-close', onclick: () => this.close() }, '✕ 閉じる')),
       h('div', { class: 'sl-body' },
         buildArt(s.art, this.getContext()),
         h('p', { class: 'sl-text' }, ...textUnits(s.text)),                                   // 用語は、青い下線（タップで説明）。全部の出現（richtext.js の LINK_ALL。2026-12-02 のご回答）
@@ -143,7 +143,7 @@ export class TutorialSlides {
         h('div', { class: 'sl-dots' }, ...deck.map((q, k) => h('button', { class: `sl-dot${k === this.index ? ' on' : ''}${k < this.index ? ' past' : ''}`, 'aria-label': `${k + 1}枚目`, onclick: () => this.go(k) }))),
         hidden > 0 ? h('button', { class: 'chip', id: 'sl-full', title: '省いた説明（度数・コードの名前）も、見る', onclick: () => this.showFull() }, 'くわしい説明も見る') : null,
         this.onListen && stage.solution && stage.solution.length ? h('button', { class: 'chip listen', id: 'sl-listen', title: 'このステージのお手本を、先に聴いてみよう', onclick: () => this.onListen(stage) }, h('b', {}, '▶'), ' お手本を聴く') : null,
-        h('button', { class: 'chip primary', id: 'sl-next', onclick: () => this.next() }, last ? '▶ はじめる' : 'つぎへ ▶')));
+        h('button', { class: 'chip primary', id: 'sl-next', onclick: () => this.next() }, last ? '▶ 始める' : 'つぎへ ▶')));
     clear(this.root).append(card);
     this._placeDots();
     const nx = card.querySelector('#sl-next');

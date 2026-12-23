@@ -24,7 +24,7 @@ export async function run(t) {
   t.ok('表そのものも、書きかえられない', Object.isFrozen(PATTERNS));
   t.ok('震える長さは、「コツ」より「着地」のほうが強い（技の2つ目の震え > 駒を置く）', PATTERNS.trick[2] > PATTERNS.place[0]);
   t.ok('初めての技は、技より長い（余韻がある）', PATTERNS.first.reduce((s, x) => s + x, 0) > PATTERNS.trick.reduce((s, x) => s + x, 0));
-  t.ok('「？」は、技とちがう形（にぶく、2回）', PATTERNS.warn.length === 3 && PATTERNS.warn[0] === PATTERNS.warn[2] && PATTERNS.warn[0] > PATTERNS.trick[0]);
+  t.ok('「？」は、技と違う形（にぶく、2回）', PATTERNS.warn.length === 3 && PATTERNS.warn[0] === PATTERNS.warn[2] && PATTERNS.warn[0] > PATTERNS.trick[0]);
 
   // ============ 使えるか ============
   {
@@ -58,7 +58,7 @@ export async function run(t) {
     t.eq('OFF: 震えない', [h.enabled, h.play('trick')], [false, false]);
     t.eq('OFF にしたとき、いま震えているのを、止める（vibrate(0)）', h.nav.calls, [0]);
     h.setEnabled(true);
-    t.eq('ON にもどす: 震える', [h.enabled, h.play('place')], [true, true]);
+    t.eq('ON に戻す: 震える', [h.enabled, h.play('place')], [true, true]);
     const off = mk(fake(), { enabled: false });
     t.eq('はじめから OFF（保存した設定）: 震えない', [off.enabled, off.play('place'), off.nav.calls], [false, false, []]);
     t.ok('enabled を渡さなければ、ON', mk(fake(), { enabled: undefined }).enabled === true);
@@ -90,7 +90,7 @@ export async function run(t) {
     t.eq('同じ強さなら、置きかわる', [h.play('remove'), h.nav.calls.length], [true, 4]);
     t.eq('「？」（2）は、駒を置いた（1）より強い', [h.play('warn'), h.play('place')], [true, false]);
     clock += 400;
-    t.eq('クリアは、いちばん強い', [h.play('trick'), h.play('clear'), h.play('first')], [true, true, false]);
+    t.eq('クリアは、一番強い', [h.play('trick'), h.play('clear'), h.play('first')], [true, true, false]);
   }
 
   // ============ iPhone の実験（?haptics=ios。非公式。本物の iPhone では、まだ、確かめていない） ============
@@ -143,7 +143,7 @@ export async function run(t) {
     const idle = timers.length;
     t.eq('その操作の中で呼ばれた（技 12・休み36・34）: すぐ1回 + 48ミリ秒後に1回（予約）', [tick(PATTERNS.trick), n, timers.slice(idle).map((x) => x[1])], [true, 1, [48]]);
     flushTimers(true);
-    t.eq('0ミリ秒の予約（操作の中、の印を外す）のあと: 操作の外にもどり、また、ためる', [tick(PATTERNS.place), tick.stats().pending], [true, 1]);
+    t.eq('0ミリ秒の予約（操作の中、の印を外す）のあと: 操作の外に戻り、また、ためる', [tick(PATTERNS.place), tick.stats().pending], [true, 1]);
     flushTimers();
     t.eq('予約を実行: 着地の1回が出る', n, 2);
     // 初めての技: 3つの震え
@@ -166,7 +166,7 @@ export async function run(t) {
     t.eq('知らない名前: 震えない', [h.play('nothing'), h.play(undefined), h.nav.calls.length], [false, false, 0]);
     h.play('trick');
     h.cancel();
-    t.eq('cancel: vibrate(0)・直前の震えを忘れる（そのあとの弱い震えは出る）', [h.nav.calls[1], h.last, h.play('place')], [0, null, true]);
+    t.eq('cancel: vibrate(0)・直前の震えを忘れる（その後の弱い震えは出る）', [h.nav.calls[1], h.last, h.play('place')], [0, null, true]);
   }
 
   // ============ iPhone: 本物のスイッチを、指で直接さわる（2026-12-01 夜。ユーザーの iPhone で、確認ページの C・D だけ効いた）============
@@ -187,21 +187,21 @@ export async function run(t) {
     // 盤のスイッチ
     const holder = document.createElement('div'); document.body.append(holder); const canvas = document.createElement('canvas'); holder.append(canvas, document.createElement('span'));
     const b = layer.attachBoard(canvas);
-    t.ok('盤のスイッチ: キャンバスの、すぐあとに置く（上に重なる）・もう一度呼んでも、同じもの', canvas.nextSibling === b && layer.attachBoard(canvas) === b && b.classList.contains('hx-board'));
+    t.ok('盤のスイッチ: キャンバスの、すぐ後に置く（上に重なる）・もう一度呼んでも、同じもの', canvas.nextSibling === b && layer.attachBoard(canvas) === b && b.classList.contains('hx-board'));
     t.eq('盤のスイッチ: はじめは、さわれない（.on なし）', layer.stats().active, false);
     layer.setBoardActive(true);
     t.eq('駒を選ぶ → さわれる（.on）', layer.stats().active, true);
     timers.length = 0;
     layer.setBoardActive(false);
-    t.eq('選びが、おわる → すぐには、さわれなくしない（指を離したあとの click が、スイッチに届くように、350ミリ秒あと）', [layer.stats().active, timers.map((x) => x[1])], [true, [350]]);
+    t.eq('選びが、終わる → すぐには、さわれなくしない（指を離した後の click が、スイッチに届くように、350ミリ秒あと）', [layer.stats().active, timers.map((x) => x[1])], [true, [350]]);
     timers[0][0]();
     t.eq('350ミリ秒あと、さわれなくなる', layer.stats().active, false);
     layer.setBoardActive(true); timers.length = 0; layer.setBoardActive(false); layer.setBoardActive(true);
-    t.ok('やめる予約のあとで、また選ぶと、予約は、取りけされる（さわれたまま）', layer.stats().active === true);
+    t.ok('やめる予約の後で、また選ぶと、予約は、取りけされる（さわれたまま）', layer.stats().active === true);
     b.click();
     t.eq('盤のスイッチが切りかわると、board に数える', layer.stats().board, 1);
     layer.setEnabled(false);
-    t.ok('OFF: body に hx-off（CSS が、スイッチを、すべて消す）。ON でもどる', document.body.classList.contains('hx-off') && layer.enabled === false);
+    t.ok('OFF: body に hx-off（CSS が、スイッチを、全て消す）。ON で戻る', document.body.classList.contains('hx-off') && layer.enabled === false);
     layer.setEnabled(true);
     t.ok('ON: hx-off が、はずれる', !document.body.classList.contains('hx-off') && layer.enabled === true);
     t.ok('isSwitch: スイッチだけ true', layer.isSwitch(sw) && layer.isSwitch(b) && !layer.isSwitch(card) && !layer.isSwitch(null));
@@ -209,7 +209,7 @@ export async function run(t) {
     const h1 = new Haptics({ nav: { userAgent: 'iPhone' }, touch: () => true, iosTouch: layer });
     t.eq('iPhone（vibrate なし）+ スイッチ: 仕組みは ios-touch・使える。プログラムからは、震わせられない（play は false）', [h1.mode, h1.supported, h1.play('place'), h1.play('trick')], ['ios-touch', true, false, false]);
     h1.setEnabled(false);
-    t.ok('設定 OFF: スイッチも、消える（hx-off）。ON でもどる', document.body.classList.contains('hx-off') && (h1.setEnabled(true), !document.body.classList.contains('hx-off')));
+    t.ok('設定 OFF: スイッチも、消える（hx-off）。ON で戻る', document.body.classList.contains('hx-off') && (h1.setEnabled(true), !document.body.classList.contains('hx-off')));
     const h2 = new Haptics({ nav: fake(), touch: () => true, iosTouch: layer });
     t.eq('vibrate が、ある端末（Android）は、そちら（ios-touch にはならない）', h2.mode, 'vibrate');
     const h3 = new Haptics({ nav: { userAgent: 'iPhone' }, touch: () => false, iosTouch: layer });

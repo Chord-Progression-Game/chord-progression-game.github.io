@@ -93,7 +93,7 @@ def main():
         ok("パス（../）は、ファイル名に入らない（英数字・_・- だけ残る）", st == 200 and all("/" not in n and ".." not in n for n in names2) and any("_novice_x_etcpasswd.jsonl" in n for n in names2), str(names2))
         ok("書いた先は、いつも、保存先のフォルダの中", all(os.path.dirname(os.path.realpath(os.path.join(sessions, n))) == os.path.realpath(sessions) for n in names2))
         st, j = req(port, "POST", "/api/telemetry", {"sid": "../a", "cohort": "novice", "pid": "", "lines": [{"e": "a"}]})
-        check("sid が、きれいにしたあと 6 文字未満: 400", st, 400)
+        check("sid が、きれいにした後 6 文字未満: 400", st, 400)
         st, j = req(port, "POST", "/api/telemetry", {"sid": "abcdef123456", "cohort": "teacher", "lines": [{"e": "a"}]})
         check("参加者の種類が、決まった3つ以外: 400", st, 400)
         st, j = req(port, "POST", "/api/telemetry", {"sid": "abcdef123456", "cohort": "dev", "lines": "x"})

@@ -542,8 +542,9 @@ body.tp-dragging, body.tp-dragging * { cursor: grabbing !important; }
 
 /* ⑪ 日本語の折り返し（対応しているブラウザだけ。ほかは、これまでどおり）。2026-12-08 の点検:「半音: 8 / つ」のように、1文字だけが次の行に残る・「ダイアトニックコー / ド」「ト / ニックへの引力」のように、言葉の途中で折れる */
 .iv-l1, .iv-l2, .iv-l3, .iv-l4, .tk-read, .tq-fb p, .tq-fg p, .th-lockmsg { text-wrap: balance; }
-.th-text, .th-notes li, .th-summary li, .tq-q, .tq-qg, .th-notice, .th-lead { text-wrap: pretty; word-break: auto-phrase; }
+.th-text, .th-notes li, .th-summary li, .tq-q, .tq-qg, .th-notice, .th-lead { text-wrap: balance; word-break: auto-phrase; }          /* pretty は、日本語では効かなかったので、balance（2026-12-23） */
 .fm-lab small, .fn-words { word-break: keep-all; overflow-wrap: anywhere; }
+.th-head h3, .iv-more { text-wrap: balance; }          /* 見出しの終わりの 1文字だけが、次の行に落ちないように（2026-12-23） */
 
 /* ================================================================ 2026-12-09: 「発展」の1枚（読まなくても、先へ進める）。題の横に印・下の点は破線 */
 .th-adv { display: inline-block; margin-right: 0.55rem; padding: 0.05rem 0.55rem; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font-size: max(0.72rem, 10.5px); font-weight: 800; letter-spacing: 0.06em; line-height: 1.4; vertical-align: 0.15em; white-space: nowrap; }

@@ -148,7 +148,7 @@ def run_pc(port):
                 outside += 1
         check("④ 目次の画面でも、Tab は、カードの中だけで回る", outside, 0)
         ch.eval("document.querySelector('#th-close').click()"); time.sleep(0.6)
-        check("④ 閉じると、タイトルの「知る」のボタンに、フォーカスがもどる", ch.eval("(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.act) || ''"), "theory")
+        check("④ 閉じると、タイトルの「知る」のボタンに、フォーカスが戻る", ch.eval("(document.activeElement && document.activeElement.dataset && document.activeElement.dataset.act) || ''"), "theory")
         # ---- ⑤ 音が止まっていても、押した瞬間に再開する ----
         ch.eval("__app.theory.open({ chapter: 'c1', index: 0 })"); time.sleep(0.6)
         ch.eval("__app.engine.ctx.suspend()"); time.sleep(0.3)
@@ -178,11 +178,11 @@ def run_phone(port, w, h, label):
           return out; })()""")
         ok("⑥ %s: 下の点（%d個）は、見た目は小さい（幅 14px 以下）" % (label, len(info)), len(info) == 9 and all(x["w"] <= 14 for x in info), info[:2])
         bad = [x["j"] for x in info if not (x["left"] and x["right"] and x["up"] and x["down"])]
-        ok("⑥ %s: どの点も、左右 9px・上下 12px はなれたところを押しても、その点に当たる（指で押せる）" % label, bad == [], bad)
+        ok("⑥ %s: どの点も、左右 9px・上下 12px 離れたところを押しても、その点に当たる（指で押せる）" % label, bad == [], bad)
         # 指で、点の少しはずれたところを押して、もどる
         p = jeval(ch, "(() => { const e = document.querySelectorAll('#theory .th-dot')[1]; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
         ch.tap(p[0] + 8, p[1] + 10); time.sleep(0.5)
-        check("⑥ %s: 点の少し右下を指で押しても、その1枚（2枚目）にもどれる" % label, jeval(ch, "__app.theory.index"), 1)
+        check("⑥ %s: 点の少し右下を指で押しても、その1枚（2枚目）に戻れる" % label, jeval(ch, "__app.theory.index"), 1)
         # 閉じるボタン
         r = jeval(ch, "(() => { const b = document.querySelector('#th-close').getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; })()")
         ok("⑥ %s: 閉じるボタンは、指で押せる大きさ（32px 以上）" % label, min(r) >= 32, r)

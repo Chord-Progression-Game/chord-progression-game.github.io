@@ -36,7 +36,7 @@ export async function run(t) {
     return out;
   };
   const kindsAll = (r) => r.instances.map((i) => `${i.kind}${i.variant ? '|' + i.variant : ''}`);                     // 重ねた弱進行・強進行（overlay。2026-12-01 夜・12-02）も、含める
-  const kinds = (r) => r.instances.filter((i) => !i.overlay).map((i) => `${i.kind}${i.variant ? '|' + i.variant : ''}`);      // ふつうの技の一覧（重ねたものは、除く）。技の種類だけを見るテストは、これを使う
+  const kinds = (r) => r.instances.filter((i) => !i.overlay).map((i) => `${i.kind}${i.variant ? '|' + i.variant : ''}`);      // 普通の技の一覧（重ねたものは、除く）。技の種類だけを見るテストは、これを使う
   const kindsMain = kinds;
 
   // ============ 1. コードの表 ============
@@ -63,9 +63,9 @@ export async function run(t) {
   }
   t.eq(`和音の高さ: ファームとの照合 ${lines.length} 通り（不一致の数）`, bad, 0);
   t.ok('照合した組み合わせが十分ある', lines.length > 4000);
-  t.eq('1つ前だけを見る簡易版: 前 G=55 → 今 C（本来 60/48/72）は、いちばん近い高さ（60）', chooseOctaveShift(60, 55), 0);
-  t.eq('近い高さ（前 A=57、今 C: 強進行でないときは、いちばん近い高さ=60）', chooseOctaveShift(60, 57), 0);
-  t.eq('簡易版: 前 C=36 → 今 F（本来 53）は、いちばん近い高さ（F2=41）', chooseOctaveShift(53, 36), -12);
+  t.eq('1つ前だけを見る簡易版: 前 G=55 → 今 C（本来 60/48/72）は、一番近い高さ（60）', chooseOctaveShift(60, 55), 0);
+  t.eq('近い高さ（前 A=57、今 C: 強進行でないときは、一番近い高さ=60）', chooseOctaveShift(60, 57), 0);
+  t.eq('簡易版: 前 C=36 → 今 F（本来 53）は、一番近い高さ（F2=41）', chooseOctaveShift(53, 36), -12);
   t.eq('簡易版: 前 D=50 → 今 G: G3=55（近い）。前 G=43 → 今 C: C3=48（近い）', [chooseOctaveShift(55, 50), chooseOctaveShift(48, 43)], [0, 0]);
   t.eq('近い高さ（前 A=69、今 C=60 → 72）', chooseOctaveShift(60, 69), 12);
   t.eq('ボイスリーディング OFF なら、いつも本来の高さ', chooseOctaveShift(60, 69, false), 0);
@@ -156,9 +156,9 @@ export async function run(t) {
   t.eq('強進行の点数 100', r.instances[0].points, 100);
   t.eq('Ⅴ7→Ⅰ が、フレーズの途中なら、終止ではなく強進行（セカンダリーではない）', kinds(analyze(board('- Ⅴ7 Ⅰ Ⅳ'), table)), ['dominant_motion|強進行', 'dominant_motion|強進行']);
 
-  t.eq('弱進行（ふつう）: Ⅵm→Ⅲm（ルートが5度上がる）', kinds(analyze(board('Ⅵm Ⅲm'), table)), ['weak_motion']);
+  t.eq('弱進行（普通）: Ⅵm→Ⅲm（ルートが5度上がる）', kinds(analyze(board('Ⅵm Ⅲm'), table)), ['weak_motion']);
   t.eq('弱進行の点数 60', analyze(board('Ⅵm Ⅲm'), table).instances[0].points, 60);
-  t.eq('Ⅳ→Ⅰ は、フレーズの終わり（後ろに駒がない）なら、プラガル終止（素点 100）と、重ねて弱進行（60）。合計 160（これまでと同じ）。終わりでなければ、ふつうの弱進行（60）だけ', [kinds(analyze(board('Ⅳ Ⅰ'), table)), analyze(board('Ⅳ Ⅰ'), table).instances[0].points, kinds(analyze(board('Ⅳ Ⅰ Ⅱm'), table)), analyze(board('Ⅳ Ⅰ Ⅱm'), table).instances[0].points], [['plagal_cadence'], 100, ['weak_motion'], 60]);
+  t.eq('Ⅳ→Ⅰ は、フレーズの終わり（後ろに駒がない）なら、プラガル終止（素点 100）と、重ねて弱進行（60）。合計 160（これまでと同じ）。終わりでなければ、普通の弱進行（60）だけ', [kinds(analyze(board('Ⅳ Ⅰ'), table)), analyze(board('Ⅳ Ⅰ'), table).instances[0].points, kinds(analyze(board('Ⅳ Ⅰ Ⅱm'), table)), analyze(board('Ⅳ Ⅰ Ⅱm'), table).instances[0].points], [['plagal_cadence'], 100, ['weak_motion'], 60]);
   t.eq('プラガル終止: ⅣM7 → ⅠM7 でも成立 / Ⅳ → Ⅵm・Ⅳ → Ⅴ は、プラガル終止ではない', [kindsMain(analyze(board('ⅣM7 ⅠM7'), table)), kinds(analyze(board('Ⅳ Ⅵm'), table)).includes('plagal_cadence'), kinds(analyze(board('Ⅳ Ⅴ'), table)).includes('plagal_cadence')], [['plagal_cadence'], false, false]);
   // 弱進行は、無条件で認める（2026-12-01 夜のご指定: 完全4度下・完全5度上への動きなら）。ほかの技が、同じつながりを取っていても、重ねて数える（overlay。コンボには入れない）
   {
@@ -169,7 +169,7 @@ export async function run(t) {
     t.eq('弱進行（無条件）: Ⅰ → Ⅴ（フレーズの終わり）= ドミナント終止 + 弱進行。Ⅵm → Ⅲm・Ⅱm7 → Ⅵm7 も弱進行', [kindsAll(analyze(board('Ⅰ Ⅴ'), table)), kindsAll(analyze(board('Ⅵm Ⅲm Ⅰ'), table)), kindsAll(analyze(board('- Ⅱm7 Ⅵm7'), table))], [['dominant_ending', 'weak_motion'], ['weak_motion'], ['deceptive_cadence', 'weak_motion']]);
     t.eq('弱進行（無条件）: カノン進行の中では、重ねない（弱進行の仲間が、すでに取っているため）', analyze(board('Ⅰ Ⅴ Ⅵm Ⅲm Ⅳ'), table).instances.filter((i) => i.kind === 'weak_motion').length, 1);
     t.eq('強進行も、無条件（2026-12-02 のご回答）: Ⅳ → Ⅴ7 → Ⅰ = Ⅴ-Ⅰ終止 + 重ねた強進行', [kinds(analyze(board('Ⅳ Ⅴ7 Ⅰ'), table)), kindsAll(analyze(board('Ⅳ Ⅴ7 Ⅰ'), table))], [['authentic_cadence'], ['authentic_cadence', 'dominant_motion|強進行']]);
-    t.eq('弱進行（無条件）: ちがう種類の和音でも、ルートが完全4度下・完全5度上なら決まる（Ⅳm7 → Ⅰ・ⅣM7 → ⅠM7・Ⅰ → Ⅴ7・Ⅲm7 → Ⅶm7♭5）', ['Ⅳm7 Ⅰ', 'ⅣM7 ⅠM7 Ⅱm7', 'Ⅰ Ⅴ7 Ⅵm', 'Ⅲm7 Ⅶm7-5 Ⅰ'].map((b) => kindsAll(analyze(board(b), table)).includes('weak_motion')), [true, true, true, true]);
+    t.eq('弱進行（無条件）: 違う種類の和音でも、ルートが完全4度下・完全5度上なら決まる（Ⅳm7 → Ⅰ・ⅣM7 → ⅠM7・Ⅰ → Ⅴ7・Ⅲm7 → Ⅶm7♭5）', ['Ⅳm7 Ⅰ', 'ⅣM7 ⅠM7 Ⅱm7', 'Ⅰ Ⅴ7 Ⅵm', 'Ⅲm7 Ⅶm7-5 Ⅰ'].map((b) => kindsAll(analyze(board(b), table)).includes('weak_motion')), [true, true, true, true]);
     t.eq('弱進行（無条件）: ルートが完全5度下がる（強進行）・半音下・全音上の動きは、弱進行ではない', ['Ⅴ Ⅰ Ⅳ', 'Ⅳ Ⅲm7 Ⅵm', 'Ⅳ Ⅴ Ⅵm'].map((b) => analyze(board(b), table).instances.filter((i) => i.kind === 'weak_motion').length), [0, 0, 0]);
     t.ok('弱進行（無条件）: 重ねた弱進行も、instanceKey で、ほかの技と区別できる（同じ位置でも、技が別の key）', (() => { const ks = rr.instances.map((i) => `${i.id}|${i.startPos}|${i.endPos}|${i.variant || ''}`); return new Set(ks).size === ks.length; })());
     t.ok('弱進行（無条件）: 弱進行の説明文は、強進行の鏡（完全4度下がる＝完全5度上がる）。強進行は、完全5度下がる＝完全4度上がる', TRICKS.weak_motion.explain.includes('完全4度下がる（＝完全5度上がる）') && TRICKS.dominant_motion.explain.includes('完全5度下がる（＝完全4度上がる）'));
@@ -181,7 +181,7 @@ export async function run(t) {
       const rr3 = analyze(board('ⅣM7 Ⅲ7 Ⅵm7'), table);
       t.eq('強進行（重ねる）: 丸サ進行の Ⅲ7 → Ⅵm7 は、セカンダリードミナント（150）。丸サ進行の素点 150 と合わせて 300（これまでと同じ）', [rr3.instances.filter((i) => i.overlay).map((i) => [i.variant, i.points]), rr3.score.base], [[['セカンダリードミナント', 150]], 300]);
       t.eq('強進行（重ねる）: ツーファイブワン（強進行の仲間）が取るつながりには、重ねない', kindsAll(analyze(board('Ⅱm7 Ⅴ7 ⅠM7'), table)), ['dominant_motion|ツーファイブワン']);
-      t.eq('強進行（重ねる）: ふつうの強進行（Ⅱm → Ⅴ）も、これまでどおり、1つだけ', [kindsAll(analyze(board('Ⅱm Ⅴ'), table)), analyze(board('Ⅱm Ⅴ'), table).instances.map((i) => !!i.overlay)], [['dominant_motion|強進行'], [false]]);
+      t.eq('強進行（重ねる）: 普通の強進行（Ⅱm → Ⅴ）も、これまでどおり、1つだけ', [kindsAll(analyze(board('Ⅱm Ⅴ'), table)), analyze(board('Ⅱm Ⅴ'), table).instances.map((i) => !!i.overlay)], [['dominant_motion|強進行'], [false]]);
       // 重ねた技は、親（そのつながりを取っている技）の、繰り返しの倍率・コンボの倍率を、そのまま使う
       const two = analyze(board('Ⅳ Ⅴ7 Ⅰ - Ⅳ Ⅴ7 Ⅰ -'), table);
       const mains = two.instances.filter((i) => !i.overlay), ovs = two.instances.filter((i) => i.overlay);
@@ -189,7 +189,7 @@ export async function run(t) {
       const trio = analyze(board('Ⅱm7 Ⅴ7 ⅠM7 Ⅵm7 - - - -'), table);
       t.ok('重ねた技は、種類の数・コンボの数・「同じ種類の繰り返し」の数に、入らない（ツーファイブワンが、いつも 1回目になる）', trio.instances.filter((i) => i.kind === 'dominant_motion' && !i.overlay).every((i) => i.repeatMult === 1) && trio.score.combo >= 1);
       t.eq('opts.noOverlay: 重ねない（調整・テスト用）', [analyze(board('- Ⅴ7 Ⅰ'), table, { noOverlay: true }).instances.some((i) => i.overlay), analyze(board('- Ⅴ7 Ⅰ'), table).instances.some((i) => i.overlay)], [false, true]);
-      // 固有進行・つながりの決まった終止は、その進行だけを置いたときの合計が、重ねる前と同じ（素点を、重ねた強進行・弱進行のぶん下げた）。ただし、2026-12-02 のご指定（局所的な技の種類 = +2%）で、重なる技の種類のぶん、4通りの合計が変わった（上の4つ: 丸サの完全な形 +12・コンファーメーションの完全な形 +14・ラグタイム +16・カノンの完全な形 −21〔つなぎ目の強進行が、+5% でなく +2% の種類になったため〕）。±10 のゆれは、ブルース進行など、重ねた点が、ふつうの技の倍率で、ずれるぶん
+      // 固有進行・つながりの決まった終止は、その進行だけを置いたときの合計が、重ねる前と同じ（素点を、重ねた強進行・弱進行のぶん下げた）。ただし、2026-12-02 のご指定（局所的な技の種類 = +2%）で、重なる技の種類のぶん、4通りの合計が変わった（上の4つ: 丸サの完全な形 +12・コンファーメーションの完全な形 +14・ラグタイム +16・カノンの完全な形 −21〔つなぎ目の強進行が、+5% でなく +2% の種類になったため〕）。±10 のゆれは、ブルース進行など、重ねた点が、普通の技の倍率で、ずれるぶん
       const SAME = [['ⅣM7 Ⅴ7 Ⅲm7 Ⅵm7', 405], ['ⅣM7 Ⅲ7 Ⅵm7', 360], ['ⅣM7 Ⅲ7 Ⅵm7 Ⅰ7', 490], ['ⅣM7 Ⅲ7 Ⅵm7 Ⅴm7 Ⅰ7', 732], ['ⅠM7 Ⅶm7-5 Ⅲ7 Ⅵm7', 510], ['ⅠM7 → Ⅶm7-5 Ⅲ7 Ⅵm7 → Ⅴm7 Ⅰ7', 864],
         ['Ⅰ7 Ⅴ7 Ⅳ Ⅳ Ⅰ7 Ⅴ7 Ⅰ7 Ⅴ7', 818], ['Ⅰ Ⅴ Ⅵm Ⅲm Ⅳ', 305], ['Ⅰ Ⅴ Ⅵm Ⅲm Ⅳ Ⅰ Ⅳ Ⅴ', 719], ['Ⅲ7 Ⅵ7 Ⅱ7 Ⅴ7 Ⅰ Ⅰ', 991], ['Ⅰ Ⅵm Ⅱm Ⅴ', 305], ['Ⅰ Ⅵm Ⅳ Ⅴ', 300], ['Ⅰ Ⅴ Ⅵm Ⅳ', 300],
         ['Ⅵm Ⅴ Ⅳ Ⅲ7', 340], ['Ⅰ Ⅳ Ⅴ Ⅰ', 400], ['Ⅵm Ⅳ Ⅴ', 240], ['Ⅳ Ⅲm Ⅵm', 245], ['Ⅳ Ⅴ Ⅵm', 380], ['Ⅳm7 Ⅶ♭7 ⅠM7', 355], ['Ⅵ♭M7 Ⅶ♭7 ⅠM7', 345], ['- Ⅴ7 Ⅰ', 245], ['- Ⅴ Ⅰ', 200], ['- Ⅳ Ⅰ', 160],
@@ -212,7 +212,7 @@ export async function run(t) {
     }
   }
   t.eq('プラガル終止: 4番のⅠ（フレーズの終わり）で成立する（3番 Ⅳ → 4番 Ⅰ）/ 3番が終わりでない（2番 Ⅳ → 3番 Ⅰ → 4番 Ⅱm）なら、成立しない', [kinds(analyze(board('Ⅱm7 Ⅴ7 Ⅳ Ⅰ'), table)).includes('plagal_cadence'), kinds(analyze(board('Ⅱm7 Ⅳ Ⅰ Ⅱm'), table)).includes('plagal_cadence')], [true, false]);
-  t.eq('Ⅰ→Ⅴ のあとに駒が続く（フレーズの途中）= 弱進行（ドミナント終止ではない）', kinds(analyze(board('Ⅰ Ⅴ Ⅳ'), table)), ['weak_motion']);
+  t.eq('Ⅰ→Ⅴ の後に駒が続く（フレーズの途中）= 弱進行（ドミナント終止ではない）', kinds(analyze(board('Ⅰ Ⅴ Ⅳ'), table)), ['weak_motion']);
 
   r = analyze(board('- Ⅱ♭7 Ⅰ'), table);
   t.eq('Ⅱ♭7→Ⅰ = 半音下への進行（裏コード）。Ⅱ♭7 は冒頭（1番）に置くと「？」なので、2番から', kinds(r), ['half_step_down|裏コード']);
@@ -230,14 +230,14 @@ export async function run(t) {
   t.eq('Ⅴsus47→Ⅰ = Ⅴ-Ⅰ終止', kinds(analyze(board('- Ⅴsus47 Ⅰ'), table)), ['authentic_cadence']);
   t.eq('Ⅰ7→Ⅰ は、技ではない（同じルート）', kinds(analyze(board('- Ⅰ7 Ⅰ'), table)), []);
   t.eq('Ⅴm7→Ⅰ は、Ⅴ-Ⅰ終止ではない（短調のⅤは別）', kinds(analyze(board('- Ⅴm7 Ⅰ'), table)).includes('authentic_cadence'), false);
-  t.eq('Ⅴ-Ⅰ終止: 4番で終わるなら、そのあとに駒が続いてもよい', kinds(analyze(board('- - Ⅴ7 Ⅰ Ⅳ'), table)).includes('authentic_cadence'), true);
+  t.eq('Ⅴ-Ⅰ終止: 4番で終わるなら、その後に駒が続いてもよい', kinds(analyze(board('- - Ⅴ7 Ⅰ Ⅳ'), table)).includes('authentic_cadence'), true);
   t.eq('Ⅴ-Ⅰ終止: フレーズの途中（後ろに駒が続く）では、成立しない', kinds(analyze(board('- Ⅴ7 Ⅰ Ⅳ'), table)).includes('authentic_cadence'), false);
 
   t.eq('Ⅰ→Ⅴ（後ろに駒がない）= ドミナント終止', kindsMain(analyze(board('Ⅰ Ⅴ'), table)), ['dominant_ending']);
   t.eq('Ⅳ→Ⅴ = ドミナント終止', kinds(analyze(board('Ⅳ Ⅴ'), table)), ['dominant_ending']);
   t.eq('Ⅵm→Ⅴ7 = ドミナント終止', kinds(analyze(board('Ⅵm Ⅴ7'), table)), ['dominant_ending']);
   t.eq('Ⅰ→Ⅴ が 2→3番でも、後ろに駒がなければ、ドミナント終止', kindsMain(analyze(board('- Ⅰ Ⅴ'), table)), ['dominant_ending']);
-  t.eq('Ⅳ→Ⅴ が 3→4番（フレーズの終わり）= ドミナント終止（そのあとに駒が続いてもよい）', kinds(analyze(board('Ⅱm Ⅰ Ⅳ Ⅴ Ⅳ'), table)).includes('dominant_ending'), true);
+  t.eq('Ⅳ→Ⅴ が 3→4番（フレーズの終わり）= ドミナント終止（その後に駒が続いてもよい）', kinds(analyze(board('Ⅱm Ⅰ Ⅳ Ⅴ Ⅳ'), table)).includes('dominant_ending'), true);
   t.eq('Ⅱm7→Ⅴ7 は、Ⅰ・Ⅵm・Ⅳ系ではない → 強進行', kinds(analyze(board('Ⅱm7 Ⅴ7'), table)), ['dominant_motion|強進行']);
   t.eq('「→」でのばしても、Ⅴ が最後なら、ドミナント終止', kindsMain(analyze(board('Ⅰ → Ⅴ'), table)), ['dominant_ending']);
 
@@ -291,7 +291,7 @@ export async function run(t) {
   t.eq('ラグタイム進行: Ⅰ が1つだけでは、成立しない。冒頭の Ⅲ7 は「？」（−100）', (() => { const x = analyze(board('Ⅲ7 Ⅵ7 Ⅱ7 Ⅴ7 Ⅰ'), table); return [kinds(x).includes('ragtime'), x.oddities.length]; })(), [false, 1]);
   t.eq('ラグタイム進行: Ⅴ7 で終わって Ⅰ がない（Ⅲ7 Ⅵ7 Ⅱ7 Ⅴ7）も、成立しない', (() => { const x = analyze(board('Ⅲ7 Ⅵ7 Ⅱ7 Ⅴ7'), table); return [kinds(x).includes('ragtime'), x.oddities.length]; })(), [false, 1]);
   t.eq('ラグタイム進行: 5番からは、成立しない（Ⅰ を2つぶん続ける場所が、盤にない）。5番の Ⅲ7 は、「？」ではない', (() => { const x = analyze(board('- - - - Ⅲ7 Ⅵ7 Ⅱ7 Ⅴ7'), table); return [kinds(x).includes('ragtime'), x.oddities.length]; })(), [false, 0]);
-  t.eq('冒頭が Ⅴ7 で、そのあとに Ⅰ が2つぶん（Ⅴ7 Ⅰ Ⅰ）なら、「？」にならない。Ⅴ7 → Ⅰ は、あとに同じルートの Ⅰ が続いて終わるので、Ⅴ-Ⅰ終止', (() => { const x = analyze(board('Ⅴ7 Ⅰ Ⅰ'), table); return [x.oddities.length, kinds(x)]; })(), [0, ['authentic_cadence']]);
+  t.eq('冒頭が Ⅴ7 で、その後に Ⅰ が2つぶん（Ⅴ7 Ⅰ Ⅰ）なら、「？」にならない。Ⅴ7 → Ⅰ は、あとに同じルートの Ⅰ が続いて終わるので、Ⅴ-Ⅰ終止', (() => { const x = analyze(board('Ⅴ7 Ⅰ Ⅰ'), table); return [x.oddities.length, kinds(x)]; })(), [0, ['authentic_cadence']]);
   t.eq('冒頭が Ⅱ7→Ⅴ7→Ⅰ→「→」 や Ⅵ7→Ⅱ7→Ⅴ7→Ⅰ→Ⅰ も、「？」にならない', [analyze(board('Ⅱ7 Ⅴ7 Ⅰ →'), table).oddities.length, analyze(board('Ⅵ7 Ⅱ7 Ⅴ7 Ⅰ Ⅰ'), table).oddities.length], [0, 0]);
   t.eq('冒頭が Ⅴ7 でも、Ⅰ が1つだけ（Ⅴ7 Ⅰ）なら、「？」。Ⅲ7→Ⅰ→Ⅰ（4度ずつ上がらない）も「？」', [analyze(board('Ⅴ7 Ⅰ'), table).oddities.length, analyze(board('Ⅲ7 Ⅰ Ⅰ'), table).oddities.length], [1, 1]);
   t.eq('8小節ブルース（Ⅰ7 から）は、冒頭の Ⅰ7 を認める。Ⅰ7 で始まる別の並び（Ⅰ7 Ⅳ）は「？」', [analyze(board('Ⅰ7 Ⅴ7 Ⅳ Ⅳ Ⅰ7 Ⅴ7 Ⅰ7 Ⅴ7'), table).oddities.length, analyze(board('Ⅰ7 Ⅳ'), table).oddities.length], [0, 1]);
@@ -329,7 +329,7 @@ export async function run(t) {
   r = analyze(board('Ⅰ Ⅴ Ⅵm Ⅲm Ⅳ Ⅰ Ⅳ Ⅴ'), table);
   t.eq('カノン進行（8つ・完全な形）+ ループのつなぎ目（8番 Ⅴ → 1番 Ⅰ）の強進行', kinds(r), ['weak_motion|カノン進行（完全な形）', 'dominant_motion|強進行']);
   t.eq('カノン進行（完全な形）の点数 500（素点 300 + 200。重ねた強進行 100 を足して 600）、8つの駒', [r.instances[0].points, r.instances[0].chords.length], [500, 8]);
-  t.eq('カノン進行: 2番からは成立しない（Ⅰ→Ⅴ などの弱進行は、ふつうに決まる）', kinds(analyze(board('- Ⅰ Ⅴ Ⅵm Ⅲm Ⅳ'), table)).some((k) => k.includes('カノン')), false);
+  t.eq('カノン進行: 2番からは成立しない（Ⅰ→Ⅴ などの弱進行は、普通に決まる）', kinds(analyze(board('- Ⅰ Ⅴ Ⅵm Ⅲm Ⅳ'), table)).some((k) => k.includes('カノン')), false);
 
   // 名前のついた進行（新しい固有進行）: 1番から成立 / 2番からは成立しない / 5番から成立
   const named = [
@@ -352,19 +352,19 @@ export async function run(t) {
   t.eq('バックドア進行（終止）: 1〜3番（最後の駒）= 成立。180（+ 重ねた強進行 100 = 280）', [kinds(r), r.instances[0].points, TRICKS.backdoor.group], [['backdoor'], 180, 'cadence']);
   t.eq('バックドア進行: どこからでも成立する（2番から・3番から・5番から）', ['- Ⅳm7 Ⅶ♭7 ⅠM7', '- - Ⅳm7 Ⅶ♭7 ⅠM7', '- - - - Ⅳm7 Ⅶ♭7 ⅠM7'].map((b) => kinds(analyze(board(b), table))), [['backdoor'], ['backdoor'], ['backdoor']]);
   t.eq('バックドア進行: Ⅰ が4番（フレーズの終わり）なら、前に駒があってもよい（Ⅱm Ⅳm7 Ⅶ♭7 Ⅰ）', kinds(analyze(board('Ⅱm Ⅳm7 Ⅶ♭7 Ⅰ'), table)).includes('backdoor'), true);
-  t.eq('バックドア進行: Ⅰ のあとに駒が続く（フレーズの終わりでない）なら、成立しない', kinds(analyze(board('Ⅳm7 Ⅶ♭7 ⅠM7 Ⅳ'), table)).includes('backdoor'), false);
+  t.eq('バックドア進行: Ⅰ の後に駒が続く（フレーズの終わりでない）なら、成立しない', kinds(analyze(board('Ⅳm7 Ⅶ♭7 ⅠM7 Ⅳ'), table)).includes('backdoor'), false);
   t.eq('バックドア進行: 途中（Ⅳm7 Ⅶ♭7 まで）では成立しない', kinds(analyze(board('Ⅳm7 Ⅶ♭7'), table)).includes('backdoor'), false);
   // マリオ進行（2026-12-01。ご指定）: ♭Ⅵ → ♭Ⅶ → Ⅰ。バックドア進行と同じ、終止の仲間（フレーズの終わりで成立）。前に Ⅳ があれば、三段ジャンプの完全な形
   r = analyze(board('Ⅵ♭M7 Ⅶ♭7 ⅠM7'), table);
   t.eq('マリオ進行（終止）: 1〜3番（最後の駒）= 成立。300・終止の仲間', [kinds(r), r.instances[0].points, TRICKS.mario.group], [['mario'], 300, 'cadence']);
   t.eq('マリオ進行: どこからでも成立する（2番から・3番から・5番から）', ['- Ⅵ♭M7 Ⅶ♭7 ⅠM7', '- - Ⅵ♭M7 Ⅶ♭7 ⅠM7', '- - - - Ⅵ♭M7 Ⅶ♭7 ⅠM7'].map((b) => kinds(analyze(board(b), table))), [['mario'], ['mario'], ['mario']]);
   t.eq('マリオ進行: Ⅰ が4番（フレーズの終わり）なら、前に駒があってもよい（Ⅱm7 Ⅵ♭M7 Ⅶ♭7 Ⅰ）', kinds(analyze(board('Ⅱm7 Ⅵ♭M7 Ⅶ♭7 Ⅰ'), table)).includes('mario'), true);
-  t.eq('マリオ進行: Ⅰ のあとに駒が続く（フレーズの終わりでない）なら、成立しない', kinds(analyze(board('Ⅵ♭M7 Ⅶ♭7 ⅠM7 Ⅳ'), table)).includes('mario'), false);
+  t.eq('マリオ進行: Ⅰ の後に駒が続く（フレーズの終わりでない）なら、成立しない', kinds(analyze(board('Ⅵ♭M7 Ⅶ♭7 ⅠM7 Ⅳ'), table)).includes('mario'), false);
   t.eq('マリオ進行: 途中（Ⅵ♭M7 Ⅶ♭7 まで）では成立しない', kinds(analyze(board('Ⅵ♭M7 Ⅶ♭7'), table)).includes('mario'), false);
   t.eq('マリオ進行: Ⅰ ではなく Ⅴ に着くなら、成立しない（Ⅵ♭M7 Ⅶ♭7 Ⅴ）', kinds(analyze(board('Ⅵ♭M7 Ⅶ♭7 Ⅴ'), table)).includes('mario'), false);
   t.eq('マリオ進行: ♭Ⅶ は、Ⅶ♭7 でも（自作の）♭Ⅶ の長三和音でもよい。♭Ⅵ も、長三和音でよい', (() => { const mk = (rootPc, type, semitones, id) => ({ id, isRepeat: false, rootPc, type, semitones, pcs: [...new Set(semitones.map((x) => (x + rootPc) % 12))], fn: 'X', name: 'テスト', level: null, custom: true }); return PATTERNS.find((p) => p.id === 'mario').steps.map((m, i) => m([mk(8, 'maj', [0, 4, 7], 1), mk(10, 'maj', [0, 4, 7], 2), mk(0, 'maj', [0, 4, 7], 3)][i])); })(), [true, true, true]);
   r = analyze(board('ⅣM7 Ⅵ♭M7 Ⅶ♭7 ⅠM7'), table);
-  t.eq('マリオ進行: 前に Ⅳ（ⅣM7）があっても、ふつうのマリオ進行（300）。「三段ジャンプの完全な形」はない（2026-12-01 夜のご指定:「Ⅳは関係なくていい」）', [kinds(r), r.instances[0].points, r.instances[0].variant || null], [['mario'], 300, null]);
+  t.eq('マリオ進行: 前に Ⅳ（ⅣM7）があっても、普通のマリオ進行（300）。「三段ジャンプの完全な形」はない（2026-12-01 夜のご指定:「Ⅳは関係なくていい」）', [kinds(r), r.instances[0].points, r.instances[0].variant || null], [['mario'], 300, null]);
   r = analyze(board('Ⅰ Ⅵ♭M7 Ⅶ♭7 ⅠM7'), table);
   t.eq('マリオ進行: 前が何でも、300（Ⅰ のとき）', [kinds(r).includes('mario'), r.instances.find((i) => i.kind === 'mario').points], [true, 300]);
   t.ok('マリオ進行: 名前のついた進行は、分けた部分（借用和音の技の合計）より高い（300 > 70 + 70）。完全な形（mario_full）の定義は、ない', PATTERNS.find((p) => p.id === 'mario').points > 140 && !PATTERNS.some((p) => p.id === 'mario_full') && !('三段ジャンプ（完全な形）' in (TRICKS.mario.variants || {})));
@@ -386,7 +386,7 @@ export async function run(t) {
   t.eq('偽終止: 同じルートへの繰り返し（Ⅵm7→Ⅵm）は、ならない', kinds(analyze(board('- Ⅵm7 Ⅵm'), table)), []);
   t.eq('偽終止: 本来の形（Ⅴ→Ⅵm）は、200点。ほかは 150点', [analyze(board('- Ⅴ Ⅵm'), table).instances[0].points, analyze(board('- Ⅳ Ⅵm'), table).instances[0].points], [200, 150]);
 
-  // コードの難しさ（駒のレベル）のボーナス: 技に使われた、ちがう駒ごとに 1回。Lv1 は 0、Lv2 は +5、Lv3 は +10、Lv4 は +20、Lv5 は +30（2026-11-24 に、配分を見直した。技に使われていない駒は、数えない）
+  // コードの難しさ（駒のレベル）のボーナス: 技に使われた、違う駒ごとに 1回。Lv1 は 0、Lv2 は +5、Lv3 は +10、Lv4 は +20、Lv5 は +30（2026-11-24 に、配分を見直した。技に使われていない駒は、数えない）
   r = analyze(board('Ⅰ Ⅳ'), table);
   t.eq('レベルボーナス: Lv1 の駒（Ⅰ・Ⅳ）だけなら、0', [r.score.levelBonus, r.levelPieces.length], [0, 0]);
   r = analyze(board('ⅠM7 Ⅲ7 Ⅱ♭M7'), table);
@@ -399,7 +399,7 @@ export async function run(t) {
   t.eq('レベルボーナス: 技の倍率（コンボ・種類）には、含めない（400 + 20 + ガイドトーンの半音進行 +60 = 480）', analyze(board('Ⅱm7 Ⅴ7 ⅠM7'), table).score.total, 480);
 
   r = analyze(board('Ⅰ Ⅴ Ⅳ Ⅳ Ⅰ Ⅴ Ⅰ Ⅴ'), table);
-  t.eq('ブルース進行（8小節）: 8つぜんぶ（+ ループのつなぎ目 Ⅴ → Ⅰ の強進行）。同じ駒のとなり（Ⅳ Ⅳ）は、「→」と同じなので、駒は 7つと数える', [kindsMain(r), r.instances[0].points, r.instances[0].chords.length], [['blues8|8小節ブルース', 'dominant_motion|強進行'], 310, 7]);       // 素点 310 + 重ねた弱進行・強進行 = ほぼ 550 + ループのつなぎ目
+  t.eq('ブルース進行（8小節）: 8つ全部（+ ループのつなぎ目 Ⅴ → Ⅰ の強進行）。同じ駒のとなり（Ⅳ Ⅳ）は、「→」と同じなので、駒は 7つと数える', [kindsMain(r), r.instances[0].points, r.instances[0].chords.length], [['blues8|8小節ブルース', 'dominant_motion|強進行'], 310, 7]);       // 素点 310 + 重ねた弱進行・強進行 = ほぼ 550 + ループのつなぎ目
   t.eq('ブルース進行: Ⅳ を「→」でのばしてもよい', kinds(analyze(board('Ⅰ Ⅴ Ⅳ → Ⅰ Ⅴ Ⅰ Ⅴ'), table)).filter((k) => k.startsWith('blues8')), ['blues8|8小節ブルース']);
   t.eq('ブルース進行: Ⅰ7・Ⅴ7 でもよい（冒頭の Ⅰ7 は、「？」にならない）', kinds(analyze(board('Ⅰ7 Ⅴ7 Ⅳ Ⅳ Ⅰ7 Ⅴ7 Ⅰ7 Ⅴ7'), table)).filter((k) => k.startsWith('blues8')), ['blues8|8小節ブルース']);
   t.eq('ブルース進行: 1つでも違えば、成立しない', kinds(analyze(board('Ⅰ Ⅴ Ⅳ Ⅳ Ⅰ Ⅴ Ⅰ Ⅳ'), table)).some((k) => k.startsWith('blues8')), false);
@@ -419,7 +419,7 @@ export async function run(t) {
   r = analyze(board('Ⅳ Ⅴ Ⅲm Ⅵm Ⅳ Ⅴ Ⅵm'), table);
   t.eq('王道進行（1〜4番）と、Ⅳ-Ⅴ-Ⅵ進行（5〜7番）。Ⅵm→Ⅳ の間は、技にならない', [kinds(r), (() => { const m = r.instances.filter((i) => !i.overlay); return m[0].chain === m[1].chain; })()], [['oudou', 'iv_v_vi'], false]);
   r = analyze(board('Ⅳ Ⅴ Ⅵm Ⅳ Ⅴ Ⅲm Ⅵm'), table);
-  t.eq('1番の Ⅳ-Ⅴ-Ⅵ進行 のあと、4番からの王道進行は、成立しない（4番は、小節の頭ではない）', kinds(r).includes('oudou'), false);
+  t.eq('1番の Ⅳ-Ⅴ-Ⅵ進行 の後、4番からの王道進行は、成立しない（4番は、小節の頭ではない）', kinds(r).includes('oudou'), false);
 
   // ============ 6. 点数: コンボ・同じ技の繰り返し・種類の多さ ============
   r = analyze(board('Ⅵm Ⅳ Ⅴ Ⅰ'), table);
@@ -438,8 +438,8 @@ export async function run(t) {
   t.eq('技の種類は27個（つながり4・終止7・固有進行13・借用和音2・内声1。バックドア進行は、2026-11-18 から終止。2026-11-24 に、プラガル終止・クリシェ・パッシング・ディミニッシュを追加。2026-12-01 に、マリオ進行（終止）を追加）', [Object.keys(TRICKS).length, ['motion', 'cadence', 'named', 'borrowed', 'inner'].map((g) => Object.values(TRICKS).filter((k) => k.group === g).length)], [27, [4, 7, 13, 2, 1]]);
   t.eq('技の番号は 1〜27', Object.values(TRICKS).map((k) => k.no).sort((x, y) => x - y), Array.from({ length: 27 }, (_, i) => i + 1));
   t.ok('どのパターンも、技の種類に結びついている', PATTERNS.every((p) => TRICKS[p.kind]));
-  t.ok('名前のついた進行（固有進行）のパターンは、すべて「1番か5番から」の条件を持つ', PATTERNS.filter((p) => TRICKS[p.kind].group === 'named').every((p) => Array.isArray(p.startAt) && p.startAt.every((x) => x === 0 || x === 4)));
-  t.ok('終止のパターンは、すべて「フレーズの終わり」の条件を持つ', PATTERNS.filter((p) => TRICKS[p.kind].group === 'cadence').every((p) => p.end === 'phrase'));
+  t.ok('名前のついた進行（固有進行）のパターンは、全て「1番か5番から」の条件を持つ', PATTERNS.filter((p) => TRICKS[p.kind].group === 'named').every((p) => Array.isArray(p.startAt) && p.startAt.every((x) => x === 0 || x === 4)));
+  t.ok('終止のパターンは、全て「フレーズの終わり」の条件を持つ', PATTERNS.filter((p) => TRICKS[p.kind].group === 'cadence').every((p) => p.end === 'phrase'));
   t.ok('つながり（ドミナントモーション・弱進行・半音下）は、どこでも成立する（カノン進行だけ、1番から）', PATTERNS.filter((p) => TRICKS[p.kind].group === 'motion' && p.id !== 'canon').every((p) => !p.startAt && !p.end));
   t.ok('どの技にも、説明の文章と色がある', Object.values(TRICKS).every((k) => k.explain.length > 10 && /^#[0-9a-f]{6}$/i.test(k.color)));
   t.ok('「前半」「途中まで」のような、存在しない名前を使っていない', Object.values(TRICKS).every((k) => ![k.name, k.sub || '', ...Object.keys(k.variants)].some((n) => /前半|途中まで/.test(n))));
@@ -458,18 +458,18 @@ export async function run(t) {
     t.eq('ユーザーの進行: 「どこからでも」を選ぶと、2番からでも決まる', kinds(analyze(board('- Ⅳm7 Ⅲ♭M7'), table)), ['custom_p2']);
     t.eq('ユーザーの進行: 「→」は、つなぎ目として無視する', kinds(analyze(board('Ⅱm7 → Ⅴ7 Ⅲm7 Ⅵm7'), table)), ['custom_p1']);
     t.eq('ユーザーの進行は、もとからある進行（王道進行）と、同じ並びなら、先に取る', (() => { setCustomProgressions([{ id: 'p9', name: 'マイ王道', chords: ['ⅣM7', 'Ⅴ7', 'Ⅲm7', 'Ⅵm7'], points: 650, startAt: 'head' }]); return kinds(analyze(board('ⅣM7 Ⅴ7 Ⅲm7 Ⅵm7'), table)); })(), ['custom_p9']);
-    t.eq('ヒント: ユーザーの進行の途中も、おすすめに出る（Ⅳm7 のあと）', (() => { setCustomProgressions([{ id: 'p3', name: 'ぼくの', chords: ['Ⅱm7', 'Ⅴ7', 'Ⅲm7', 'Ⅵm7'], points: 700, startAt: 'head' }]); const h = suggest(board('Ⅱm7'), table, ALL); return h.primary.some((c) => c.reason.includes('ぼくの')); })(), true);
+    t.eq('ヒント: ユーザーの進行の途中も、おすすめに出る（Ⅳm7 の後）', (() => { setCustomProgressions([{ id: 'p3', name: 'ぼくの', chords: ['Ⅱm7', 'Ⅴ7', 'Ⅲm7', 'Ⅵm7'], points: 700, startAt: 'head' }]); const h = suggest(board('Ⅱm7'), table, ALL); return h.primary.some((c) => c.reason.includes('ぼくの')); })(), true);
     setCustomProgressions([]);
-    t.eq('空にすると、ユーザーの進行は、すべて消える（もとの20+1種類に戻る）', [Object.keys(TRICKS).length, PATTERNS.length, kinds(analyze(board('Ⅱm7 Ⅴ7 Ⅲm7 Ⅵm7'), table)).includes('custom_p1')], [kindsBefore, patsBefore, false]);
+    t.eq('空にすると、ユーザーの進行は、全て消える（もとの20+1種類に戻る）', [Object.keys(TRICKS).length, PATTERNS.length, kinds(analyze(board('Ⅱm7 Ⅴ7 Ⅲm7 Ⅵm7'), table)).includes('custom_p1')], [kindsBefore, patsBefore, false]);
     t.eq('名前が壊れた内容（駒が足りない）は、無視する', setCustomProgressions([{ id: 'x', name: 'x', chords: ['Ⅰ'] }, null]), []);
   }
 
   // ============ 8. ヒント ============
   t.eq('ヒントの位置（空の盤 → 0）', findCursor(board('')), 0);
-  t.eq('ヒントの位置（ⅣM7 のあと → 1）', findCursor(board('ⅣM7')), 1);
+  t.eq('ヒントの位置（ⅣM7 の後 → 1）', findCursor(board('ⅣM7')), 1);
   t.eq('ヒントの位置（盤がいっぱい → なし）', findCursor(Array(8).fill(1)), null);
   let h = suggest(board('ⅣM7'), table, ALL);
-  t.eq('ヒント: ⅣM7 のあと（文脈）', h.context, ['ⅣM7']);
+  t.eq('ヒント: ⅣM7 の後（文脈）', h.context, ['ⅣM7']);
   t.ok('ヒント: おすすめに Ⅴ7', h.primary.some((c) => c.name === 'Ⅴ7'));
   t.ok('ヒント: おすすめに Ⅲ7（丸サ進行）', h.primary.some((c) => c.name === 'Ⅲ7'));
   t.ok('ヒント: 発展に Ⅳm7（借用和音。ⅣM7 → Ⅳm7 → Ⅰ の「サブドミナントマイナー」）', h.advanced.some((c) => c.name === 'Ⅳm7' && /サブドミナントマイナー/.test(c.reason)));
@@ -479,10 +479,10 @@ export async function run(t) {
   t.ok('ヒント: 空の盤でも、はじめの一手が出る', h.primary.length > 0 && h.primary.every((c) => c.tier === 1));
   t.ok('ヒント: 1番の最初の駒に、Ⅴ は出ない（「？」になるため）', ![...h.primary, ...h.advanced].some((c) => c.name.startsWith('Ⅴ')));
   h = suggest(board('Ⅱm Ⅲm Ⅴ7'), table, ALL);
-  t.ok('ヒント: Ⅴ7 のあとは Ⅰ 系（Ⅴ-Ⅰ終止）', h.primary.some((c) => c.name === 'Ⅰ' || c.name === 'ⅠM7') && h.primary.find((c) => c.name === 'Ⅰ' || c.name === 'ⅠM7').reason.includes('Ⅴ-Ⅰ終止'));
-  t.ok('ヒント: Ⅴ7 のあとは Ⅵm 系も（偽終止）', h.primary.some((c) => c.reason.includes('偽終止')));
+  t.ok('ヒント: Ⅴ7 の後は Ⅰ 系（Ⅴ-Ⅰ終止）', h.primary.some((c) => c.name === 'Ⅰ' || c.name === 'ⅠM7') && h.primary.find((c) => c.name === 'Ⅰ' || c.name === 'ⅠM7').reason.includes('Ⅴ-Ⅰ終止'));
+  t.ok('ヒント: Ⅴ7 の後は Ⅵm 系も（偽終止）', h.primary.some((c) => c.reason.includes('偽終止')));
   h = suggest(board('Ⅵm Ⅳ'), table, ALL);
-  t.ok('ヒント: Ⅵm→Ⅳ のあと、Ⅴ（Ⅴ7）で 小室進行', h.primary.some((c) => c.reason.includes('小室進行') && !c.reason.includes('前半')));
+  t.ok('ヒント: Ⅵm→Ⅳ の後、Ⅴ（Ⅴ7）で 小室進行', h.primary.some((c) => c.reason.includes('小室進行') && !c.reason.includes('前半')));
   h = suggest(board('Ⅱm Ⅵm Ⅳ'), table, ALL);
   t.ok('ヒント: 2番の Ⅵm から始めても、小室進行のヒントは出ない（固有進行は、1番か5番から）', ![...h.primary, ...h.advanced].some((c) => c.reason.includes('小室進行')));
   h = suggest(board('Ⅱm Ⅰ Ⅱm Ⅲm'), table, ALL);
@@ -505,11 +505,11 @@ export async function run(t) {
   t.eq('Ⅳm6 でもよい（Ⅳm系）', kindsMain(analyze(board('Ⅳ Ⅳm6 Ⅰ'), table)), ['sdm|Ⅳ→Ⅳm→Ⅰ']);
   t.eq('Ⅰ → Ⅳm7 → Ⅰ は、サブドミナントマイナーの技（Ⅳm → Ⅰ の自然な着地。ピカルディ終止ではない）', kindsMain(analyze(board('Ⅰ Ⅳm7 Ⅰ'), table)), ['dominant_motion|強進行', 'sdm']);
   r = analyze(board('Ⅱ♭M7 Ⅴ Ⅰ'), table);
-  t.eq('Ⅱ♭M7（ネアポリタン）→ Ⅴ → Ⅰ: ネアポリタン進行（300）1つの技。Ⅴ-Ⅰ終止より先に取る（名前のついた進行は、ふつうの終止に分けたときより、いつも高い）', [kinds(r), r.instances.map((i) => i.total)], [['sdm_sub|ネアポリタン進行'], [200, 100]]);       // 素点 200 + 重ねた強進行（Ⅴ → Ⅰ）100 = 300
+  t.eq('Ⅱ♭M7（ネアポリタン）→ Ⅴ → Ⅰ: ネアポリタン進行（300）1つの技。Ⅴ-Ⅰ終止より先に取る（名前のついた進行は、普通の終止に分けたときより、いつも高い）', [kinds(r), r.instances.map((i) => i.total)], [['sdm_sub|ネアポリタン進行'], [200, 100]]);       // 素点 200 + 重ねた強進行（Ⅴ → Ⅰ）100 = 300
   r = analyze(board('Ⅱ♭M7 Ⅴ Ⅰ Ⅳ'), table);
-  t.eq('Ⅱ♭M7 → Ⅴ → Ⅰ のあとに駒が続く（Ⅴ-Ⅰ が終止にならない位置）: ネアポリタン進行（300）が、1つの技として決まる', [kinds(r), r.instances[0].points], [['sdm_sub|ネアポリタン進行', 'dominant_motion|強進行'], 200]);
+  t.eq('Ⅱ♭M7 → Ⅴ → Ⅰ の後に駒が続く（Ⅴ-Ⅰ が終止にならない位置）: ネアポリタン進行（300）が、1つの技として決まる', [kinds(r), r.instances[0].points], [['sdm_sub|ネアポリタン進行', 'dominant_motion|強進行'], 200]);
   t.eq('Ⅵ♭M7 → Ⅶ♭7 → Ⅰ（最後の駒）: マリオ進行（終止）が、借用和音の技（サブドミナントマイナーの代理）より先に取る（2026-12-01）', kinds(analyze(board('Ⅵ♭M7 Ⅶ♭7 Ⅰ'), table)), ['mario']);
-  t.eq('Ⅵ♭M7 → Ⅶ♭7 → Ⅰ のあとに駒が続く（フレーズの終わりでない）: マリオ進行にならず、これまでどおり、♭Ⅵ・♭Ⅶ の借用和音（Ⅰ へ着地）', kinds(analyze(board('Ⅵ♭M7 Ⅶ♭7 Ⅰ Ⅳ'), table)).filter((k) => k.startsWith('sdm_sub')), ['sdm_sub|♭Ⅵ', 'sdm_sub|♭Ⅶ']);
+  t.eq('Ⅵ♭M7 → Ⅶ♭7 → Ⅰ の後に駒が続く（フレーズの終わりでない）: マリオ進行にならず、これまでどおり、♭Ⅵ・♭Ⅶ の借用和音（Ⅰ へ着地）', kinds(analyze(board('Ⅵ♭M7 Ⅶ♭7 Ⅰ Ⅳ'), table)).filter((k) => k.startsWith('sdm_sub')), ['sdm_sub|♭Ⅵ', 'sdm_sub|♭Ⅶ']);
   t.eq('Ⅰ → Ⅲ♭M7 → Ⅳ（♭Ⅲ）', kinds(analyze(board('Ⅰ Ⅲ♭M7 Ⅳ'), table)), ['sdm_sub|♭Ⅲ']);
   t.eq('Ⅰ → Ⅲ♭m6 → Ⅱm7（♭Ⅲm6）', kinds(analyze(board('Ⅰ Ⅲ♭m6 Ⅱm7'), table)), ['sdm_sub|♭Ⅲm6']);
   r = analyze(board('Ⅰ Ⅵ♭M7 Ⅲ7'), table);
@@ -526,7 +526,7 @@ export async function run(t) {
   t.eq('階段: 3つなら +60', crit(analyze(board('Ⅰ Ⅱm Ⅲm'), table)), ['stairs:60']);
   r = analyze(board('Ⅳ Ⅲm Ⅱm Ⅰ Ⅶm7-5'), table);
   t.eq('階段（おりる）: 5つ → +120（技の「半音下への進行」とは別に、数える）。4番の Ⅰ で終わるので、「解決」+60 も付く', [crit(r), kinds(r)], [['stairs:120', 'resolve:60'], ['half_step_down', 'half_step_down']]);
-  t.eq('5番の Ⅴ は「？」ではない（2026-11-18）ので、階段は5つ（+120）につづく: Ⅰ Ⅱm Ⅲm Ⅳ Ⅴ', (() => { const x = analyze(board('Ⅰ Ⅱm Ⅲm Ⅳ Ⅴ'), table); return [crit(x), x.score.penalty]; })(), [['stairs:120', 'flow_tsd:30'], 0]);
+  t.eq('5番の Ⅴ は「？」ではない（2026-11-18）ので、階段は5つ（+120）に続く: Ⅰ Ⅱm Ⅲm Ⅳ Ⅴ', (() => { const x = analyze(board('Ⅰ Ⅱm Ⅲm Ⅳ Ⅴ'), table); return [crit(x), x.score.penalty]; })(), [['stairs:120', 'flow_tsd:30'], 0]);
   t.eq('1番の Ⅴ（？）は、階段につながらない（Ⅴ Ⅰ Ⅱm Ⅲm → Ⅰ Ⅱm Ⅲm の3つ。+60）', (() => { const x = analyze(board('Ⅴ Ⅰ Ⅱm Ⅲm'), table); return [crit(x).filter((c) => c.startsWith('stairs')), x.score.penalty]; })(), [['stairs:60'], 100]);
   r = analyze(board('Ⅶm7-5 Ⅰ'), table);
   t.eq('導音の解決（Ⅶ → Ⅰ）: +40（最後が Ⅰ なので、「解決」+60 も付く）', [kinds(r), crit(r)], [[], ['leading:40', 'resolve:60']]);
@@ -543,7 +543,7 @@ export async function run(t) {
   r = analyze(board('- Ⅲ7 Ⅵ♭M7 Ⅱ♭7'), table);
   t.eq('唐突な借用和音（借りてきた和音が、前後のどちらとも、つながらない）: −30（と、役に立っていない駒の指摘。0点）', crit(r), ['abrupt:-30', 'idle:0']);
   r = analyze(board('Ⅰ Ⅰ'), table);
-  t.eq('同じ和音が続く = 「→」と同じ（2026-11-24。ご指定）: 減点はない・点も、「→」を使ったときと、まったく同じ', [crit(r), crit(analyze(board('Ⅰ →'), table)), r.score.total === analyze(board('Ⅰ →'), table).score.total], [[], [], true]);
+  t.eq('同じ和音が続く = 「→」と同じ（2026-11-24。ご指定）: 減点はない・点も、「→」を使ったときと、全く同じ', [crit(r), crit(analyze(board('Ⅰ →'), table)), r.score.total === analyze(board('Ⅰ →'), table).score.total], [[], [], true]);
   t.eq('同じ和音の連続と「→」: 技・点・講評が同じ（ⅣM7 Ⅴ7 ⅠM7 ⅠM7 と ⅣM7 Ⅴ7 ⅠM7 →。Ⅵm Ⅵm Ⅳ Ⅴ と Ⅵm → Ⅳ Ⅴ（小室進行））', ['ⅣM7 Ⅴ7 ⅠM7 ⅠM7|ⅣM7 Ⅴ7 ⅠM7 →', 'Ⅵm Ⅵm Ⅳ Ⅴ|Ⅵm → Ⅳ Ⅴ', 'Ⅱm7 Ⅱm7 Ⅴ7 ⅠM7|Ⅱm7 → Ⅴ7 ⅠM7'].map((pair) => { const [x, y] = pair.split('|').map((sp) => analyze(board(sp), table)); return JSON.stringify([x.score.total, x.instances.map((i) => [i.id, i.total]), x.critiques.map((c) => [c.id, c.points])]) === JSON.stringify([y.score.total, y.instances.map((i) => [i.id, i.total]), y.critiques.map((c) => [c.id, c.points])]); }), [true, true, true]);
   t.ok('どの講評にも、名前・理由・位置・色がある（唐突な借用和音は、借りた和音の1か所を指す）', ['Ⅰ Ⅱm Ⅲm Ⅳ', 'Ⅳ Ⅴ7 Ⅰ', 'Ⅰ Ⅲ7 Ⅵ♭M7', '- Ⅲ7 Ⅵ♭M7 Ⅱ♭7', 'Ⅰ Ⅰ', 'Ⅶm7-5 Ⅰ', 'Ⅰ Ⅵm Ⅳ'].every((spec) => analyze(board(spec), table).critiques.every((c) => c.name && c.reason.length > 20 && c.positions.length >= 1 && /^#[0-9a-f]{6}$/i.test(c.color) && ['good', 'bad', 'note'].includes(c.kind))));
   t.eq('点数のしくみ: 同じ盤を、何度判定しても、同じ結果（ルールで決める。乱数なし）', (() => { const a = JSON.stringify(analyze(board('Ⅰ Ⅲm Ⅵ♭M7 Ⅲ7'), table).critiques); return a === JSON.stringify(analyze(board('Ⅰ Ⅲm Ⅵ♭M7 Ⅲ7'), table).critiques); })(), true);
@@ -557,15 +557,15 @@ export async function run(t) {
   t.eq('ヒントの幅: 4番が Ⅵm 系のとき、5番には Ⅱm7（循環コードの流れ）が、おすすめに出る（5番は、2026-11-18 から、Ⅴ も勧められる）', [h.cursor, h.primary.some((c) => c.name === 'Ⅱm7' && /循環コード/.test(c.reason))], [4, true]);
   h = suggest(board('Ⅰ Ⅵm'), table, ALL);
   t.ok('ヒントの幅: 3番で、「フレーズの終わりに向けて」（Ⅴ を置いて、4番を Ⅰ にすると Ⅴ-Ⅰ終止）が出る', h.primary.some((c) => c.name.startsWith('Ⅴ') && /フレーズの終わりに向けて/.test(c.reason)));
-  t.ok('ヒントの幅: Ⅵm のあとの Ⅱm7（循環コードの流れ）も出る', h.primary.some((c) => c.name === 'Ⅱm7' && /循環コード/.test(c.reason)));
+  t.ok('ヒントの幅: Ⅵm の後の Ⅱm7（循環コードの流れ）も出る', h.primary.some((c) => c.name === 'Ⅱm7' && /循環コード/.test(c.reason)));
   h = suggest(board('Ⅱm7 Ⅴ7'), table, ALL);
-  t.ok('ヒントの幅: Ⅱm7 → Ⅴ7 のあとは、Ⅰ（Ⅴ-Ⅰ）と Ⅵm（偽終止）', h.primary.some((c) => /^Ⅰ/.test(c.name) && /ほっと解決/.test(c.reason)) && h.primary.some((c) => c.name === 'Ⅵm' && /偽終止/.test(c.reason)));
+  t.ok('ヒントの幅: Ⅱm7 → Ⅴ7 の後は、Ⅰ（Ⅴ-Ⅰ）と Ⅵm（偽終止）', h.primary.some((c) => /^Ⅰ/.test(c.name) && /ほっと解決/.test(c.reason)) && h.primary.some((c) => c.name === 'Ⅵm' && /偽終止/.test(c.reason)));
   h = suggest(board('Ⅰ Ⅳ Ⅱm7 Ⅴ7 ⅠM7 Ⅵm7 Ⅳ'), table, ALL);
   t.ok('ヒントの幅: 8番を置くとき、1番の Ⅰ へ「ループして」つながる駒（Ⅴ。セブンスの進行なので Ⅴ7）が出る', h.cursor === 7 && [...h.primary, ...h.advanced].some((c) => /^Ⅴ7?$/.test(c.name) && /ループして 1番の Ⅰ へ/.test(c.reason)));
   h = suggest(board('ⅣM7 Ⅳm7'), table, ALL);
-  t.ok('ヒントの幅: Ⅳm7 のあとは、借りてきた和音から自然に着地する駒（Ⅰ・Ⅶ♭7 と、Ⅲ♭M7・Ⅵ♭M7 のどちらか。おすすめは4つまでなので、全部は入りきらない）', ['Ⅰ', 'Ⅶ♭7'].every((n) => h.primary.some((c) => c.name === n && /借りてきた和音から、自然に着地/.test(c.reason))) && h.primary.filter((c) => /借りてきた和音から、自然に着地/.test(c.reason)).length >= 3);
+  t.ok('ヒントの幅: Ⅳm7 の後は、借りてきた和音から自然に着地する駒（Ⅰ・Ⅶ♭7 と、Ⅲ♭M7・Ⅵ♭M7 のどちらか。おすすめは4つまでなので、全部は入りきらない）', ['Ⅰ', 'Ⅶ♭7'].every((n) => h.primary.some((c) => c.name === n && /借りてきた和音から、自然に着地/.test(c.reason))) && h.primary.filter((c) => /借りてきた和音から、自然に着地/.test(c.reason)).length >= 3);
   h = suggest(board('Ⅳ Ⅴ Ⅵm'), table, ALL);
-  t.ok('ヒントの幅: Ⅳ → Ⅴ → Ⅵm のあと、Ⅴ（セブンスを好むので Ⅴ7）で「ドミナント終止」が決まる（ドミナント終止のチュートリアルの形）', h.primary.some((c) => /^Ⅴ7?$/.test(c.name) && /ドミナント終止/.test(c.reason)));
+  t.ok('ヒントの幅: Ⅳ → Ⅴ → Ⅵm の後、Ⅴ（セブンスを好むので Ⅴ7）で「ドミナント終止」が決まる（ドミナント終止のチュートリアルの形）', h.primary.some((c) => /^Ⅴ7?$/.test(c.name) && /ドミナント終止/.test(c.reason)));
   for (const spec of ['', 'ⅣM7', 'Ⅰ Ⅵm', 'Ⅱm7 Ⅴ7', 'Ⅰ Ⅳ Ⅴ Ⅵm7', 'Ⅰ Ⅳ Ⅱm7 Ⅴ7 ⅠM7 Ⅵm7 Ⅳ', 'ⅣM7 Ⅳm7', 'Ⅳ Ⅴ Ⅵm', 'Ⅱm Ⅰ Ⅱm Ⅲm']) {
     const x = suggest(board(spec), table, ALL);
     t.ok(`ヒントの数: [${spec || '空'}] おすすめ ≤4・発展 ≤5・同じ駒は重ならない・理由つき`, x.primary.length <= 4 && x.advanced.length <= 5 && new Set([...x.primary, ...x.advanced].map((c) => c.id)).size === x.primary.length + x.advanced.length && [...x.primary, ...x.advanced].every((c) => c.reason.length > 0));
@@ -576,12 +576,12 @@ export async function run(t) {
   t.eq('サスの解決: Ⅰ → Ⅴsus47 → Ⅴ7 → Ⅰ で、「サス（sus4）の解決」が +40（弱進行・Ⅴ-Ⅰ終止とは別に数える）', [crit(r).includes('sus:40'), kinds(r)], [true, ['weak_motion', 'authentic_cadence']]);
   r = analyze(board('Ⅱm Ⅴsus47 Ⅴ'), table);
   t.eq('Ⅴsus47 → Ⅴ（3和音）でも、サスの解決（+40）', crit(r).includes('sus:40'), true);
-  t.eq('サスの解決の講評: 名前・理由（4度の音が、半音さがって、3度の音へ）・位置（2つの駒）', (() => { const c = analyze(board('Ⅰ Ⅴsus47 Ⅴ7'), table).critiques.find((x) => x.id.startsWith('sus|')); return [c.name, /半音さがって/.test(c.reason) && /内声/.test(c.reason), c.positions, c.kind]; })(), ['サス（sus4）の解決', true, [1, 2], 'good']);
+  t.eq('サスの解決の講評: 名前・理由（4度の音が、半音下がって、3度の音へ）・位置（2つの駒）', (() => { const c = analyze(board('Ⅰ Ⅴsus47 Ⅴ7'), table).critiques.find((x) => x.id.startsWith('sus|')); return [c.name, /半音下がって/.test(c.reason) && /内声/.test(c.reason), c.positions, c.kind]; })(), ['サス（sus4）の解決', true, [1, 2], 'good']);
   t.eq('小節の頭（1番）の Ⅴsus47 は「？」なので、サスの解決にならない', crit(analyze(board('Ⅴsus47 Ⅴ7 Ⅰ'), table)).includes('sus:40'), false);
   t.eq('sus → Ⅰ（Ⅴsus47 → Ⅰ）は、サスの解決ではない（ルートが同じ駒への解決だけ）', crit(analyze(board('Ⅰ Ⅴsus47 Ⅰ'), table)).includes('sus:40'), false);
   t.eq('Ⅴ7 → Ⅴsus47（逆向き）も、サスの解決ではない', crit(analyze(board('Ⅱm Ⅴ7 Ⅴsus47'), table)).includes('sus:40'), false);
   h = suggest(board('Ⅰ Ⅳ Ⅴsus47'), table, ALL);
-  t.ok('ヒント: Ⅴsus47 のあとは、Ⅴ（Ⅴ7）で「サスの解決」', h.primary.some((c) => (c.name === 'Ⅴ7' || c.name === 'Ⅴ') && /サス/.test(c.reason)));
+  t.ok('ヒント: Ⅴsus47 の後は、Ⅴ（Ⅴ7）で「サスの解決」', h.primary.some((c) => (c.name === 'Ⅴ7' || c.name === 'Ⅴ') && /サス/.test(c.reason)));
 
   // ============ 13. メロディとの相性: 音の分類（コードの音・テンション・アヴォイド・どれでもない）============
   {
@@ -633,8 +633,8 @@ export async function run(t) {
     t.eq('お手本（Ⅰ Ⅵm Ⅳ Ⅴ Ⅰ Ⅳ Ⅴ Ⅰ）: 8ステップとも満点（150）・相性 100%・アヴォイドなし', [jm.steps.map((x) => x.points), jm.match, jm.counts.avoid, jm.counts.unstable], [Array(8).fill(150), 1, 0, 0]);
     t.eq('強い拍がテンションのステップには、ボーナス +40（お手本では、1つのステップ）。合計 = 1200 + 40', [jm.sumPoints, jm.bonus, jm.total], [1200, 40, 1240]);
     jm = MEL.judgeMelody(board('Ⅰ Ⅰ Ⅰ Ⅰ Ⅰ Ⅰ Ⅰ Ⅰ'), m1, table);
-    t.ok(`ぜんぶ Ⅰ だと、「ファ」の強い拍で、ぶつかる（3番・4番・6番が、満点より低い。相性 ${Math.round(jm.match * 100)}%）`, jm.steps[2].points < 50 && jm.steps[3].points < 150 && jm.steps[5].points < 50 && jm.match < 0.75);
-    t.eq('お手本の相性 > ぜんぶ Ⅰ の相性', MEL.judgeMelody(ans1, m1, table).match > jm.match, true);
+    t.ok(`全部 Ⅰ だと、「ファ」の強い拍で、ぶつかる（3番・4番・6番が、満点より低い。相性 ${Math.round(jm.match * 100)}%）`, jm.steps[2].points < 50 && jm.steps[3].points < 150 && jm.steps[5].points < 50 && jm.match < 0.75);
+    t.eq('お手本の相性 > 全部 Ⅰ の相性', MEL.judgeMelody(ans1, m1, table).match > jm.match, true);
     // 空き・休み・「→」
     jm = MEL.judgeMelody(board('Ⅰ - Ⅳ'), m1, table);
     t.eq('和音のないステップ（メロディはある）: 0点・「和音が、まだない」（missing）。満点の分には、数える', [jm.steps[1].verdict, jm.steps[1].points, jm.steps[1].chord, jm.maxPoints, jm.scored], ['missing', 0, null, 1200, 2]);
@@ -670,15 +670,15 @@ export async function run(t) {
       t.eq(`${st.id}「${st.title}」: 1周は 64マス（8ステップ）`, m.slots, 64);
       const sorted = m.notes.every((n, i) => i === 0 || n[0] >= m.notes[i - 1][0] + m.notes[i - 1][1]);
       t.ok(`${st.id}: 音は、時間の順で、重ならない・周回の外に、はみ出さない`, sorted && m.notes.every(([s0, len]) => s0 >= 0 && s0 + len <= 64 && len >= 1));
-      t.ok(`${st.id}: 音の高さは、C5〜E6（72〜88）。ひとつながりのメロディ`, m.notes.every(([, , n]) => n >= 72 && n <= 88) && m.notes.length >= 12);
+      t.ok(`${st.id}: 音の高さは、C5〜E6（72〜88）。1つながりのメロディ`, m.notes.every(([, , n]) => n >= 72 && n <= 88) && m.notes.length >= 12);
       t.ok(`${st.id}: 説明（intro・outro・tips）がある。名前・サブタイトル・色もある`, st.intro.length >= 2 && st.outro.length >= 1 && st.tips.length >= 1 && st.title && st.sub && /^#[0-9a-f]{6}$/i.test(st.color));
-      t.ok(`${st.id}: 使える駒は、すべて表にある`, !st.pieces || st.pieces.every((n) => !!table.byName(n)));
+      t.ok(`${st.id}: 使える駒は、全て表にある`, !st.pieces || st.pieces.every((n) => !!table.byName(n)));
       const ans = board(st.answer.join(' '));
       t.ok(`${st.id}: お手本は 8つで、使える駒の中にある`, st.answer.length === 8 && (!st.pieces || st.answer.every((n) => st.pieces.includes(n))));
       const par = melodyPar(st, table);
       const j = MEL.judgeMelody(ans, m, table);
       t.ok(`${st.id}: お手本の相性は 95% 以上（${Math.round(j.match * 100)}%）、得点は 1000 点以上（${par.total}）`, j.match >= 0.95 && par.total >= 1000);
-      // 1つの和音（先頭の駒）だけで、ぜんぶ埋めても、お手本より、相性が、ずっと低い（ハーモナイズが、必要なメロディ）
+      // 1つの和音（先頭の駒）だけで、全部埋めても、お手本より、相性が、ずっと低い（ハーモナイズが、必要なメロディ）
       const flat = MEL.judgeMelody(board(Array(8).fill(st.answer[0]).join(' ')), m, table);
       t.ok(`${st.id}: ${st.answer[0]} ばかり並べると、相性が下がる（${Math.round(flat.match * 100)}%）`, flat.match < (st.id === 'm01' ? 0.75 : 0.65));
       t.log(`${st.id} ${st.title}: お手本の合計 ${par.total}（メロディ ${par.melody}・コード進行 ${par.progression}）／ ${st.answer[0]} ばかり: 相性 ${Math.round(flat.match * 100)}%`);
@@ -705,7 +705,7 @@ export async function run(t) {
     t.eq('メロディのヒント: 次の場所（3番）の位置', hm.cursor, 2);
     t.ok('メロディのヒント: 3番に、Ⅳ（ファ・ラ・ド が全部コードの音）が出る。理由に「メロディ:」がつく', all.some((c) => c.name === 'Ⅳ' && /メロディ: .*コードの音/.test(c.reason)));
     t.ok('メロディのヒント: メロディとぶつかる駒（Ⅰ・Ⅵm・Ⅲm）は、出ない', !all.some((c) => ['Ⅰ', 'Ⅵm', 'Ⅲm'].includes(c.name)));
-    t.ok('メロディのヒント: 出た駒は、ぜんぶ、メロディとの相性が 0.5 以上', all.every((c) => MEL.stepFit(mel, 2, table.byId(c.id)) >= 0.5));
+    t.ok('メロディのヒント: 出た駒は、全部、メロディとの相性が 0.5 以上', all.every((c) => MEL.stepFit(mel, 2, table.byId(c.id)) >= 0.5));
     hm = suggest(board(''), table, allowed, { melody: mel });
     t.ok('メロディのヒント: 1番（ミ・ソ）には、Ⅰ・Ⅵm など、ぶつからない駒だけ', [...hm.primary, ...hm.advanced].length > 0 && [...hm.primary, ...hm.advanced].every((c) => MEL.stepFit(mel, 0, table.byId(c.id)) >= 0.5));
     const plain = suggest(board('Ⅰ Ⅵm'), table, allowed);
@@ -738,7 +738,7 @@ export async function run(t) {
     const first = makePreset({ name: '王道', board: b, from: 0, to: 3, table }).preset;
     r = makePreset({ name: 'べつの名前', board: b, from: 0, to: 3, table, existing: [first] });
     t.eq('保存: 同じ進行は、名前がちがっても、duplicate（すでにある名前を返す）', [r.ok, r.reason, r.existing], [false, 'duplicate', '王道']);
-    t.eq('保存: 同じ名前でも、ちがう進行は、保存できる', makePreset({ name: '王道', board: b, from: 5, to: 7, table, existing: [first] }).ok, true);
+    t.eq('保存: 同じ名前でも、違う進行は、保存できる', makePreset({ name: '王道', board: b, from: 5, to: 7, table, existing: [first] }).ok, true);
     t.eq('保存: 30個まで（いっぱいなら full）', makePreset({ board: b, from: 5, to: 7, table, existing: Array.from({ length: MAX_PRESETS }, (_, i) => ({ id: `x${i}`, name: `n${i}`, chords: ['Ⅰ', `${i}`] })) }).reason, 'full');
     t.eq('保存: 名前は 20文字まで', [...makePreset({ name: 'あ'.repeat(50), board: b, from: 0, to: 3, table }).preset.name].length, 20);
     t.eq('保存: 「→」も駒として、残る', makePreset({ board: board('Ⅰ → Ⅳ'), from: 0, to: 2, table }).preset.chords, ['Ⅰ', '→', 'Ⅳ']);
@@ -764,7 +764,7 @@ export async function run(t) {
     t.eq('出し入れ: 読み込むとき、検査する（壊れたものは消える）', store.list().map((p) => p.id), ['old']);
     const added = store.add({ name: '新しい', board: b, from: 0, to: 3 });
     t.eq('出し入れ: 追加は、先頭（新しいものが上）。保存先（save.presets）に入る', [added.ok, store.list().map((p) => p.name), sv.presets === store.list()], [true, ['新しい', '古い'], true]);
-    t.eq('出し入れ: 同じ進行は追加できない', store.add({ name: 'ふたつめ', board: b, from: 0, to: 3 }).reason, 'duplicate');
+    t.eq('出し入れ: 同じ進行は追加できない', store.add({ name: '2つめ', board: b, from: 0, to: 3 }).reason, 'duplicate');
     t.eq('出し入れ: 名前を変える（空の名前は、変えない）', [store.rename(added.preset.id, '改名'), store.rename(added.preset.id, '  '), store.get(added.preset.id).name, store.rename('nothing', 'x')], [true, false, '改名', false]);
     t.eq('出し入れ: 削除（ないものは false）', [store.remove(added.preset.id), store.remove(added.preset.id), store.list().map((p) => p.name)], [true, false, ['古い']]);
   }
@@ -772,20 +772,20 @@ export async function run(t) {
   {
     const cr = (rr) => rr.critiques.filter((c) => c.points !== 0).map((c) => `${c.id.split('|')[0]}:${c.points}`);
     const resolves = (spec) => cr(analyze(board(spec), table)).filter((x) => x.startsWith('resolve'));
-    t.eq('解決: Ⅱm7 → ⅠM7（2つ目 = いちばん最後の駒）= +60（技にはならない。ルートが全音下がるだけ。点は、解決 60 だけ。技に使われていない駒は、コードの難しさの加点がつかない）', [kinds(analyze(board('Ⅱm7 ⅠM7'), table)), cr(analyze(board('Ⅱm7 ⅠM7'), table)), analyze(board('Ⅱm7 ⅠM7'), table).score.senseGood, analyze(board('Ⅱm7 ⅠM7'), table).score.total], [[], ['resolve:60'], 60, 60]);
+    t.eq('解決: Ⅱm7 → ⅠM7（2つ目 = 一番最後の駒）= +60（技にはならない。ルートが全音下がるだけ。点は、解決 60 だけ。技に使われていない駒は、コードの難しさの加点がつかない）', [kinds(analyze(board('Ⅱm7 ⅠM7'), table)), cr(analyze(board('Ⅱm7 ⅠM7'), table)), analyze(board('Ⅱm7 ⅠM7'), table).score.senseGood, analyze(board('Ⅱm7 ⅠM7'), table).score.total], [[], ['resolve:60'], 60, 60]);
     t.eq('解決: Ⅵm 系で終える形は、偽終止（200）が、その着地を評価する（Ⅲm7 → Ⅵm7）。重ねて加点しない', [kinds(analyze(board('Ⅲm7 Ⅵm7'), table)), resolves('Ⅲm7 Ⅵm7')], [['deceptive_cadence'], []]);
     t.eq('解決: Ⅱm7 → Ⅰ・Ⅲm7 → Ⅰ・Ⅶm7-5 → Ⅰ も、解決（Ⅰ系で終える）', ['Ⅱm7 Ⅰ', 'Ⅲm7 Ⅰ', 'Ⅶm7-5 ⅠM7'].map((b) => resolves(b).length), [1, 1, 1]);
     t.eq('解決: Ⅳ → Ⅰ（変格終止の形）= プラガル終止（160）が、その着地を評価する。重ねて加点しない', [kindsMain(analyze(board('Ⅳ Ⅰ'), table)), resolves('Ⅳ Ⅰ')], [['plagal_cadence'], []]);
     t.eq('解決: 名前のついた技（終止・固有進行）が、その駒へのつながりを取っているときは、重ねて加点しない（Ⅴ7 → Ⅰ・Ⅴ7 → Ⅵm7・王道）', ['- - Ⅴ7 Ⅰ', '- - Ⅴ7 Ⅵm7', 'ⅣM7 Ⅴ7 Ⅲm7 Ⅵm7'].map((b) => resolves(b).length), [0, 0, 0]);
     t.eq('解決: Ⅰ7・Ⅵ7（セカンダリードミナント）・Ⅵ（長三和音）・Ⅳ で終わっても、解決ではない', ['Ⅳ Ⅰ7', 'Ⅱm7 Ⅵ7', 'Ⅱm7 Ⅵ', 'Ⅰ Ⅳ'].map((b) => resolves(b).length), [0, 0, 0, 0]);
-    t.eq('解決: 同じルートの、響きの変化（Ⅵm → Ⅵm7・Ⅰ → ⅠM7）そのものは、解決ではない。Ⅰ のあとに ⅠM7 が続いて終わるときは、Ⅰ への着地が、1回だけ解決（2026-11-24。トニックの引きのばし）', ['Ⅱm7 Ⅵm Ⅵm7', 'Ⅱm7 Ⅰ ⅠM7'].map((b) => resolves(b).length), [0, 1]);
+    t.eq('解決: 同じルートの、響きの変化（Ⅵm → Ⅵm7・Ⅰ → ⅠM7）そのものは、解決ではない。Ⅰ の後に ⅠM7 が続いて終わるときは、Ⅰ への着地が、1回だけ解決（2026-11-24。トニックの引きのばし）', ['Ⅱm7 Ⅵm Ⅵm7', 'Ⅱm7 Ⅰ ⅠM7'].map((b) => resolves(b).length), [0, 1]);
     t.eq('解決: フレーズの終わり = 4番・8番。途中（2番）の Ⅰ は、解決ではない。4番の Ⅰ は、駒が続いていても、解決', [resolves('Ⅳ Ⅰ Ⅵm Ⅱm').length, resolves('Ⅱm7 Ⅳ Ⅲm7 Ⅰ Ⅳ').length, resolves('Ⅱm7 Ⅳ Ⅲm7 Ⅳ Ⅱm7 Ⅳ Ⅲm7 Ⅰ').length], [0, 1, 1]);
-    t.eq('解決: そのあとに駒がなければ（休みが続く）、4番でなくても、解決', [resolves('Ⅱm7 Ⅰ - Ⅳ').length, resolves('Ⅱm7 Ⅳ Ⅱm7 - Ⅱm7 Ⅰ').length], [1, 1]);
+    t.eq('解決: その後に駒がなければ（休みが続く）、4番でなくても、解決', [resolves('Ⅱm7 Ⅰ - Ⅳ').length, resolves('Ⅱm7 Ⅳ Ⅱm7 - Ⅱm7 Ⅰ').length], [1, 1]);
     t.eq('解決: 「→」でのばしても、同じ（Ⅱm7 → Ⅰ → →）', resolves('Ⅱm7 Ⅰ →').length, 1);
     t.eq('解決: 盤に、最大2回（休みで区切った3つの進行が、どれも Ⅰ で終わっても、+60 は2回まで）', resolves('Ⅱm7 Ⅰ - Ⅱm7 Ⅰ - Ⅱm7 Ⅰ').length, 2);
     t.eq('解決: 1番の Ⅴ（？）からのつながりは、数えない', resolves('Ⅴ Ⅰ').length, 0);
     t.eq('解決の講評: 名前・理由（フレーズの終わり・解決）・位置（2つの駒）・加点', (() => { const c = analyze(board('Ⅱm7 ⅠM7'), table).critiques.find((x) => x.id.startsWith('resolve|')); return [c.name, c.kind, c.points, c.positions, /フレーズの終わり/.test(c.reason) && /解決/.test(c.reason)]; })(), ['解決', 'good', 60, [0, 1], true]);
-    t.eq('解決は、小節頭の Ⅴ・ひとつだけの駒（つながりなし）には付かない', [resolves('Ⅰ').length, resolves('- - - Ⅰ').length], [0, 0]);
+    t.eq('解決は、小節頭の Ⅴ・1つだけの駒（つながりなし）には付かない', [resolves('Ⅰ').length, resolves('- - - Ⅰ').length], [0, 0]);
 
     // ---- ピカルディ終止 ----
     t.eq('ピカルディ終止の説明: Ⅵm で終わるところを Ⅵ（長三和音）で終える。Ⅳm7 → Ⅰ ではない', [/Ⅵm/.test(TRICKS.picardy.explain), /長三和音/.test(TRICKS.picardy.explain), /Ⅳm7/.test(TRICKS.picardy.explain)], [true, true, false]);
@@ -798,11 +798,11 @@ export async function run(t) {
     t.ok(`ヒント: 盤が空のとき、おすすめ・発展に、セカンダリードミナント・借用和音・Ⅴ は、出ない（出た駒: ${names(h).join(' ')}）`, h.cursor === 0 && names(h).length >= 3 && names(h).every((n) => !BAD_HEAD.includes(n)));
     t.ok('ヒント: 盤が空のとき、1番のおすすめは、Ⅰ系・Ⅳ系・Ⅵm系・Ⅱm7 のどれか', h.primary.length >= 3 && h.primary.every((c) => ['Ⅰ', 'ⅠM7', 'Ⅳ', 'ⅣM7', 'Ⅵm', 'Ⅵm7', 'Ⅱm', 'Ⅱm7', 'Ⅲm', 'Ⅲm7'].includes(c.name)));
     t.ok('ヒント: ラグタイム（Ⅲ7 から）・バックドア（Ⅳm7 から）・ブルース（Ⅰ7 から）の「最初の駒」は、勧めない', !names(h).some((n) => ['Ⅲ7', 'Ⅳm7', 'Ⅰ7'].includes(n)));
-    // 5番は、進行の頭ではない（2026-11-18）: Ⅴ・セカンダリードミナントも、ふつうに勧められる（例: 4番が Ⅱm7 なら、5番に Ⅴ7 = ツーファイブ）
+    // 5番は、進行の頭ではない（2026-11-18）: Ⅴ・セカンダリードミナントも、普通に勧められる（例: 4番が Ⅱm7 なら、5番に Ⅴ7 = ツーファイブ）
     h = suggest(board('Ⅰ Ⅳ Ⅴ Ⅱm7'), table, ALL);
     t.ok(`ヒント: 4番が Ⅱm7 のとき、5番に Ⅴ7（ツーファイブ）が出る（出た駒: ${names(h).join(' ')}）`, h.cursor === 4 && [...h.primary, ...h.advanced].some((c) => c.name === 'Ⅴ7' || c.name === 'Ⅴ'));
     h = suggest(board('ⅣM7 Ⅴ7 Ⅲm7 Ⅵm7'), table, ALL);
-    t.ok(`ヒント: 王道のあとの 5番にも、冒頭の決まり（ドミナント・借用和音を勧めない）は、かからない（Ⅴ も出てよい）。出た駒: ${names(h).join(' ')}`, h.cursor === 4 && names(h).length >= 3);
+    t.ok(`ヒント: 王道の後の 5番にも、冒頭の決まり（ドミナント・借用和音を勧めない）は、かからない（Ⅴ も出てよい）。出た駒: ${names(h).join(' ')}`, h.cursor === 4 && names(h).length >= 3);
     h = suggest(board('Ⅰ Ⅳ'), table, ALL);
     t.ok('ヒント: 頭でない場所（3番）では、これまでどおり、Ⅴ・セカンダリードミナントも出る', names(h).some((n) => ['Ⅴ', 'Ⅴ7'].includes(n)));
     h = suggest(board('Ⅰ Ⅳ Ⅴ7 Ⅰ Ⅵm'), table, ALL);
@@ -814,19 +814,19 @@ export async function run(t) {
     h = suggest(board('Ⅰ Ⅳ'), table, ALL);
     t.ok('ヒント: 3番（フレーズの終わりではない）には、「解決」の理由は出ない', ![...h.primary, ...h.advanced].some((c) => /「解決」/.test(c.reason)));
     h = suggest(board('Ⅳ Ⅴ7 Ⅲm7'), table, ALL);
-    t.ok('ヒント: 王道（Ⅳ・Ⅴ7・Ⅲm7）の4番は、Ⅵm 系が、おすすめ（王道進行が決まる。そのあとの Ⅰ は勧めない）', h.primary.some((c) => /^Ⅵm/.test(c.name) && /王道/.test(c.reason)));
+    t.ok('ヒント: 王道（Ⅳ・Ⅴ7・Ⅲm7）の4番は、Ⅵm 系が、おすすめ（王道進行が決まる。その後の Ⅰ は勧めない）', h.primary.some((c) => /^Ⅵm/.test(c.name) && /王道/.test(c.reason)));
 
     // ---- ヒント: ピカルディ終止（Ⅵsus4 → Ⅵ）----
     h = suggest(board('ⅣM7 Ⅴ7 Ⅵsus4'), table, ALL);
-    t.ok('ヒント: ⅣM7 → Ⅴ7 → Ⅵsus4 のあと、Ⅵ で「ピカルディ終止」が決まる', h.cursor === 3 && h.primary.some((c) => c.name === 'Ⅵ' && /ピカルディ終止/.test(c.reason)));
+    t.ok('ヒント: ⅣM7 → Ⅴ7 → Ⅵsus4 の後、Ⅵ で「ピカルディ終止」が決まる', h.cursor === 3 && h.primary.some((c) => c.name === 'Ⅵ' && /ピカルディ終止/.test(c.reason)));
     h = suggest(board('ⅣM7 Ⅴ7'), table, ALL);
     t.ok('ヒント: ⅣM7 → Ⅴ7 の3番では、ピカルディ終止（Ⅴ7 → Ⅵ）を、おすすめにしない（4番・8番でだけ出す）', h.cursor === 2 && !h.primary.some((c) => c.name === 'Ⅵ' && /ピカルディ/.test(c.reason)));
     h = suggest(board('Ⅰ Ⅳ Ⅵm7'), table, ALL);
     t.ok('ヒント: 4番（フレーズの終わり）で、Ⅵm7 → Ⅵ のピカルディ終止も出る。ただし、「おすすめ」ではなく「発展」', h.cursor === 3 && h.advanced.some((c) => c.name === 'Ⅵ' && /ピカルディ/.test(c.reason)) && !h.primary.some((c) => c.name === 'Ⅵ'));
     h = suggest(board('Ⅰ Ⅳ Ⅲ7'), table, ALL);
-    t.ok('ヒント: Ⅲ7 のあとの Ⅵ（長三和音。イ短調の Ⅴ7 → 主和音）は、4番（フレーズの終わり）で、ピカルディ終止として（発展に）出る。おすすめには、Ⅵm 系（解決先）', h.cursor === 3 && h.advanced.some((c) => c.name === 'Ⅵ') && h.primary.some((c) => /^Ⅵm/.test(c.name)) && !h.primary.some((c) => c.name === 'Ⅵ'));
+    t.ok('ヒント: Ⅲ7 の後の Ⅵ（長三和音。イ短調の Ⅴ7 → 主和音）は、4番（フレーズの終わり）で、ピカルディ終止として（発展に）出る。おすすめには、Ⅵm 系（解決先）', h.cursor === 3 && h.advanced.some((c) => c.name === 'Ⅵ') && h.primary.some((c) => /^Ⅵm/.test(c.name)) && !h.primary.some((c) => c.name === 'Ⅵ'));
     h = suggest(board('Ⅰ Ⅲ7'), table, ALL);
-    t.ok('ヒント: Ⅲ7 のあとの 3番には、Ⅵ（長三和音）を勧めない（ご指摘: 3個目のマスでピカルディ終止は不自然）。解決先の Ⅵm 系（Ⅵm7）が、おすすめ', h.cursor === 2 && ![...h.primary, ...h.advanced].some((c) => c.name === 'Ⅵ') && h.primary.some((c) => /^Ⅵm/.test(c.name)));
+    t.ok('ヒント: Ⅲ7 の後の 3番には、Ⅵ（長三和音）を勧めない（ご指摘: 3個目のマスでピカルディ終止は不自然）。解決先の Ⅵm 系（Ⅵm7）が、おすすめ', h.cursor === 2 && ![...h.primary, ...h.advanced].some((c) => c.name === 'Ⅵ') && h.primary.some((c) => /^Ⅵm/.test(c.name)));
   }
   // ============ 19. ループのつなぎ目（8番 → 1番）の、進行系の技（2026-11-18）============
   {
@@ -849,7 +849,7 @@ export async function run(t) {
     t.eq('つなぎ目をまたぐのは、進行系の技だけ（終止・固有進行は、またがない）: 7番 Ⅴ7・8番 Ⅰ・1番 Ⅵm でも、Ⅰ → Ⅵm（偽終止）は決まらない', (() => { const x = analyze(board('Ⅵm - - - - - Ⅴ7 Ⅰ'), table); return [x.instances.filter((i) => i.seam).length, kinds(x).includes('deceptive_cadence')]; })(), [0, false]);
     q = seam('Ⅳ - - - - - - Ⅰ');
     t.eq('つなぎ目の技: 理由に「ループ」。単独の技（コンボなし）で、点数に入る', [/ループ/.test(q.seamIns[0].reason), q.seamIns[0].comboMult, q.seamIns[0].endFirst, q.x.score.base], [true, 1, 0, 100]);
-    t.eq('つなぎ目の技は、囲みの目印（instanceKey）が、ふつうの技と重ならない', new Set(analyze(board('Ⅳ Ⅱm - - - - Ⅱm7 Ⅴ7'), table).instances.map((i) => `${i.id}|${i.startPos}|${i.endPos}|${i.variant || ''}`)).size, analyze(board('Ⅳ Ⅱm - - - - Ⅱm7 Ⅴ7'), table).instances.length);
+    t.eq('つなぎ目の技は、囲みの目印（instanceKey）が、普通の技と重ならない', new Set(analyze(board('Ⅳ Ⅱm - - - - Ⅱm7 Ⅴ7'), table).instances.map((i) => `${i.id}|${i.startPos}|${i.endPos}|${i.variant || ''}`)).size, analyze(board('Ⅳ Ⅱm - - - - Ⅱm7 Ⅴ7'), table).instances.length);
     t.eq('つなぎ目: 1番の駒が「？」（冒頭のドミナント）のときは、つなげない', seam('Ⅲ7 - - - - - - Ⅱm7').seamIns.length, 0);
     t.eq('つなぎ目: 休みで区切られた8番の駒と1番の駒でも、つながる（Ⅳ Ⅱm - - - - Ⅱm7 Ⅴ7 なら、Ⅴ7 → Ⅳ は技にならないが、Ⅱm7 → Ⅴ7 は強進行として残る）', kinds(analyze(board('Ⅳ Ⅱm - - - - Ⅱm7 Ⅴ7'), table)), ['dominant_motion|強進行']);
     h = suggest(board('Ⅰ Ⅳ Ⅴ Ⅵm Ⅱm Ⅳ Ⅱm7'), table, ALL);
@@ -877,18 +877,18 @@ export async function run(t) {
         if (!r.report.endsWell && AM.stepInfo(b, table)[7].chord) noEnd++;
       }
     }
-    t.ok(`自動メロディ: ${runs} 通り（盤 × 作風 × 9th の有無）が、すべて作れる（失敗 ${fails}）`, runs >= 250 && fails === 0);
+    t.ok(`自動メロディ: ${runs} 通り（盤 × 作風 × 9th の有無）が、全て作れる（失敗 ${fails}）`, runs >= 250 && fails === 0);
     t.eq('自動メロディ: 決まりを守っている（強い拍・長い音は、コードの音か 9th だけ・和音のない所に音なし・音が重ならない・跳躍が大きすぎない）。違反の数', violations.slice(0, 3), []);
     t.eq('自動メロディ: 音域（G4〜F6）の外に出ない', outOfRange, 0);
     t.eq('自動メロディ: 9th を使わない設定のとき、9th は 0', bad9, 0);
-    t.ok(`自動メロディ: 和音との相性は、すべて 85% 以上・平均は 95% 以上（低いもの ${lowMatch} 個・平均 ${(matchSum / runs).toFixed(3)}）`, lowMatch === 0 && matchSum / runs >= 0.95);
+    t.ok(`自動メロディ: 和音との相性は、全て 85% 以上・平均は 95% 以上（低いもの ${lowMatch} 個・平均 ${(matchSum / runs).toFixed(3)}）`, lowMatch === 0 && matchSum / runs >= 0.95);
     t.ok(`自動メロディ: 8番に和音があるとき、最後の音は、コードの音で、4マス（4分音符）以上のばす（そうでないもの ${noEnd} 個）`, noEnd <= Math.ceil(runs * 0.02));
     // 決定性・多様性
     const b0 = board('ⅣM7 Ⅴ7 Ⅲm7 Ⅵm7 ⅣM7 Ⅴ7 Ⅰ →');
     const g1 = AM.generateMelody(b0, table, { seed: 42, style: 'lyrical' }), g2 = AM.generateMelody(b0, table, { seed: 42, style: 'lyrical' });
     t.eq('自動メロディ: 同じ種（seed）・同じ作風なら、いつも同じメロディ', JSON.stringify(g1.notes), JSON.stringify(g2.notes));
     const distinct = new Set(Array.from({ length: 12 }, (_, i) => JSON.stringify(AM.generateMelody(b0, table, { seed: 100 + i }).notes.map((n) => n.slice(0, 3))))).size;
-    t.ok(`自動メロディ: 種がちがえば、ちがうメロディ（12 通りのうち ${distinct} 通りが別のもの）`, distinct >= 10);
+    t.ok(`自動メロディ: 種がちがえば、違うメロディ（12 通りのうち ${distinct} 通りが別のもの）`, distinct >= 10);
     // ---- 分割したマス（前半・後半の2つの和音）。メロディ関係の画面でも、後半を見る（2026-11-24）----
     {
       const b2 = board('Ⅱm7 Ⅴ7 ⅠM7 Ⅵm7');
@@ -916,7 +916,7 @@ export async function run(t) {
         }
       }
       t.eq(`自動メロディ（分割したマスあり）: 無作為な盤 ${runs} 通り（分割 ${splitsMade} か所）で、決まりの違反が 0（前半・後半のそれぞれの和音で、強い拍・長い音は、コードの音か 9th）`, bad, 0);
-      t.ok('自動メロディ（分割したマスあり）: 後半の和音の音が、後半に使われる（分割した盤では、ふつうの盤と、音がちがう）', JSON.stringify(AM.generateMelody(b2, table, { seed: 5, split: sp }).notes) !== JSON.stringify(AM.generateMelody(b2, table, { seed: 5 }).notes));
+      t.ok('自動メロディ（分割したマスあり）: 後半の和音の音が、後半に使われる（分割した盤では、普通の盤と、音が違う）', JSON.stringify(AM.generateMelody(b2, table, { seed: 5, split: sp }).notes) !== JSON.stringify(AM.generateMelody(b2, table, { seed: 5 }).notes));
     }
     t.eq('自動メロディ: 和音が1つもない盤は、nochord（音なし）', (() => { const r = AM.generateMelody(board('- - - - - - - -'), table, { seed: 1 }); return [r.ok, r.reason, r.notes.length]; })(), [false, 'nochord', 0]);
     t.eq('自動メロディ: 「→」だけの盤（前の和音がない）も、nochord', AM.generateMelody(board('→ → - - - - - -'), table, { seed: 1 }).reason, 'nochord');
@@ -938,7 +938,7 @@ export async function run(t) {
     // 音の呼び名（和音の書き方にそろえる）
     const sp = (midi, name) => AM.spellNotes([[0, 8, midi]], board(name), table)[0][3];
     t.eq('音の呼び名: Ⅰ7 の 7th は シ♭・Ⅲ7 の 3度は ソ♯・Ⅳm7 の 3度は ラ♭・Ⅱ7 の 3度は ファ♯・Ⅴ#dim7 のルートは ソ♯・Ⅱ♭7 のルートは レ♭', [sp(70, 'Ⅰ7'), sp(68, 'Ⅲ7'), sp(68, 'Ⅳm7'), sp(78, 'Ⅱ7'), sp(68, 'Ⅴ#dim7'), sp(73, 'Ⅱ♭7')], ['シ♭', 'ソ♯', 'ラ♭', 'ファ♯', 'ソ♯', 'レ♭']);
-    t.eq('音の呼び名: ふつうの音（ミ・ソ・ド）はそのまま。和音のない所は、♯ で書く', [sp(76, 'Ⅰ'), sp(79, 'Ⅰ'), sp(72, 'Ⅰ'), AM.spellNotes([[0, 8, 70]], board('- - -'), table)[0][3]], ['ミ', 'ソ', 'ド', 'ラ♯']);
+    t.eq('音の呼び名: 普通の音（ミ・ソ・ド）はそのまま。和音のない所は、♯ で書く', [sp(76, 'Ⅰ'), sp(79, 'Ⅰ'), sp(72, 'Ⅰ'), AM.spellNotes([[0, 8, 70]], board('- - -'), table)[0][3]], ['ミ', 'ソ', 'ド', 'ラ♯']);
     t.ok('自動メロディの音には、呼び名がついている（4つ目）', g1.notes.every((n) => typeof n[3] === 'string' && n[3].length >= 1));
     // judgeMelody（既存の採点）と、そのまま組み合わせられる
     const jm = MEL.judgeMelody(b0, { notes: g1.notes }, table);
@@ -960,7 +960,7 @@ export async function run(t) {
     t.eq('動かす（move）: 相対で。はみ出しは、おさまる', [d.move(id1, 2, -1), d.item(id1).s, d.item(id1).m, d.move(id1, -100, 0), d.item(id1).s], [true, 2, 71, true, 0]);
     d.clear(); d.add(0, 8, 72);
     d.add(4, 8, 72);
-    t.eq('同じ高さで重なる音: あとから置いた音を優先（前の音が短くなる）', d.notes(), [[0, 4, 72], [4, 8, 72]]);
+    t.eq('同じ高さで重なる音: 後から置いた音を優先（前の音が短くなる）', d.notes(), [[0, 4, 72], [4, 8, 72]]);
     d.add(2, 12, 72);
     t.eq('同じ高さで重なる音: 新しい音が前の2つをおおうなら、おおわれた音は消える・またがる音は削れる', d.notes(), [[0, 2, 72], [2, 12, 72]]);
     d.clear();
@@ -983,7 +983,7 @@ export async function run(t) {
     t.eq('消す（remove）・全部消す（clear）: 戻せる。ない id は false', (() => { const x = new MelodyDoc([[0, 2, 72], [4, 2, 74]]); const i = x.items[1].id; const r = [x.remove(i), x.remove(9999), x.count, x.clear(), x.count, x.clear()]; x.undo(); r.push(x.count); return r; })(), [true, false, 1, true, 0, false, 1]);
     t.eq('保存の形: 音の一覧は [開始, 長さ, 高さ] の配列。読み込み直すと、同じ', (() => { const x = new MelodyDoc([[8, 2, 76], [0, 4, 72]]); const y = new MelodyDoc(JSON.parse(JSON.stringify(x.notes()))); return [x.notes(), JSON.stringify(x.notes()) === JSON.stringify(y.notes())]; })(), [[[0, 4, 72], [8, 2, 76]], true]);
   }
-  // ============ 22. メロディつきのプリセット（コードと、メロディを、いっしょに保存・呼び出し）============
+  // ============ 22. メロディつきのプリセット（コードと、メロディを、一緒に保存・呼び出し）============
   {
     const b = board('Ⅳ Ⅴ7 Ⅲm7 Ⅵm7 - Ⅱm7 Ⅴ7 ⅠM7');
     const mel = [[0, 4, 76], [8, 8, 79], [30, 4, 72], [32, 4, 74], [40, 8, 77], [48, 8, 79], [56, 8, 76]];
@@ -1007,7 +1007,7 @@ export async function run(t) {
     plan = placementPlan({ chords: ['Ⅰ', 'Ⅳ'] }, 0, table);
     t.eq('置き方: メロディのないプリセットは、plan.melody が null（メロディをさわらない）', [plan.melody, applyMelodyPlan([[0, 4, 70]], plan)], [null, [[0, 4, 70]]]);
     plan = placementPlan(withMel, 7, table);
-    t.eq('置き方: 8つの場所に収まらないときは、左へずれる（8番から → 5番から）。メロディも、いっしょにずれる（先頭の音は 32マス）', [plan.start, plan.melody[0][0]], [4, 32]);
+    t.eq('置き方: 8つの場所に収まらないときは、左へずれる（8番から → 5番から）。メロディも、一緒にずれる（先頭の音は 32マス）', [plan.start, plan.melody[0][0]], [4, 32]);
     t.eq('呼び出し: その範囲（2番〜3番 = 8〜24マス）のメロディが置きかわる。範囲の外の音は、そのまま・範囲をまたぐ音は、範囲の中だけ消える',
       applyMelodyPlan([[0, 4, 72], [6, 6, 74], [20, 8, 70], [60, 4, 70]], placementPlan({ chords: ['Ⅰ', 'Ⅳ'], melody: [[0, 4, 76]] }, 1, table)),
       [[0, 4, 72], [6, 2, 74], [8, 4, 76], [24, 4, 70], [60, 4, 70]]);
@@ -1033,7 +1033,7 @@ export async function run(t) {
     const load = (obj) => { if (obj === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, JSON.stringify(obj)); return loadSave(); };
     t.eq('音量: はじめの値は 50%（これまでの 25% と、同じ出音）', DEFAULT_VOLUME, 50);
     t.eq('音量: 保存がまっさら → 50%・まだ「決めていない」', (() => { const x = load(null); return [x.volume, x.volumeSet]; })(), [50, false]);
-    t.eq('音量: 以前の版が自動で書いた 100（volumeSet なし）は、はじめの値 50% にもどす', (() => { const x = load({ volume: 100 }); return [x.volume, x.volumeSet]; })(), [50, false]);
+    t.eq('音量: 以前の版が自動で書いた 100（volumeSet なし）は、はじめの値 50% に戻す', (() => { const x = load({ volume: 100 }); return [x.volume, x.volumeSet]; })(), [50, false]);
     t.eq('音量: 新しい目盛りで、バーで決めた値（volumeScale 2・volumeSet あり）は、そのまま（100 でも 0 でも 60 でも）', [100, 0, 60].map((v) => load({ volume: v, volumeSet: true, volumeScale: 2 }).volume), [100, 0, 60]);
     t.eq('音量: これまでの目盛りで決めた値（volumeScale なし）は、2倍にして、同じ出音に（30 → 60・25 → 50・0 → 0）。100 をこえるぶんは 100', [30, 25, 0, 80].map((v) => load({ volume: v, volumeSet: true }).volume), [60, 50, 0, 100]);
     t.eq('ミックス: ドラム・バッキングの音量のはじめの値は 50%（標準の大きさ）。保存がまっさらのとき', (() => { const x = load(null); return [x.mix, DEFAULT_MIX]; })(), [{ drums: 50, backing: 50 }, 50]);
@@ -1056,7 +1056,7 @@ export async function run(t) {
       t.ok(`Ⅱm7 は、フレーズの頭（${h.cursor + 1}番。前: ${spec || 'なし'}）で、おすすめ`, [0, 4].includes(h.cursor) && h.primary.some((c) => c.name === 'Ⅱm7'));
     }
     t.ok('Ⅱm7: 前が Ⅴ7 のときの頭（5番）は、おすすめにしない（Ⅴ-Ⅰ・偽終止などの流れを先に）', !hint('ⅠM7 Ⅵm7 Ⅱm7 Ⅴ7').primary.some((c) => c.name === 'Ⅱm7'));
-    t.ok('Ⅱm7: 頭でなくても、前がトニック系・サブドミナント系なら、候補に出る（ⅠM7 のあと・Ⅰ Ⅳ のあと）', names(hint('ⅠM7')).includes('Ⅱm7') && names(hint('Ⅰ Ⅳ')).includes('Ⅱm7'));
+    t.ok('Ⅱm7: 頭でなくても、前がトニック系・サブドミナント系なら、候補に出る（ⅠM7 のあと・Ⅰ Ⅳ の後）', names(hint('ⅠM7')).includes('Ⅱm7') && names(hint('Ⅰ Ⅳ')).includes('Ⅱm7'));
     // セブンス: 左にセブンスがあるとき、Ⅱ・Ⅲ・Ⅳ・Ⅴ の3和音（Ⅱm・Ⅲm・Ⅳ・Ⅴ）は、出さない（セブンスの版を出す）
     const plainTriadRoots = new Set([2, 4, 5, 7]);
     const triadsIn = (h) => [...h.primary, ...h.advanced].filter((c) => { const ch = table.byId(c.id); return (ch.type === 'maj' || ch.type === 'min') && plainTriadRoots.has(ch.rootPc); }).map((c) => c.name);
@@ -1080,7 +1080,7 @@ export async function run(t) {
     }
   }
   // ============ 25. ダブルクリックで置く場所（いま盤にある駒の次。ui/input.js の nextFreeSlot）============
-  t.eq('ダブルクリックの場所: 空の盤は 1番（0）/ 1番だけ → 2番 / 3番まで → 4番 / 離れて 6番 → 7番 / 8番まで埋まる → いちばん最初の空き / ぜんぶ埋まる → -1', [
+  t.eq('ダブルクリックの場所: 空の盤は 1番（0）/ 1番だけ → 2番 / 3番まで → 4番 / 離れて 6番 → 7番 / 8番まで埋まる → 一番最初の空き / 全部埋まる → -1', [
     nextFreeSlot(Array(8).fill(null)), nextFreeSlot([1, null, null, null, null, null, null, null]), nextFreeSlot([1, 2, 3, null, null, null, null, null]),
     nextFreeSlot([null, null, 1, null, null, 2, null, null]), nextFreeSlot([1, null, 3, 4, 5, 6, 7, 8]), nextFreeSlot([1, 2, 3, 4, 5, 6, 7, 8]),
   ], [0, 1, 3, 6, 1, -1]);
@@ -1101,9 +1101,9 @@ export async function run(t) {
     t.eq(`名前の自動判定: ${want.length} 種類の和音を、構成音から読む（名前・種類）。不一致の数`, want.filter(([name, ivs, type]) => { const c = top(ivs); return !(c && c.symbol === name && c.type === type); }).map((x) => x[0]), []);
     t.eq('名前の自動判定（ユーザーの例）: E G# C D G → Eaug7(♯9)（度数の名前 Ⅲaug7(♯9)・種類 dom7）/ A C E G B → Am9（Ⅵm9・min7）', (() => { const a = CB.detectChord([52, 56, 60, 62, 67])[0], b = CB.detectChord([57, 60, 64, 67, 71])[0]; return [a.symbol, a.name, a.type, a.notesText, b.symbol, b.name, b.type]; })(), ['Eaug7(♯9)', 'Ⅲaug7(♯9)', 'dom7', 'E G# C D G', 'Am9', 'Ⅵm9', 'min7']);
     t.eq('名前の自動判定: 転回形は、スラッシュ（E G C → C/E）・ルートが低い音のときは、その読みが先（C A C E G → C6）', [CB.detectChord([52, 55, 60])[0].symbol, CB.detectChord([48, 57, 60, 64, 67])[0].symbol], ['C/E', 'C6']);
-    t.eq('名前の自動判定: 候補は、読みやすい順に（ふつう 5つまで・画面は 4つ）。音が1つ以下なら、なし', [CB.detectChord([52, 56, 60, 62, 67]).length, CB.detectChord([52, 56, 60, 62, 67], { max: 4 }).length, CB.detectChord([60]).length, CB.detectChord([]).length], [5, 4, 0, 0]);
-    t.eq('名前の自動判定: もとの31の駒を、構成音から読み直すと、名前・コード名・種類・ルートが、すべてもとと同じ', table.pieces().filter((c) => { const notes = [...new Set(c.semitones.map((s) => CB.HOME_C + c.rootPc + s))].sort((a, b) => a - b); const d = CB.detectChord(notes)[0]; return !(d && d.name === c.name && d.symbol === c.symbol && d.type === c.type && d.rootPc === c.rootPc); }).map((c) => c.name), []);
-    t.eq('音名: 読みにくい綴り（B#・E#・C♭・ダブルシャープ）は、ふつうの鍵盤の名前に（Eaug の ♯5 は C）', CB.detectChord([52, 56, 60])[0].notesText, 'E G# C');
+    t.eq('名前の自動判定: 候補は、読みやすい順に（普通 5つまで・画面は 4つ）。音が1つ以下なら、なし', [CB.detectChord([52, 56, 60, 62, 67]).length, CB.detectChord([52, 56, 60, 62, 67], { max: 4 }).length, CB.detectChord([60]).length, CB.detectChord([]).length], [5, 4, 0, 0]);
+    t.eq('名前の自動判定: もとの31の駒を、構成音から読み直すと、名前・コード名・種類・ルートが、全てもとと同じ', table.pieces().filter((c) => { const notes = [...new Set(c.semitones.map((s) => CB.HOME_C + c.rootPc + s))].sort((a, b) => a - b); const d = CB.detectChord(notes)[0]; return !(d && d.name === c.name && d.symbol === c.symbol && d.type === c.type && d.rootPc === c.rootPc); }).map((c) => c.name), []);
+    t.eq('音名: 読みにくい綴り（B#・E#・C♭・ダブルシャープ）は、普通の鍵盤の名前に（Eaug の ♯5 は C）', CB.detectChord([52, 56, 60])[0].notesText, 'E G# C');
     t.eq('度数の名前: ルートの高さ → Ⅰ・Ⅱ♭・Ⅲ♭・Ⅳ#・Ⅵ♭・Ⅶ♭（短調系の 1・8 は Ⅰ#・Ⅴ#）', [0, 1, 3, 6, 8, 10].map((pc) => CB.degreeOf(pc).text).concat([CB.degreeOf(1, true).text, CB.degreeOf(8, true).text]), ['Ⅰ', 'Ⅱ♭', 'Ⅲ♭', 'Ⅳ#', 'Ⅵ♭', 'Ⅶ♭', 'Ⅰ#', 'Ⅴ#']);
     // コード表の重ね（base / user）
     const T = new ChordTable(await (await fetch('../data/chords.json')).json());
@@ -1114,7 +1114,7 @@ export async function run(t) {
     t.eq('コード表: user にすると、自作コードが見える（33）。ID は 200 から・custom の印', (() => { const c = T.customChords()[0]; return [T.list.length, c.id, c.custom, c.name, c.symbol]; })(), [33, 200, true, 'Ⅲaug7(♯9)', 'Eaug7(♯9)']);
     t.eq('コード表: 自作の性質（ルート 4・種類 dom7・半音の並び 0 4 8 10 15・働き D・レベル未設定・色形はなし）', (() => { const c = T.byId(200); return [c.rootPc, c.type, c.semitones, c.fn, c.level, c.color, c.shape]; })(), [4, 'dom7', [0, 4, 8, 10, 15], 'D', null, null, null]);
     t.eq('コード表: レベル未設定の自作は、Lv.5 の駒のあと・「→」の前に並ぶ', (() => { const names = T.list.map((c) => c.name); const i = names.indexOf('Ⅲaug7(♯9)'); return [i > names.indexOf('Ⅱ♭7') || i > T.list.findIndex((c) => c.level === 5), T.list[i + 1].isRepeat]; })(), [true, true]);
-    t.eq('コード表: レベルを決めた自作は、その段（Lv.2）の中に、ルート音（C → B）の順で入る（2026-11-23。以前は、その段のおわり）', (() => { const r = store.addCustom({ notes: [50, 53, 57, 64], level: 2 }); const seg = T.list.filter((c) => c.level === 2); const roots = seg.map((c) => c.rootPc); const i = seg.findIndex((c) => c.id === r.id); return [r.ok, roots.every((x, k) => k === 0 || x >= roots[k - 1]), i > 0 && i < seg.length - 1, seg[i].rootPc]; })(), [true, true, true, 2]);
+    t.eq('コード表: レベルを決めた自作は、その段（Lv.2）の中に、ルート音（C → B）の順で入る（2026-11-23。以前は、その段の終わり）', (() => { const r = store.addCustom({ notes: [50, 53, 57, 64], level: 2 }); const seg = T.list.filter((c) => c.level === 2); const roots = seg.map((c) => c.rootPc); const i = seg.findIndex((c) => c.id === r.id); return [r.ok, roots.every((x, k) => k === 0 || x >= roots[k - 1]), i > 0 && i < seg.length - 1, seg[i].rootPc]; })(), [true, true, true, 2]);
     t.eq('重複: 同じ構成音（ルートも同じ）は、ことわる / ほかの数が少なすぎる・多すぎる音の数', [store.addCustom({ notes: [52, 56, 60, 62, 67] }).reason, store.addCustom({ notes: [60] }).reason, store.addCustom({ notes: [48, 49, 50, 51, 52, 53, 54, 55, 56, 57] }).ok], ['duplicate', 'few', true]);
     t.eq('重複: もとの駒と同じ構成音（G B D F = Ⅴ7）も、ことわる（どの駒と同じかを返す）', (() => { const r = store.addCustom({ notes: [55, 59, 62, 65] }); return [r.reason, r.same && r.same.name]; })(), ['duplicate', 'Ⅴ7']);
     // 編集: もとの駒は、書きかえない。「編集」して保存したものは、新しい自作コードとして足される（2026-11-24 のご指定）
@@ -1129,7 +1129,7 @@ export async function run(t) {
       const old = { custom: [], edits: { [v]: { notes: [55, 59, 62, 65, 69], rootPc: 7, symbol: 'G9', name: 'Ⅴ9', level: 2, color: null, shape: 'auto', at: 1 }, [one]: { notes: [48, 52, 55, 60], rootPc: 0, symbol: 'C', name: 'Ⅰ', level: 5, color: '#52bd95', shape: 'star', at: 2 } }, nextId: 200 };
       const st = new ChordStore({ chordbook: old }, T3); T3.setMode('user');
       t.eq('引っ越し: 以前の上書き（Ⅴ7 → Ⅴ9）は、新しい自作コード Ⅴ9 になる。もとの駒と同じ内容の上書き（色・形だけ）は、足さない', [st.migrated, T3.customChords().map((c) => `${c.id}:${c.name}:${c.symbol}`), Object.keys(T3.layer.edits).length], [1, ['200:Ⅴ9:G9'], 0]);
-      t.eq('引っ越し: Ⅴ7 は、もとの姿（G7）にもどる。Ⅴ9 でも Ⅴ7 でも、それぞれの駒を指す', [T3.byName('Ⅴ7').symbol, !!T3.byName('Ⅴ7').edited, T3.byName('Ⅴ9').custom, T3.byName('Ⅴ7').id === v], ['G7', false, true, true]);
+      t.eq('引っ越し: Ⅴ7 は、もとの姿（G7）に戻る。Ⅴ9 でも Ⅴ7 でも、それぞれの駒を指す', [T3.byName('Ⅴ7').symbol, !!T3.byName('Ⅴ7').edited, T3.byName('Ⅴ9').custom, T3.byName('Ⅴ7').id === v], ['G7', false, true, true]);
       t.eq('引っ越し: 引っ越したコードは、もとの駒のレベル（Ⅴ7 は Lv.2）を引きつがない（「自作」の段に並ぶ。2026-11-24 夜のご指定）', T3.customChords().map((c) => c.level), [null]);
     }
     // もとの駒をもとにして、以前の版で保存した自作コード（レベルつき・lvRule なし）は、一度だけ、未設定（「自作」の段）にする
@@ -1138,7 +1138,7 @@ export async function run(t) {
       const T4 = new ChordTable(await (await fetch('../data/chords.json')).json());
       const sv = { chordbook: { custom: [rec(200, 'Ⅴ9', [55, 59, 62, 65, 69], 7, 'G9', 2), rec(201, 'Ⅰ9', [48, 52, 55, 59, 62], 0, 'CM9', 5), rec(202, 'Ⅵm9', [57, 60, 64, 67, 71], 9, 'Am9', null)], edits: {}, nextId: 203 } };
       const s4 = new ChordStore(sv, T4); T4.setMode('user');
-      t.eq('レベルの引っ越し: 保存してあったレベルは、一度だけ、すべて外す（2つ）。「自作」の段に並ぶ。決まりの版（lvRule）が 2 になる', [s4.levelsMoved, T4.customChords().map((c) => c.level), T4.layer.lvRule, sv.chordbook.lvRule], [2, [null, null, null], 2, 2]);
+      t.eq('レベルの引っ越し: 保存してあったレベルは、一度だけ、全て外す（2つ）。「自作」の段に並ぶ。決まりの版（lvRule）が 2 になる', [s4.levelsMoved, T4.customChords().map((c) => c.level), T4.layer.lvRule, sv.chordbook.lvRule], [2, [null, null, null], 2, 2]);
       // 2回目: 決まりの版が 2 の保存は、そのまま（編集画面で、あとから決めたレベルを、消さない）
       const T5 = new ChordTable(await (await fetch('../data/chords.json')).json());
       const again = JSON.parse(JSON.stringify(sv.chordbook)); again.custom[0].level = 3;
@@ -1151,8 +1151,8 @@ export async function run(t) {
       const r6 = s6.addCustom({ notes: [55, 59, 62, 65, 69], level: 2 });
       const T7 = new ChordTable(await (await fetch('../data/chords.json')).json());
       new ChordStore({ chordbook: JSON.parse(JSON.stringify(sv6.chordbook)) }, T7); T7.setMode('user');
-      t.eq('レベルの引っ越し: 新しい保存（自作なし）も、決まりの版を持つ。あとで決めたレベル（Lv.2）は、読み直しても残る', [r6.ok, sv6.chordbook.lvRule, T7.customChords().map((c) => c.level)], [true, 2, [2]]);
-      t.eq('保存: 決まりの版（lvRule）は、検査のあとも残る・ないものは 0', [sanitizeChordbook({ custom: [], lvRule: 2 }).lvRule, sanitizeChordbook({ custom: [] }).lvRule, sanitizeChordbook({ custom: [], lvRule: 'x' }).lvRule], [2, 0, 0]);
+      t.eq('レベルの引っ越し: 新しい保存（自作なし）も、決まりの版を持つ。後で決めたレベル（Lv.2）は、読み直しても残る', [r6.ok, sv6.chordbook.lvRule, T7.customChords().map((c) => c.level)], [true, 2, [2]]);
+      t.eq('保存: 決まりの版（lvRule）は、検査の後も残る・ないものは 0', [sanitizeChordbook({ custom: [], lvRule: 2 }).lvRule, sanitizeChordbook({ custom: [] }).lvRule, sanitizeChordbook({ custom: [], lvRule: 'x' }).lvRule], [2, 0, 0]);
     }
     // 保存の形・読み直し・壊れた保存
     const json = JSON.parse(JSON.stringify(save.chordbook));
@@ -1181,7 +1181,7 @@ export async function run(t) {
     t.eq('判定: 難しさの加点は、決めたレベルのとおり（技に使われた Lv.5 の自作 = +30）。未設定は、つかない', (() => { const a = mk([50, 53, 57, 60, 64], { level: 5 }); const b = mk([55, 59, 62, 65, 68]); const res = analyze(bd(a, b, 'ⅠM7'), T); return [res.instances.some((i) => i.variant === 'ツーファイブワン'), res.levelPieces.find((p) => p.level === 5 && p.bonus === 30) !== undefined, res.levelPieces.some((p) => p.name === T.byId(b).name)]; })(), [true, true, false]);
     // ヒント・プリセット
     t.ok('ヒント: 自作コードも、候補になる（置くと技が決まる駒として）', (() => { const h = suggest(bd('ⅠM7', 'Ⅵm7'), T, T.list.map((c) => c.id)); return [...h.primary, ...h.advanced].length > 0; })());
-    t.eq('プリセット: 自作コードの名前で保存できる / 消したあとの呼び出しは、その駒だけ空きになる（missing）', (() => {
+    t.eq('プリセット: 自作コードの名前で保存できる / 消した後の呼び出しは、その駒だけ空きになる（missing）', (() => {
       const sv = { presets: [] }; const st = new PresetStore(sv, T);
       const b2 = bd('ⅠM7', eaug, 'Ⅵm7');
       const add = st.add({ name: 'x', board: b2, from: 0, to: 2 });
@@ -1190,20 +1190,20 @@ export async function run(t) {
       const kept = new PresetStore({ presets: JSON.parse(JSON.stringify(sv.presets)) }, T).list().length;
       return [add.ok, plan.entries.map((e) => e.id), plan.missing, plan.count, kept];
     })(), [true, [T.byName('ⅠM7').id, null, T.byName('Ⅵm7').id], ['Ⅲaug7(♯9)'], 2, 1]);
-    t.eq('プリセット: 知らない名前の駒を含むプリセットは、ふつうの検査では捨てるが、ゲームの保存（keepUnknown）では残す', [sanitizePresets([{ chords: ['Ⅰ', 'まぼろし'] }], T).length, sanitizePresets([{ chords: ['Ⅰ', 'まぼろし'] }], T, { keepUnknown: true }).length], [0, 1]);
+    t.eq('プリセット: 知らない名前の駒を含むプリセットは、普通の検査では捨てるが、ゲームの保存（keepUnknown）では残す', [sanitizePresets([{ chords: ['Ⅰ', 'まぼろし'] }], T).length, sanitizePresets([{ chords: ['Ⅰ', 'まぼろし'] }], T, { keepUnknown: true }).length], [0, 1]);
   }
 
   // ============ 27. 技の詳細・曲の例（core/trickinfo.js・songs.js。2026-11-23）============
   {
     const inst = (spec, kind, variant = null) => analyze(board(spec), table).instances.find((i) => i.kind === kind && (variant === null || i.variant === variant));
     const named = Object.keys(TRICKS).filter((k) => TRICKS[k].group === 'named' && !TRICKS[k].custom);
-    t.ok('曲の例: 固有進行（13）・バックドア・カノンは、すべて、曲の一覧がある', named.every((k) => (SONGS[k] || []).length > 0) && SONGS.backdoor.length > 0 && SONGS['weak_motion|カノン進行'].length > 0 && named.length === 13);
+    t.ok('曲の例: 固有進行（13）・バックドア・カノンは、全て、曲の一覧がある', named.every((k) => (SONGS[k] || []).length > 0) && SONGS.backdoor.length > 0 && SONGS['weak_motion|カノン進行'].length > 0 && named.length === 13);
     t.ok('曲の例: どの曲にも、曲名・アーティスト・資料（SOURCES にある）がある。洋楽・クラシックは en の印', Object.values(SONGS).every((list) => list.every((s) => s.t && s.a && SOURCES[s.src])));
     t.ok('曲の例: Pretender は、王道進行ではなく、カノン進行（変形）に入れた（資料で、そう紹介されていた）', !SONGS.oudou.some((s) => s.t === 'Pretender') && SONGS['weak_motion|カノン進行'].some((s) => s.t === 'Pretender'));
     t.eq('曲の例: 日本の曲が確認できなかった進行は、画面に「確認できていません」（noJapanese）。ほかは、日本の曲がある', (() => { const keys = [...named, 'backdoor', 'cliche']; return keys.filter((k) => songsFor({ kind: k, variant: null }).noJapanese).sort(); })(), [...NO_JAPANESE].sort());
     t.ok('曲の例: Ⅳ-Ⅲ-Ⅵ進行は、丸サ進行の曲（ⅣM7→Ⅲ7→Ⅵm7 の形）を出す（viaMaruSa）', (() => { const s = songsFor({ kind: 'iv_iii_vi', variant: null }); return s.viaMaruSa && s.list.some((x) => x.t === '丸の内サディスティック'); })());
     t.ok('曲の例: マリオ進行（終止）には、曲の一覧がある（スーパーマリオ・ファイナルファンタジー。日本の曲）。曲名・アーティストだけ', (() => { const a = songsFor({ kind: 'mario', variant: null }); return !!a && a.list.length === 2 && !a.noJapanese && a.list.every((x) => x.t && x.a && SOURCES[x.src] && !x.en); })());
-    t.ok('曲の例: ふつうのつながり・終止・借用和音には、曲の一覧はない（null）', ['dominant_motion', 'weak_motion', 'half_step_down', 'authentic_cadence', 'picardy', 'sdm'].every((k) => songsFor({ kind: k, variant: null }) === null));
+    t.ok('曲の例: 普通のつながり・終止・借用和音には、曲の一覧はない（null）', ['dominant_motion', 'weak_motion', 'half_step_down', 'authentic_cadence', 'picardy', 'sdm'].every((k) => songsFor({ kind: k, variant: null }) === null));
     t.ok('曲の例: カノン進行の変種（完全な形）も、カノン進行の曲', songsFor({ kind: 'weak_motion', variant: 'カノン進行（完全な形）' }).list.some((s) => s.t === '負けないで'));
     // 動画（YouTube）: 公式のチャンネルの動画の ID（tools/game_lab/verify_song_videos.py で、公開されていて埋め込めることを確かめた）
     {
@@ -1222,13 +1222,13 @@ export async function run(t) {
     t.eq('詳細: 王道進行 = 固有進行・1番か5番から・基本 280（重ねた強進行 100 を、別の行で数える）・曲 8つ', [d.name, d.groupLabel, d.condition, d.points.base, d.points.total, d.songs.list.length], ['王道進行', '固有進行', '1番か5番から並べると決まります。', 280, 280, 8]);
     ins = inst('Ⅱm7 Ⅴ7 ⅠM7', 'dominant_motion', 'ツーファイブワン');
     d = trickDetail(ins);
-    t.eq('詳細: ツーファイブワン = つながり・どの位置でも・曲はなし・形のちがいの一覧に3つ', [d.groupLabel, d.condition, d.songs, d.variants.length, d.variants.filter((v) => v.here).map((v) => v.name)], ['つながり', '盤の、どの位置でも決まります。', null, 3, ['ツーファイブワン']]);
+    t.eq('詳細: ツーファイブワン = つながり・どの位置でも・曲はなし・形の違いの一覧に3つ', [d.groupLabel, d.condition, d.songs, d.variants.length, d.variants.filter((v) => v.here).map((v) => v.name)], ['つながり', '盤の、どの位置でも決まります。', null, 3, ['ツーファイブワン']]);
     d = trickDetail(inst('Ⅳ Ⅴ7 Ⅰ', 'authentic_cadence'));
     t.eq('詳細: Ⅴ-Ⅰ終止 = 終止・フレーズの終わり', [d.groupLabel, /フレーズの終わり/.test(d.condition)], ['終止', true]);
     d = trickDetail(inst('Ⅲ7 Ⅵ7 Ⅱ7 Ⅴ7 Ⅰ Ⅰ - -', 'ragtime'));
     t.ok('詳細: ラグタイム進行の条件は、冒頭（1番）から・Ⅰ を2つぶん以上', /冒頭（1番）から/.test(d.condition) && /2つぶん/.test(d.condition));
     d = trickDetail(inst('Ⅰ Ⅴ Ⅳ Ⅳ Ⅰ Ⅴ Ⅰ Ⅴ', 'blues8'));
-    t.ok('詳細: 8小節ブルースの条件は、1番から8番までぜんぶ', /1番から8番まで/.test(d.condition));
+    t.ok('詳細: 8小節ブルースの条件は、1番から8番まで全部', /1番から8番まで/.test(d.condition));
     d = trickDetail(analyze(board('Ⅳ - - - - - - Ⅰ'), table).instances.find((i) => i.seam));
     t.ok('詳細: ループのつなぎ目の技は、条件に「8番 → 1番」・コンボには数えない', /ループのつなぎ目（8番 → 1番）/.test(d.condition) && d.seam === true);
     d = trickDetail(analyze(board('Ⅴ7 Ⅰ'), table).oddities[0]);
@@ -1255,7 +1255,7 @@ export async function run(t) {
       if (first && last) { const B = first[0], A = last[last.length - 1]; if (A !== B && !A.blocked && !B.blocked && [5, 7, 11].includes(mot(A.chord, B.chord)) && !r.instances.some((ins) => ins.seam)) missed.push('seam:' + bd2.join(',')); }
     }
     t.eq('取りこぼし: 無作為な盤 6000 通りで、4度上・5度上・半音下の動き（8番 → 1番のつなぎ目も）が、技に取られていない例は 0', missed, []);
-    // 全部の技を、置ける位置ぜんぶに置く（空きに囲まれた形。冒頭のドミナントが「？」になるもの・ネアポリタン（終止に取られる）は、設計どおり別）
+    // 全部の技を、置ける位置全部に置く（空きに囲まれた形。冒頭のドミナントが「？」になるもの・ネアポリタン（終止に取られる）は、設計どおり別）
     let total = 0, hit = 0; const lost = [];
     let s2 = 777; const r2 = () => { s2 = (s2 * 1664525 + 1013904223) >>> 0; return s2 / 4294967296; };
     const pieces = table.pieces();
@@ -1281,7 +1281,7 @@ export async function run(t) {
         }
       }
     }
-    t.eq(`取りこぼし: 全部の技を、置ける位置すべてに置く（${total} 通り）。技が決まらなかった例のうち、優先度の高い（または同じ）別の技が、その駒を取っていないもの（本当の取りこぼし）は 0`, lost, []);
+    t.eq(`取りこぼし: 全部の技を、置ける位置全てに置く（${total} 通り）。技が決まらなかった例のうち、優先度の高い（または同じ）別の技が、その駒を取っていないもの（本当の取りこぼし）は 0`, lost, []);
     t.ok(`取りこぼし: 置いた形の 9割 以上で、その技が決まる（${hit}/${total}）`, total > 500 && hit / total > 0.9);
     // ループの指摘（8番の駒がドミナントで、つなぎ目が技にならないとき、理由を 0点で出す）
     const note = (spec) => analyze(board(spec), table).critiques.filter((c) => c.id.startsWith('loopnote'));
@@ -1302,7 +1302,7 @@ export async function run(t) {
     t.eq('ガイドトーン: Ⅴm7 → Ⅰ7（ファ → ミ）にも付く（丸サ進行の最後。1番の Ⅴ 系は「？」なので、2番から）', G('- Ⅴm7 Ⅰ7'), ['link:30']);
     t.eq('ガイドトーン: 7度 → 3度が、全音のとき（Ⅲ7 → Ⅵm7: レ → ド）は、付かない', G('Ⅲ7 Ⅵm7'), []);
     t.eq('ガイドトーン: 強進行（ルートが5度下がる）のつながりだけ。ルートが5度上がる（弱進行）Ⅳm7 → Ⅰ（ミ♭ → ミ）には、付かない', G('Ⅳm7 Ⅰ'), []);
-    t.eq('同じルートの色の変化: ⅠM7 → Ⅰ7（シ → シ♭）= +20。ユーザーの例: Ⅴ-Ⅰ終止のあとに Ⅰ7 を足すと、内声の加点が付く', G('ⅣM7 Ⅴ7 ⅠM7 Ⅰ7'), ['link:30', 'link:20']);
+    t.eq('同じルートの色の変化: ⅠM7 → Ⅰ7（シ → シ♭）= +20。ユーザーの例: Ⅴ-Ⅰ終止の後に Ⅰ7 を足すと、内声の加点が付く', G('ⅣM7 Ⅴ7 ⅠM7 Ⅰ7'), ['link:30', 'link:20']);
     t.eq('同じルートの色の変化: Ⅳ → Ⅳm7（ラ → ラ♭）= +20。Ⅰ → ⅠM7（ルートも 5度も動かず、シが足されるだけ）には、付かない', [G('Ⅳ Ⅳm7'), G('Ⅰ ⅠM7')], [['link:20'], []]);
     t.eq('ルートが動いていて、ガイドトーンでもない半音の動き（Ⅰ → Ⅴ7 の ド → シ・ミ → ファ）は、数えない（無作為に並べても、たまたま起きるので）', G('Ⅰ Ⅴ7'), []);
     t.eq('半音で動き続ける内声: 丸サ進行 ⅣM7 → Ⅲ7 → Ⅵm7（ラ → ソ♯ → ソ）= +40', G('ⅣM7 Ⅲ7 Ⅵm7'), ['chroma:40']);
@@ -1323,13 +1323,13 @@ export async function run(t) {
     t.eq('並べ順（3和音。ユーザーの例）: Csus2, Cm, C, Caug, Csus4', order(0, { Csus4: [0, 5, 7], Caug: [0, 4, 8], C: [0, 4, 7], Cm: [0, 3, 7], Csus2: [0, 2, 7] }), ['Csus2', 'Cm', 'C', 'Caug', 'Csus4']);
     t.eq('並べ順（4和音以上。ユーザーの例）: Em7-5, Em7, E7, Eaug7, EM7, Em9, E7(♭9), E11', order(4, { E11: [0, 4, 7, 10, 2, 5], 'E7(b9)': [0, 4, 7, 10, 1], Em9: [0, 3, 7, 10, 2], EM7: [0, 4, 7, 11], Eaug7: [0, 4, 8, 10], E7: [0, 4, 7, 10], Em7: [0, 3, 7, 10], 'Em7-5': [0, 3, 6, 10] }),
       ['Em7-5', 'Em7', 'E7', 'Eaug7', 'EM7', 'Em9', 'E7(b9)', 'E11']);
-    t.eq('並べ順: 6th・dim7 は、♭7 より前（C6 < C7 < CM7）。add9 は、4和音のなかで、いちばん前', order(0, { CM7: [0, 4, 7, 11], C7: [0, 4, 7, 10], C6: [0, 4, 7, 9], Cdim7: [0, 3, 6, 9], Cadd9: [0, 4, 7, 2] }), ['Cadd9', 'Cdim7', 'C6', 'C7', 'CM7']);
+    t.eq('並べ順: 6th・dim7 は、♭7 より前（C6 < C7 < CM7）。add9 は、4和音のなかで、一番前', order(0, { CM7: [0, 4, 7, 11], C7: [0, 4, 7, 10], C6: [0, 4, 7, 9], Cdim7: [0, 3, 6, 9], Cadd9: [0, 4, 7, 2] }), ['Cadd9', 'Cdim7', 'C6', 'C7', 'CM7']);
     t.eq('並べ順: 転回形・ちらばりに左右されない（同じ構成音なら、同じ鍵）', JSON.stringify(CB.chordOrderKey(mk(4, [0, 4, 7, 10, 14]))) === JSON.stringify(CB.chordOrderKey(mk(4, [0, 4, 7, 10, 2]))), true);
     const lvOrder = (lv) => table.list.filter((c) => c.level === lv).map((c) => c.name);
     t.eq('トレイの並び: Lv.5 は、Ⅱ♭7 が Ⅱ♭M7 の左（ユーザーの指定）。Ⅱ♭7・Ⅱ♭M7・Ⅲ♭m6・Ⅲ♭M7・Ⅳm6', lvOrder(5), ['Ⅱ♭7', 'Ⅱ♭M7', 'Ⅲ♭m6', 'Ⅲ♭M7', 'Ⅳm6']);
     t.ok('トレイの並び: どの段（Lv.）も、ルート音（C → B）の順', [1, 2, 3, 4, 5].every((lv) => { const r = table.list.filter((c) => c.level === lv).map((c) => c.rootPc); return r.every((x, k) => k === 0 || x >= r[k - 1]); }));
     t.eq('トレイの並び: Lv.1 は Ⅰ・Ⅳ・Ⅴ・Ⅵm（以前は Ⅰ・Ⅵm・Ⅳ・Ⅴ）', lvOrder(1), ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm']);
-    t.eq('トレイの並び: 「→」は、いちばん最後', table.list[table.list.length - 1].isRepeat, true);
+    t.eq('トレイの並び: 「→」は、一番最後', table.list[table.list.length - 1].isRepeat, true);
     t.eq('sortByRoot: 段を分けないトレイ（チュートリアル）は、ルート音の順だけ。Ⅵm7・Ⅴ7・ⅣM7・Ⅰ → Ⅰ・ⅣM7・Ⅴ7・Ⅵm7', table.sortByRoot(['Ⅵm7', 'Ⅴ7', 'ⅣM7', 'Ⅰ'].map((n) => table.byName(n).id)).map((id) => table.byId(id).name), ['Ⅰ', 'ⅣM7', 'Ⅴ7', 'Ⅵm7']);
   }
 
@@ -1340,13 +1340,13 @@ export async function run(t) {
     const code = SH.encodeShare(PAY);
     t.ok('取り込み: コードは j1. で始まる・日本語の名前も、こわれずに戻る', code.startsWith('j1.') && /^[A-Za-z0-9_.-]+$/.test(code) && SH.decodeShare(code).data.drums[0].name === '夕焼けビート');
     t.eq('取り込み: リンク（…#lib=コード）・コードだけ・JSON そのもの、どれでも読める', [SH.decodeShare(`https://x.github.io/#lib=${code}`).ok, SH.decodeShare(code).ok, SH.decodeShare(JSON.stringify({ app: SH.SHARE_APP, v: 1, ...PAY })).ok], [true, true, true]);
-    t.eq('取り込み: ことわる（空・# の付いていないリンク・別の JSON・こわれたコード・版ちがい）', [SH.decodeShare('').ok, SH.decodeShare('https://x.github.io/').ok, SH.decodeShare('{"app":"other"}').ok, SH.decodeShare('j1.@@@').ok, SH.decodeShare('{"app":"chord-lines-library","v":9}').ok], [false, false, false, false, false]);
+    t.eq('取り込み: ことわる（空・# の付いていないリンク・別の JSON・こわれたコード・版違い）', [SH.decodeShare('').ok, SH.decodeShare('https://x.github.io/').ok, SH.decodeShare('{"app":"other"}').ok, SH.decodeShare('j1.@@@').ok, SH.decodeShare('{"app":"chord-lines-library","v":9}').ok], [false, false, false, false, false]);
     const san = SH.sanitizeShared(SH.decodeShare(code).data, names);
     t.eq('取り込み: 検査（ドラム 1・バッキング 1・進行 1・とばしたもの 0）', [san.drums.length, san.backings.length, san.progressions.length, san.skipped], [1, 1, 1, 0]);
     const bad = SH.sanitizeShared({ drums: [{ name: 'x', length: 16, lanes: { K: 'x...' } }, { name: 'y', length: 16, lanes: { Z: 'x...............' } }, { name: 'z', length: 16, lanes: { K: '................' } }, { name: 'a\nb', length: 16, lanes: { K: 'x...............' } }, { name: 'あ'.repeat(21), length: 16, lanes: { K: 'x...............' } }],
       backings: [{ name: 'b1', length: 16, cells: '-...............' }, { name: 'b2', length: 16, cells: '................' }, { name: 'b3', length: 16, cells: 'Cxxx............' }, { name: 'b4', length: 12, cells: 'C...........' }],
       progressions: [{ name: 'p1', chords: ['Ⅰ'] }, { name: 'p2', chords: ['Ⅰ', 'ないコード'] }, { name: 'p3', chords: ['Ⅰ', 'Ⅴ'], points: 5 }, { name: 'p4', chords: ['Ⅰ', 'Ⅴ'], startAt: 'x' }, { name: 'p5', chords: Array(9).fill('Ⅰ') }] }, names);
-    t.eq('取り込み: 不正な内容は、全部ことわる（長さちがい・知らないレーン・空・改行・長すぎる名前・「-」の位置・空・知らない文字・知らない長さ・駒の数・知らない駒・点数・始まり）', [bad.drums.length, bad.backings.length, bad.progressions.length, bad.skipped], [0, 0, 0, 14]);
+    t.eq('取り込み: 不正な内容は、全部ことわる（長さ違い・知らないレーン・空・改行・長すぎる名前・「-」の位置・空・知らない文字・知らない長さ・駒の数・知らない駒・点数・始まり）', [bad.drums.length, bad.backings.length, bad.progressions.length, bad.skipped], [0, 0, 0, 14]);
     t.eq('取り込み: 上限（ドラム 40・バッキング 40・進行 60）をこえると、とばす', (() => { const many = { drums: Array.from({ length: 45 }, (_, i) => ({ name: `d${i}`, length: 8, lanes: { K: 'x.......' } })) }; const r = SH.sanitizeShared(many, names); return [r.drums.length, r.skipped]; })(), [40, 5]);
     const m1 = SH.mergeIntoLibrary(null, san), m2 = SH.mergeIntoLibrary(m1.lib, san);
     t.eq('取り込み: 保存に混ぜる（id は d1・b2・p3 のように増える）。同じ名前は、上書き（増えない・id はそのまま）', [m1.added.length, m1.lib.drums[0].id, m1.lib.backings[0].id, m1.lib.progressions[0].id, m2.added.length, m2.updated.length, m2.lib.drums[0].id], [3, 'd1', 'b2', 'p3', 0, 3, 'd1']);
@@ -1388,7 +1388,7 @@ export async function run(t) {
       checkedBoards++;
       if (sig(analyze(b1, table)) !== sig(analyze(b2, table))) { diff++; if (ex.length < 3) ex.push(`${b1.join(',')} / ${b2.join(',')}`); }
     }
-    t.ok(`同じ和音の連続 ≡ 「→」: 無作為な盤 ${checkedBoards} 通りで、「→」を直前の和音に書きかえても、技・点・講評が同じ（ちがい 0）`, checkedBoards > 1500 && diff === 0, ex.join(' | '));
+    t.ok(`同じ和音の連続 ≡ 「→」: 無作為な盤 ${checkedBoards} 通りで、「→」を直前の和音に書きかえても、技・点・講評が同じ（違い 0）`, checkedBoards > 1500 && diff === 0, ex.join(' | '));
     // 分割したマス: 前半と後半が同じ和音なら、分割していないのと同じ
     const sp8 = (spec) => spec.split(' ').map((nm) => (nm === '-' ? null : table.byName(nm).id));
     t.ok('分割したマス: 前半と後半が同じ和音（Ⅴ7 | Ⅴ7）は、分割していないマスと同じ点・同じ技', (() => { const a = analyze(board('ⅣM7 Ⅴ7 ⅠM7'), table, { split: sp8('- Ⅴ7 - - - - - -') }), b = analyze(board('ⅣM7 Ⅴ7 ⅠM7'), table); return sig(a) === sig(b); })());
@@ -1398,10 +1398,10 @@ export async function run(t) {
   {
     const has = (spec, kind) => analyze(board(spec), table).instances.some((i) => i.kind === kind);
     const total = (spec) => analyze(board(spec), table).score.total;
-    t.ok('ご指摘の例: ⅣM7 Ⅴ7 ⅠM7 Ⅰ7 でも、Ⅴ-Ⅰ終止が決まる（ⅠM7 のあとに、同じルートの Ⅰ7 が続いても、フレーズの終わりに着いている）', has('ⅣM7 Ⅴ7 ⅠM7 Ⅰ7', 'authentic_cadence') && has('ⅣM7 Ⅴ7 ⅠM7', 'authentic_cadence'));
+    t.ok('ご指摘の例: ⅣM7 Ⅴ7 ⅠM7 Ⅰ7 でも、Ⅴ-Ⅰ終止が決まる（ⅠM7 の後に、同じルートの Ⅰ7 が続いても、フレーズの終わりに着いている）', has('ⅣM7 Ⅴ7 ⅠM7 Ⅰ7', 'authentic_cadence') && has('ⅣM7 Ⅴ7 ⅠM7', 'authentic_cadence'));
     t.ok('ご指摘の例: Ⅰ7 を足したら、点は、下がらない（Ⅰ7 は、ⅠM7 からの内声の動き・ⅣM7 へのセカンダリードミナントでもある）', total('ⅣM7 Ⅴ7 ⅠM7 Ⅰ7') >= total('ⅣM7 Ⅴ7 ⅠM7'));
-    t.ok('ご指摘の例: 足したあとの「理由」に、内声の動き（ⅠM7 → Ⅰ7）の加点が出る', analyze(board('ⅣM7 Ⅴ7 ⅠM7 Ⅰ7'), table).critiques.some((c) => /^link\|/.test(c.id) && c.points > 0));
-    // 終止のかたち × 足す和音（最後の和音と同じルートで、駒の名前がちがうもの）。足しても、元の技が1つも消えない・点が、20 より下がらない
+    t.ok('ご指摘の例: 足した後の「理由」に、内声の動き（ⅠM7 → Ⅰ7）の加点が出る', analyze(board('ⅣM7 Ⅴ7 ⅠM7 Ⅰ7'), table).critiques.some((c) => /^link\|/.test(c.id) && c.points > 0));
+    // 終止のかたち × 足す和音（最後の和音と同じルートで、駒の名前が違うもの）。足しても、元の技が1つも消えない・点が、20 より下がらない
     const bases = ['ⅣM7 Ⅴ7 ⅠM7', 'Ⅳ Ⅴ Ⅰ', 'Ⅱm7 Ⅴ7 ⅠM7', 'Ⅴ7 Ⅰ', 'Ⅴ Ⅵm', 'Ⅴ7 Ⅵm7', 'Ⅳ Ⅰ', 'Ⅳm7 Ⅶ♭7 ⅠM7', 'Ⅱm7 Ⅴ7 Ⅵ', 'Ⅲ7 Ⅵ', 'Ⅵsus4 Ⅵ', 'Ⅵm Ⅳ Ⅴ'];
     const key = (i) => `${i.id}${i.variant ? '(' + i.variant + ')' : ''}@${i.startPos}-${i.endPos}`;
     const lost = [], dropped = []; let checked = 0;
@@ -1417,13 +1417,13 @@ export async function run(t) {
         if (r1.score.total < r0.score.total - 20) dropped.push(`${base} + ${p.name}: ${r1.score.total - r0.score.total}`);
       }
     }
-    t.ok(`終止・進行のあとに、同じルートの別の和音を足しても（${checked} 通り）、元の技は、1つも消えない`, checked > 30 && lost.length === 0, lost.slice(0, 3).join(' / '));
+    t.ok(`終止・進行の後に、同じルートの別の和音を足しても（${checked} 通り）、元の技は、1つも消えない`, checked > 30 && lost.length === 0, lost.slice(0, 3).join(' / '));
     t.ok('同じルートの別の和音を足しても、点は 20 より下がらない', dropped.length === 0, dropped.slice(0, 3).join(' / '));
     // 同じ和音をそのまま続けても、「→」と同じ（減点なし・技は消えない・点も同じ）
     t.ok('同じ和音をそのまま続ける（ⅠM7 ⅠM7）は、「→」と同じ: 終止は消えず、減点もなく、点も「→」のときと同じ', has('ⅣM7 Ⅴ7 ⅠM7 ⅠM7', 'authentic_cadence') && total('ⅣM7 Ⅴ7 ⅠM7 ⅠM7') === total('ⅣM7 Ⅴ7 ⅠM7 →') && total('ⅣM7 Ⅴ7 ⅠM7 ⅠM7') === total('ⅣM7 Ⅴ7 ⅠM7') && analyze(board('ⅣM7 Ⅴ7 ⅠM7 ⅠM7'), table).critiques.every((c) => c.points >= 0));
-    // フレーズの終わりに着かない（ちがうルートの和音が、同じフレーズのうちに続く）終止は、いままでどおり、終止ではない
-    t.ok('ちがうルートの和音（Ⅱm7）が続くと、フレーズの終わりに着かないので、終止ではない（設計どおり）', !has('ⅣM7 Ⅴ7 ⅠM7 Ⅱm7', 'authentic_cadence'));
-    t.ok('4番に着く終止は、5番に何があっても、そのまま決まる（フレーズが、ちがう）', has('Ⅳ Ⅴ7 Ⅰ Ⅰ7 Ⅱm7', 'authentic_cadence') && has('ⅣM7 Ⅴ7 Ⅰ - Ⅱm7', 'authentic_cadence'));
+    // フレーズの終わりに着かない（違うルートの和音が、同じフレーズのうちに続く）終止は、いままでどおり、終止ではない
+    t.ok('違うルートの和音（Ⅱm7）が続くと、フレーズの終わりに着かないので、終止ではない（設計どおり）', !has('ⅣM7 Ⅴ7 ⅠM7 Ⅱm7', 'authentic_cadence'));
+    t.ok('4番に着く終止は、5番に何があっても、そのまま決まる（フレーズが、違う）', has('Ⅳ Ⅴ7 Ⅰ Ⅰ7 Ⅱm7', 'authentic_cadence') && has('ⅣM7 Ⅴ7 Ⅰ - Ⅱm7', 'authentic_cadence'));
   }
 
   // ============ 30. ヒントの自然さ（2026-11-24。ご指摘: Ⅲ7 のあとの第一候補が Ⅵ（長三和音）だけ・Ⅵm7 がない・不可解な候補が多い）============
@@ -1439,18 +1439,18 @@ export async function run(t) {
     };
 
     // ---- ものさし ----
-    t.eq('自然さ: ふつうの和音どうし（Piston の表）: Ⅴ→Ⅰ = 3・Ⅰ→Ⅳ = 3・Ⅰ→Ⅵm = 2・Ⅰ→Ⅱm = 1・Ⅲm→Ⅵm = 3・Ⅲm→Ⅰ = 0・Ⅵm→Ⅱm = 3・Ⅱm7→Ⅴ7 = 3・Ⅶm7-5→Ⅲm = 3・Ⅳ→Ⅴ = 3',
+    t.eq('自然さ: 普通の和音どうし（Piston の表）: Ⅴ→Ⅰ = 3・Ⅰ→Ⅳ = 3・Ⅰ→Ⅵm = 2・Ⅰ→Ⅱm = 1・Ⅲm→Ⅵm = 3・Ⅲm→Ⅰ = 0・Ⅵm→Ⅱm = 3・Ⅱm7→Ⅴ7 = 3・Ⅶm7-5→Ⅲm = 3・Ⅳ→Ⅴ = 3',
       [G('Ⅴ7', 'Ⅰ'), G('Ⅰ', 'Ⅳ'), G('Ⅰ', 'Ⅵm'), G('Ⅰ', 'Ⅱm'), G('Ⅲm', 'Ⅵm'), G('Ⅲm', 'Ⅰ'), G('Ⅵm', 'Ⅱm'), G('Ⅱm7', 'Ⅴ7'), G('Ⅶm7-5', 'Ⅲm'), G('Ⅳ', 'Ⅴ')], [3, 3, 2, 1, 3, 0, 3, 3, 3, 3]);
     t.eq('自然さ: セカンダリードミナントは、向かう先（4度上）の和音へ解決する（Ⅲ7→Ⅵm7 = 3）。ほかへは進まない（Ⅲ7→Ⅴ7・Ⅲ7→ⅣM7 = 0）。連鎖するドミナント（Ⅲ7→Ⅵ7）は 2',
       [G('Ⅲ7', 'Ⅵm7'), G('Ⅲ7', 'Ⅵm'), G('Ⅲ7', 'Ⅴ7'), G('Ⅲ7', 'ⅣM7'), G('Ⅲ7', 'Ⅵ7'), G('Ⅵ7', 'Ⅱm7'), G('Ⅱ7', 'Ⅴ7'), G('Ⅰ7', 'ⅣM7')], [3, 3, 0, 0, 2, 3, 3, 3]);
-    t.eq('自然さ: ご指摘のものは 0（Ⅲ7→Ⅲ♭m6・Ⅲ7→Ⅶm7♭5・Ⅴ7→Ⅳ#m7♭5・Ⅲ7→Ⅲm7・Ⅵm7→Ⅳm7・Ⅱm7→Ⅵ7（もどる動き））',
+    t.eq('自然さ: ご指摘のものは 0（Ⅲ7→Ⅲ♭m6・Ⅲ7→Ⅶm7♭5・Ⅴ7→Ⅳ#m7♭5・Ⅲ7→Ⅲm7・Ⅵm7→Ⅳm7・Ⅱm7→Ⅵ7（戻る動き））',
       [G('Ⅲ7', 'Ⅲ♭m6'), G('Ⅲ7', 'Ⅶm7-5'), G('Ⅴ7', 'Ⅳ#m7-5'), G('Ⅲ7', 'Ⅲm7'), G('Ⅵm7', 'Ⅳm7'), G('Ⅱm7', 'Ⅵ7')], [0, 0, 0, 0, 0, 0]);
     t.eq('自然さ: Ⅵ（長三和音）は、フレーズの終わり（ピカルディ終止）だけ。Ⅲ7→Ⅵ: ふだん 0・フレーズの終わり 2・サスの解決（Ⅵsus4→Ⅵ）はどこでも 3',
       [G('Ⅲ7', 'Ⅵ'), G('Ⅲ7', 'Ⅵ', { phraseEnd: true }), G('Ⅴ7', 'Ⅵ', { phraseEnd: true }), G('Ⅵm7', 'Ⅵ', { phraseEnd: true }), G('Ⅵm7', 'Ⅵ'), G('Ⅵsus4', 'Ⅵ')], [0, 2, 2, 2, 0, 3]);
     t.eq('自然さ: Ⅵsus4 は、フレーズの終わりの1つ前（3番・7番）の、ピカルディ終止の入り口だけ（Ⅴ7・Ⅲ7 から）', [G('Ⅴ7', 'Ⅵsus4'), G('Ⅴ7', 'Ⅵsus4', { phraseThird: true }), G('Ⅲ7', 'Ⅵsus4', { phraseThird: true }), G('Ⅱm7', 'Ⅵsus4', { phraseThird: true })], [0, 2, 2, 0]);
     t.eq('自然さ: 色のついた和音: Ⅱm7→Ⅱ♭7（裏コード）= 2・Ⅱ♭7→Ⅰ = 3・Ⅳ→Ⅳm7（サブドミナントマイナー）= 2・Ⅳm7→Ⅰ = 3・Ⅴ7→Ⅵ♭M7（借用の偽終止）= 2・Ⅵm7→Ⅴ#dim7（経過）= 1・Ⅱm7 以外から Ⅱ♭7 = 0',
       [G('Ⅱm7', 'Ⅱ♭7'), G('Ⅱ♭7', 'ⅠM7'), G('Ⅳ', 'Ⅳm7'), G('Ⅳm7', 'Ⅰ'), G('Ⅴ7', 'Ⅵ♭M7'), G('Ⅵm7', 'Ⅴ#dim7'), G('Ⅵm7', 'Ⅱ♭7')], [2, 3, 2, 3, 2, 1, 0]);
-    t.eq('自然さ: Ⅴ・Ⅳ のあとの ♭Ⅶ・♭Ⅵ・ネアポリタン（Ⅰ・Ⅳ のあと）は、3番・7番だけ（どこでも出すと、発展が借用和音でうまる）', [G('ⅣM7', 'Ⅶ♭7'), G('ⅣM7', 'Ⅶ♭7', { phraseThird: true }), G('ⅠM7', 'Ⅵ♭M7'), G('ⅠM7', 'Ⅵ♭M7', { phraseThird: true }), G('ⅠM7', 'Ⅱ♭M7'), G('ⅠM7', 'Ⅱ♭M7', { phraseThird: true })], [0, 1, 0, 1, 0, 1]);
+    t.eq('自然さ: Ⅴ・Ⅳ の後の ♭Ⅶ・♭Ⅵ・ネアポリタン（Ⅰ・Ⅳ の後）は、3番・7番だけ（どこでも出すと、発展が借用和音でうまる）', [G('ⅣM7', 'Ⅶ♭7'), G('ⅣM7', 'Ⅶ♭7', { phraseThird: true }), G('ⅠM7', 'Ⅵ♭M7'), G('ⅠM7', 'Ⅵ♭M7', { phraseThird: true }), G('ⅠM7', 'Ⅱ♭M7'), G('ⅠM7', 'Ⅱ♭M7', { phraseThird: true })], [0, 1, 0, 1, 0, 1]);
     t.eq('自然さ: 前の駒がない・「→」のときは null', [continuationGrade(null, table.byName('Ⅰ')), continuationGrade(table.byName('Ⅰ'), table.byId(table.repeatId))], [null, null]);
 
     // ---- ご指摘のスクリーンショット: ⅠM7 → Ⅶm7♭5｜Ⅲ7（分割したマス）の、3番 ----
@@ -1464,11 +1464,11 @@ export async function run(t) {
     // ---- いつもの続き（level 3）は、おすすめに入る ----
     for (const [spec, want] of [['ⅠM7 Ⅲ7', 'Ⅵm7'], ['Ⅲm7', 'Ⅵm7'], ['ⅣM7 Ⅲm7', 'Ⅵm7'], ['Ⅱm7', 'Ⅴ7'], ['Ⅱ7', 'Ⅴ7'], ['Ⅵ7', 'Ⅱm7'], ['Ⅶm7-5', 'Ⅲ7'], ['Ⅰ7', 'ⅣM7'], ['ⅠM7 Ⅵm7', 'Ⅱm7'], ['ⅠM7 Ⅵm7', 'Ⅴ7'], ['ⅣM7', 'Ⅴ7'], ['Ⅳm7', 'Ⅰ'], ['ⅠM7 Ⅱm7 Ⅴ7', 'Ⅰ']]) {
       const hh = hint(spec);
-      t.ok(`ヒント: ${spec} のあとは、いつもの続きの ${want} が、おすすめにある（おすすめ: ${prim(hh).join(' ')}）`, prim(hh).some((n) => n === want || (want === 'Ⅰ' && n === 'ⅠM7')));
+      t.ok(`ヒント: ${spec} の後は、いつもの続きの ${want} が、おすすめにある（おすすめ: ${prim(hh).join(' ')}）`, prim(hh).some((n) => n === want || (want === 'Ⅰ' && n === 'ⅠM7')));
     }
-    t.ok('ヒント: Ⅲm7 のあと、Ⅵ は、Ⅵm7（点数の高い Ⅵ7 ではなく、その場面で自然な和音）。Ⅵ7 は、発展に残る（新しい発見をつぶさない）', (() => { const hh = hint('Ⅲm7'); return prim(hh)[0] === 'Ⅵm7' && !prim(hh).includes('Ⅵ7') && adv(hh).includes('Ⅵ7'); })());
-    t.ok('ヒント: Ⅵm7 のあと、Ⅱm7（循環コード）が、おすすめ。Ⅱ7（セカンダリードミナント）は、発展に残る', (() => { const hh = hint('Ⅵm7'); return prim(hh).includes('Ⅱm7') && adv(hh).includes('Ⅱ7'); })());
-    t.ok('ヒント: 発展も、意味のあるもの（ⅣM7 のあと: Ⅳm7（サブドミナントマイナー）・Ⅱm7・Ⅱ7。Ⅱm7 のあと: Ⅱ♭7（裏コード）。Ⅴ7 のあとの 4番: Ⅵ♭M7・Ⅵ（ピカルディ）は、発展）', (() => {
+    t.ok('ヒント: Ⅲm7 の後、Ⅵ は、Ⅵm7（点数の高い Ⅵ7 ではなく、その場面で自然な和音）。Ⅵ7 は、発展に残る（新しい発見をつぶさない）', (() => { const hh = hint('Ⅲm7'); return prim(hh)[0] === 'Ⅵm7' && !prim(hh).includes('Ⅵ7') && adv(hh).includes('Ⅵ7'); })());
+    t.ok('ヒント: Ⅵm7 の後、Ⅱm7（循環コード）が、おすすめ。Ⅱ7（セカンダリードミナント）は、発展に残る', (() => { const hh = hint('Ⅵm7'); return prim(hh).includes('Ⅱm7') && adv(hh).includes('Ⅱ7'); })());
+    t.ok('ヒント: 発展も、意味のあるもの（ⅣM7 のあと: Ⅳm7（サブドミナントマイナー）・Ⅱm7・Ⅱ7。Ⅱm7 のあと: Ⅱ♭7（裏コード）。Ⅴ7 の後の 4番: Ⅵ♭M7・Ⅵ（ピカルディ）は、発展）', (() => {
       const a = adv(hint('ⅣM7')), b = adv(hint('Ⅱm7')), c = hint('ⅠM7 Ⅱm7 Ⅴ7');
       return ['Ⅳm7', 'Ⅱm7', 'Ⅱ7'].every((n) => a.includes(n)) && b.includes('Ⅱ♭7') && adv(c).includes('Ⅵ♭M7') && adv(c).includes('Ⅵ') && !prim(c).includes('Ⅵ♭M7') && !prim(c).includes('Ⅵ');
     })());
@@ -1476,8 +1476,8 @@ export async function run(t) {
       const a = names(hint('ⅠM7 Ⅴ7')), b = names(hint('Ⅴ7'));
       return a.includes('Ⅵsus4') && a.includes('Ⅵ♭M7') && !b.includes('Ⅵsus4');
     })());
-    t.ok('ヒント: 終止（フレーズの終わりの形）は、3番までは、「終止が決まる」と勧めない。ⅣM7 → Ⅰ は、3番（2番の駒のあと）では、おすすめにしない（流れとして、発展に出る）', (() => { const hh = hint('ⅣM7'); return !prim(hh).includes('Ⅰ') && adv(hh).includes('Ⅰ'); })());
-    t.ok('ヒント: ふつうのドミナントの終止（4番の Ⅴ-Ⅰ）は、これまでどおり、おすすめ', (() => { const hh = hint('Ⅳ Ⅱm7 Ⅴ7'); return prim(hh).some((n) => /^Ⅰ/.test(n)); })());
+    t.ok('ヒント: 終止（フレーズの終わりの形）は、3番までは、「終止が決まる」と勧めない。ⅣM7 → Ⅰ は、3番（2番の駒の後）では、おすすめにしない（流れとして、発展に出る）', (() => { const hh = hint('ⅣM7'); return !prim(hh).includes('Ⅰ') && adv(hh).includes('Ⅰ'); })());
+    t.ok('ヒント: 普通のドミナントの終止（4番の Ⅴ-Ⅰ）は、これまでどおり、おすすめ', (() => { const hh = hint('Ⅳ Ⅱm7 Ⅴ7'); return prim(hh).some((n) => /^Ⅰ/.test(n)); })());
     t.ok('ヒント: 前の駒につながらない、ループのつなぎ目だけの技（Ⅵm7 → Ⅱ♭7 → 1番の Ⅰ）は、勧めない。Ⅱm7 → Ⅱ♭7 → Ⅰ は、勧める', (() => {
       const a = names(hint('ⅠM7 Ⅵm7 Ⅱm7 Ⅴ7 ⅣM7 Ⅲm7 Ⅵm7')), b = names(hint('ⅠM7 Ⅵm7 Ⅱm7 Ⅴ7 ⅠM7 Ⅵm7 Ⅱm7'));
       return !a.includes('Ⅱ♭7') && b.includes('Ⅱ♭7');
@@ -1522,7 +1522,7 @@ export async function run(t) {
   {
     const NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
     const pcName = (m) => NAMES[((m % 12) + 12) % 12];
-    // spec の盤を、モードごとの音（各ステップの、低 → 高。決めなかったものは、ふつうの高さ）にする
+    // spec の盤を、モードごとの音（各ステップの、低 → 高。決めなかったものは、普通の高さ）にする
     const voicesOf = (spec, mode, baseC = 48) => {
       const bd = board(spec), steps = spec.trim().split(/\s+/).length;
       const roots = planVoicing(bd, table, { baseC, steps });
@@ -1538,12 +1538,12 @@ export async function run(t) {
       [[57, 60, 64, 67], [50, 57, 60, 62, 65], [55, 59, 62, 65], [48, 55, 58, 60, 64], [53, 57, 60, 64]]);
     t.eq('スムーズ（中）: C → G7（弱進行）→ Dm7 = CEGC / G（ルート）+ DFGB / DFAC', notes('Ⅰ Ⅴ7 Ⅱm7', 'mid'), [[48, 52, 55, 60], [43, 50, 53, 55, 59], [50, 53, 57, 60]]);
     t.eq('スムーズ: 音の名前で（ご指定の書き方）: Dm7 G7 CM7', names('Ⅱm7 Ⅴ7 ⅠM7', 'mid'), ['DFAC', 'GDFGB', 'CEGB']);
-    t.eq('ふつう（off）: これまでどおり（ルート位置の高さ。スムーズの計画は、何も決めない）', [notes('Ⅱm7 Ⅴ7 ⅠM7', 'off'), (() => { const sm = planSmoothVoicing(board('Ⅱm7 Ⅴ7 ⅠM7'), table, { mode: 'off', steps: 3 }); return sm.first.every((v) => v === null); })()], [[[50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59]], true]);
-    t.eq('スムーズ（中）: ルートが4度・5度で動くつながりだけ（Ⅵm → Ⅱm7 は 4度上）。ほかは、ふつうの高さのまま（Ⅰ → Ⅵm は 長6度上・Ⅱm7 → ⅣM7 は 短3度上・ⅣM7 → Ⅴ7 は 全音上）',
+    t.eq('普通（off）: これまでどおり（ルート位置の高さ。スムーズの計画は、何も決めない）', [notes('Ⅱm7 Ⅴ7 ⅠM7', 'off'), (() => { const sm = planSmoothVoicing(board('Ⅱm7 Ⅴ7 ⅠM7'), table, { mode: 'off', steps: 3 }); return sm.first.every((v) => v === null); })()], [[[50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59]], true]);
+    t.eq('スムーズ（中）: ルートが4度・5度で動くつながりだけ（Ⅵm → Ⅱm7 は 4度上）。ほかは、普通の高さのまま（Ⅰ → Ⅵm は 長6度上・Ⅱm7 → ⅣM7 は 短3度上・ⅣM7 → Ⅴ7 は 全音上）',
       (() => { const bd = board('Ⅰ Ⅵm Ⅱm7 ⅣM7 Ⅴ7'); const roots = planVoicing(bd, table, { steps: 5 }); const sm = planSmoothVoicing(bd, table, { steps: 5, mode: 'mid', roots }); return sm.first.slice(0, 5).map((v) => v !== null); })(), [false, false, true, false, false]);
-    t.eq('スムーズ（大）: すべてのつながりで、スムーズ（最初の和音だけ、ふつうの高さ）', (() => { const bd = board('Ⅰ Ⅵm Ⅱm7 ⅣM7 Ⅴ7'); const roots = planVoicing(bd, table, { steps: 5 }); const sm = planSmoothVoicing(bd, table, { steps: 5, mode: 'high', roots }); return sm.first.slice(0, 5).map((v) => v !== null); })(), [false, true, true, true, true]);
+    t.eq('スムーズ（大）: 全てのつながりで、スムーズ（最初の和音だけ、普通の高さ）', (() => { const bd = board('Ⅰ Ⅵm Ⅱm7 ⅣM7 Ⅴ7'); const roots = planVoicing(bd, table, { steps: 5 }); const sm = planSmoothVoicing(bd, table, { steps: 5, mode: 'high', roots }); return sm.first.slice(0, 5).map((v) => v !== null); })(), [false, true, true, true, true]);
 
-    // ---- 決まり: いちばん下の音は、いつもルート（別にベースを足す）。上の音は、範囲の中。動きは、ふつうより少ない ----
+    // ---- 決まり: 一番下の音は、いつもルート（別にベースを足す）。上の音は、範囲の中。動きは、普通より少ない ----
     {
       let s = 98765; const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
       const common = ['Ⅰ', 'ⅠM7', 'Ⅱm7', 'Ⅲm7', 'Ⅲ7', 'ⅣM7', 'Ⅳ', 'Ⅴ', 'Ⅴ7', 'Ⅵm7', 'Ⅵm', 'Ⅶm7-5', 'Ⅱ7', 'Ⅵ7', 'Ⅳm7', 'Ⅰ7', 'Ⅴm7', 'Ⅱm', 'Ⅲm', 'Ⅴsus47', 'Ⅵsus4', 'Ⅵ'];
@@ -1573,7 +1573,7 @@ export async function run(t) {
         const off = motionOf('off'), high = motionOf('high');
         sumOff += off; sumHigh += high;
         if (high <= off) highOk++;
-        // 中: スムーズにしたつながりだけの動きは、ふつうの高さのときより、小さい
+        // 中: スムーズにしたつながりだけの動きは、普通の高さのときより、小さい
         const smMid = planSmoothVoicing(bd, table, { steps: 8, mode: 'mid', roots });
         let midM = 0, offM = 0, prevMid = null, prevOff = null;
         for (let k2 = 0; k2 < len; k2++) {
@@ -1585,10 +1585,10 @@ export async function run(t) {
         }
         if (midM <= offM + 0.001) midOk++;
       }
-      t.ok(`スムーズ（${n} 通りの進行）: いちばん下の音は、いつもルート（上の音のいちばん下がルートでなければ、そのすぐ下に、別のベース）`, rootBad === 0);
+      t.ok(`スムーズ（${n} 通りの進行）: 一番下の音は、いつもルート（上の音の一番下がルートでなければ、そのすぐ下に、別のベース）`, rootBad === 0);
       t.ok(`スムーズ（${n} 通り）: 上の音は、範囲（D#2〜A4 あたり。MIDI 39〜69）の中`, outRange === 0);
-      t.ok(`スムーズ（大）: ふつうの高さのときより、動きが小さい（${highOk}/${n} 通り。合計 ${sumOff} → ${sumHigh}）`, highOk >= n * 0.97 && sumHigh < sumOff * 0.6);
-      t.ok(`スムーズ（中）: スムーズにしたつながりの動きは、ふつうの高さのときより、小さい（${midOk}/${n} 通り）`, midOk >= n * 0.97);
+      t.ok(`スムーズ（大）: 普通の高さのときより、動きが小さい（${highOk}/${n} 通り。合計 ${sumOff} → ${sumHigh}）`, highOk >= n * 0.97 && sumHigh < sumOff * 0.6);
+      t.ok(`スムーズ（中）: スムーズにしたつながりの動きは、普通の高さのときより、小さい（${midOk}/${n} 通り）`, midOk >= n * 0.97);
     }
     t.eq('スムーズ（大）: ループのつなぎ目（最後 → 最初）も、動きが少なくなるように選ぶ（Ⅵm7 Ⅱm7 Ⅴ7 Ⅰ7 ⅣM7 のつなぎ目 ⅣM7 → Ⅵm7 の動きが、中より小さい）',
       (() => { const m = (mode) => { const v = voicesOf('Ⅵm7 Ⅱm7 Ⅴ7 Ⅰ7 ⅣM7', mode); const up = (x) => x.up || x.notes.slice().sort((a, b) => a - b); return voiceMotion(up(v[4]), up(v[0])); }; return m('high') < m('mid'); })(), true);
@@ -1600,11 +1600,11 @@ export async function run(t) {
     })(), [null, [43, 50, 53, 55, 59], [48, 52, 55, 59]]);
     t.eq('スムーズ: 3和音でも、重ねる音は、ルート（ご指定の CEGC）。5度・3度に重ねるのは、動きが少なくなるときだけ', voicesOf('Ⅰ Ⅴ7', 'mid')[0].notes, [48, 52, 55, 60]);
     t.eq('スムーズ: 駒が1つ・休みだけのとき、何も決めない', [planSmoothVoicing(board('Ⅰ'), table, { steps: 8, mode: 'high' }).first.every((v) => v === null), planSmoothVoicing(board(''), table, { steps: 8, mode: 'high' }).first.every((v) => v === null)], [true, true]);
-    t.eq('動きの量: 同じ数の音は、低い音から順に、差の合計。ちがう数は、あまった音1つごとに 2', [voiceMotion([50, 53, 57, 60], [50, 53, 55, 59]), voiceMotion([50, 53, 57, 60], [50, 53, 57, 60, 62]), voiceMotion([], [60])], [3, 2, 2]);
+    t.eq('動きの量: 同じ数の音は、低い音から順に、差の合計。違う数は、あまった音1つごとに 2', [voiceMotion([50, 53, 57, 60], [50, 53, 55, 59]), voiceMotion([50, 53, 57, 60], [50, 53, 57, 60, 62]), voiceMotion([], [60])], [3, 2, 2]);
 
     // ---- 低すぎる進行を、1オクターブ上げる ----
-    t.eq('低すぎる進行: 和音の音に C1（MIDI 36）以下があれば、進行ぜんぶを 12 上げる（基準は、あとで変えるかもしれない: LOW_LIMIT）', [LOW_LIMIT, LOW_LIFT, liftFor([{ notes: [36, 40, 43] }, { notes: [48, 52] }]), liftFor([{ notes: [37, 40, 43] }, { notes: [48, 52] }]), liftFor([]), liftFor([null])], [36, 12, 12, 0, 0, 0]);
-    t.eq('低すぎる進行: ふつうの高さ（C3 〜）では、上げない（和音の音は、MIDI 41 以上）', (() => {
+    t.eq('低すぎる進行: 和音の音に C1（MIDI 36）以下があれば、進行全部を 12 上げる（基準は、後で変えるかもしれない: LOW_LIMIT）', [LOW_LIMIT, LOW_LIFT, liftFor([{ notes: [36, 40, 43] }, { notes: [48, 52] }]), liftFor([{ notes: [37, 40, 43] }, { notes: [48, 52] }]), liftFor([]), liftFor([null])], [36, 12, 12, 0, 0, 0]);
+    t.eq('低すぎる進行: 普通の高さ（C3 〜）では、上げない（和音の音は、MIDI 41 以上）', (() => {
       const bd = board('Ⅰ Ⅳ Ⅴ Ⅵm Ⅶm7-5 Ⅲm Ⅱm Ⅰ'); const roots = planVoicing(bd, table, { steps: 8 });
       return liftFor(bd.map((id, k) => voiceChordAt(table.byId(id), roots.first[k], 48)));
     })(), 0);
@@ -1625,19 +1625,19 @@ export async function run(t) {
     t.ok('ご指定の例: ほかの技は、変わらない（丸サ進行の基本の点は、dim があってもなくても同じ。dim の技との、コンボの倍率だけが付く）', (ex.instances.find((i) => i.id === 'maru_sa').points === ctl.instances.find((i) => i.id === 'maru_sa').points));
     t.ok('ご指定の例: dim の技は、丸サ進行とコンボ（Ⅵm7 を共有。倍率 1.15）になる', pd(ex)[0].total > pd(ex)[0].points && pd(ex)[0].combo === ex.instances.find((i) => i.id === 'maru_sa').combo);
     t.ok('ご指定の例: 「進行感がない」「唐突」などの減点は、付かない（dim は、進行から外れて数えない）', ex.critiques.every((c) => c.points >= 0 || /^idle/.test(c.id)));
-    // 1マスぜんぶが dim でも、同じ
+    // 1マス全部が dim でも、同じ
     const whole = run1('ⅣM7 Ⅲ7 Ⅴ#dim7 Ⅵm7 Ⅰ7');
-    t.ok('1マスぜんぶが dim でも、同じ（丸サ進行 + パッシング・ディミニッシュ）', whole.instances.some((i) => i.id === 'maru_sa' && i.chords.join(' ') === 'ⅣM7 Ⅲ7 Ⅵm7 Ⅰ7') && pd(whole).length === 1 && whole.score.total === ex.score.total);
+    t.ok('1マス全部が dim でも、同じ（丸サ進行 + パッシング・ディミニッシュ）', whole.instances.some((i) => i.id === 'maru_sa' && i.chords.join(' ') === 'ⅣM7 Ⅲ7 Ⅵm7 Ⅰ7') && pd(whole).length === 1 && whole.score.total === ex.score.total);
 
     // ---- 形（variants）----
     t.eq('のぼる形: Ⅴ7 → Ⅴ♯dim7 → Ⅵm（ルートが、半音ずつのぼる）', one('Ⅰ Ⅴ7 Ⅴ#dim7 Ⅵm'), 'のぼる形');
     t.eq('くだる形: Ⅵm → Ⅴ♯dim7 → Ⅴ7（ルートが、半音ずつくだる）', one('Ⅰ Ⅵm Ⅴ#dim7 Ⅴ7'), 'くだる形');
-    t.eq('行って、もどる形: Ⅵm → Ⅴ♯dim7 → Ⅵm7（前のコードの半音下へ寄り道して、同じルートへもどる）', one('Ⅰ Ⅵm Ⅴ#dim7 Ⅵm7'), '行って、もどる形');
-    t.eq('次のコードの半音下から: Ⅴ♯dim7 → Ⅵm（前のコードは、半音ではなれていない）', one('Ⅰ Ⅱm7 Ⅴ#dim7 Ⅵm'), '次のコードの半音下から');
+    t.eq('行って、戻る形: Ⅵm → Ⅴ♯dim7 → Ⅵm7（前のコードの半音下へ寄り道して、同じルートへ戻る）', one('Ⅰ Ⅵm Ⅴ#dim7 Ⅵm7'), '行って、戻る形');
+    t.eq('次のコードの半音下から: Ⅴ♯dim7 → Ⅵm（前のコードは、半音で離れていない）', one('Ⅰ Ⅱm7 Ⅴ#dim7 Ⅵm'), '次のコードの半音下から');
     t.eq('次のコードの半音上から: Ⅴ♯dim7 → Ⅴ7', one('Ⅰ Ⅱm7 Ⅴ#dim7 Ⅴ7'), '次のコードの半音上から');
     t.eq('前のコードの半音上へ: Ⅴ7 → Ⅴ♯dim7（あとに、駒がない）', one('Ⅰ Ⅴ7 Ⅴ#dim7'), '前のコードの半音上へ');
     t.eq('前のコードの半音下へ: Ⅵm → Ⅴ♯dim7（あとに、駒がない）', one('Ⅰ Ⅵm Ⅴ#dim7'), '前のコードの半音下へ');
-    t.eq('前・次の、どちらも半音ではなれていなければ、パッシング・ディミニッシュではない（Ⅲm → Ⅴ♯dim7 → Ⅰ）', one('Ⅱm7 Ⅲm Ⅴ#dim7 Ⅰ'), '0個');
+    t.eq('前・次の、どちらも半音で離れていなければ、パッシング・ディミニッシュではない（Ⅲm → Ⅴ♯dim7 → Ⅰ）', one('Ⅱm7 Ⅲm Ⅴ#dim7 Ⅰ'), '0個');
     t.eq('となりが、駒ではなく、空き・「？」のとき: 使わない（空きをはさむ・冒頭の Ⅴ7 は「？」）', [one('Ⅰ - Ⅴ#dim7 Ⅵm'), one('Ⅴ7 Ⅴ#dim7 Ⅳ'), one('Ⅴ7 Ⅴ#dim7 Ⅵm')], ['次のコードの半音下から', '0個', '次のコードの半音下から']);
     t.eq('冒頭（1番）の dim は、「？」（冒頭のドミナント）。パッシング・ディミニッシュにはならない', [one('Ⅴ#dim7 Ⅵm7 Ⅱm7'), run1('Ⅴ#dim7 Ⅵm7 Ⅱm7').oddities.some((o) => o.id === 'head_v')], ['0個', true]);
     t.eq('dim どうしは、つながない（Ⅴ♯dim7 のとなりが dim なら、そのとなりは数えない）', one('Ⅰ Ⅱm7 Ⅴ#dim7 Ⅴ#dim7'), '0個');
@@ -1645,7 +1645,7 @@ export async function run(t) {
     // ---- 進行は、dim を飛ばして評価する ----
     const seg = buildSegments(board('Ⅰ Ⅴ7 Ⅴ#dim7 Ⅵm'), table)[0];
     t.eq('進行から dim を飛ばす: Ⅰ Ⅴ7 Ⅴ♯dim7 Ⅵm は、Ⅴ7 → Ⅵm の偽終止（4番で終える）として決まる', [run1('Ⅰ Ⅴ7 Ⅴ#dim7 Ⅵm').instances.some((i) => i.kind === 'deceptive_cadence' && i.chords.join(' ') === 'Ⅴ7 Ⅵm'), seg.length], [true, 4]);
-    t.eq('同じコードにもどる（Ⅵm → Ⅴ♯dim7 → Ⅵm）: dim を飛ばして同じコードが並ぶので、「→」と同じ（強進行・弱進行などは、付かない）', (() => { const r = run1('Ⅰ Ⅵm Ⅴ#dim7 Ⅵm'); return [pd(r).map((i) => i.variant), r.instances.filter((i) => i.id !== 'passing_dim').map((i) => i.chords.join(' '))]; })(), [['行って、もどる形'], ['Ⅰ Ⅵm']]);
+    t.eq('同じコードに戻る（Ⅵm → Ⅴ♯dim7 → Ⅵm）: dim を飛ばして同じコードが並ぶので、「→」と同じ（強進行・弱進行などは、付かない）', (() => { const r = run1('Ⅰ Ⅵm Ⅴ#dim7 Ⅵm'); return [pd(r).map((i) => i.variant), r.instances.filter((i) => i.id !== 'passing_dim').map((i) => i.chords.join(' '))]; })(), [['行って、戻る形'], ['Ⅰ Ⅵm']]);
     t.ok('dim を飛ばしても、ほかの技は、dim の位置を、またいで決まる（Ⅱm7 → Ⅴ♯dim7 → Ⅴ7 → Ⅰ のドミナントモーション）', run1('Ⅱm7 Ⅴ#dim7 Ⅴ7 Ⅰ').instances.some((i) => i.kind === 'dominant_motion' && i.chords.join(' ').includes('Ⅱm7 Ⅴ7')));
 
     // ---- 点数 ----
@@ -1654,16 +1654,16 @@ export async function run(t) {
 
     // ---- ヒント ----
     const hintNames = (spec, split) => { const h = suggest(board(spec), table, ALL, split ? { split: sp8(split) } : {}); return { p: h.primary.map((c) => c.name), a: h.advanced.map((c) => c.name), all: [...h.primary, ...h.advanced] }; };
-    t.ok('ヒント: Ⅵm のあとに、Ⅴ♯dim7（前のコードの半音下へ）が、「発展」に出る', (() => { const h = hintNames('Ⅰ Ⅵm'); const c = h.all.find((x) => x.name === 'Ⅴ#dim7'); return !!c && c.tier === 2 && c.reason.includes('パッシング'); })());
-    t.ok('ヒント: Ⅴ7 のあとの Ⅴ♯dim7（前のコードの半音上へ）も、候補になる（同じルートの ♭Ⅵ（Ⅵ♭M7。借用の偽終止）があるときは、より自然なほうが、先に選ばれる）', (() => {
+    t.ok('ヒント: Ⅵm の後に、Ⅴ♯dim7（前のコードの半音下へ）が、「発展」に出る', (() => { const h = hintNames('Ⅰ Ⅵm'); const c = h.all.find((x) => x.name === 'Ⅴ#dim7'); return !!c && c.tier === 2 && c.reason.includes('パッシング'); })());
+    t.ok('ヒント: Ⅴ7 の後の Ⅴ♯dim7（前のコードの半音上へ）も、候補になる（同じルートの ♭Ⅵ（Ⅵ♭M7。借用の偽終止）があるときは、より自然なほうが、先に選ばれる）', (() => {
       const noFlat = ALL.filter((id) => table.byId(id).name !== 'Ⅵ♭M7');
       const h = suggest(board('Ⅰ Ⅴ7'), table, noFlat), c = [...h.primary, ...h.advanced].find((x) => x.name === 'Ⅴ#dim7');
       return !!c && c.tier === 2 && c.reason.includes('パッシング') && !hintNames('Ⅰ Ⅴ7').all.some((x) => x.name === 'Ⅴ#dim7') && hintNames('Ⅰ Ⅴ7').all.some((x) => x.name === 'Ⅵ♭M7');
     })());
-    t.ok('ヒント: 半音ではなれていないコードのあと（Ⅱm7・Ⅲm・Ⅳ）には、Ⅴ♯dim7 は出ない', ['Ⅰ Ⅱm7', 'Ⅰ Ⅲm', 'Ⅰ Ⅳ'].every((sp) => !hintNames(sp).all.some((c) => c.name === 'Ⅴ#dim7')));
-    t.ok('ヒント: 前のコードの自然さが低い（Ⅴm7 のあと）ときは、Ⅴ♯dim7 を勧めない', !hintNames('Ⅵm Ⅴm7').all.some((c) => c.name === 'Ⅴ#dim7'));
+    t.ok('ヒント: 半音で離れていないコードの後（Ⅱm7・Ⅲm・Ⅳ）には、Ⅴ♯dim7 は出ない', ['Ⅰ Ⅱm7', 'Ⅰ Ⅲm', 'Ⅰ Ⅳ'].every((sp) => !hintNames(sp).all.some((c) => c.name === 'Ⅴ#dim7')));
+    t.ok('ヒント: 前のコードの自然さが低い（Ⅴm7 の後）ときは、Ⅴ♯dim7 を勧めない', !hintNames('Ⅵm Ⅴm7').all.some((c) => c.name === 'Ⅴ#dim7'));
     t.ok('ヒント: あとにコードがあるとき（Ⅱm7 ＿ Ⅵm）は、その間に Ⅴ♯dim7 を勧める（次のコードの半音下から）', (() => { const c = hintNames('Ⅰ Ⅱm7 - Ⅵm').all.find((x) => x.name === 'Ⅴ#dim7'); return !!c && c.reason.includes('パッシング'); })());
-    t.ok('ヒント: dim のあとは、dim を飛ばして考える（Ⅰ Ⅴ7 Ⅴ♯dim7 のあと、Ⅵm・Ⅰ が出る）', (() => { const n = hintNames('Ⅰ Ⅴ7 Ⅴ#dim7').all.map((c) => c.name); return n.some((x) => x.startsWith('Ⅵm')) && n.some((x) => x === 'Ⅰ' || x === 'ⅠM7'); })());
+    t.ok('ヒント: dim の後は、dim を飛ばして考える（Ⅰ Ⅴ7 Ⅴ♯dim7 の後、Ⅵm・Ⅰ が出る）', (() => { const n = hintNames('Ⅰ Ⅴ7 Ⅴ#dim7').all.map((c) => c.name); return n.some((x) => x.startsWith('Ⅵm')) && n.some((x) => x === 'Ⅰ' || x === 'ⅠM7'); })());
 
     // ---- 無作為な盤（分割したマスも）で、定義どおりか（定義を、実装とは別の書き方で確かめる）----
     {
@@ -1695,7 +1695,7 @@ export async function run(t) {
         // 点の合計 = 技の点の合計（技の点・コンボ・種類・難しさ・ジャッジ）が、いつも、数として成り立つ（NaN・負の技がない）
         if (!Number.isFinite(r.score.total) || r.instances.some((i) => !Number.isFinite(i.total) || i.total < 0)) chainBad++;
       }
-      t.ok(`無作為な盤（${n} 通り。分割・「→」・空き・dim を含む）: 半音ではなれたコードのとなりにある dim は、いつも、パッシング・ディミニッシュ（取りこぼし 0）`, n > 2000 && missing === 0, ex2.join(' | '));
+      t.ok(`無作為な盤（${n} 通り。分割・「→」・空き・dim を含む）: 半音で離れたコードのとなりにある dim は、いつも、パッシング・ディミニッシュ（取りこぼし 0）`, n > 2000 && missing === 0, ex2.join(' | '));
       t.ok('無作為な盤: パッシング・ディミニッシュの技は、いつも、dim が1つ + となりのコード（1〜2つ）の形・120点（形の崩れ 0）', bad === 0, ex2.join(' | '));
       t.ok('無作為な盤: 点が、数として成り立つ（NaN・負がない）', chainBad === 0);
     }
@@ -1725,7 +1725,7 @@ export async function run(t) {
     for (const c of base) t.eq(`人型: ${c.name} → ${want[c.name]}`, FM.poseForChord(c), want[c.name]);
     t.eq('人型: 「→」は、人型なし', FM.poseForChord(table.byId(table.repeatId)), null);
     t.eq('人型: 空は、人型なし', FM.poseForChord(null), null);
-    // 使い方の「駒の人型」のページ（2026-12-03）: 姿勢ごとの、ひとことの感じ（feel）と、例の駒（ex）。例の駒は、ほんとうにその姿勢になる
+    // 使い方の「駒の人型」のページ（2026-12-03）: 姿勢ごとの、ひとことの感じ（feel）と、例の駒（ex）。例の駒は、本当にその姿勢になる
     for (const [pose, f] of Object.entries(FM.FIGURE_INFO)) {
       t.ok(`人型の意味: ${pose} に、ひとことの感じ（feel）がある`, typeof f.feel === 'string' && f.feel.length >= 3 && f.feel.length <= 18);
       t.ok(`人型の意味: ${pose} の例の駒は、配列`, Array.isArray(f.ex));
@@ -1752,17 +1752,17 @@ export async function run(t) {
     t.eq('人型: 技の姿勢（偽終止・ピカルディ終止）', FM.TRICK_POSES, { deceptive_cadence: 'think', picardy: 'pray' });
     // 姿勢の表
     t.eq('人型: 説明の表の姿勢と、姿勢の表が、同じ顔ぶれ', [...FM.FIGURE_POSES].sort(), [...FD.POSE_NAMES].sort());
-    t.ok('人型: 割り当てに出る姿勢は、すべて表にある', Object.values(want).every((n) => FD.POSE_NAMES.includes(n)) && Object.values(FM.TRICK_POSES).every((n) => FD.POSE_NAMES.includes(n)));
+    t.ok('人型: 割り当てに出る姿勢は、全て表にある', Object.values(want).every((n) => FD.POSE_NAMES.includes(n)) && Object.values(FM.TRICK_POSES).every((n) => FD.POSE_NAMES.includes(n)));
     t.eq('人型: 絵の姿勢は 13（ご指定 10 + 私の案 3）', FD.POSE_NAMES.length, 13);
     t.eq('人型: 角度の折り返し（-180 以上 180 未満）', [FD.wrap(190), FD.wrap(-190), FD.wrap(180), FD.wrap(0), FD.wrap(540)], [-170, 170, -180, 0, -180]);
     const finite = (o) => Object.values(o).every((v) => (Array.isArray(v) ? v.every(Number.isFinite) : typeof v === 'number' ? Number.isFinite(v) : true));
     for (const n of FD.POSE_NAMES) {
       const v = FD.poseVector(n), s = FD.solve(v), f = FD.fitInfo(v, s);
-      t.ok(`人型 ${n}: 姿勢の数がすべて有限`, finite(v));
-      t.ok(`人型 ${n}: 関節の位置がすべて有限`, [s.P, s.N, s.H, s.A.o, s.A.m, s.A.e, s.B.o, s.B.m, s.B.e, s.C.o, s.C.m, s.C.e, s.E.o, s.E.m, s.E.e].every((p) => p.every(Number.isFinite)));
+      t.ok(`人型 ${n}: 姿勢の数が全て有限`, finite(v));
+      t.ok(`人型 ${n}: 関節の位置が全て有限`, [s.P, s.N, s.H, s.A.o, s.A.m, s.A.e, s.B.o, s.B.m, s.B.e, s.C.o, s.C.m, s.C.e, s.E.o, s.E.m, s.E.e].every((p) => p.every(Number.isFinite)));
       const w = f.width > FD.MAX_WIDTH ? FD.MAX_WIDTH : f.width;
-      t.ok(`人型 ${n}: 縮めたあとの横の広がりが ${FD.MAX_WIDTH} 以下`, w <= FD.MAX_WIDTH + 1e-9);
-      t.ok(`人型 ${n}: 地面に合わせたあとの高さが 0.4〜1.6（立った姿 = 1）`, f.top > 0.4 && f.top < 1.6, `高さ ${f.top.toFixed(2)}`);
+      t.ok(`人型 ${n}: 縮めた後の横の広がりが ${FD.MAX_WIDTH} 以下`, w <= FD.MAX_WIDTH + 1e-9);
+      t.ok(`人型 ${n}: 地面に合わせた後の高さが 0.4〜1.6（立った姿 = 1）`, f.top > 0.4 && f.top < 1.6, `高さ ${f.top.toFixed(2)}`);
       const lenOf = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
       t.ok(`人型 ${n}: 手足の長さが、姿勢によらず一定`, Math.abs(lenOf(s.A.o, s.A.m) - FD.DIM.upperArm) < 1e-9 && Math.abs(lenOf(s.A.m, s.A.e) - FD.DIM.foreArm) < 1e-9 && Math.abs(lenOf(s.C.o, s.C.m) - FD.DIM.thigh) < 1e-9 && Math.abs(lenOf(s.E.m, s.E.e) - FD.DIM.shin) < 1e-9);
     }

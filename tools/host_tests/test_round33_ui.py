@@ -120,11 +120,11 @@ def run_pc(port):
         ch.eval(SPY)
         rows = scan_cards(ch)
         kbc = [r for r in rows if r["hasDock"]]
-        check("① パソコン: 鍵盤を上に留めるカードは 27枚（c2-5「始める音を変えてみる」だけは、選ぶたびに鍵盤を作りなおす図なので、留めない）", [len(kbc), [r["id"] for r in rows if r["keyInArt"] > 0 and not r["hasDock"]]], [27, ["c2-5"]])
+        check("① パソコン: 鍵盤を上に留めるカードは 27枚（c2-5「始める音を変えてみる」だけは、選ぶたびに鍵盤を作り直す図なので、留めない）", [len(kbc), [r["id"] for r in rows if r["keyInArt"] > 0 and not r["hasDock"]]], [27, ["c2-5"]])
         check("① パソコン: 鍵盤は、図の中ではなく、本文の入れ物の先頭（.th-dock）にある（図の中に鍵盤が残るのは、c2-5 だけ）", [r["id"] for r in rows if r["keyInArt"] > 0], ["c2-5"])
         check("① パソコン: 28枚とも、上に留める入れ物が、本文の入れ物の最初の子", [r["id"] for r in kbc if not r["first"]], [])
         sc = [r for r in kbc if r["scrolls"]]
-        ok("① パソコン: スクロールするカード（%d枚）では、いちばん下まで動かしても、鍵盤は、上に貼りついて、見えている" % len(sc), len(sc) >= 3 and all(r["pinned"] and r["kbVisible"] for r in sc), [r for r in sc if not (r["pinned"] and r["kbVisible"])])
+        ok("① パソコン: スクロールするカード（%d枚）では、一番下まで動かしても、鍵盤は、上に貼りついて、見えている" % len(sc), len(sc) >= 3 and all(r["pinned"] and r["kbVisible"] for r in sc), [r for r in sc if not (r["pinned"] and r["kbVisible"])])
         ok("① パソコン: スクロールするカードでは、留めた鍵盤の高さは、本文の入れ物の 4割以下（パソコンのカードは、中身に合わせて高さが変わるので、スクロールするカード = 高さが上限のものだけ）", all(r["dockH"] <= r["bodyH"] * 0.4 for r in sc), [(r["id"], r["dockH"], r["bodyH"]) for r in sc if r["dockH"] > r["bodyH"] * 0.4])
         # 「始める音」の図（c2-5）は、鍵盤を留めない。選ぶと、鍵盤が図の中に出て、枠は伸びない
         ch.eval("__app.theory.start('c2', 4)"); time.sleep(0.5)
@@ -162,7 +162,7 @@ def run_phone(port, w, h, label, portrait=True):
             band = jeval(ch, """(() => { const nb = document.querySelector('#th-next').getBoundingClientRect(); const bad = [];
               for (let dy = -34; dy <= 2; dy += 2) for (let k = 0; k <= 20; k++) { const x = nb.left + (nb.width - 2) * (k / 20) + 1, y = nb.top + dy; const t = document.elementFromPoint(x, y); if (t && t.classList.contains('th-dot')) bad.push([Math.round(dy), Math.round(x)]); }
               const top1 = document.elementFromPoint(nb.left + nb.width / 2, nb.top + 1); return { bad: bad.length, top: top1 && top1.id, h: Math.round(nb.height) }; })()""")
-            check("② %s: 「つぎへ」の上 34px から、上の縁までの帯に、点の当たりが、まったくない（直す前: 点が、ふさいでいた）" % label, band["bad"], 0)
+            check("② %s: 「つぎへ」の上 34px から、上の縁までの帯に、点の当たりが、全くない（直す前: 点が、ふさいでいた）" % label, band["bad"], 0)
             check("② %s: 「つぎへ」の上の縁を押すと、「つぎへ」に当たる" % label, band["top"], "th-next")
             ok("② %s: 「つぎへ」は、指で押しやすい高さ（40px 以上）" % label, band["h"] >= 40, band)
             # 「つぎへ」の上の縁を、指で押すと、押せない合図（理由）が出る。点には、当たらない（1枚目の課題が残っているカード）
@@ -174,18 +174,18 @@ def run_phone(port, w, h, label, portrait=True):
             # 上へ移した点も、指で押せる（もどる）
             p = jeval(ch, "(() => { const e = document.querySelectorAll('#theory .th-dot')[1]; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
             ch.tap(p[0], p[1]); time.sleep(0.5)
-            check("② %s: 上へ移した点（2つ目）を指で押すと、その1枚（2枚目）にもどれる" % label, jeval(ch, "__app.theory.index"), 1)
+            check("② %s: 上へ移した点（2つ目）を指で押すと、その1枚（2枚目）に戻れる" % label, jeval(ch, "__app.theory.index"), 1)
             dots_info = jeval(ch, "(() => { const d = [...document.querySelectorAll('#theory .th-dot')].map((e) => e.getBoundingClientRect()); const hdr = document.querySelector('#theory .th-head').getBoundingClientRect(); return { n: d.length, minGap: Math.round(Math.min(...d.slice(1).map((r, i) => r.left - d[i].right))), below: d.every((r) => r.top >= hdr.bottom - 1) }; })()")
             ok("② %s: 点（%d個）は、上の欄の下に並ぶ・となりの点と 8px 以上あいている（見た目の四角どうし）" % (label, dots_info["n"]), dots_info["below"] and dots_info["minGap"] >= 8, dots_info)
         # ---- ① 鍵盤を上に留める ----
         rows = scan_cards(ch)
         kbc = [r for r in rows if r["hasDock"]]
-        check("① %s: 鍵盤を留める 27枚 すべてで、鍵盤は、先頭の入れ物にある・図の中には残らない（c2-5 は、留めない）" % label, [len(kbc), [r["id"] for r in rows if r["keyInArt"] > 0 and r["id"] != "c2-5"]], [27, []])
+        check("① %s: 鍵盤を留める 27枚 全てで、鍵盤は、先頭の入れ物にある・図の中には残らない（c2-5 は、留めない）" % label, [len(kbc), [r["id"] for r in rows if r["keyInArt"] > 0 and r["id"] != "c2-5"]], [27, []])
         if portrait:
             sc = [r for r in kbc if r["scrolls"]]
             ok("① %s: スクロールするカード（%d枚）では、下までスクロールしても、鍵盤は、上に貼りついて、見えている" % (label, len(sc)), len(sc) >= 5 and all(r["pinned"] and r["kbVisible"] for r in sc), [r for r in sc if not (r["pinned"] and r["kbVisible"])][:3])
             worst = max(kbc, key=lambda r: r["dockH"] / max(1, r["bodyH"]))
-            ok("① %s: 留めた鍵盤は、本文の入れ物の 5割以下（いちばん大きいのは %s: %d / %d px）" % (label, worst["id"], worst["dockH"], worst["bodyH"]), all(r["dockH"] <= r["bodyH"] * 0.5 for r in kbc), [(r["id"], r["dockH"], r["bodyH"]) for r in kbc if r["dockH"] > r["bodyH"] * 0.5])
+            ok("① %s: 留めた鍵盤は、本文の入れ物の 5割以下（一番大きいのは %s: %d / %d px）" % (label, worst["id"], worst["dockH"], worst["bodyH"]), all(r["dockH"] <= r["bodyH"] * 0.5 for r in kbc), [(r["id"], r["dockH"], r["bodyH"]) for r in kbc if r["dockH"] > r["bodyH"] * 0.5])
             # 下までスクロールしたまま、指で鍵盤を押すと、音が鳴る
             ch.eval("__app.theory.start('c4', 2)"); time.sleep(0.5)
             ch.eval("document.querySelector('#theory .th-body').scrollTop = 9999"); time.sleep(0.3)
@@ -195,13 +195,13 @@ def run_phone(port, w, h, label, portrait=True):
             ok("① %s: 下までスクロールしたまま、指で鍵盤（E）を押すと、音が鳴る" % label, len(calls(ch)) == n0 + 1 and calls(ch)[-1] == [64], calls(ch)[n0:])
             # クイズに答えると（スクロールしたまま）、鍵盤は、見えたまま
             vis = jeval(ch, "(() => { const b = document.querySelector('#theory .th-body').getBoundingClientRect(), k = document.querySelector('#theory .th-dock .tk').getBoundingClientRect(); return k.top >= b.top - 1 && k.bottom <= b.bottom + 1; })()")
-            ok("① %s: 下の問題を見ているあいだも、鍵盤が、見えている" % label, vis)
+            ok("① %s: 下の問題を見ている間も、鍵盤が、見えている" % label, vis)
         else:
             ok("① %s（横持ち）: 鍵盤は、右の段の先頭。留めない（高さが足りない）" % label, all(r["pos"] == "static" for r in kbc), [(r["id"], r["pos"]) for r in kbc if r["pos"] != "static"][:3])
             where = jeval(ch, "(() => { const d = document.querySelector('#theory .th-dots'); return [d.parentElement.classList.contains('th-foot'), d.classList.contains('top')]; })()")
             check("② %s（横持ち）: 点は、下の欄の中（横一列）のまま" % label, where, [True, False])
             gap = jeval(ch, "(() => { const d = [...document.querySelectorAll('#theory .th-dot')].map((e) => e.getBoundingClientRect()); const nx = document.querySelector('#th-next').getBoundingClientRect(); const last = d[d.length - 1]; return Math.round(nx.left - last.right); })()")
-            ok("② %s（横持ち）: いちばん右の点から「つぎへ」まで、50px 以上はなれている（%dpx）" % (label, gap), gap >= 50, gap)
+            ok("② %s（横持ち）: 一番右の点から「つぎへ」まで、50px 以上離れている（%dpx）" % (label, gap), gap >= 50, gap)
         # ---- ③ 本文は 1文ずつ ----
         ch.eval("__app.theory.start('c4', 2)"); time.sleep(0.4)
         t3 = jeval(ch, """(() => { const p = document.querySelector('#theory .th-text'); const s = [...p.querySelectorAll(':scope > .s')];
@@ -230,7 +230,7 @@ def run_slides(port, w, h, label, portrait=True):
         units = jeval(ch, "(() => { const p = document.querySelector('#slides .sl-text'); const u = [...p.querySelectorAll(':scope > .l')]; const wt = (e) => Number(getComputedStyle(e).fontWeight); return { n: u.length, lead: u.filter((e) => e.classList.contains('lead')).length, first: u[0] && u[0].classList.contains('lead'), joined: u.map((e) => e.textContent).join('') === p.textContent, w0: wt(u[0]), w1: wt(u[1]) }; })()")
         ok("④ %s: スライドの本文は、1文ずつ分かれて（%d文）・先頭だけ要点・つなげると、もとの文と同じ" % (label, units["n"]), units["n"] >= 3 and units["lead"] == 1 and units["first"] and units["joined"], units)
         ok("④ %s: 先頭の1文は太く（%d）・あとの文は、それより細い（%d）" % (label, units["w0"], units["w1"]), units["w0"] >= 700 and units["w1"] < units["w0"], units)
-        ok("④ %s: t01 の1枚目の文は、ご指定のとおり（文字は、増えない・減らない）" % label, txt.startswith("Ⅴ7 は「早く家（Ⅰ）に帰りたい」ようなそわそわした響きです。そのあとに Ⅰ を置くと「ほっ」と安心します。これが『Ⅴ-Ⅰ終止』。曲の「おしまい」によく使われます。"), txt)
+        ok("④ %s: t01 の1枚目の文は、ご指定のとおり（文字は、増えない・減らない）" % label, txt.startswith("Ⅴ7 は「早く家（Ⅰ）に帰りたい」ようなそわそわした響きです。その後に Ⅰ を置くと「ほっ」と安心します。これが『Ⅴ-Ⅰ終止』。曲の「おしまい」によく使われます。"), txt)
         if portrait:
             where = jeval(ch, "(() => { const d = document.querySelector('#slides .sl-dots'); return [d.parentElement.classList.contains('sl-card'), d.classList.contains('top'), !!document.querySelector('#slides .sl-foot .sl-dots')]; })()")
             check("④ %s: スライドの点は、上の欄の下（カードの直下）にある。下の欄の中には、ない" % label, where, [True, True, False])
@@ -245,7 +245,7 @@ def run_slides(port, w, h, label, portrait=True):
             check("④ %s: 「つぎへ」の上の縁を指で押すと、つぎの1枚（2 / 4）に進む（点に当たって、飛ばない）" % label, jeval(ch, "document.querySelector('.sl-count').textContent"), "2 / 4")
             p = jeval(ch, "(() => { const e = document.querySelectorAll('#slides .sl-dot')[0]; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
             ch.tap(p[0], p[1]); time.sleep(0.5)
-            check("④ %s: 上へ移した点（1つ目）を指で押すと、1枚目にもどれる" % label, jeval(ch, "document.querySelector('.sl-count').textContent"), "1 / 4")
+            check("④ %s: 上へ移した点（1つ目）を指で押すと、1枚目に戻れる" % label, jeval(ch, "document.querySelector('.sl-count').textContent"), "1 / 4")
         else:
             where = jeval(ch, "(() => { const d = document.querySelector('#slides .sl-dots'); return [d.parentElement.classList.contains('sl-foot'), d.classList.contains('top')]; })()")
             check("④ %s（横持ち）: スライドの点は、下の欄の中（横一列）のまま" % label, where, [True, False])
@@ -255,7 +255,7 @@ def run_slides(port, w, h, label, portrait=True):
 
 
 def run_rotate(port):
-    """カードを開いたまま、縦 → 横 → 縦 に向きを変える: 点は、縦では上の欄の下・横では下の欄の中に、置きなおされる"""
+    """カードを開いたまま、縦 → 横 → 縦 に向きを変える: 点は、縦では上の欄の下・横では下の欄の中に、置き直される"""
     with ChromeSession(width=390, height=844, mobile=True, dpr=3, touch=True, ua=UA) as ch:
         open_game(ch, port, audio=False)
         time.sleep(0.6)
@@ -264,11 +264,11 @@ def run_rotate(port):
         check("向きを変える: はじめ（縦）は、上の欄の下", jeval(ch, where), "top")
         ch.cdp.call("Emulation.setDeviceMetricsOverride", {"width": 844, "height": 390, "deviceScaleFactor": 3, "mobile": True, "screenOrientation": {"type": "landscapePrimary", "angle": 90}})
         time.sleep(0.8)
-        check("向きを変える: 横にすると、下の欄の中にもどる", jeval(ch, where), "foot")
+        check("向きを変える: 横にすると、下の欄の中に戻る", jeval(ch, where), "foot")
         ch.cdp.call("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, "deviceScaleFactor": 3, "mobile": True, "screenOrientation": {"type": "portraitPrimary", "angle": 0}})
         time.sleep(0.8)
-        check("向きを変える: 縦にもどすと、また上の欄の下", jeval(ch, where), "top")
-        ok("向きを変えたあとも、点は1つだけ（ふえない）・押せる", jeval(ch, "document.querySelectorAll('#theory .th-dot').length") == 9)
+        check("向きを変える: 縦に戻すと、また上の欄の下", jeval(ch, where), "top")
+        ok("向きを変えた後も、点は1つだけ（ふえない）・押せる", jeval(ch, "document.querySelectorAll('#theory .th-dot').length") == 9)
         check("JS のエラーなし（向きを変える）", jeval(ch, "window.__errors"), [])
 
 

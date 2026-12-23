@@ -104,12 +104,12 @@ def scenario_split(ch):
     ch.eval("(() => { const G = __app.game, t = __app.table; G.place(3, t.byName('Ⅱm7').id); G.placeAt(3, 'R', t.byName('Ⅴ7').id); G.place(6, t.byName('Ⅳ').id); G.placeAt(6, 'L', t.byName('Ⅰ').id); })()"); time.sleep(0.6)
     check("分割: 置いた直後は、前半・後半とも、半分の幅（0.62）。分けていないマスは 1.34", [half_widths(ch), ch.eval("[__app.game.board[4], __app.game.split.filter((x) => x !== null && x !== undefined).length]")[1]], [[[0.62, 0.62], [0.62, 0.62]], 2])
     ch.eval("window.__cid = __app.chordStore.addCustom({ notes: [52, 56, 60, 62, 67] }).id"); time.sleep(0.6)
-    check("分割: 自作コードを足したあとも、前半は半分の幅のまま（報告の不具合: 正方形 1.34 にもどった）", half_widths(ch), [[0.62, 0.62], [0.62, 0.62]])
+    check("分割: 自作コードを足した後も、前半は半分の幅のまま（報告の不具合: 正方形 1.34 に戻った）", half_widths(ch), [[0.62, 0.62], [0.62, 0.62]])
     ch.eval("__app.game.place(0, __app.table.byName('Ⅰ').id)"); time.sleep(0.4)
     ch.eval("__app.chordStore.addCustom({ notes: [48, 55, 59, 64] })"); time.sleep(0.5)
-    check("分割: もう一つ足しても、分けていないマス（1番）の駒は、ふつうの幅 1.34・分けたマスは半分", ch.eval("""(() => { const g = (p) => { const b = p.group.userData.tile.geometry; b.computeBoundingBox(); return +(b.boundingBox.max.x - b.boundingBox.min.x).toFixed(2); }; return [g(__app.scene.pieces[0]), g(__app.scene.pieces[3]), g(__app.scene.pieces2[3])]; })()"""), [1.34, 0.62, 0.62])
+    check("分割: もう一つ足しても、分けていないマス（1番）の駒は、普通の幅 1.34・分けたマスは半分", ch.eval("""(() => { const g = (p) => { const b = p.group.userData.tile.geometry; b.computeBoundingBox(); return +(b.boundingBox.max.x - b.boundingBox.min.x).toFixed(2); }; return [g(__app.scene.pieces[0]), g(__app.scene.pieces[3]), g(__app.scene.pieces2[3])]; })()"""), [1.34, 0.62, 0.62])
     ch.eval("__app.chordStore.removeCustom(window.__cid)"); time.sleep(0.5)
-    check("分割: 自作コードを消したあとも、分けたマスの前半・後半は、半分の幅のまま", half_widths(ch), [[0.62, 0.62], [0.62, 0.62]])
+    check("分割: 自作コードを消した後も、分けたマスの前半・後半は、半分の幅のまま", half_widths(ch), [[0.62, 0.62], [0.62, 0.62]])
 
 
 def scenario_guide_board(ch, w, h, portrait):
@@ -130,9 +130,9 @@ def scenario_guide_board(ch, w, h, portrait):
     ch.eval("document.querySelector('#guide-toggle').click()"); time.sleep(0.6)
     g2 = json.loads(ch.eval("""JSON.stringify((() => { const pts = [0, 3, 4, 7].map((i) => __app.scene.slotToScreen(i, 0.4)); const tw = document.querySelector('#tray-wrap').getBoundingClientRect(), tb = document.querySelector('#topbar').getBoundingClientRect();
       return { open: document.body.classList.contains('guide-open'), xs: pts.map((p) => p.x), ys: pts.map((p) => p.y), trayTop: tw.top, topBottom: tb.bottom }; })())"""))
-    check("%s ガイドを閉じる: 盤は、上のバーとトレイのあいだに見える" % label, [g2["open"], min(g2["ys"]) > g2["topBottom"], max(g2["ys"]) < g2["trayTop"]], [False, True, True])
+    check("%s ガイドを閉じる: 盤は、上のバーとトレイの間に見える" % label, [g2["open"], min(g2["ys"]) > g2["topBottom"], max(g2["ys"]) < g2["trayTop"]], [False, True, True])
     if not portrait and w >= 800:
-        check("%s ガイドを閉じる（横）: 盤は、ほぼ画面のまん中にもどる" % label, abs((min(g2["xs"]) + max(g2["xs"])) / 2 - w / 2) < 40, True)
+        check("%s ガイドを閉じる（横）: 盤は、ほぼ画面のまん中に戻る" % label, abs((min(g2["xs"]) + max(g2["xs"])) / 2 - w / 2) < 40, True)
 
 
 def lab_row_xy(ch, midi, fx=0.5):
@@ -153,7 +153,7 @@ def scenario_lab_touch(ch):
     st0 = ch.eval("document.querySelector('.cl-scroll').scrollTop")
     ch.touch_drag(x, y + 90, x, y - 90, steps=14); time.sleep(0.7)
     check("編集画面（指）: 空いているところを縦になぞると、スクロールする（音は、置かれない）", ch.eval("[document.querySelector('.cl-scroll').scrollTop > %d + 30, __app.chordLab.s.notes.length]" % st0), [True, 5])
-    check("編集画面（指）: ふつうのモードでは、グリッドは、縦のスクロールを、指にゆずる（touch-action: pan-y）", ch.eval("getComputedStyle(document.querySelector('.cl-grid')).touchAction"), "pan-y")
+    check("編集画面（指）: 普通のモードでは、グリッドは、縦のスクロールを、指にゆずる（touch-action: pan-y）", ch.eval("getComputedStyle(document.querySelector('.cl-grid')).touchAction"), "pan-y")
     # ---- 範囲選択のモード ----
     ch.eval("document.querySelector('#cl-selmode').click()"); time.sleep(0.2)
     check("編集画面（指）: 「範囲選択」を入れると、グリッドの touch-action が none（なぞって、四角でかこめる）", [ch.eval("__app.chordLab.selecting"), ch.eval("getComputedStyle(document.querySelector('.cl-grid')).touchAction")], [True, "none"])
@@ -162,14 +162,14 @@ def scenario_lab_touch(ch):
     gl, gt, gw, rh = g
     x0, y0 = gl + 12, gt + (84 - 71) * rh + 1                       # 空き（音は、左右 6% のあきをあけて置かれる）。左はしから 12px 内側
     x1, y1 = gl + gw * 0.5, gt + (84 - 64) * rh + rh - 1
-    check("編集画面（指）: 四角のはじまりは、空きの場所（音の上ではない）", ch.eval("(() => { const e = document.elementFromPoint(%f, %f); return !!(e && e.closest('.cl-grid') && !e.closest('.cl-note')); })()" % (x0, y0)), True)
+    check("編集画面（指）: 四角の始まりは、空きの場所（音の上ではない）", ch.eval("(() => { const e = document.elementFromPoint(%f, %f); return !!(e && e.closest('.cl-grid') && !e.closest('.cl-note')); })()" % (x0, y0)), True)
     ch.touch_drag(x0, y0, x1, y1, steps=14); time.sleep(0.5)
     check("編集画面（指）: 四角でかこむと、ふれた3つの音（71・67・64）が選ばれる", ch.eval("JSON.stringify([...__app.chordLab.s.sel].sort((a, b) => a - b))"), "[64,67,71]")
-    check("編集画面（指）: かこんだあとも、音の数は、そのまま（置かれていない）", ch.eval("__app.chordLab.s.notes.length"), 5)
+    check("編集画面（指）: かこんだ後も、音の数は、そのまま（置かれていない）", ch.eval("__app.chordLab.s.notes.length"), 5)
     ch.eval("document.querySelector('#cl-del').click()"); time.sleep(0.3)
     check("編集画面（指）: 選んだ音を「消す」と、まとめて消える", ch.eval("JSON.stringify(__app.chordLab.s.notes)"), "[57,60]")
     ch.eval("document.querySelector('#cl-selmode').click()"); time.sleep(0.2)
-    check("編集画面（指）: 「範囲選択」を切ると、touch-action: pan-y にもどる", [ch.eval("__app.chordLab.selecting"), ch.eval("getComputedStyle(document.querySelector('.cl-grid')).touchAction")], [False, "pan-y"])
+    check("編集画面（指）: 「範囲選択」を切ると、touch-action: pan-y に戻る", [ch.eval("__app.chordLab.selecting"), ch.eval("getComputedStyle(document.querySelector('.cl-grid')).touchAction")], [False, "pan-y"])
     ch.eval("document.querySelector('#cl-close').click()"); time.sleep(0.4)
 
 
@@ -196,7 +196,7 @@ def scenario_studio_touch(ch):
     sl0 = ch.eval("__app.studio.el.scroll.scrollLeft")
     ch.touch_drag(x + 100, y, x - 100, y, steps=14); time.sleep(0.7)
     check("メロディの画面（指）: 空いているところを横になぞると、スクロールする（音は、置かれない）", ch.eval("[__app.studio.el.scroll.scrollLeft > %d + 30, __app.studio.doc.count]" % sl0), [True, 3])
-    check("メロディの画面（指）: ふつうのモードでは、グリッドは、なぞりを指にゆずる（touch-action: pan-x pan-y）", ch.eval("getComputedStyle(document.querySelector('.ms-grid')).touchAction"), "pan-x pan-y")
+    check("メロディの画面（指）: 普通のモードでは、グリッドは、なぞりを指にゆずる（touch-action: pan-x pan-y）", ch.eval("getComputedStyle(document.querySelector('.ms-grid')).touchAction"), "pan-x pan-y")
     # ---- 空きのタップ = 音を置く ----
     x, y, hit = studio_view(ch, 48, 70)
     ch.tap(x, y); time.sleep(0.4)
@@ -210,7 +210,7 @@ def scenario_studio_touch(ch):
     x0, y0 = vis + 16, gt + (96 - 66) * rh + 1                      # 空き（見えている左はし = 鍵盤の列のとなりから 16px 内側。8マス目より左・62 と 64 の上）
     x1, y1 = gl + 20 * cw, gt + (96 - 61) * rh - 1                  # 62 と 64 をかこむ（67 は、かこまない）
     hit0 = ch.eval("(() => { const e = document.elementFromPoint(%f, %f); return !!(e && e.closest('.ms-grid') && !e.closest('.ms-note')); })()" % (x0, y0))
-    check("メロディの画面（指）: 四角のはじまりは、空きの場所（音の上ではない）", hit0, True)
+    check("メロディの画面（指）: 四角の始まりは、空きの場所（音の上ではない）", hit0, True)
     ch.touch_drag(x0, y0, x1, y1, steps=14); time.sleep(0.5)
     ids = ch.eval("JSON.stringify([...__app.studio.sel].map((id) => __app.studio.doc.item(id).m).sort((a, b) => a - b))")
     check("メロディの画面（指）: 四角でかこむと、ふれた2つの音（62・64）が選ばれる。音は増えない", [ids, ch.eval("__app.studio.doc.count")], ["[62,64]", 3])

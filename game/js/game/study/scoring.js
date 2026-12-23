@@ -3,7 +3,7 @@
 //   ・伸び: 規格化ゲイン g = (事後 − 事前) ÷ (満点 − 事前)。事前が満点なら、g は出さない（素点の差を見る）。個人の成長カードは、素点を主に出す
 //   ・実技（メロディにコードをつける）: メロディに「合った場所」の数（0〜8。◎ か ○ の場所）+ つながりが自然な場所の数。ゲームの点（技・ジャッジ）は使わない。数えかたは game/study/practical.js
 //       （2026-12-23: 「合った場所」を、「メロディの音が、和音の構成音になっている場所」の数え方に変えた。以前の数え方は、ゲームの採点（テンション・経過音を広く認める）で、でたらめに置いても 6.7/8 合った。metric = 'tones-v2'）
-//   ・実技（コード進行をつくる）: 4つの条件のうち、満たした数（0〜4）。条件は game/study/build.js
+//   ・実技（コード進行を作る）: ゲームの採点（技・ジャッジ）の得点。game/study/build.js
 //   ・自由につくる時間: 記録だけ（得点の最高・置いた回数・見つけた技の数）。伸びの測定には使わない
 //   ・級: 事後（と事前）のテストの点から出す。しきい値は、パイロットの点数を見て決めて固定する（それまでの仮の値）
 import { setItems, midItems, BANK_VERSION, RANGE, LEVELS } from './items.js';
@@ -48,7 +48,7 @@ export function levelOf(correct, total = 12) {
 export const levelName = (g) => (g ? `${g}級` : '—');
 // 級のひとこと（結果の画面）
 export const GRADE_TEXT = {
-  6: 'ここから音楽理論を学びはじめるところです。',
+  6: 'ここから音楽理論を学び始めるところです。',
   5: '音の名前や音程の入口が分かっています。',
   4: '音程やスケールが分かってきています。',
   3: 'スケールとダイアトニックコードまで分かっています。',
@@ -96,7 +96,7 @@ export function summarize(state) {
     byLevel: LEVELS.map((L, k) => ({ no: L.no, name: L.name, short: L.short, taught: L.taught, pre: preMap[k], post: postMap[k] })),
     level: { pre: have(pre) ? levelOf(pre.correct, pre.total) : null, post: have(post) ? levelOf(post.correct, post.total) : null },
     practical: { pre: prac.pre || null, post: prac.post || null, fitPre: f(prac.pre), fitPost: f(prac.post), delta: prac.pre && prac.post ? fitOf(prac.post) - fitOf(prac.pre) : null },
-    build: { pre: bd.pre || null, post: bd.post || null, scorePre: bscore(bd.pre), scorePost: bscore(bd.post), of: 4, delta: bscore(bd.pre) !== null && bscore(bd.post) !== null ? bscore(bd.post) - bscore(bd.pre) : null },
+    build: { pre: bd.pre || null, post: bd.post || null, scorePre: bscore(bd.pre), scorePost: bscore(bd.post), delta: bscore(bd.pre) !== null && bscore(bd.post) !== null ? bscore(bd.post) - bscore(bd.pre) : null },
     compose: state.compose || null,
     mt: mt.total, mtParts: mt.parts, experience: experienceAxis(bg), theory: theoryAxis(bg, preC), group: groupOf(bg, preC), preThreshold: PRE_THRESHOLD,
     self: { pre: self(bg), post: self(sv.selfpost) },

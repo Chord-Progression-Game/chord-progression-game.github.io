@@ -173,7 +173,7 @@ def scenario_cloud(ch, port, mock, tmp):
     ok("④ 失敗中は、印が「送れていない」になる", wait(ch, "document.querySelector('#rec-badge .sv').textContent.includes('送れていない')", 8), ch.eval("document.querySelector('#rec-badge .sv').textContent"))
     ok("④ つながったら、追いつく（送れていない 0）", wait(ch, "__app.recorder._undelivered() === 0 && !__app.recorder.inflight", 15))
     # 同じかたまりの送り直しは、ルールで許される・違う中身は、ことわられる（ページから、本物の fetch で）
-    same = ch.eval("(async () => { const s = __app.recorder.sid, base = __app.recorder.cloud.base; const v = %s; const a = await fetch(base + '/' + s + '/c000000.json', { method: 'PUT', body: JSON.stringify(v) }); const b = await fetch(base + '/' + s + '/c000000.json', { method: 'PUT', body: JSON.stringify('ちがう中身') }); return [a.status, b.status].join(','); })()" % json.dumps((sids(mock).get(sid) or {}).get("c000000", "")))
+    same = ch.eval("(async () => { const s = __app.recorder.sid, base = __app.recorder.cloud.base; const v = %s; const a = await fetch(base + '/' + s + '/c000000.json', { method: 'PUT', body: JSON.stringify(v) }); const b = await fetch(base + '/' + s + '/c000000.json', { method: 'PUT', body: JSON.stringify('違う中身') }); return [a.status, b.status].join(','); })()" % json.dumps((sids(mock).get(sid) or {}).get("c000000", "")))
     check("④ 同じ中身の送り直しは 200・違う中身は 401", same, "200,401")
     # ⑤ 終わる
     finish(ch)

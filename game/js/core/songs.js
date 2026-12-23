@@ -34,7 +34,7 @@ export const SONGS = {
     { t: '瞳をとじて', a: '平井堅', yt: 'EqVoCfSwfUY', src: 'rag' },
     { t: '愛のままにわがままに 僕は君だけを傷つけない', a: 'B\'z', src: 'rag' },
     { t: '怪物', a: 'YOASOBI', src: 'rag' },
-    { t: 'I LOVE...', a: 'Official髭男dism', part: 'サビの頭', note: 'Ⅲm7 と Ⅵm7 のあいだに Ⅴ♯dim7 を足した形', yt: 'bt8wNQJaKAk', src: 'utaten' },
+    { t: 'I LOVE...', a: 'Official髭男dism', part: 'サビの頭', note: 'Ⅲm7 と Ⅵm7 の間に Ⅴ♯dim7 を足した形', yt: 'bt8wNQJaKAk', src: 'utaten' },
     { t: '桜華爛漫', a: 'KEYTALK', part: 'サビ', src: 'utaten' },
     { t: '君はロックを聴かない', a: 'あいみょん', src: 'utaten' },
   ],
@@ -106,7 +106,7 @@ export const SONGS = {
   blues8: [
     { t: 'Key to the Highway', a: 'Big Bill Broonzy', note: 'Ⅰ7→Ⅴ7→Ⅳ7→Ⅳ7→Ⅰ7→Ⅴ7→Ⅰ7→Ⅴ7 の8小節ブルース（盤の並びと同じ）', src: 'wiki', en: true },
     { t: 'Slow Down', a: 'J. B. Lenoir', note: '同じ並びの8小節ブルース', src: 'wiki', en: true },
-    { t: 'Worried Life Blues', a: 'Big Maceo', note: '1941年。「いちばん一般的な8小節ブルース」と紹介（Ⅴ が5小節目に来る別の形）', src: 'wiki', en: true },
+    { t: 'Worried Life Blues', a: 'Big Maceo', note: '1941年。「一番一般的な8小節ブルース」と紹介（Ⅴ が5小節目に来る別の形）', src: 'wiki', en: true },
   ],
   iv_v_vi: [
     { t: '打上花火', a: 'DAOKO × 米津玄師', note: 'Ⅳ→Ⅴ→Ⅵm→Ⅰ（4561進行）。Ⅳ→Ⅴ→Ⅵm の部分が、この進行', yt: '-tKVN2mAKRI', src: 'rag' },
@@ -115,10 +115,10 @@ export const SONGS = {
     { t: 'Confirmation', a: 'チャーリー・パーカー', note: '1945年。ビバップの名曲。ドミナントが連なる「Bird changes」の代表', src: 'wiki', en: true },
   ],
   cliche: [
-    { t: 'My Funny Valentine', a: 'Rodgers & Hart', part: 'はじまり。Am → AmM7 → Am7 → Am6', note: 'マイナー・クリシェの代表。ほかに、この名前でも呼ばれる', src: 'tjps', en: true },
+    { t: 'My Funny Valentine', a: 'Rodgers & Hart', part: '始まり。Am → AmM7 → Am7 → Am6', note: 'マイナー・クリシェの代表。ほかに、この名前でも呼ばれる', src: 'tjps', en: true },
     { t: 'Michelle', a: 'The Beatles', note: 'Am → AmM7 → Am7 → D7（Ⅵm → ⅥmM7 → Ⅵm7 → Ⅱ7 の形）と紹介されている。資料によって、長調のクリシェ（Something など）に入れるものもある', src: 'gctb', en: true },
     { t: 'Time in a Bottle', a: 'Jim Croce', src: 'gctb', en: true },
-    { t: 'Stairway to Heaven', a: 'Led Zeppelin', part: 'はじまり', src: 'gctb', en: true },
+    { t: 'Stairway to Heaven', a: 'Led Zeppelin', part: '始まり', src: 'gctb', en: true },
   ],
   'weak_motion|カノン進行': [
     { t: '負けないで', a: 'ZARD', yt: '_4DJkOUU648', src: 'rag' },
