@@ -188,7 +188,7 @@ export class StudyScreens {
       return h('div', { class: 'st-ill compose' }, h('div', { class: 'st-illart' }, b), this.composeMock(), h('p', { class: 'st-note ctr' }, '技が決まると点が入ります（見本）'));
     }
     if (name === 'theory') {
-      const k = art({ kind: 'keys', hi: [0, 4, 7], labels: true, caption: '鍵盤をさわって、音を聴きながら学びます' });
+      const k = art({ kind: 'keys', hi: [0, 4, 7], labels: true, caption: '鍵盤を押して、音を聴きながら学びます' });
       return h('div', { class: 'st-ill theory' }, h('div', { class: 'st-illart' }, k));
     }
     if (name === 'tutorial') {
@@ -416,7 +416,7 @@ export class StudyScreens {
     const fit = fitOf(rec), of = typeof rec.fitOf === 'number' ? rec.fitOf : (rec.notedSteps || 8);
     const hasNat = typeof rec.natural === 'number' && typeof rec.naturalOf === 'number';
     const strip = h('div', { class: 'st-pstrip', role: 'list', 'aria-label': '1〜8番の結果' }, ...(rec.board || []).map((name, k) => { const v = (rec.verdicts || [])[k] || 'none'; return h('div', { class: `st-pcol v-${VCLASS[v] || 'none'}`, role: 'listitem', dataset: { slot: String(k + 1) } }, h('i', {}, String(k + 1)), h('b', {}, name), h('span', { class: 'mk' }, VMARK[v] || '—')); }));
-    const legend = h('p', { class: 'st-legend' }, ...PRAC_RESULT.legend.map(([v, g, t]) => h('span', {}, h('span', { class: `st-mk v-${v}` }, g), t)));
+    const legend = h('p', { class: 'st-legend rows' }, ...PRAC_RESULT.legend.map(([v, g, t]) => h('span', { dataset: { v } }, h('span', { class: `st-mk v-${v}` }, g), t)));
     const bf = before ? fitOf(before) : null;
     const big = h('div', { class: 'st-scores one' }, h('div', { class: 'st-score post' }, h('small', {}, PRAC_RESULT.big), h('b', {}, String(fit)), h('span', {}, `/ ${of}`)),
       hasNat ? h('div', { class: 'st-score' }, h('small', {}, PRAC_RESULT.linkBig), h('b', {}, String(rec.natural)), h('span', {}, `/ ${rec.naturalOf}`)) : null);
@@ -424,7 +424,7 @@ export class StudyScreens {
       hasNat && typeof before.natural === 'number' ? cmpLine(`${PRAC_RESULT.linkBig}（${PRAC_RESULT.before} → ${PRAC_RESULT.now}）`, `${before.natural} → ${rec.natural}`, deltaOf(before.natural, rec.natural), rec.natural - before.natural > 0) : null) : null;
     return this.frame({
       wide: true, cls: 'pracresult',
-      body: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, T.lead), big, cmp, strip, legend, h('p', { class: 'st-note' }, PRAC_RESULT.help), hasNat ? h('p', { class: 'st-note' }, PRAC_RESULT.helpLink) : null, T.note ? h('p', { class: 'st-note' }, T.note) : null],
+      body: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, T.lead), big, cmp, strip, legend, ...paras(PRAC_RESULT.help, 'st-note'), hasNat ? h('p', { class: 'st-note' }, PRAC_RESULT.helpLink) : null, T.note ? h('p', { class: 'st-note' }, T.note) : null],
       actions: [{ label: PRAC_RESULT.next, primary: true, id: 'st-next', onClick: () => onNext() }],
     });
   }
@@ -467,7 +467,7 @@ export class StudyScreens {
     const T = RESULT_TEXT;
     const have = s.pre.answered > 0 && s.post.answered > 0;
     const diff = s.diff;
-    const gainText = !have ? '' : diff > 0 ? '問 増えました' : diff === 0 ? '同じでした' : '問 へりました（問題が違うので、ゆれもあります）';
+    const gainText = !have ? '' : diff > 0 ? '問 増えました' : diff === 0 ? '同じでした' : '問 減りました（学ぶ前とは別の問題なので、難しさが違うこともあります）';
     const scores = h('div', { class: 'st-scores' },
       h('div', { class: 'st-score' }, h('small', {}, '学ぶ前'), h('b', {}, String(s.pre.correct)), h('span', {}, `/ ${s.pre.total}問`)),
       h('div', { class: 'st-arrow', 'aria-hidden': 'true' }, '→'),

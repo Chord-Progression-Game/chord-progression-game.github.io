@@ -317,6 +317,10 @@ body.study-blind #pause [data-act="howto"] { display: none; }                   
 .st-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0; font-size: max(0.85rem, 12px); color: var(--dim); align-items: center; }
 .st-legend > span { display: inline-flex; align-items: center; }
 .st-legend .st-mk { width: 1.4rem; height: 1.4rem; margin: 0 0.3rem 0 0; font-size: 0.8rem; }
+/* 説明の長い凡例（メロディの結果の ◎ ○ △ ×）は、1行に1つ。記号の円は、1行目にそろえる */
+.st-legend.rows { flex-direction: column; align-items: flex-start; gap: 0.45rem; color: var(--text); font-size: max(0.92rem, 13px); line-height: 1.5; }
+.st-legend.rows > span { align-items: flex-start; }
+.st-legend.rows .st-mk { flex: none; margin: 0.05rem 0.55rem 0 0; }
 .st-cmp { display: grid; gap: 0.3rem; padding: 0.6rem 0.9rem; border: 1px solid var(--accent); border-radius: var(--r); }
 .st-cmpline { display: flex; align-items: baseline; gap: 0.3rem 0.9rem; flex-wrap: wrap; }
 .st-cmpline > span { color: var(--dim); font-weight: 700; min-width: 8rem; font-size: 0.95rem; }

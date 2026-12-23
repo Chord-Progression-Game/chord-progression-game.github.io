@@ -18,7 +18,7 @@ import { practicalStage, judgePractical, PRACTICAL_PIECES, PRACTICAL_BPM, METRIC
 import { buildStage, judgeBuild, BUILD_BPM } from '../js/game/study/build.js';
 import { MELODY_STAGES } from '../js/game/melodies.js';
 import { composeStage } from '../js/game/study/controller.js';
-import { stepSegments } from '../js/core/melody.js';
+import { stepSegments, judgeMelody } from '../js/core/melody.js';
 import { mulberry32 } from '../js/game/study/items.js';
 
 const fakeStorage = () => { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; }, m }; };
@@ -299,6 +299,52 @@ export async function run(t) {
     t.ok('2つのメロディの運まかせの平均の差は 1 か所以下（難しさが、ほぼ同じ）', Math.abs(mean.m01 - mean.m02) <= 1);
   }
 
+  // ============ 実技の結果の凡例（◎ ○ △ ×）は、ほんとうの判定と、同じことを言っているか（2026-12-23）============
+  //   ご指摘「『長い音が和音の中』の意味が分からない。なぜ ○ なのか」の原因: 採点を、前の数え方（judge-v1）に戻したとき、凡例の文だけが、厳しい数え方の言い方のまま残っていた（△ も、凡例になかった）。
+  //   文と判定が、また、ずれないように、判定のほうから確かめる: 記号ごとに「凡例の言っていることが、そのステップで成り立つか」を、無作為な盤・無作為なメロディで、数千回調べる
+  {
+    const table = new ChordTable(await (await fetch('../data/chords.json')).json());
+    const idOf = (n) => table.byName(n).id;
+    const legend = TEXTS.PRAC_RESULT.legend;
+    t.eq('凡例は ◎ ○ △ × の 4つ（この順。画面の8つの列に出る記号と同じ）', legend.map(([v, g]) => `${v}${g}`), ['perfect◎', 'good○', 'mixed△', 'bad×']);
+    t.ok('凡例の文は、短い（30文字以下）', legend.every(([, , x]) => x.length <= 30), legend.map(([, , x]) => x.length).join());
+    const rnd = mulberry32(20261225);
+    const pick = (a) => a[Math.floor(rnd() * a.length)];
+    // 無作為なメロディ: 1〜8マス（16分音符 1〜8個ぶん）の音を、1周ぶん、つなげる（ステップの境をまたぐ音も出る）
+    const randomMelody = () => {
+      const notes = []; let slot = 0;
+      while (slot < 64) { const len = Math.min(pick([1, 1, 2, 2, 3, 4, 4, 6, 8]), 64 - slot); notes.push([slot, len, 60 + Math.floor(rnd() * 12)]); slot += len + (rnd() < 0.15 ? pick([1, 2, 4]) : 0); }
+      return { notes };
+    };
+    const melodies = [practicalStage('m01').melody, practicalStage('m02').melody];
+    for (let n = 0; n < 40; n++) melodies.push(randomMelody());
+    const pool = PRACTICAL_PIECES.map(idOf);
+    const seen = { color: 0, perfect: 0, good: 0, mixed: 0, bad: 0 }, bad = [];
+    let steps = 0;
+    for (const mel of melodies) {
+      for (let n = 0; n < 30; n++) {
+        const board = Array.from({ length: 8 }, () => pick(pool));
+        const res = judgeMelody(board, mel, table);
+        for (const st of res.steps) {
+          if (!st.hasNotes || st.verdict === 'missing') continue;
+          steps++; seen[st.verdict]++;
+          const neg = st.items.filter((i) => i.kind === 'avoid' || i.kind === 'unstable');               // 合わない音（ぶつかる・不安定）
+          const noteOf = (i) => mel.notes[i.index];
+          const longOrHead = (i) => { const [start, len] = noteOf(i); return len >= 3 || start % 4 === 0; };   // 凡例の「長い音や拍の頭の音」
+          const where = `${st.chord} ${st.brief}`;
+          if (st.verdict === 'perfect' || st.verdict === 'color') { if (!(neg.length === 0 && st.score >= 0.8)) bad.push(`◎ なのに、合わない音がある・または 8割に届かない: ${where}`); }
+          else if (st.verdict === 'good') { if (!(neg.length === 0 && st.items.every((i) => i.kind === 'chord' || i.kind === 'tension' || (i.kind === 'passing' && !longOrHead(i))))) bad.push(`○ なのに、短く通りすぎる音のほかに、合わない音がある: ${where}`); }
+          else if (st.verdict === 'mixed') { if (!(neg.length > 0 && neg.every(longOrHead) && st.score >= 0.3)) bad.push(`△ の言い方（長い音や拍の頭の音に合わない音が少し）と合わない: ${where}`); }
+          else if (st.verdict === 'bad') { if (!(neg.length > 0 && neg.every(longOrHead) && st.score < 0.3)) bad.push(`× の言い方（長い音や拍の頭の音に合わない音が多い）と合わない: ${where}`); }
+          else bad.push(`凡例にない記号: ${st.verdict}`);
+        }
+      }
+    }
+    t.log(`凡例と判定の照らし合わせ: ${steps} ステップ（◎ ${seen.color + seen.perfect}・○ ${seen.good}・△ ${seen.mixed}・× ${seen.bad}）`);
+    t.eq(`凡例の言っていることが、判定と食いちがう所（${steps} ステップを調べた）`, bad.slice(0, 5), []);
+    t.ok('調べた中に、◎・○・△・× が、どれも出ている（調べ方が空振りでない）', seen.color + seen.perfect > 0 && seen.good > 0 && seen.mixed > 0 && seen.bad > 0);
+  }
+
   // ============ 実技 2: コード進行を作る（2026-12-23 の作りなおし。条件をやめて、自由に作る・ゲームの得点で採点）============
   {
     const table = new ChordTable(await (await fetch('../data/chords.json')).json());
@@ -367,7 +413,9 @@ export async function run(t) {
     t.ok('途中でやめる仕方: 3つの手順（閉じる・同じリンクを開く・前の続きから始める）・同じ端末で', TEXTS.PAUSE_NOTICE.steps.length === 3 && /前の続きから始める/.test(TEXTS.PAUSE_NOTICE.steps[2]) && /同じ端末/.test(TEXTS.PAUSE_NOTICE.notes[0]));
     t.ok('再開の文に、今の段階の名前が入る・「前の続きから始める」', TEXTS.RESUME.para('12月23日 10:00', '質問').includes('質問') && TEXTS.RESUME.cont === '前の続きから始める' && Object.keys(TEXTS.PHASE_LABEL).sort().join() === [...PHASES].sort().join());
     t.ok('テストの結果の文: 事前も、答え合わせを出す（2026-12-23 のご了承）・級のピラミッド: 1級が一番上（最高）', /答え合わせ/.test(TEXTS.TEST_RESULT.pre.note) && TEXTS.TEST_RESULT.reviewTitle === '答え合わせ' && /1級が一番上（最高）/.test(TEXTS.TEST_RESULT.pyramidCaption) && TEXTS.TEST_RESULT.pyramidTop === '最高');
-    t.ok('実技の結果の文: 「合った場所」の説明（◎ か ○・構成音）・× の説明・つながりの説明', /◎ か ○/.test(TEXTS.PRAC_RESULT.help) && /構成音/.test(TEXTS.PRAC_RESULT.help) && /×/.test(TEXTS.PRAC_RESULT.help) && /つながり/.test(TEXTS.PRAC_RESULT.helpLink) && TEXTS.PRAC_RESULT.big === 'メロディに合った場所');
+    t.ok('実技の結果の文: 「合っている」とは何か（コードの音の例・ぶつかる）・重く見る音（長い音・拍の頭）・短い音は △ ×にしない・◎ と ○ の数 = 合った場所', (() => { const h = TEXTS.PRAC_RESULT.help; const s = Array.isArray(h) ? h.join('') : ''; return h.length === 3 && /ド・ミ・ソ/.test(s) && /ぶつかっ/.test(s) && /長い音や拍の頭の音/.test(s) && /△ や × にはしません/.test(s) && /◎ と ○/.test(s) && TEXTS.PRAC_RESULT.big === 'メロディに合った場所'; })());
+    t.ok('実技の結果の文: 使われなくなった「つながり」の説明は、残してあるだけ（見出しは「メロディに合った場所」）', /つながり/.test(TEXTS.PRAC_RESULT.helpLink));
+    t.ok('結果の文に、古い数え方の言い方が残っていない（「4つの条件」「条件のうち」「和音の中」「コードの中」）', !/4つの条件|条件のうち|和音の中|コードの中/.test(JSON.stringify(TEXTS)), (JSON.stringify(TEXTS).match(/.{0,12}(4つの条件|条件のうち|和音の中|コードの中).{0,12}/) || [''])[0]);
     t.ok('コード進行を作る結果の文: 得点・見つけた技・あなたの進行（条件・答えの一例は、ない）', TEXTS.BUILD_RESULT.big === '得点' && TEXTS.BUILD_RESULT.unit === '点' && TEXTS.BUILD_RESULT.techsHead === '見つけた技' && TEXTS.BUILD_RESULT.exampleHead === undefined && /同じ課題をもう一度/.test(TEXTS.BUILD_RESULT.pre.note));
     t.ok('記録の送り先の文: 自動で送られる・合言葉がない・設定', /自動で送られます/.test(TEXTS.REC_STATUS.cloud) && /合言葉/.test(TEXTS.REC_STATUS.file) && TEXTS.REC_STATUS.keyBtn === '設定する');
   }
