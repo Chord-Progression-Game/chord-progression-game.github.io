@@ -132,3 +132,9 @@ URL に `?rec=...` を付けたときだけ動く。**ふだんの遊びでは�
 - 事前アンケートの質問の版 `s3-2026-12-23`（最初の2問が肯定の文）。分析は、版を見て、古い版（s1・s2）の 2問だけ、点を反転する
 - 段階は 17（`pre_prac` → `pre_test` → `learn_theory` → `mid` → `pre_build` → `learn_tutorial` → `free_compose` → `selfpost` → `post_prac` → `post_test` → `post_build` → `post_survey` → `result` → `free` → `end`）。`FLOW_VERSION` = 4（前の版の保存は、読まない）
 - 分析の CSV に、段階ごとの時間 `min_<段階>` の列を足した（パイロットで、所要時間を測るため）。コード進行を作る課題の列は `build_pre`・`build_post`（得点）・`build_kinds_pre`・`build_kinds_post`（技の種類の数）
+
+## 操作の練習（2026-12-23 の 5回目。ご決定: 課題「コード進行を作る」の位置は 案 C）で増えた記録
+- `study_ops_start`（操作の練習を始めた。事前テストの前。駒を置く 3回・動かす 1回・外す 1回で終わり）・`study_ops`（終えた。`complete` = 1 なら「できた！ つぎへ」・0 なら「練習をここで終わる」/ `ms` = かかった時間 / `place`・`move`・`remove` = それぞれ数えた回数（必要な回数をこえると、増える）/ `firstPlace`・`firstMove`・`firstRemove` = それぞれ、はじめてできた時刻（練習のはじめから、ミリ秒。できなかったら null））。**点・技・ヒントは出さない画面なので、盤の記録（`board` など）は、ふだんどおり残るが、得点は残らない**
+- 段階は 18（`bg` の次に `pre_ops`。`study_phase` の行に出る）。`FLOW_VERSION` = 4 のまま（前の保存も、続きから始められる）
+- 分析（`analyze_study.py`）: CSV に `ops_complete`・`ops_sec`・`ops_place`・`ops_move`・`ops_remove`・`min_pre_ops` の列・報告に「操作の練習」の節。前の版の記録（`study_ops` なし）も読める
+- 使い道: **事前テストの点が低い人が、操作でつまずいていなかったか**を見る目安（練習の時間が長い・回数が多い・途中でやめた、など）。伸びの測定には使わない

@@ -347,7 +347,7 @@ async function main() {
     scene.setAnalysis([...result.instances, ...(result.oddities || [])]);         // 「？」（小節の頭の Ⅴ）も、駒を囲んで出す
     hud.setAnalysis(result);
     if (game.mode === 'melody' && result.melody) { melodyView.update(result.melody); melodyView.setDoneEnabled(app.study && app.study.blind ? game.board.every((x) => x !== null) : game.board.some((x) => x !== null)); }          // 調査の実技は、8つ全部に和音を置いてから
-    if (game.mode === 'build') buildView.setCount(game.board.filter((x) => x !== null).length);          // 調査の課題「コード進行をつくる」: 置いた駒の数（8つそろったら「できた！ つぎへ」）
+    if (game.mode === 'build' && !(game.stage && game.stage.ops)) buildView.setCount(game.board.filter((x) => x !== null).length);          // 調査の課題「コード進行をつくる」: 置いた駒の数（8つそろったら「できた！ つぎへ」）
     if (game.mode === 'free' && app.state === 'play') { const prevBest = save.best.free || 0; if (result.score.total > prevBest) { save.best.free = result.score.total; writeSave(save); hud.el.best.textContent = `ベスト ${save.best.free}`; } }
     if (game.mode === 'tutorial') hud.setGoalDone(game.cleared || game.goalMet());
     fxAfter(result);
@@ -682,7 +682,7 @@ async function main() {
   function hideClearBar() { $('#clear-bar').classList.add('hidden'); app.clearBarStage = null; app.clearBarKind = null; }
 
   // 調査モードの課題「コード進行をつくる」: 「できた！ つぎへ」（complete = true）・「むずかしいので この課題を終わる」（false）。調査の進行役が受けとる
-  function finishBuild(complete) { if (app.study && app.study.building) app.study.buildSubmit(complete); }
+  function finishBuild(complete) { if (!app.study) return; if (app.study.building) app.study.buildSubmit(complete); else if (app.study.ops) app.study.opsSubmit(complete); }          // 調査の「操作の練習」も、同じ帯のボタン（できた！ つぎへ・練習をここで終わる）
 
   // メロディのステージ: 「採点する」を押したあと。コード進行の点 + メロディとの相性の点 + ステップごとの結果
   function finishMelody() {
@@ -1357,6 +1357,7 @@ async function main() {
       host: {
         showBase: showStudyBase,
         startStage: (st, m) => startStage(st, m),
+        opsProgress: (snap) => buildView.setOps(snap),          // 操作の練習: 3つの手順の進み具合を、上の帯に出す
         caption: (t) => { const el = document.querySelector('#stage-no'); if (el && t) el.textContent = t; },          // 左上の小さな見出し（「STAGE 02」の場所）を、調査の「いまどこか」にする
         openTheory: (o) => theory.openGuided(o),
         art: (spec) => buildArt(spec, { table, icons: app.poseIcons || {}, poseFor: poseForChord, play: (notes) => { if (app.engine && !app.muted) app.engine.auditionNotes(notes, { duration: 0.9 }); } }),          // 説明のページの図（ゲームの駒と同じ見た目の盤・駒・鍵盤）

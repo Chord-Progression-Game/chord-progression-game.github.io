@@ -31,7 +31,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "game_lab"))
 from chrome_driver import ChromeSession, chrome_available  # noqa: E402
-from game_driver import serve, center, click, drag_piece_to_slot  # noqa: E402
+from game_driver import serve, center, click, drag_piece_to_slot, slot_xy, move_board_piece  # noqa: E402
 from mock_firebase import MockFirebase  # noqa: E402
 import rec_cloud  # noqa: E402
 import rhythm_server  # noqa: E402
@@ -161,6 +161,45 @@ def run_quiz(ch, plan, tap=False, keys=False):
         time.sleep(0.15)
 
 
+def tray_xy(ch):
+    """駒の一覧（下のトレイ）の真ん中。盤の駒を、ここへ落とすと「外す」（盤の外）"""
+    c = center(ch, "#tray-wrap") or center(ch, "#tray")
+    return c
+
+
+def ops_snapshot(ch):
+    return jeval(ch, "(() => { const o = __app.study.ops; return o ? o.tracker.snapshot() : null; })()")
+
+
+def do_ops(ch, tap=False):
+    """操作の練習（pre_ops）を、本物のマウス（tap=True なら指）で、置く 3つ・動かす 1回・外す 1回して、「できた！ つぎへ」を押す。案内の「始める」を押したあとから"""
+    until(lambda: ch.eval("__app.state") == "play" and ch.eval("!!__app.study.ops"))
+    time.sleep(0.6)
+    if tap:
+        for k, n in enumerate(["Ⅰ", "Ⅳ", "Ⅴ"]):
+            cid = ch.eval("__app.table.byName(%r).id" % n)
+            ttap(ch, '.pc[data-id="%d"]' % cid)                       # 駒を選ぶ
+            x, y = slot_xy(ch, k)
+            ch.tap(x, y)                                             # 盤のマスをタップして置く
+            time.sleep(0.25)
+        x0, y0 = slot_xy(ch, 0)
+        x1, y1 = slot_xy(ch, 5)
+        ch.touch_drag(x0, y0, x1, y1)
+        time.sleep(0.3)
+        x0, y0 = slot_xy(ch, 5)
+        tx, ty = tray_xy(ch)
+        ch.touch_drag(x0, y0, tx, ty)
+    else:
+        for k, n in enumerate(["Ⅰ", "Ⅳ", "Ⅴ"]):
+            drag_piece_to_slot(ch, n, k)
+            time.sleep(0.15)
+        move_board_piece(ch, 0, slot_xy(ch, 5))
+        time.sleep(0.3)
+        move_board_piece(ch, 5, tray_xy(ch))
+    until(lambda: ops_snapshot(ch)["done"], timeout=6)
+    (ttap if tap else mclick)(ch, "#btn-build-done")
+
+
 def place_all(ch, names=("Ⅰ", "Ⅵm", "Ⅳ", "Ⅴ", "Ⅰ", "Ⅳ", "Ⅴ7", "Ⅰ")):
     for k, n in enumerate(names):
         ch.eval("__app.game.place(%d, __app.table.byName(%r).id)" % (k, n))
@@ -233,11 +272,45 @@ def scenario_pilot_full(mock):
         mclick(ch, "#st-submit")
         until(lambda: ch.eval("document.querySelector('.st-h').textContent") == "コードについて・今の自信（2/2）")
         fill_form_pages(ch, 1, pick=1)                       # 2ページ目
-        wait_phase(ch, "pre_prac")
+        wait_phase(ch, "pre_ops")
         bg = jeval(ch, "__app.study.state.surveys.bg")
         ok("背景アンケートの答えが、保存される（M1・M3・K2・K3・K5・S1・S2）", bg.get("M1") in (4, 5) and all(k in bg for k in ["M3", "K2", "K3", "K5", "S1", "S2"]) and "C3" not in bg and "K1" not in bg, str(bg))
         pages = set(jeval(ch, "__app.recorder.lines().filter(l => l.e === 'study_survey').map(l => l.page)"))
         ok("study_survey の行が、ページごとに残る（bg の 2ページ）", pages == {"bg1", "bg2"}, str(pages))
+        # --- 操作の練習（2026-12-23 の 5回目。事前テストの前。技・点・ヒントは出さない）
+        check("操作の練習の案内: 題・見出し「はじめに 3/3」・約 2分・盤と駒の図・手順 4つ・「始める ▶」", jeval(ch, "[document.querySelector('.st-h').textContent, document.querySelector('.st-tag').textContent, !!document.querySelector('.st-ill.ops .sl-board'), document.querySelectorAll('.st-ill.ops .st-points li').length, document.querySelector('#st-go').textContent]"), ["操作の練習", "はじめに 3/3 ・ 約 2分", True, 4, "始める ▶"])
+        mclick(ch, "#st-go")
+        until(lambda: ch.eval("__app.state") == "play")
+        time.sleep(0.6)
+        check("練習: 調査用のステージ（build・ops・blind）・全部の駒・ヒントは OFF・左上の見出し「はじめに 3/3」", jeval(ch, "[__app.game.mode, __app.game.stage.ops === true, __app.game.stage.blind === true, document.body.classList.contains('study-blind'), __app.game.hintsOn, document.querySelector('#stage-no').textContent]"), ["build", True, True, True, False, "はじめに 3/3"])
+        check("練習の帯: 3つの手順の札（置く・動かす・外す）・「置く」が、いまの手順・「できた！ つぎへ」は押せない", jeval(ch, "[[...document.querySelectorAll('#melody-roll .bv-step .bv-lb')].map((e) => e.textContent), document.querySelector('#melody-roll .bv-step.now').dataset.step, document.querySelector('#btn-build-done').disabled]"), [["置く", "動かす", "外す"], "place", True])
+        check("練習の帯: 「置く」の説明が出る・「置く 0 / 3」", jeval(ch, "[document.querySelector('#bv-note').textContent.includes('盤のマス'), document.querySelector('.bv-step[data-step=place] .bv-n').textContent]"), [True, "0 / 3"])
+        ok("練習: 点・技の一覧・ガイド・ヒント・使い方・シークバー・メロディの帯の記号が、見えない", all(ch.eval("(() => { const e = document.querySelector(%r); return !e || getComputedStyle(e).display === 'none'; })()" % s_) for s_ in ["#side", "#guide", "#btn-hint", "#btn-howto", "#stamp-layer", ".mr-stat"]))
+        ch.eval("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'h', bubbles: true, cancelable: true }))")
+        ch.eval("window.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true, cancelable: true }))")
+        time.sleep(0.2)
+        check("練習: H キーでヒントは出ない・? キーで使い方は開かない", jeval(ch, "[__app.game.hintsOn, __app.howto.isOpen]"), [False, False])
+        drag_piece_to_slot(ch, "Ⅰ", 0)
+        time.sleep(0.3)
+        check("1つ置く（本物のマウス）→ 「置く 1 / 3」", jeval(ch, "[document.querySelector('.bv-step[data-step=place] .bv-n').textContent, __app.study.ops.tracker.counts.place]"), ["1 / 3", 1])
+        ok("練習: 得点・技・ジャッジの札が、出ない（置いても何も出ない）", ch.eval("document.querySelectorAll('.fx-card, .stamp').length") == 0)
+        drag_piece_to_slot(ch, "Ⅳ", 1)
+        drag_piece_to_slot(ch, "Ⅴ", 2)
+        time.sleep(0.3)
+        check("3つ置く → 「置く」の札が済み・いまの手順は「動かす」・説明も変わる", jeval(ch, "[document.querySelector('.bv-step[data-step=place]').classList.contains('done'), document.querySelector('#melody-roll .bv-step.now').dataset.step, document.querySelector('#bv-note').textContent.includes('別のマス')]"), [True, "move", True])
+        check("まだ、「できた！ つぎへ」は押せない（動かす・外すが、まだ）", ch.eval("document.querySelector('#btn-build-done').disabled"), True)
+        move_board_piece(ch, 0, slot_xy(ch, 5))
+        time.sleep(0.3)
+        check("駒をドラッグして別のマスへ → 「動かす」が済み・いまの手順は「外す」", jeval(ch, "[document.querySelector('.bv-step[data-step=move]').classList.contains('done'), document.querySelector('#melody-roll .bv-step.now').dataset.step, __app.study.ops.tracker.counts]"), [True, "remove", {"place": 3, "move": 1, "remove": 0}])
+        move_board_piece(ch, 5, tray_xy(ch))
+        time.sleep(0.4)
+        check("駒を盤の外へ出す → 「外す」が済み・説明が「操作はこれで大丈夫です」・「できた！ つぎへ」が押せる", jeval(ch, "[document.querySelector('.bv-step[data-step=remove]').classList.contains('done'), document.querySelector('#bv-note').classList.contains('ok'), document.querySelector('#bv-note').textContent.includes('大丈夫'), document.querySelector('#btn-build-done').disabled]"), [True, True, True, False])
+        mclick(ch, "#btn-build-done")
+        wait_phase(ch, "pre_prac")
+        ops = jeval(ch, "__app.study.state.ops")
+        ok("練習の記録（state.ops）: できた・置く 3・動かす 1・外す 1・時間・はじめてできた時刻（置く → 動かす → 外す の順）", ops and ops["complete"] == 1 and ops["place"] == 3 and ops["move"] == 1 and ops["remove"] == 1 and ops["ms"] > 0 and 0 <= ops["firstPlace"] <= ops["firstMove"] <= ops["firstRemove"] <= ops["ms"], str(ops))
+        ok("study_ops_start・study_ops の行が、残る", jeval(ch, "(() => { const L = __app.recorder.lines(); return L.some(l => l.e === 'study_ops_start') && L.some(l => l.e === 'study_ops' && l.complete === 1 && l.place === 3 && l.move === 1 && l.remove === 1); })()"))
+        check("練習のあと: 調査の画面にもどる・練習の印（study-blind）は、外れている・練習の道具は、片づいている", jeval(ch, "[__app.state, document.body.classList.contains('study-blind'), __app.study.ops, document.querySelector('#melody-roll').classList.contains('bv-ops')]"), ["study", False, None, False])
         # --- 事前の課題 2: メロディにコードをつける
         check("事前の実技の案内: メロディの帯（音の名前つき）・盤と駒の図・「置いてみましょう」（分からなければ勘で）・盤は空き（答えの手がかりを見せない）", jeval(ch, "[!!document.querySelector('.st-band .nm'), !!document.querySelector('.sl-board'), document.querySelector('.st-card').textContent.includes('置いてみましょう'), document.querySelectorAll('.sl-cell.has').length]"), [True, True, True, 0])
         mclick(ch, "#st-go")
@@ -513,10 +586,10 @@ def scenario_pilot_full(mock):
     ok("記録が、にせの Firebase に届いた（1つの記録 sid）", len(sids) == 1 and len(lines) > 100, "%d 行・%s" % (len(lines), sids))
     evs = [l["e"] for l in lines]
     ok("最初の行は session（同意の後）。それより前の行は、ない", evs[0] == "session")
-    for e in ["study_start", "study_phase", "study_survey", "study_answer", "study_test", "study_build_start", "study_build", "study_practical_start", "study_practical", "study_theory_done", "study_stage", "study_stage_done", "study_skip", "study_compose_start", "study_compose_end", "study_result", "study_free_start", "study_free_end", "study_end", "end_rec"]:
+    for e in ["study_start", "study_phase", "study_survey", "study_ops_start", "study_ops", "study_answer", "study_test", "study_build_start", "study_build", "study_practical_start", "study_practical", "study_theory_done", "study_stage", "study_stage_done", "study_skip", "study_compose_start", "study_compose_end", "study_result", "study_free_start", "study_free_end", "study_end", "end_rec"]:
         ok("記録に %s がある" % e, e in evs)
     phases = [l["phase"] for l in lines if l["e"] == "study_phase"]
-    check("段階の順番", phases, ["bg", "pre_prac", "pre_test", "learn_theory", "mid", "pre_build", "learn_tutorial", "free_compose", "selfpost", "post_prac", "post_test", "post_build", "post_survey", "result", "free", "end"])
+    check("段階の順番", phases, ["bg", "pre_ops", "pre_prac", "pre_test", "learn_theory", "mid", "pre_build", "learn_tutorial", "free_compose", "selfpost", "post_prac", "post_test", "post_build", "post_survey", "result", "free", "end"])
     ok("study_answer: 事前 10（続けて 4問、正解できなくて終わり）・途中 4・事後 12", [sum(1 for l in lines if l["e"] == "study_answer" and l["kind"] == k) for k in ("pre", "mid", "post")] == [10, 4, 12])
     ok("名前・メールなど、個人が分かる語が、記録に出ていない", not any(w in json.dumps(lines, ensure_ascii=False) for w in ["@", "住所", "名字"]))
     last = lines[-1]["e"]
@@ -537,7 +610,7 @@ def scenario_pilot_full(mock):
         ok("分析: 音楽的訓練の点（7〜49）・実技の合った場所・ぶつかる場所・形・メロディ（SUS は、もう聞かない）", r["mt"] is not None and 7 <= r["mt"] <= 49 and "sus" not in r and isinstance(r["fitPre"], int) and isinstance(r["fitPost"], int) and isinstance(r["clashPre"], int) and isinstance(r["clashPost"], int) and r["forms"] == ["A", "B"] and r["melodies"][0] == "m01", str((r["mt"], r["fitPre"], r["fitPost"], r["clashPre"], r["clashPost"], r["forms"], r["melodies"])))
         check("分析: 質問の版は s3（M1・M2 は肯定の文なので、点は反転しない）・音楽的訓練の点は、答えのまま（M1 = 5・M2 = 2 → 5 + 2）", [r["survey"][:2], (lambda bg: 5 <= bg.get("M1", 0) <= 5 and True)({"M1": 5})], ["s3", True])
         ok("分析: コード進行を作る課題（事前 → 事後の得点）・自由に作る時間（最高得点）・数え方 judge-v1", isinstance(r["buildPre"], int) and isinstance(r["buildPost"], int) and r["buildPre"] > 0 and r["buildPost"] >= 0 and isinstance(r["buildKindsPre"], int) and r["compose"] and r["compose"]["peak"] > 0 and r["metricPre"] == "judge-v1", str((r["buildPre"], r["buildPost"], r["buildKindsPre"], r["compose"], r["metricPre"])))
-        ok("分析: 段階ごとの時間（自由に作る・事前の課題・事前のテスト）が、取れている", all(r["minutes"].get(k, 0) > 0 for k in ("free_compose", "pre_build", "pre_prac", "pre_test")), str(r["minutes"]))
+        ok("分析: 段階ごとの時間（自由に作る・事前の課題・事前のテスト）が、取れている", all(r["minutes"].get(k, 0) > 0 for k in ("free_compose", "pre_build", "pre_prac", "pre_test", "pre_ops")), str(r["minutes"]))
         ok("分析: 学習の時間（理論・チュートリアル）が、取れている", r["minutes"].get("learn_theory", 0) > 0 and r["minutes"].get("learn_tutorial", 0) > 0 and r["total"] > 0, str(r["minutes"]))
         check("分析: 自由記述（F1・観察メモ）", [r["free"]["F1"], r["free"]["O1"]], ["迷ったところ", "観察メモの文"])
         analyze_study.write_outputs(rs, people, os.path.join(td, "out"), 7)
@@ -735,7 +808,15 @@ def scenario_phone(mock, w, h, label):
         until(lambda: ch.eval("document.querySelector('.st-h').textContent") == "コードについて・今の自信（2/2）")
         layout_ok(ch, label + " 背景 2（コード・自信）", min_btn=mb)
         fill_form_pages(ch, 1, pick=3, tap=True)
-        wait_phase(ch, "pre_prac")
+        wait_phase(ch, "pre_ops")
+        layout_ok(ch, label + " 操作の練習の案内（図つき）", min_btn=mb)
+        ttap(ch, "#st-go")
+        until(lambda: ch.eval("__app.state") == "play")
+        time.sleep(0.6)
+        r = jeval(ch, "(() => { const b = document.querySelector('#btn-build-stop').getBoundingClientRect(), d = document.querySelector('#btn-build-done').getBoundingClientRect(), n = document.querySelector('#bv-note').getBoundingClientRect(), steps = [...document.querySelectorAll('#melody-roll .bv-step')].map((e) => e.getBoundingClientRect()); return { w: innerWidth, h: innerHeight, stop: [b.left, b.right, b.top, b.bottom], done: [d.left, d.right, d.top, d.bottom], note: [n.left, n.right, n.top, n.bottom, getComputedStyle(document.querySelector('#bv-note')).display], steps: steps.map((q) => [q.left, q.right, q.top, q.bottom]) }; })()")
+        inside = lambda a: a[0] >= -1 and a[1] <= r["w"] + 1 and a[2] >= -1 and a[3] <= r["h"] + 1  # noqa: E731
+        ok("⑧ %s: 練習: 「できた！ つぎへ」・「練習をここで終わる」・3つの手順の札・説明が、画面の中にある（説明は、かくれていない）" % label, inside(r["done"]) and inside(r["stop"]) and all(inside(q) for q in r["steps"]) and inside(r["note"][:4]) and r["note"][4] != "none", str(r))
+        do_ops(ch, tap=True)
         wait_phase(ch, "pre_prac")
         layout_ok(ch, label + " 実技の案内（図つき）", min_btn=mb)
         ttap(ch, "#st-go")

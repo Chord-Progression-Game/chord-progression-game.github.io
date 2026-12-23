@@ -58,11 +58,13 @@ def full_session(pid, mode="main", at="2026-12-20T10:00:00.000Z", pre=5, mid=3, 
     ls = [L(0, "session", cohort="study", pid=pid, at=at, w=390, h=844, touch=True, ua="iPhone", study=mode),
           L(1, "study_start", mode=mode, pid=pid, forms=list(forms), melodies=list(melodies), bank="k2-x", survey="s2-x", consent="c2-x", dev=1 if dev else 0)]
     t = 10000
-    for ph in ["bg", "pre_test", "pre_prac", "learn_theory", "mid", "learn_tutorial", "selfpost", "post_prac", "post_test", "post_survey", "result"]:
+    for ph in ["bg", "pre_ops", "pre_test", "pre_prac", "learn_theory", "mid", "learn_tutorial", "selfpost", "post_prac", "post_test", "post_survey", "result"]:
         ls.append(L(t, "study_phase", phase=ph, resumed=0))
         if ph == "bg":
             ls.append(L(t + 10, "study_survey", key="bg", page="bg1", answers={"M1": 5, "M2": 5, "M3": 2, "M4": 2, "M5": 1, "M6": 2, "M7": 1}))
             ls.append(L(t + 20, "study_survey", key="bg", page="bg2", answers={"K2": 1, "K3": 1, "K5": 3, "S1": 2, "S2": 2}))          # 学ぶ前の自信は、背景の 2ページ目
+        if ph == "pre_ops":
+            ls.append(L(t + 100, "study_ops", complete=1, ms=95000, place=5, move=2, remove=1, firstPlace=8000, firstMove=41000, firstRemove=70000))          # 操作の練習（2026-12-23 の 5回目）
         if ph == "pre_test":
             ls += answers("pre", pre, t)
         if ph == "pre_prac":
@@ -128,6 +130,8 @@ def main():
         check("P1000: ステージ 1つ・とばした 1回", [r["stages"], r["skips"]], [[("t00", 40000)], 1])
         check("P1000: レベルごと Lv.1 = 事前 2/2・Lv.3 = 事前 1/2（5問正解のうち）", [r["pre"]["byLv"][1], r["pre"]["byLv"][3]], [[2, 2], [1, 2]])
         check("P1000: 段階の時間（理論の基礎 = 2分）", r["minutes"]["learn_theory"], 2.0)
+        check("P1000: 操作の練習の記録（できた・95秒・置く 5・動かす 2・外す 1）・段階の時間が取れている", [r["ops"] and r["ops"]["complete"], r["ops"] and r["ops"]["ms"], r["ops"] and [r["ops"]["place"], r["ops"]["move"], r["ops"]["remove"]], r["minutes"].get("pre_ops", 0) > 0], [1, 95000, [5, 2, 1], True])
+        check("P1001: 途中までの記録にも、操作の練習が入っている", rs[1]["ops"] is not None and rs[1]["ops"]["complete"] == 1, True)
         ok("P1000: 全体の時間が、段階の合計", abs(r["total"] - sum(r["minutes"].values())) < 0.2)
         q = rs[1]
         check("P1001: 2つの記録が、1人にまとまる（再開 1回）", [q["sessions"], q["flags"]["resumed"]], [2, 1])
@@ -142,12 +146,14 @@ def main():
         check("CSV: 見出し + 2人", len(rows), 3)
         col = {c: i for i, c in enumerate(rows[0])}
         check("CSV: P1000 の 事前・事後・ゲイン・級・合った場所・区分・MT", [rows[1][col[k]] for k in ("pre", "post", "gain", "level_pre", "level_post", "fit_pre", "fit_post", "group", "mt")], ["5", "10", "0.714", "4", "2", "3", "7", "2", "19"])
+        check("CSV: 操作の練習の列（できた 1・95秒・置く 5・動かす 2・外す 1）・段階の時間の列 min_pre_ops", [rows[1][col[k]] for k in ("ops_complete", "ops_sec", "ops_place", "ops_move", "ops_remove")] + [rows[1][col["min_pre_ops"]] != ""], ["1", "95", "5", "2", "1", True])
         ok("CSV: SUS の列は、ない・P2 の列も、ない", "sus" not in col and "P2" not in col and "fit_pre" in col and "pre_reached" in col)
         ans = list(csv.reader(open(os.path.join(out, "study_answers.csv"), encoding="utf-8-sig")))
         ok("答えの CSV: P1000 の 事前 12 + 途中 4 + 事後 12 = 28 行（+ P1001 の 事前 12 + 途中 4 = 16 行）+ 見出し", len(ans) == 1 + 28 + 16, str(len(ans)))
         html_text = open(os.path.join(out, "growth_P1000.html"), encoding="utf-8").read()
         ok("成長カード: 事前 5・事後 10・級・合った場所（3 → 7）・曲線", "成長カード" in html_text and "5</b>/12" in html_text and "10</b>/12" in html_text and "4級" in html_text and "3 か所 → 7 か所" in html_text and "<polyline" in html_text)
         md = open(os.path.join(out, "study_report.md"), encoding="utf-8").read()
+        ok("レポート: 操作の練習の節（できた・途中で終えた・時間・回数）", all(x in md for x in ["## 操作の練習", "3つともできた", "かかった時間 平均 95秒", "置く 5.0・動かす 2.0・外す 1.0"]), md[md.find("## 操作の練習"):md.find("## 操作の練習") + 400])
         ok("レポート: 1人ずつ・区分ごと・形の難しさ・レベルごと・合った場所", all(s in md for s in ["## 1人ずつ", "## 区分ごと", "## 形（A / B）", "## レベルごと", "合った場所", "P1000", "② 経験あり・理論なし"]))
         # 級・ゲイン・点の関数
         check("級の表: 0〜12点", [A.level_of(c) for c in range(13)], [6, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1])
@@ -163,6 +169,17 @@ def main():
         import rec_collect
         rows = [(0, {"e": "session", "cohort": "study", "pid": "P1000", "at": "2026-12-20T10:00:00"}), (1, {"e": "study_start"})]
         check("受け取ったファイルの名前に、調査の印（study）と参加者番号が入る", ["_study_P1000_" in rec_collect.file_name("abcdef123456", rows), "_x_" in rec_collect.file_name("abcdef123456", rows)], [True, False])
+    # 操作の練習を足す前の記録（study_ops がない）も、読める
+    with tempfile.TemporaryDirectory() as d2:
+        write(d2, "n.jsonl", [x for x in full_session("P2000", "main", "2026-12-21T10:00:00.000Z") if x["e"] != "study_ops"])
+        _, rs3 = A.analyze_files(A.paths_from([d2]), min_minutes=5)
+        check("操作の練習の記録がない記録（前の版）も読める: ops は None・状態は 完了", [rs3[0]["ops"], rs3[0]["status"]], [None, "完了"])
+        out3 = os.path.join(d2, "out")
+        A.write_outputs(rs3, A.analyze_files(A.paths_from([d2]), min_minutes=5)[0], out3, 7)
+        rows3 = list(csv.reader(open(os.path.join(out3, "study_participants.csv"), encoding="utf-8-sig")))
+        c3 = {c: i for i, c in enumerate(rows3[0])}
+        check("前の版の記録: CSV の操作の練習の列は、空", [rows3[1][c3[k]] for k in ("ops_complete", "ops_sec", "ops_place", "ops_move", "ops_remove")], [""] * 5)
+        ok("前の版の記録: 報告に、操作の練習の節は出ない", "## 操作の練習" not in open(os.path.join(out3, "study_report.md"), encoding="utf-8").read())
     print("test_analyze_study: checks=%d fails=%d" % (checks, fails))
     return 1 if fails else 0
 

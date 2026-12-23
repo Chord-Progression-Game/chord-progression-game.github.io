@@ -6,7 +6,7 @@
 //       「開発用」の枠が、下のボタン・駒をふさいでいた → 枠は、いつも出さない。上の「開発」ボタン（と MENU）から、画面の真ん中に開く（開いているあいだだけ。選んだら閉じる）
 import { h, clear } from './dom.js';
 import { STEP_LABELS, stepOf } from '../game/study/flow.js';
-import { CONSENT, NUMBER_PAGE, RESUME, RESULT_TEXT, MODE_LABEL, PAUSE_NOTICE, TEST_TEXT, TEST_RESULT, PRAC_RESULT, BUILD_RESULT, REC_STATUS } from '../game/study/texts.js';
+import { CONSENT, NUMBER_PAGE, RESUME, RESULT_TEXT, MODE_LABEL, PAUSE_NOTICE, TEST_TEXT, TEST_RESULT, PRAC_RESULT, BUILD_RESULT, REC_STATUS, OPS_TEXT } from '../game/study/texts.js';
 import { GMSI_CREDIT, GROUP_NAMES, missingAnswers } from '../game/study/survey.js';
 import { levelName, GRADE_TEXT, GRADE_BEST, fitOf } from '../game/study/scoring.js';
 
@@ -177,6 +177,10 @@ export class StudyScreens {
       const board = art([{ kind: 'board', cells: {}, numbers: true }, { kind: 'tray', names: ['Ⅰ', 'Ⅱm', 'Ⅳ', 'Ⅴ', 'Ⅵm'], label: '下の駒（ほかにもあります）' }]);          // 盤は、空き（課題の答えの手がかりになる並びは、見せない）
       return h('div', { class: 'st-ill practical' }, h('div', { class: 'st-illart' }, this.melodyBand(), board),
         h('ol', { class: 'st-points' }, h('li', {}, 'メロディを聴いて、音の名前を見る（上の帯）'), h('li', {}, h('span', {}, ...nb('合いそうな駒を、下から 1〜8番へ置く（何度でも置きかえられます）'))), h('li', {}, '8つ置いたら「できた！ つぎへ」')));
+    }
+    if (name === 'ops') {          // 操作の練習: 空きの盤と、下の駒。やること 3つ（置く・動かす・外す）。技・点の話は、しない
+      const board = art([{ kind: 'board', cells: {}, numbers: true }, { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm', 'Ⅱm7'], label: '下の駒（ほかにもあります）' }]);
+      return h('div', { class: 'st-ill ops' }, h('div', { class: 'st-illart' }, board), h('ol', { class: 'st-points' }, ...OPS_TEXT.points.map((t) => h('li', {}, h('span', {}, ...nb(t))))));
     }
     if (name === 'build') {
       const board = art([{ kind: 'board', cells: {}, numbers: true }, { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm', 'Ⅱm7'], label: '下の駒（ほかにもあります）' }]);

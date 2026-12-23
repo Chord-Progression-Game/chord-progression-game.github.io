@@ -2,31 +2,77 @@
 //   ・点・正解・条件を満たしたかは、出さない（調査の課題。結果の画面で見せる）。置いた駒の数（n / 8）と、「できた！ つぎへ」・「むずかしいので この課題を終わる」だけ
 //   ・「むずかしいので この課題を終わる」は、2回押すと、そこまでの盤で終わる（押しまちがえ防止。3.5秒で、もとにもどる）
 //   画面の部品だけ。条件の判定は game/study/build.js
+//   2026-12-23 の 5回目: 調査の「操作の練習」（stage.ops）も、同じ帯に出す。置いた駒の数のかわりに、3つの手順の札（置く 0 / 3・動かす・外す）と、いまの手順の説明（数えるのは game/study/ops.js。ここは、見せるだけ）
 import { h, clear } from './dom.js';
+import { OPS_TEXT } from '../game/study/texts.js';
+import { OPS_ORDER } from '../game/study/ops.js';
+
+const BUILD_GIVE = { label: '難しいので この課題を終わる', confirm: 'もう一度押すと この課題を終わります' };
+const OPS_GIVE = { label: OPS_TEXT.give, confirm: OPS_TEXT.giveConfirm };
 
 export class BuildView {
   constructor({ root, onDone = () => {}, onGiveUp = () => {} }) {
     this.root = root; this.onDone = onDone; this.onGiveUp = onGiveUp;
     this.stage = null; this.count = null; this.doneBtn = null; this.giveBtn = null; this._timer = null;
+    this.stepEls = null; this.note = null; this._give_ = BUILD_GIVE;
   }
 
   show(stage) {
     this.stage = stage;
     const root = clear(this.root);
+    root.classList.remove('bv-ops');
+    this.stepEls = null; this.note = null;
+    if (stage.ops) { this._showOps(stage, root); return; }
+    this._give_ = BUILD_GIVE;
     this.count = h('span', { class: 'bv-count', id: 'bv-count', 'aria-live': 'polite' }, '0 / 8');
     this.doneBtn = h('button', { class: 'chip primary', id: 'btn-build-done', type: 'button', disabled: true, onclick: () => this.onDone() }, stage.doneLabel || 'できた！ つぎへ');
-    this.giveBtn = h('button', { class: 'chip quiet', id: 'btn-build-stop', type: 'button', onclick: () => this._give() }, '難しいので この課題を終わる');
+    this.giveBtn = h('button', { class: 'chip quiet', id: 'btn-build-stop', type: 'button', onclick: () => this._give() }, BUILD_GIVE.label);
     const head = h('div', { class: 'mr-head bv-head' }, h('b', { class: 'mr-label' }, '課題'), h('span', { class: 'mr-title' }, stage.title), this.count, this.giveBtn, this.doneBtn);
     root.append(head, h('p', { class: 'bv-note' }, stage.note || ''));
     root.classList.add('bv');
     root.classList.remove('hidden');
   }
 
+  // 操作の練習: 3つの手順の札と、いまの手順の説明
+  _showOps(stage, root) {
+    this._give_ = OPS_GIVE;
+    this.stepEls = {};
+    const steps = OPS_ORDER.map((id) => {
+      const t = OPS_TEXT.steps[id];
+      const num = h('em', { class: 'bv-n' }, '');
+      const li = h('li', { class: 'bv-step', dataset: { step: id } }, h('i', { class: 'bv-mk', 'aria-hidden': 'true' }), h('span', { class: 'bv-lb' }, t.label), num);
+      this.stepEls[id] = { li, num };
+      return li;
+    });
+    this.doneBtn = h('button', { class: 'chip primary', id: 'btn-build-done', type: 'button', disabled: true, onclick: () => this.onDone() }, stage.doneLabel || 'できた！ つぎへ');
+    this.giveBtn = h('button', { class: 'chip quiet', id: 'btn-build-stop', type: 'button', onclick: () => this._give() }, OPS_GIVE.label);
+    this.note = h('p', { class: 'bv-note', id: 'bv-note', 'aria-live': 'polite' }, '');
+    const head = h('div', { class: 'mr-head bv-head' }, h('b', { class: 'mr-label' }, OPS_TEXT.label), h('span', { class: 'mr-title' }, stage.title), this.giveBtn, this.doneBtn);
+    root.append(head, h('ol', { class: 'bv-steps', 'aria-label': '練習の手順' }, ...steps), this.note);
+    root.classList.add('bv', 'bv-ops');
+    root.classList.remove('hidden');
+  }
+
+  // 練習の進み具合（ops.js の OpsTracker の snapshot）。手順の札・いまの手順の説明・「できた！ つぎへ」が押せるか
+  setOps(snap) {
+    if (!this.stepEls || !snap) return;
+    for (const s of snap.steps) {
+      const el = this.stepEls[s.id];
+      if (!el) continue;
+      el.li.classList.toggle('done', !!s.done);
+      el.li.classList.toggle('now', snap.current === s.id);
+      if (snap.current === s.id) el.li.setAttribute('aria-current', 'step'); else el.li.removeAttribute('aria-current');
+      el.num.textContent = s.need > 1 ? `${s.have} / ${s.need}` : '';
+    }
+    if (this.note) { this.note.textContent = snap.done ? OPS_TEXT.allDone : OPS_TEXT.steps[snap.current].how; this.note.classList.toggle('ok', !!snap.done); }
+    if (this.doneBtn) this.doneBtn.disabled = !snap.done;
+  }
+
   hide() {
     clearTimeout(this._timer);
-    this.root.classList.remove('bv');
+    this.root.classList.remove('bv', 'bv-ops');
     if (this.stage) { this.root.classList.add('hidden'); clear(this.root); }
-    this.stage = null; this.count = null; this.doneBtn = null; this.giveBtn = null;
+    this.stage = null; this.count = null; this.doneBtn = null; this.giveBtn = null; this.stepEls = null; this.note = null;
   }
   get visible() { return !!this.stage && !this.root.classList.contains('hidden'); }
 
@@ -40,8 +86,9 @@ export class BuildView {
 
   _give() {
     const b = this.giveBtn; if (!b) return;
-    if (b.dataset.armed === '1') { clearTimeout(this._timer); b.dataset.armed = '0'; b.classList.remove('armed'); b.textContent = '難しいので この課題を終わる'; this.onGiveUp(); return; }
-    b.dataset.armed = '1'; b.classList.add('armed'); b.textContent = 'もう一度押すと この課題を終わります';
-    this._timer = setTimeout(() => { if (!this.giveBtn) return; b.dataset.armed = '0'; b.classList.remove('armed'); b.textContent = '難しいので この課題を終わる'; }, 3500);
+    const G = this._give_ || BUILD_GIVE;
+    if (b.dataset.armed === '1') { clearTimeout(this._timer); b.dataset.armed = '0'; b.classList.remove('armed'); b.textContent = G.label; this.onGiveUp(); return; }
+    b.dataset.armed = '1'; b.classList.add('armed'); b.textContent = G.confirm;
+    this._timer = setTimeout(() => { if (!this.giveBtn) return; b.dataset.armed = '0'; b.classList.remove('armed'); b.textContent = G.label; }, 3500);
   }
 }

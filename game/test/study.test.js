@@ -18,6 +18,8 @@ import { practicalStage, judgePractical, PRACTICAL_PIECES, PRACTICAL_BPM, METRIC
 import { buildStage, judgeBuild, BUILD_BPM } from '../js/game/study/build.js';
 import { MELODY_STAGES } from '../js/game/melodies.js';
 import { composeStage } from '../js/game/study/controller.js';
+import { opsStage, OpsTracker, classifyOp, OPS_NEED, OPS_ORDER, OPS_BPM, OPS_TITLE } from '../js/game/study/ops.js';
+import { Game } from '../js/game/game.js';
 import { stepSegments, judgeMelody } from '../js/core/melody.js';
 import { mulberry32 } from '../js/game/study/items.js';
 
@@ -203,16 +205,16 @@ export async function run(t) {
   }
 
   // ============ 流れ ============
-  t.eq('段階は 17（intro〜end）・最初は intro・最後は end', [PHASES.length, PHASES[0], PHASES[PHASES.length - 1]], [17, 'intro', 'end']);
-  t.eq('段階の順番（2026-12-23 の 2回目: 事前は メロディ → 知識テスト・基礎と途中のテストの後に コード進行を作る・事後は、いちばん最後に コード進行を作る）', PHASES.join(' > '), 'intro > bg > pre_prac > pre_test > learn_theory > mid > pre_build > learn_tutorial > free_compose > selfpost > post_prac > post_test > post_build > post_survey > result > free > end');
+  t.eq('段階は 18（intro〜end）・最初は intro・最後は end', [PHASES.length, PHASES[0], PHASES[PHASES.length - 1]], [18, 'intro', 'end']);
+  t.eq('段階の順番（2026-12-23 の 2回目: 事前は メロディ → 知識テスト・基礎と途中のテストの後に コード進行を作る・事後は、いちばん最後に コード進行を作る。5回目: 事前テストの前に 操作の練習）', PHASES.join(' > '), 'intro > bg > pre_ops > pre_prac > pre_test > learn_theory > mid > pre_build > learn_tutorial > free_compose > selfpost > post_prac > post_test > post_build > post_survey > result > free > end');
   t.eq('流れの版は 4（前の版の保存は、読まない）', FLOW_VERSION, 4);
   t.eq('自由に作る: 4分・「つぎへ」は 1分30秒から', [COMPOSE_MS, COMPOSE_MIN_MS], [240000, 90000]);
   t.eq('自由に作る時間は「学習」の区切り（0 番 = はじめに … 2 番 = 学習）', [stepOf('free_compose'), stepOf('learn_tutorial'), stepOf('selfpost')], [2, 2, 3]);
-  t.eq('事前の課題・テストは「学ぶ前」・事後は「学んだあと」', [stepOf('pre_build'), stepOf('pre_prac'), stepOf('pre_test'), stepOf('post_build'), stepOf('post_prac'), stepOf('post_test')], [1, 1, 1, 3, 3, 3]);
+  t.eq('操作の練習は「はじめに」の区切り（0 番）・事前の課題・テストは「学ぶ前」・事後は「学んだあと」', [stepOf('pre_ops'), stepOf('pre_build'), stepOf('pre_prac'), stepOf('pre_test'), stepOf('post_build'), stepOf('post_prac'), stepOf('post_test')], [0, 1, 1, 1, 3, 3, 3]);
   t.eq('進み具合の 5つの区切り（2026-12-23: ご指摘の言い方「事前テスト・学習・事後テスト」）', STEP_LABELS, ['はじめに', '事前テスト', '学習', '事後テスト', '終わり']);
   t.eq('どの段階も、5つの区切りのどれか', PHASES.map(stepOf).every((v) => v >= 0 && v <= 4), true);
   t.eq('順番（2026-12-23 のご指定）: 「コード進行を作る」の事前は、基礎と途中のテストのあと・チュートリアルの前・事後は、事後テストの、いちばん最後', [PHASES.indexOf('mid') < PHASES.indexOf('pre_build'), PHASES.indexOf('pre_build') < PHASES.indexOf('learn_tutorial'), PHASES.indexOf('pre_test') < PHASES.indexOf('learn_theory'), PHASES.indexOf('post_prac') < PHASES.indexOf('post_test'), PHASES.indexOf('post_test') < PHASES.indexOf('post_build'), PHASES.indexOf('post_build') < PHASES.indexOf('post_survey')], [true, true, true, true, true, true]);
-  t.eq('次の段階（最後は null）', [nextPhase('intro'), nextPhase('bg'), nextPhase('learn_tutorial'), nextPhase('free_compose'), nextPhase('result'), nextPhase('end')], ['bg', 'pre_prac', 'free_compose', 'selfpost', 'free', null]);
+  t.eq('次の段階（最後は null）。背景の質問のあとは 操作の練習・そのあとが メロディの事前テスト', [nextPhase('intro'), nextPhase('bg'), nextPhase('pre_ops'), nextPhase('learn_tutorial'), nextPhase('free_compose'), nextPhase('result'), nextPhase('end')], ['bg', 'pre_ops', 'pre_prac', 'free_compose', 'selfpost', 'free', null]);
   t.eq('学ぶ章 c1〜c4・チュートリアルは t07 までの 8ステージ・実技のメロディは m01・m02（メロディのステージ）', [THEORY_CHAPTERS, TUTORIAL_IDS, PRACTICAL_MELODIES], [['c1', 'c2', 'c3', 'c4'], ['t00', 't01', 't02', 't04', 't05', 't06', 't03', 't07'], ['m01', 'm02']]);
   t.ok('学ぶ章・ステージ・メロディは、ある', THEORY_CHAPTERS.every((id) => CHAPTERS.some((c) => c.id === id)) && TUTORIAL_IDS.every((id) => STAGES.some((s) => s.id === id)) && PRACTICAL_MELODIES.every((id) => MELODY_STAGES.some((m) => m.id === id)));
   t.ok('チュートリアルの 8ステージは、ゲームの並びの、はじめの 8つ（王道進行 t07 まで）', STAGES.slice(0, 8).map((s) => s.id).join() === TUTORIAL_IDS.join() && STAGES[7].title === '王道進行');
@@ -381,6 +383,107 @@ export async function run(t) {
     t.eq('自由に作る: フリープレイと同じ（全部の駒）・案内の巡回はしない・id', [cs.id, cs.pieces, cs.noTour, cs.title], ['sf-compose', null, true, '自由に作る']);
   }
 
+  // ============ 操作の練習（2026-12-23 の 5回目。ご決定: コード進行を作る課題の位置は 案 C）============
+  {
+    const table = new ChordTable(await (await fetch('../data/chords.json')).json());
+    const presets = await (await fetch('../data/presets.json')).json();
+    const blank = () => ({ cleared: {}, discovered: [], best: { free: 0, challenge: 0 }, unlockAll: false });
+    const idOf = (n) => table.byName(n).id;
+    const tick = async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); };          // 1回の操作が終わるのを待つ（まとめて数えるのは、マイクロタスク）
+    const mkGame = () => { const g = new Game({ table, presets, save: blank() }); g.loadStage(opsStage(), 'build'); return g; };
+
+    // ---- ステージ
+    const os = opsStage({ goalText: 'テスト' });
+    t.eq('ステージ: id・題・テンポ・全部の駒・点や説明を出さない・種類（コード進行を作る課題と同じ盤）', [os.id, os.title, os.bpm, os.pieces, os.noTricks, os.blind, os.mode, os.build, os.ops], ['sb-ops', '操作の練習', 100, null, true, true, 'build', true, true]);
+    t.eq('定数: 題・テンポ・必要な回数（置く 3・動かす 1・外す 1）・手順の並び', [OPS_TITLE, OPS_BPM, OPS_NEED, OPS_ORDER], ['操作の練習', 100, { place: 3, move: 1, remove: 1 }, ['place', 'move', 'remove']]);
+    t.ok('ステージの need は、写し（書きかえても、もとの定数は変わらない）・ボタンの文は「できた！ つぎへ」・案内の文（goalText）が入る', (() => { const a = opsStage(); a.need.place = 99; return OPS_NEED.place === 3 && opsStage().need.place === 3 && os.doneLabel === 'できた！ つぎへ' && os.goalText === 'テスト'; })());
+    t.ok('ステージは、使える駒を絞らない・目標（goal）も、ない（技も点も数えない）', os.pieces === null && os.goal === null && os.solution.length === 0);
+    t.eq('コード進行を作る課題と、盤・テンポ・音（ドラム・バッキング）が同じ', [os.bpm, os.drumId, os.backingId], [buildStage().bpm, buildStage().drumId, buildStage().backingId]);
+
+    // ---- 1回の操作の分け方
+    t.eq('classifyOp: 空・なし → null', [classifyOp([], 0), classifyOp(null, 0), classifyOp(undefined, 1)], [null, null, null]);
+    t.eq('classifyOp: placedTotal が増えたら、置く（置きかえも）', [classifyOp([{ slot: 0, id: 3, prev: null }], 1), classifyOp([{ slot: 0, id: 3, prev: 5 }], 1)], ['place', 'place']);
+    t.eq('classifyOp: 駒が入ったマスがあって placedTotal が増えない → 動かす（空きへの移動・入れかえ）', [classifyOp([{ slot: 2, id: 4, prev: null }, { slot: 0, id: null, prev: 4 }], 0), classifyOp([{ slot: 0, id: 5, prev: 4 }, { slot: 1, id: 4, prev: 5 }], 0)], ['move', 'move']);
+    t.eq('classifyOp: 空きになっただけ → 外す', [classifyOp([{ slot: 3, id: null, prev: 4 }], 0)], ['remove']);
+
+    // ---- 本物の Game につないで数える
+    {
+      let t0 = 1000;
+      const now = () => t0;
+      const seen = [];
+      const g = mkGame();
+      const tr = new OpsTracker({ now, onChange: (snap, kind) => seen.push([kind, snap.counts.place, snap.counts.move, snap.counts.remove]) });
+      t.eq('はじめの状態: 数は全部 0・まだ終わっていない・いまの手順は「置く」', [tr.counts, tr.done, tr.current], [{ place: 0, move: 0, remove: 0 }, false, 'place']);
+      tr.attach(g);
+      g.place(0, idOf('Ⅰ')); await tick();
+      t.eq('1つ置く → 置く 1', [tr.counts.place, tr.counts.move, tr.counts.remove], [1, 0, 0]);
+      t0 += 7000;
+      g.place(1, idOf('Ⅳ')); await tick();
+      g.place(2, idOf('Ⅴ')); await tick();
+      t.eq('3つ置く → 置く 3（いまの手順は「動かす」）', [tr.counts.place, tr.current, tr.done], [3, 'move', false]);
+      t0 += 20000;
+      g.moveFromBoard(0, null, 5, 'C'); await tick();           // 空きへ移す = 2つの盤の出来事が、1回の操作
+      t.eq('駒を、別のマスへ動かす（2つの盤の出来事）→ 動かす 1 回だけ（置くは、増えない）', [tr.counts.place, tr.counts.move, tr.current], [3, 1, 'remove']);
+      t0 += 9000;
+      g.remove(5); await tick();
+      t.eq('駒を外す → 外す 1・3つの手順がそろって「終わり」', [tr.counts.remove, tr.done, tr.current], [1, true, null]);
+      const rec = tr.record({ complete: true });
+      t.eq('記録: 終わった・かかった時間・3つの回数・はじめてできた時刻（練習のはじめから）', rec, { complete: 1, ms: 36000, place: 3, move: 1, remove: 1, firstPlace: 0, firstMove: 27000, firstRemove: 36000 });
+      t.eq('onChange: 数えるたびに 1回ずつ（種類と、そのときの数）', seen, [['place', 1, 0, 0], ['place', 2, 0, 0], ['place', 3, 0, 0], ['move', 3, 1, 0], ['remove', 3, 1, 1]]);
+      const snap = tr.snapshot();
+      t.eq('スナップショット: 手順 3つ（have は必要な回数で止まる）', snap.steps.map((s) => [s.id, s.have, s.need, s.done]), [['place', 3, 3, true], ['move', 1, 1, true], ['remove', 1, 1, true]]);
+      g.place(3, idOf('Ⅵm')); await tick();
+      t.eq('必要な数をこえて置いても、have は 3 のまま（数は増える）', [tr.snapshot().steps[0].have, tr.counts.place], [3, 4]);
+      tr.detach();
+      g.place(4, idOf('Ⅱm7')); await tick();
+      t.eq('つなぎを外したあとは、数えない', tr.counts.place, 4);
+    }
+
+    // ---- 数えない操作・まとめて数える操作・入れかえ・順番
+    {
+      const g = mkGame();
+      const tr = new OpsTracker({ now: () => 0 });
+      g.place(0, idOf('Ⅰ'), { source: 'player' }); await tick();       // つなぐ前の変化は、数えない
+      tr.attach(g);
+      g.place(1, idOf('Ⅳ'), { source: 'demo' }); await tick();
+      g.placeMany([{ slot: 2, id: idOf('Ⅴ') }, { slot: 3, id: idOf('Ⅵm') }], { source: 'preset' }); await tick();
+      g.setBoard([idOf('Ⅰ'), null, null, null, null, null, null, null], { source: 'device' }); await tick();
+      g.remove(0, { source: 'device' }); await tick();
+      t.eq('プレイヤーの操作でないもの（デモ・プリセット・実機の盤）は、数えない', [tr.counts.place, tr.counts.move, tr.counts.remove], [0, 0, 0]);
+      g.place(0, idOf('Ⅰ')); await tick(); g.place(1, idOf('Ⅳ')); await tick();
+      g.swap(0, 1); await tick();
+      t.eq('ほかの駒との入れかえは、動かす', [tr.counts.place, tr.counts.move, tr.counts.remove], [2, 1, 0]);
+      g.place(0, idOf('Ⅴ')); await tick();
+      t.eq('駒のあるマスに置きかえるのは、置く', [tr.counts.place, tr.counts.move, tr.counts.remove], [3, 1, 0]);
+      g.remove(7); await tick();
+      t.eq('空きのマスを外そうとしても、数えない（何も起きない）', tr.counts.remove, 0);
+      g.remove(1); await tick();
+      t.eq('外す', [tr.counts.remove, tr.done], [1, true]);
+      // 順番を問わない: 外す → 置く → 動かす
+      const g2 = mkGame(); const tr2 = new OpsTracker({ now: () => 0 }); tr2.attach(g2);
+      g2.place(0, idOf('Ⅰ')); await tick(); g2.remove(0); await tick(); g2.place(0, idOf('Ⅰ')); await tick(); g2.place(1, idOf('Ⅳ')); await tick(); g2.place(2, idOf('Ⅴ')); await tick(); g2.move(0, 6); await tick();
+      t.eq('順番は問わない（置く → 外す → 置く・置く・置く → 動かす）で、そろう', [tr2.counts.place, tr2.counts.move, tr2.counts.remove, tr2.done], [4, 1, 1, true]);
+      // 分割（前半・後半）: 調査の盤は、分けられない
+      t.eq('調査の盤では、駒のあるマスの左右に重ねても、分割にならない（置きかえになる）', (() => { const g3 = mkGame(); g3.place(0, idOf('Ⅰ')); g3.placeAt(0, 'L', idOf('Ⅳ')); return [g3.isSplit(0), g3.board[0] === idOf('Ⅳ')]; })(), [false, true]);
+      // 同じ一瞬の「置く」を 2回: 1回ずつ数える
+      const g4 = mkGame(); const tr4 = new OpsTracker({ now: () => 0 }); tr4.attach(g4);
+      g4.place(0, idOf('Ⅰ')); await tick(); g4.place(1, idOf('Ⅰ')); await tick();
+      t.eq('同じ駒を 2回置いても、2回と数える（べつの操作）', tr4.counts.place, 2);
+      // 練習のやり直し
+      tr4.reset();
+      t.eq('reset で、数を 0 に戻す', [tr4.counts, tr4.done], [{ place: 0, move: 0, remove: 0 }, false]);
+    }
+
+    // ---- 参加者に見せる文
+    t.eq('案内の文: 操作の練習・はじめに 3/3・約 2分・図は ops・ボタン', [TEXTS.PHASE_TEXT.pre_ops.title, TEXTS.PHASE_TEXT.pre_ops.tag, TEXTS.PHASE_TEXT.pre_ops.art, TEXTS.PHASE_TEXT.pre_ops.button, TEXTS.PHASE_WHERE.pre_ops, TEXTS.PHASE_LABEL.pre_ops], ['操作の練習', 'はじめに 3/3 ・ 約 2分', 'ops', '始める ▶', 'はじめに 3/3', '操作の練習']);
+    t.ok('案内の文: 点や正解は出ません（練習なのでどの駒でもよい）・技・ヒント・得点を、約束しない', (() => { const s = TEXTS.PHASE_TEXT.pre_ops.paras.join(''); return /点や正解は出ません/.test(s) && /どの駒でも/.test(s) && !/技|ヒント|得点|コード進行を作る/.test(s); })());
+    t.eq('練習の帯の手順の文は、「置く」「動かす」「外す」の 3つ（OPS_ORDER と同じ）', [Object.keys(TEXTS.OPS_TEXT.steps), OPS_ORDER.every((k) => TEXTS.OPS_TEXT.steps[k] && TEXTS.OPS_TEXT.steps[k].label && TEXTS.OPS_TEXT.steps[k].how)], [OPS_ORDER, true]);
+    t.ok('練習の文: 「どう押すか」が書いてある（置く = 押して選ぶ・ドラッグ / 動かす = ドラッグ / 外す = マスの外へ）', /押/.test(TEXTS.OPS_TEXT.steps.place.how) && /ドラッグ/.test(TEXTS.OPS_TEXT.steps.move.how) && /外/.test(TEXTS.OPS_TEXT.steps.remove.how) && /マスの外/.test(TEXTS.OPS_TEXT.steps.remove.how));
+    t.ok('練習の文: 終わったあとの文は「事前テスト」へ進むこと・途中でやめる文は 2回押しの言い方', /事前テスト/.test(TEXTS.OPS_TEXT.allDone) && /もう一度押す/.test(TEXTS.OPS_TEXT.giveConfirm) && TEXTS.OPS_TEXT.give === '練習をここで終わる');
+    t.eq('練習の手順の文（図の下の手順）は 4つ（置く・動かす・外す・できた）', TEXTS.OPS_TEXT.points.length, 4);
+    t.ok('練習の文の読点: 1つの文に 2つまで・短い文（22文字より短い）に付けない', (() => { const all = [TEXTS.OPS_TEXT.goal, TEXTS.OPS_TEXT.allDone, ...Object.values(TEXTS.OPS_TEXT.steps).map((x) => x.how), ...TEXTS.OPS_TEXT.points, ...TEXTS.PHASE_TEXT.pre_ops.paras].flatMap((s) => s.split(/(?<=[。！？])/).filter(Boolean)); return all.every((x) => (x.match(/、/g) || []).length <= 2 && !(/、/.test(x) && x.length < 22)); })());
+  }
+
   // ============ 参加者に見せる文 ============
   {
     const strings = [];
@@ -401,7 +504,7 @@ export async function run(t) {
     t.ok('同意の文: 記録しないもの（名前・顔・声・映像）・やめられること・参加者番号', TEXTS.CONSENT.notRecorded.join('').includes('名前・顔・声・映像') && /いつでも/.test(TEXTS.CONSENT.free[0]) && /参加者番号/.test(TEXTS.CONSENT.free[1]) && /いつでも/.test(TEXTS.CONSENT.summary.join('')) && /参加者番号/.test(TEXTS.CONSENT.summary.join('')));
     t.ok('同意の文: 流れの帯は 5つ（質問・学ぶ前・学ぶ・学んだあと・感想）・それぞれ、時間の目安', TEXTS.CONSENT.flow.length === 5 && TEXTS.CONSENT.flow.every((s) => s.t && s.d && /^約\d+分$/.test(s.m)));
     t.ok('流れの帯の時間の合計は、およそ 1時間 25分（80〜90分。同意のページより前の説明は、のぞく。見積りの表と同じ）・文の見出しも「1時間 25分くらい」', (() => { const m = TEXTS.CONSENT.flow.reduce((a, s) => a + Number(s.m.match(/\d+/)[0]), 0); return m >= 80 && m <= 90 && /1時間 25分/.test(TEXTS.CONSENT.flowTitle); })());
-    t.eq('各段階の案内は、10こ（事前の課題2つ・事前テスト・理論・途中・チュートリアル・自由に作る・事後の課題2つ・事後テスト）', Object.keys(TEXTS.PHASE_TEXT).sort().join(), ['pre_build', 'pre_prac', 'pre_test', 'learn_theory', 'mid', 'learn_tutorial', 'free_compose', 'post_build', 'post_prac', 'post_test'].sort().join());
+    t.eq('各段階の案内は、11こ（操作の練習・事前の課題2つ・事前テスト・理論・途中・チュートリアル・自由に作る・事後の課題2つ・事後テスト）', Object.keys(TEXTS.PHASE_TEXT).sort().join(), ['pre_ops', 'pre_build', 'pre_prac', 'pre_test', 'learn_theory', 'mid', 'learn_tutorial', 'free_compose', 'post_build', 'post_prac', 'post_test'].sort().join());
     t.ok('実技（メロディ）の案内に、「点や正解は出ません」と「分からなければ」（勘・とりあえず）がある', /点や正解は出ません/.test(TEXTS.PHASE_TEXT.pre_prac.paras.join('')) && /分からなければ/.test(TEXTS.PHASE_TEXT.pre_prac.paras.join('')) && /勘/.test(TEXTS.PHASE_TEXT.post_prac.paras.join('')) && /音の名前/.test(TEXTS.PHASE_TEXT.pre_prac.paras.join('')));
     t.ok('実技（コード進行を作る）の案内: 「自由に」・「得点は終わってから出ます」・「思いつくまま」（事前）・事後は「学ぶ前と同じ」・「条件」は出さない', /自由に/.test(TEXTS.PHASE_TEXT.pre_build.paras.join('')) && /得点は終わってから出ます/.test(TEXTS.PHASE_TEXT.pre_build.paras.join('')) && /思いつくまま/.test(TEXTS.PHASE_TEXT.pre_build.paras.join('')) && /学ぶ前と同じ/.test(TEXTS.PHASE_TEXT.post_build.paras.join('')) && !/条件/.test(TEXTS.PHASE_TEXT.pre_build.paras.join('') + TEXTS.PHASE_TEXT.post_build.paras.join('')));
     t.ok('テストの案内: 結果と答え合わせが出ること（文）・「分からない」を選んでよいこと・続けて4問のきまり・「難しいので ここでテストを終わる」（図の下の手順）', /結果と答え合わせ/.test(TEXTS.PHASE_TEXT.pre_test.paras.join('')) && /分からない/.test(TEXTS.TEST_TEXT.points.join('')) && /続けて4問/.test(TEXTS.TEST_TEXT.points.join('')) && /難しいので ここでテストを終わる/.test(TEXTS.TEST_TEXT.points.join('')));

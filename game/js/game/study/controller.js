@@ -1,12 +1,12 @@
 // 調査モードの進行役。URL に ?study=pilot（パターン A: 観察つきのパイロット）/ ?study=main（パターン B: 前後テストの本番）があるときだけ、app.js が作る。
 //   ふだんの遊びには、何も影響しない。
-//   流れ（flow.js の PHASES）: 説明・同意 → 背景（+ 学ぶ前の自信）→ 学ぶ前: コード進行をつくる（結果）→ メロディにコードをつける（結果）→ 知識テスト（結果 + 答え合わせ）
-//     → 学習（理論の基礎 → 途中の短いテスト（結果）→ チュートリアル 8ステージ → 自由につくる 4分）
+//   流れ（flow.js の PHASES）: 説明・同意 → 背景（+ 学ぶ前の自信）→ 操作の練習（置く・動かす・外す。点・技は出さない）→ 学ぶ前: メロディにコードをつける（結果）→ 知識テスト（結果 + 答え合わせ）
+//     → 学習（理論の基礎 → 途中の短いテスト（結果）→ コード進行をつくる（結果。事前）→ チュートリアル 8ステージ → 自由につくる 4分）
 //     → 学んだあとの自信 → 学んだあと: コード進行をつくる（結果）→ メロディにコードをつける（結果）→ 知識テスト（結果 + 答え合わせ）→ 事後アンケート → 結果（成長カード）→ 自由に遊ぶ（任意）→ おわり
 //   ・画面の部品は ui/studyscreens.js・文は texts.js・質問は survey.js・問題は items.js・採点は scoring.js・保存は flow.js
 //   ・ゲーム本体（盤・ステージ・理論コース）とのつなぎは、host（app.js が渡す関数）を通す
 //   ・記録: ゲームの出来事は、これまでどおり net/recorder.js が残す。調査の出来事（study_*）は、ここから足す
-//       study_start / study_resume / study_phase / study_survey / study_answer / study_test / study_test_stop / study_practical_start / study_practical
+//       study_start / study_resume / study_phase / study_survey / study_answer / study_test / study_test_stop / study_ops_start / study_ops / study_practical_start / study_practical
 //       / study_build_start / study_build / study_compose_start / study_compose_end / study_theory_done / study_stage / study_stage_done / study_skip
 //       / study_result / study_free_start / study_free_end / study_end / study_pause_info / study_dev_jump（?dev=1 のとき）
 //   ・?dev=1 で、段階へ移る画面（開発用。左上でなく、上の「開発」か、MENU から開く）。?fresh=1 で、前回の続きを捨てる（途中から再開したいときは、付けない）。&pid=… で、参加者番号を決める
@@ -19,7 +19,8 @@ import { BG_PAGES, POST_PAGES, SELF_ITEMS, OBSERVER_ITEM, SURVEY_VERSION } from 
 import { summarize, scoreResponses, skillMap, levelOf } from './scoring.js';
 import { practicalStage, judgePractical } from './practical.js';
 import { buildStage, judgeBuild } from './build.js';
-import { CONSENT_VERSION, PHASE_TEXT, PHASE_LABEL, PHASE_WHERE, DECLINED, END_TEXT, COMPOSE_TEXT } from './texts.js';
+import { opsStage, OpsTracker } from './ops.js';
+import { CONSENT_VERSION, PHASE_TEXT, PHASE_LABEL, PHASE_WHERE, DECLINED, END_TEXT, COMPOSE_TEXT, OPS_TEXT } from './texts.js';
 
 export const SKIP_AFTER_MS = 5 * 60 * 1000;                       // チュートリアルの 1ステージに、5分いても終わらないときだけ、MENU に「むずかしいので このステージをとばす」を出す（詰まったときの出口）
 
@@ -51,6 +52,7 @@ export class StudyController {
     this.state = null;
     this.practical = null;                // メロディの課題の途中 { kind, melodyId, stage, t0 }
     this.building = null;                 // コード進行をつくる課題の途中 { kind, stage, t0 }
+    this.ops = null;                      // 操作の練習の途中 { stage, tracker }（置く・動かす・外す を数える）
     this.composing = null;                // 自由につくる時間の途中 { t0 }
     this.composeTimer = null;
     this.stageT0 = 0;
@@ -60,7 +62,7 @@ export class StudyController {
 
   get phase() { return this.state ? this.state.phase : 'intro'; }
   get active() { return !!this.state && !this.ended; }
-  get blind() { return !!(this.practical || this.building); }           // 課題の最中（点・ヒント・説明を出さない）
+  get blind() { return !!(this.practical || this.building || this.ops); }           // 課題・操作の練習の最中（点・ヒント・説明を出さない）
   get freePlay() { return this.phase === 'free'; }
   log(e, d = {}) { const r = this.app.recorder; if (r) r.log(e, d); }
   persist() { if (this.state) { this.state.savedAt = Date.now(); this.store.save(this.state); } }
@@ -68,6 +70,7 @@ export class StudyController {
   // 課題・自由につくる時間・チュートリアルの途中のしかけを、ぜんぶ片づける（段階を変えるとき・開発用に移るとき）
   _cleanup() {
     this.practical = null; this.building = null; this.composing = null;
+    if (this.ops) { this.ops.tracker.detach(); this.ops = null; }
     clearTimeout(this.skipTimer); clearInterval(this.composeTimer); this.composeTimer = null;
     document.body.classList.remove('study-blind', 'study-free', 'study-skip-ok', 'study-compose');
     if (this.host.composeBar) this.host.composeBar.hide();
@@ -131,6 +134,7 @@ export class StudyController {
     this.state = saved;
     if (!saved.tests) saved.tests = {};
     if (!saved.build) saved.build = {};
+    if (saved.ops === undefined) saved.ops = null;                   // 操作の練習を足す前の保存（2026-12-23 の 5回目より前）
     const r = this.app.recorder;
     if (r) { r.pid = saved.pid; r.start('study'); }
     this.log('study_resume', { pid: saved.pid, phase: saved.phase, mode: this.mode, forms: saved.order.forms, melodies: saved.order.melodies });
@@ -229,6 +233,41 @@ export class StudyController {
       reveal: true,                                              // 答え合わせ（正解と理由）。2026-12-23: 事前のテストのあとも出す（ご了承）。事前のテストは、事前の課題のあとに受けるので、課題には影響しない
       onNext: () => this.next(),
     });
+  }
+
+  // ---------------------------------------------------------------- 操作の練習（事前テストの前。駒を置く 3つ・動かす 1回・外す 1回。技・点・ヒント・正解は出さない。約 2分）
+  //   ご決定（2026-12-23）: コード進行を作る課題の位置は、案 C（操作の練習を、事前テストの前に足す）。操作が分からないせいで、事前テストの点が低くならないように
+  _pre_ops() {
+    if (this.state.ops) { this.next(); return; }                                           // 続きから再開したとき、もう終わっていたら、先へ
+    this._phaseIntro('pre_ops', () => this._startOps());
+  }
+  _startOps() {
+    this._cleanup();
+    const stage = opsStage({ goalText: OPS_TEXT.goal });
+    const tracker = new OpsTracker({ onChange: (snap) => { if (this.ops && this.host.opsProgress) this.host.opsProgress(snap); } });
+    this.ops = { stage, tracker };
+    document.body.classList.add('study-blind');
+    this.log('study_ops_start', {});
+    this.host.startStage(stage, 'build');
+    tracker.attach(this.app.game);                                    // 盤を読み込んだあとにつなぐ（読み込みのときの盤の変化は、数えない）
+    this.host.caption(PHASE_WHERE.pre_ops);
+    if (this.host.opsProgress) this.host.opsProgress(tracker.snapshot());
+  }
+  // 「できた！ つぎへ」（complete。3つの手順がそろったとき）・「練習をここで終わる」（!complete）。app.js の finishBuild から
+  opsSubmit(complete) {
+    const o = this.ops;
+    if (!o) return false;
+    if (complete && !o.tracker.done) return false;                    // 手順がそろうまでは、受けとらない（ボタンも、押せない）
+    const rec = o.tracker.record({ complete });
+    this.state.ops = rec;
+    this.persist();
+    this.log('study_ops', rec);
+    o.tracker.detach();
+    this.ops = null;
+    document.body.classList.remove('study-blind');
+    this.host.showBase();
+    this.next();
+    return true;
   }
 
   // ---------------------------------------------------------------- 課題 1: コード進行をつくる（置いている最中は、点・ヒント・説明は出さない。置いたあとに、結果）
@@ -460,6 +499,7 @@ export class StudyController {
     if (!this.state) this._create({ fake: true });
     this._cleanup();
     this.host.showBase();
+    if (phase === 'pre_ops') this.state.ops = null;                 // 開発用: 操作の練習を、もう一度できるように（終わっていると、そのまま次へ進むため）
     this.log('study_dev_jump', { to: phase });
     this.enter(phase);
   }
@@ -476,6 +516,7 @@ export class StudyController {
     st.practical.post = pr(st.order.melodies[1], 7, 6, ['perfect', 'good', 'perfect', 'good', 'perfect', 'perfect', 'good', 'bad']);
     st.build.pre = { board: ['Ⅰ', 'Ⅴ', 'Ⅳ', 'Ⅲ7', 'Ⅵm', 'Ⅱm', 'Ⅳ', 'Ⅰ'], placed: 8, score: 120, kinds: 1, techs: ['ドミナントモーション'], complete: 1, ms: 120000 };
     st.build.post = { board: ['Ⅰ', 'Ⅵm', 'Ⅱm7', 'Ⅴ7', 'ⅠM7', 'ⅣM7', 'Ⅴ7', 'ⅠM7'], placed: 8, score: 640, kinds: 4, techs: ['ツーファイブワン', 'Ⅴ-Ⅰ終止', '強進行', '弱進行'], complete: 1, ms: 90000 };
+    st.ops = { complete: 1, ms: 95000, place: 5, move: 2, remove: 1, firstPlace: 8000, firstMove: 41000, firstRemove: 70000 };
     st.compose = { ms: 240000, peak: 640, final: 520, placed: 31, tricks: 5, board: ['Ⅰ', 'Ⅵm', 'ⅣM7', 'Ⅴ7', 'Ⅰ', 'Ⅳ', 'Ⅴ7', 'Ⅰ'] };
     st.surveys.bg = { M1: 5, M2: 5, M3: 2, M4: 2, M5: 1, M6: 2, M7: 1, K2: 1, K3: 1, K5: 3, S1: 2, S2: 2 };
     st.surveys.selfpost = { S1: 5, S2: 4 };

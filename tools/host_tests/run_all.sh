@@ -114,6 +114,8 @@ echo "== 技の詳細に、曲の YouTube の動画を埋め込む（2026-12-22�
 python3 tools/host_tests/test_round35_ui.py
 echo "== 第37弾: 用語の青い下線（行の終わりの禁則・キーボード）・数の範囲の折り返し・結果の比べる行・文の直し =="
 python3 tools/host_tests/test_round36_ui.py
+echo "== 第39弾（2026-12-23 の 5回目）: 調査モードの「操作の練習」（事前テストの前。置く・動かす・外す。PC のマウス・スマホの指・再開・記録）=="
+python3 tools/host_tests/test_round39_ui.py
 echo "== 公開ページ（https。ブリッジなし）: リズム・コード編集の内容の取り込み =="
 python3 tools/host_tests/test_pages_ui.py
 echo "== 全端末への共有（にせの Firebase）: ブリッジが書く側・ゲームが読む側 =="

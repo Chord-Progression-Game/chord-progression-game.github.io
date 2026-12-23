@@ -30,7 +30,7 @@ LEVEL_TABLE = [6, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1]            # 正答 0〜12
 LEVEL_NAMES = {1: "音の名前・全音と半音", 2: "音程（度・長短）", 3: "スケールと調", 4: "ダイアトニックコード", 5: "コードのつながり", 6: "応用（学習の範囲の外）"}
 GROUP_NAMES = {1: "① 未経験・理論なし", 2: "② 経験あり・理論なし", 3: "③ 理論あり", 4: "別に報告（経験なし・理論あり）"}
 TEST_PID = re.compile(r"^(t|dev|test)", re.I)
-PHASE_ORDER = ["intro", "bg", "pre_test", "pre_prac", "learn_theory", "mid", "learn_tutorial", "selfpost", "post_prac", "post_test", "post_survey", "result", "free", "end"]
+PHASE_ORDER = ["intro", "bg", "pre_ops", "pre_test", "pre_prac", "learn_theory", "mid", "learn_tutorial", "selfpost", "post_prac", "post_test", "post_survey", "result", "free", "end"]
 
 
 def level_of(correct, total=12):
@@ -112,7 +112,7 @@ def summarize(p, threshold=7, min_minutes=15):
     forms, mels = st.get("forms") or ["A", "B"], st.get("melodies") or ["m01", "m02"]
     ans = {"pre": {}, "mid": {}, "post": {}}
     surveys, prac, stages = {}, {}, []
-    build, compose = {}, None
+    build, compose, ops = {}, None, None
     skips = 0
     for _, d in ev:
         e = d["e"]
@@ -126,6 +126,8 @@ def summarize(p, threshold=7, min_minutes=15):
             build[d["kind"]] = d
         elif e == "study_compose_end":
             compose = d
+        elif e == "study_ops":
+            ops = d          # 操作の練習（2026-12-23 の 5回目）: complete・ms・place・move・remove・firstPlace・firstMove・firstRemove
         elif e == "study_stage_done":
             stages.append((d.get("id"), d.get("ms")))
         elif e == "study_skip":
@@ -175,7 +177,7 @@ def summarize(p, threshold=7, min_minutes=15):
         "levelPre": level_of(pre_c) if pre_c is not None else None, "levelPost": level_of(post_c) if post_c is not None else None,
         "clashPre": clash("pre"), "clashPost": clash("post"), "unfitPre": unfit("pre"), "unfitPost": unfit("post"), "fitPre": fit("pre"), "fitPost": fit("post"), "prac": prac, "mt": mt_score(bg, st.get("survey")), "exp": exp,
         "build": build, "buildPre": bscore("pre"), "buildPost": bscore("post"), "buildKindsPre": bkinds("pre"), "buildKindsPost": bkinds("post"), "naturalPre": nat("pre"), "naturalPost": nat("post"),
-        "metricPre": (prac.get("pre") or {}).get("metric", "judge-v1"), "metricPost": (prac.get("post") or {}).get("metric", "judge-v1"), "compose": compose, "theory": thy, "group": group,
+        "metricPre": (prac.get("pre") or {}).get("metric", "judge-v1"), "metricPost": (prac.get("post") or {}).get("metric", "judge-v1"), "compose": compose, "ops": ops, "theory": thy, "group": group,
         "P": {k: post_s.get(k) for k in ("P1", "P3", "P4", "P5")}, "selfPre": sp, "selfPost": so, "free": {k: post_s.get(k, "") for k in ("F1", "F2", "O1")},
         "minutes": {k: round(v, 2) for k, v in dur.items()}, "total": round(total, 2), "stages": stages, "skips": skips, "w": h.get("w"), "h": h.get("h"), "touch": h.get("touch"), "ua": (h.get("ua") or "")[:60],
         "bank": st.get("bank"), "survey": st.get("survey"), "consent": st.get("consent"),
@@ -187,13 +189,13 @@ def fmt(x, d=2):
     return "—" if x is None else (("%." + str(d) + "f") % x if isinstance(x, float) else str(x))
 
 
-PHASE_COLS = ["bg", "pre_prac", "pre_test", "learn_theory", "mid", "pre_build", "learn_tutorial", "free_compose", "selfpost", "post_prac", "post_test", "post_build", "post_survey", "result", "free"]          # 段階ごとの時間（分）を、CSV に出す（時間の見積りと、実際を、くらべるため）
+PHASE_COLS = ["bg", "pre_ops", "pre_prac", "pre_test", "learn_theory", "mid", "pre_build", "learn_tutorial", "free_compose", "selfpost", "post_prac", "post_test", "post_build", "post_survey", "result", "free"]          # 段階ごとの時間（分）を、CSV に出す（時間の見積りと、実際を、くらべるため）
 
 
 def csv_rows(rs):
     cols = ["pid", "mode", "status", "at", "sessions", "resumed", "forms_pre", "forms_post", "mel_pre", "mel_post", "pre", "mid", "post", "diff", "gain", "level_pre", "level_post", "fit_pre", "fit_post", "clash_pre", "clash_post", "unfit_pre", "unfit_post", "pre_reached", "post_reached",
             "mt", "exp_axis", "theory_axis", "group", "P1", "P3", "P4", "P5", "S1_pre", "S2_pre", "S1_post", "S2_post", "min_theory", "min_tutorial", "min_total", "skips", "w", "h", "touch",
-            "natural_pre", "natural_post", "metric_pre", "build_pre", "build_post", "build_kinds_pre", "build_kinds_post", "compose_peak", "compose_tricks", "compose_min", "survey", *["min_" + ph for ph in PHASE_COLS]]
+            "natural_pre", "natural_post", "metric_pre", "build_pre", "build_post", "build_kinds_pre", "build_kinds_post", "compose_peak", "compose_tricks", "compose_min", "survey", *["min_" + ph for ph in PHASE_COLS], "ops_complete", "ops_sec", "ops_place", "ops_move", "ops_remove"]
     rows = [cols]
     for r in rs:
         m = r["minutes"]
@@ -202,7 +204,8 @@ def csv_rows(rs):
                      fmt(r["mt"]), fmt(r["exp"]), fmt(r["theory"]), fmt(r["group"]), *[fmt(r["P"][k]) for k in ("P1", "P3", "P4", "P5")], fmt(r["selfPre"].get("S1")), fmt(r["selfPre"].get("S2")),
                      fmt(r["selfPost"].get("S1")), fmt(r["selfPost"].get("S2")), m.get("learn_theory", ""), m.get("learn_tutorial", ""), r["total"], r["skips"], r["w"] or "", r["h"] or "", r["touch"] if r["touch"] is not None else "",
                      fmt(r["naturalPre"]), fmt(r["naturalPost"]), r["metricPre"], fmt(r["buildPre"]), fmt(r["buildPost"]), fmt(r["buildKindsPre"]), fmt(r["buildKindsPost"]),
-                     (r["compose"] or {}).get("peak", ""), (r["compose"] or {}).get("tricks", ""), round((r["compose"] or {}).get("ms", 0) / 60000.0, 2) if r["compose"] else "", r["survey"] or "", *[m.get(ph, "") for ph in PHASE_COLS]])
+                     (r["compose"] or {}).get("peak", ""), (r["compose"] or {}).get("tricks", ""), round((r["compose"] or {}).get("ms", 0) / 60000.0, 2) if r["compose"] else "", r["survey"] or "", *[m.get(ph, "") for ph in PHASE_COLS],
+                     *([(r["ops"] or {}).get("complete", ""), round((r["ops"] or {}).get("ms", 0) / 1000.0), (r["ops"] or {}).get("place", ""), (r["ops"] or {}).get("move", ""), (r["ops"] or {}).get("remove", "")] if r["ops"] else [""] * 5)])
     return rows
 
 
@@ -239,6 +242,13 @@ def md_report(rs, threshold):
     cps = [r["compose"] for r in rs if r["compose"]]
     if cps:
         o += ["", "## 自由に作る時間（学習の3つめ。伸びの測定には使わない。%d人）" % len(cps), "", "- 最高得点 平均 %.0f（%d〜%d）・見つけた技の種類 平均 %.1f・置いた回数 平均 %.0f・時間 平均 %.1f分" % (mean([c.get("peak", 0) for c in cps]), min(c.get("peak", 0) for c in cps), max(c.get("peak", 0) for c in cps), mean([c.get("tricks", 0) for c in cps]), mean([c.get("placed", 0) for c in cps]), mean([c.get("ms", 0) for c in cps]) / 60000.0)]
+    ops = [r["ops"] for r in rs if r["ops"]]
+    if ops:          # 操作の練習（事前テストの前。点・技は出さない）: 操作でつまずいた人が、事前テストの点に混ざっていないかを見る目安
+        sec = lambda k: [x[k] / 1000.0 for x in ops if isinstance(x.get(k), (int, float))]  # noqa: E731
+        o += ["", "## 操作の練習（事前テストの前。点や技は出さない。%d人）" % len(ops), "",
+              "- 3つともできた %d人・途中で終えた %d人・かかった時間 平均 %.0f秒（%.0f〜%.0f秒）" % (sum(1 for x in ops if x.get("complete")), sum(1 for x in ops if not x.get("complete")), mean([x.get("ms", 0) / 1000.0 for x in ops]), min(x.get("ms", 0) / 1000.0 for x in ops), max(x.get("ms", 0) / 1000.0 for x in ops)),
+              "- はじめてできるまでの時間（平均。練習のはじめから）: 置く %s秒・動かす %s秒・外す %s秒（できなかった人は、のぞく）" % tuple(fmt(mean(sec(k)), 0) for k in ("firstPlace", "firstMove", "firstRemove")),
+              "- 回数（平均）: 置く %.1f・動かす %.1f・外す %.1f（必要な回数より多いほど、迷って試した）" % (mean([x.get("place", 0) for x in ops]), mean([x.get("move", 0) for x in ops]), mean([x.get("remove", 0) for x in ops]))]
     tm = {ph: [r["minutes"].get(ph) for r in done if r["minutes"].get(ph)] for ph in PHASE_COLS}
     if any(tm.values()):
         o += ["", "## 段階ごとの時間（分。完了した人の平均。見積りと比べる）", "", "| 段階 | 平均 | 範囲 | 人数 |", "|---|---|---|---|"]
