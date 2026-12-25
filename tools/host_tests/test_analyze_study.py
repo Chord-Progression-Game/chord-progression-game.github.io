@@ -180,6 +180,14 @@ def main():
         c3 = {c: i for i, c in enumerate(rows3[0])}
         check("前の版の記録: CSV の操作の練習の列は、空", [rows3[1][c3[k]] for k in ("ops_complete", "ops_sec", "ops_place", "ops_move", "ops_remove")], [""] * 5)
         ok("前の版の記録: 報告に、操作の練習の節は出ない", "## 操作の練習" not in open(os.path.join(out3, "study_report.md"), encoding="utf-8").read())
+    # 時刻の欄（t）に、音名・曲名が入った記録（2026-12-26 より前の「始める音」「動画」の出来事）でも、止まらない
+    with tempfile.TemporaryDirectory() as d3:
+        src = full_session("P3000", "main", "2026-12-22T10:00:00.000Z")
+        write(d3, "t.jsonl", src[:5] + [{"t": "C4", "e": "th_startnote", "card": "c2-5"}] + src[5:] + [{"t": "曲の名前", "e": "yt_open"}])
+        _, rs4 = A.analyze_files(A.paths_from([d3]), min_minutes=5)
+        check("時刻の欄に音名が入った記録も、最後まで読める", rs4[0]["status"], "完了")
+        bad = [x for x in A.read_lines(os.path.join(d3, "t.jsonl")) if "tv" in x]
+        check("音名は tv に残り、時刻は直前の行と同じ", [(x["tv"], isinstance(x["t"], (int, float))) for x in bad], [("C4", True), ("曲の名前", True)])
     print("test_analyze_study: checks=%d fails=%d" % (checks, fails))
     return 1 if fails else 0
 

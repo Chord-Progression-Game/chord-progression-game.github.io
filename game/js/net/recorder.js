@@ -206,7 +206,8 @@ export class Recorder {
   // 1行を残す。t = 始めてからの時間（ミリ秒）
   log(e, data = {}) {
     if (!this.ready || this.ended || this.closing) return;                 // 始める前（調査: 同意の前）は、何も残さない
-    const line = Object.assign({ t: this.t0 ? Math.round(performance.now() - this.t0) : 0, e }, data);
+    const head = { t: this.t0 ? Math.round(performance.now() - this.t0) : 0, e };
+    const line = Object.assign({}, head, data, head);                      // data に t・e があっても、時刻と出来事の名前は上書きさせない（2026-12-26: 音名が時刻の欄に入り、分析が止まった）
     this.all.push(line); this.buf.push(line);
     if (this.all.length > 60000) this.all = this._keepLines(55000);                   // 古い行を捨てる。ただし、記録の最初の行・調査の出来事（同意・答え・結果）は、残す（ファイルに書き出すとき、先頭が消えないように）
   }

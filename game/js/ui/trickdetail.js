@@ -122,7 +122,7 @@ export class TrickDetail {
     li.classList.add('playing');
     const btn = li.querySelector('.yt-play'); if (btn) btn.setAttribute('aria-pressed', 'true');
     this.video = { li, id: song.yt, box };
-    this.onEvent('yt_open', { t: song.t, a: song.a, yt: song.yt });
+    this.onEvent('yt_open', { title: song.t, a: song.a, yt: song.yt });
     if (box.scrollIntoView) { try { box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* 何もしない */ } }
   }
   stopVideo() {

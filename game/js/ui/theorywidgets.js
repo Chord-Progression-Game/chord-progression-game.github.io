@@ -471,7 +471,7 @@ function startnote(spec, ctx) {
     pickers.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.t === t); if (tried.has(b.dataset.t)) b.classList.add('tried'); });
     count.textContent = tried.size >= need ? '✓ できました' : `${tried.size} / ${need}`;
     if (tried.size >= need) { done(); doneMark(root); }
-    ctx.log('startnote', { t });
+    ctx.log('startnote', { note: t });           // t は記録の時刻の欄なので使わない
   };
   for (const t of spec.tonics) pickers.append(h('button', { type: 'button', class: 'chip', dataset: { t }, onclick: () => pick(t) }, nm(N(t))));
   const root = h('div', { class: 'tw tw-startnote' }, h('div', { class: 'th-row' }, h('b', { class: 'th-lab' }, '始める音:'), count), pickers, area);

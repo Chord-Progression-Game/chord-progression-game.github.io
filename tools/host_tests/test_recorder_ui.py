@@ -174,6 +174,9 @@ def scenario_url_cohort(ch, port, label):
     for i, n in enumerate(["Ⅰ", "Ⅳ"]):
         drag_piece_to_slot(ch, n, i)
         time.sleep(0.4)
+    # 出来事の中身に t・e があっても、時刻と出来事の名前は上書きされない（2026-12-26: 「始める音」の音名が時刻の欄に入り、分析が止まった）
+    r = jeval(ch, "(() => { const R = __app.recorder, n = R.all.length; R.log('zz_probe', { t: 'C4', e: 'x', note: 'C4' }); const l = R.all[n]; return [typeof l.t, l.e, l.note]; })()")
+    check(label + " ⑥ 記録の時刻と名前は、中身で上書きされない", r, ["number", "zz_probe", "C4"])
     time.sleep(9.5)                      # ブリッジがない: 2秒ごとに送ろうとして、4回失敗 → メモリだけにする
     check(label + " ⑥ ブリッジなし: メモリに持つ（印にそう出る）", [jeval(ch, "__app.recorder.noBridge"), "メモリ" in ch.eval("document.querySelector('#rec-badge .sv').textContent")], [True, True])
     ch.eval("window.__dl = null; __app.recorder._download = (lines, name) => { window.__dl = { n: lines.length, name }; };")

@@ -35,6 +35,9 @@ def read_lines(path):
             except ValueError:
                 continue
             if isinstance(d, dict) and "e" in d:
+                if not isinstance(d.get("t", 0), (int, float)):      # 2026-12-26 より前の記録: 音名・曲名が、時刻の欄に入っている → 名前は tv へ移し、時刻は直前の行にそろえる
+                    d["tv"] = d["t"]
+                    d["t"] = out[-1].get("t", 0) if out else 0
                 out.append(d)
     out.sort(key=lambda d: d.get("t", 0))
     return out
