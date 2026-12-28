@@ -25,7 +25,7 @@ export class BuildView {
     if (stage.ops) { this._showOps(stage, root); return; }
     this._give_ = BUILD_GIVE;
     this.count = h('span', { class: 'bv-count', id: 'bv-count', 'aria-live': 'polite' }, '0 / 8');
-    this.doneBtn = h('button', { class: 'chip primary', id: 'btn-build-done', type: 'button', disabled: true, onclick: () => this.onDone() }, stage.doneLabel || 'できた！ つぎへ');
+    this.doneBtn = h('button', { class: 'chip primary', id: 'btn-build-done', type: 'button', disabled: true, onclick: () => this.onDone() }, stage.doneLabel || 'できた！ 次へ');
     this.giveBtn = h('button', { class: 'chip quiet', id: 'btn-build-stop', type: 'button', onclick: () => this._give() }, BUILD_GIVE.label);
     const head = h('div', { class: 'mr-head bv-head' }, h('b', { class: 'mr-label' }, '課題'), h('span', { class: 'mr-title' }, stage.title), this.count, this.giveBtn, this.doneBtn);
     root.append(head, h('p', { class: 'bv-note' }, stage.note || ''));
@@ -44,7 +44,7 @@ export class BuildView {
       this.stepEls[id] = { li, num };
       return li;
     });
-    this.doneBtn = h('button', { class: 'chip primary', id: 'btn-build-done', type: 'button', disabled: true, onclick: () => this.onDone() }, stage.doneLabel || 'できた！ つぎへ');
+    this.doneBtn = h('button', { class: 'chip primary', id: 'btn-build-done', type: 'button', disabled: true, onclick: () => this.onDone() }, stage.doneLabel || 'できた！ 次へ');
     this.giveBtn = h('button', { class: 'chip quiet', id: 'btn-build-stop', type: 'button', onclick: () => this._give() }, OPS_GIVE.label);
     this.note = h('p', { class: 'bv-note', id: 'bv-note', 'aria-live': 'polite' }, '');
     const head = h('div', { class: 'mr-head bv-head' }, h('b', { class: 'mr-label' }, OPS_TEXT.label), h('span', { class: 'mr-title' }, stage.title), this.giveBtn, this.doneBtn);

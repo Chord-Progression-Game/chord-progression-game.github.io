@@ -172,7 +172,7 @@ def scenario_study_phone():
             # ② 数の範囲
             ch.eval("__app.study.devJump('learn_theory')")
             ok("② 学習（1）の案内が出る", until(lambda: "音楽理論の基礎" in ch.eval("document.querySelector('.st-h') ? document.querySelector('.st-h').textContent : ''")))
-            check("② 「第1〜4章」は、.nb（折り返さない）の中", jeval(ch, "[...document.querySelectorAll('.st-p .nb')].map((e) => e.textContent)"), ["第1〜4章"])
+            check("② 「第1〜4章」は、.nb（折り返さない）の中", jeval(ch, "[...document.querySelectorAll('.st-p .nb')].map((e) => e.textContent).filter((t) => /章/.test(t))"), ["第1〜4章"])
             html = ch.eval("document.querySelector('.st-p').innerHTML")
             widths = list(range(150, 341, 5))
             res = sweep_lines(ch, html, widths)
@@ -229,6 +229,8 @@ def scenario_ghost_over_piece():
             time.sleep(1.6)
             n_ghost = int(ch.eval("__app.scene.ghosts.length"))
             ok("⑤ %s: ヒントの候補の札が出ている（%d 枚）" % (label, n_ghost), n_ghost >= 2)
+            # いまは、手前の段の札は、駒の名前にかからない場所に並ぶ（2026-12-28）。重なったときの決まり（駒が先）を確かめるために、1枚を、5番の駒の上へずらす
+            ch.eval("(() => { const g = __app.scene.ghosts[0]; g.base.x = -2.64; g.sprite.position.x = -2.64; g.sprite.updateMatrixWorld(true); })()"); time.sleep(0.2)
             # 札と駒が、画面で重なる点を、探す
             pt = jeval(ch, """(() => {
               const sc = __app.scene, r = sc.canvas.getBoundingClientRect();

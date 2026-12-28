@@ -168,7 +168,7 @@ def run_content(port):
         ok("③ 第4章 7枚目（c4-8）: 題の横に「発展」の印・下の点に破線の点が 1つ", ch.eval("!!document.querySelector('#theory .th-head h3 .th-adv')") and ch.eval("document.querySelectorAll('#theory .th-dot.adv').length") == 1,
            ch.eval("document.querySelector('#theory .th-head h3').textContent"))
         check("③ 題は「発展」+「dim と aug」", ch.eval("document.querySelector('#theory .th-head h3').textContent"), "発展dim と aug")
-        ok("③ 聴いていなくても、「つぎへ」は押せる（課題で止めない）・下の欄は「聴いてみよう（とばせます）」", not ch.eval("document.querySelector('#th-next').classList.contains('locked')") and "とばせます" in ch.eval("document.querySelector('#theory .th-task').textContent"),
+        ok("③ 聴いていなくても、「次へ」は押せる（課題で止めない）・下の欄は「聴いてみよう（とばせます）」", not ch.eval("document.querySelector('#th-next').classList.contains('locked')") and "とばせます" in ch.eval("document.querySelector('#theory .th-task').textContent"),
            ch.eval("document.querySelector('#theory .th-task').textContent"))
         ch.eval("document.querySelector('#th-next').click()"); time.sleep(0.4)
         check("③ 押すと、そのまま まとめ（c4-7）へ進む", ch.eval("document.querySelector('#theory .th-card').dataset.card"), "c4-7")

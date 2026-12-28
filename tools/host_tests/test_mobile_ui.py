@@ -65,13 +65,13 @@ def main():
             check("縦持ち: スマホの配置になる（is-phone・指の端末）", ch.eval("[document.body.classList.contains('is-phone'), document.body.classList.contains('is-touch'), __app.scene.light]"), [True, True, True])
             check("縦持ち: タイトルは、横にはみ出さない", no_overflow(ch), True)
             ch.eval("__app.showStages()"); time.sleep(0.4)
-            check("縦持ち: ステージ選択は、2列・横にはみ出さない", ch.eval("[getComputedStyle(document.querySelector('#stage-grid')).gridTemplateColumns.split(' ').length, document.documentElement.scrollWidth <= window.innerWidth + 1]"), [2, True])
+            check("縦持ち: ステージ選択は、1行に1つの一覧（番号・題・ねらい・記録が、1行に並ぶ）・横にはみ出さない", ch.eval("[getComputedStyle(document.querySelector('#stage-grid')).gridTemplateColumns.split(' ').length, document.documentElement.scrollWidth <= window.innerWidth + 1]"), [1, True])
             # ---- チュートリアル: ガイドのシート・手順の帯 ----
             ch.eval("__app.startStage(__stages.find(s => s.id === 't01'), 'tutorial')"); time.sleep(0.9)
             check("縦持ち・チュートリアル: 始まりに、ガイドのシートは開かない（説明は、絵つきのスライド。?slides=0 では、何も開かない。2026-12-01 夜）・「ガイド」は黄色（has-slides）", ch.eval("[document.body.classList.contains('guide-open'), getComputedStyle(document.querySelector('#guide')).display, document.body.classList.contains('has-slides')]"), [False, "none", True])
             check("縦持ち・チュートリアル: 手順の帯に「2番に ⅣM7 を置こう」", ch.eval("[document.querySelector('#step-bar').classList.contains('show'), document.querySelector('#step-bar').textContent]"), [True, "12番に「ⅣM7」を置こう"])
             ch.eval("document.body.classList.add('guide-open')"); time.sleep(0.3)             # ガイドの欄（シート）を、開く（チャレンジステージの始まりでは、開く。チュートリアルでは、スライドに置きかえた）
-            check("縦持ち: ガイドの欄（シート）を開くと、表示される", ch.eval("getComputedStyle(document.querySelector('#guide')).display"), "block")
+            check("縦持ち: ガイドの欄（シート）を開くと、表示される", ch.eval("getComputedStyle(document.querySelector('#guide')).display"), "flex")
             ch.eval("document.querySelector('#guide-toggle').click()"); time.sleep(0.4)
             check("縦持ち: シートの「−」で、ガイドが閉じる", ch.eval("[document.body.classList.contains('guide-open'), getComputedStyle(document.querySelector('#guide')).display]"), [False, "none"])
             check("縦持ち: 技の一覧・理由は、ふだんしまってある（得点だけ見える）", ch.eval("[getComputedStyle(document.querySelector('#trick-list')).display, document.querySelector('#score-num').getBoundingClientRect().top > 0]"), ["none", True])
@@ -184,7 +184,7 @@ def main():
         with ChromeSession(width=1280, height=720) as ch:
             open_game(ch, port, audio=False)
             ch.eval("__app.startStage(__free(), 'free')"); time.sleep(0.5)
-            check("PC の大きさ: スマホの配置にならない（ボタン・帯は出ない）", ch.eval("[document.body.classList.contains('is-phone'), getComputedStyle(document.querySelector('#btn-side-toggle')).display, getComputedStyle(document.querySelector('#btn-guide-toggle')).display, getComputedStyle(document.querySelector('#guide')).display, __app.scene.light]"), [False, "none", "none", "block", False])
+            check("PC の大きさ: スマホの配置にならない（ボタン・帯は出ない）", ch.eval("[document.body.classList.contains('is-phone'), getComputedStyle(document.querySelector('#btn-side-toggle')).display, getComputedStyle(document.querySelector('#btn-guide-toggle')).display, getComputedStyle(document.querySelector('#guide')).display, __app.scene.light]"), [False, "none", "none", "flex", False])
     finally:
         srv.shutdown()
     print("test_mobile_ui: checks=%d fails=%d" % (checks, fails))

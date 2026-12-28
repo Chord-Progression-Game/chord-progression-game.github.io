@@ -56,8 +56,8 @@ def scenario_audio(ch, port):
     ch.wait_for("__app.state === 'play'", timeout=30)
     time.sleep(0.8)
     ch.eval(SPY)
-    first = jeval(ch, "[...document.querySelector('#guide-body').children].slice(0, 2).map((b) => [b.id, b.textContent.trim()])")
-    check("PC ① 案内の、一番上は、黄色の「▶ 説明のスライドを見る」・そのすぐ下に「▶ お手本を聴く」（2026-12-01 夜: 説明は、スライドに）", first, [["btn-slides", "▶ 説明のスライドを見る"], ["btn-listen", "▶ お手本を聴く"]])
+    first = jeval(ch, "[...document.querySelector('#guide-body').children[0].querySelectorAll('button')].map((b) => [b.id, b.textContent.trim()])")
+    check("PC ① 案内の、一番上に「▶ 説明のスライドを見る」と「▶ お手本を聴く」が並ぶ（2026-12-01 夜: 説明は、スライドに）", first, [["btn-slides", "▶ 説明のスライドを見る"], ["btn-listen", "▶ お手本を聴く"]])
     goal = ch.eval("document.querySelector('#goal-text').textContent")
     ok("PC ② 目標の文は、先に聴こえ方・あとに用語（『Ⅴ-Ⅰ終止』）。用語は、言いかえない", goal.index("ほっ") < goal.index("『Ⅴ-Ⅰ終止』") and "ⅣM7・Ⅴ7・Ⅰ" in goal, goal)
     # 演奏をつけて（駒を置くと、演奏が始まる）、聴く

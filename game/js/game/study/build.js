@@ -15,7 +15,7 @@ export const BUILD_NOTE = '1〜8番に並べます。置いている最中は、
 export function buildStage() {
   return {
     id: 'sb-build', no: 0, mode: 'build', title: BUILD_TITLE, sub: '', color: '#e2be54', bpm: BUILD_BPM, pieces: null, drumId: 2, backingId: 1,
-    goal: null, solution: [], goalText: BUILD_GOAL, doneText: '', doneLabel: 'できた！ つぎへ', intro: [], outro: [], tips: [],
+    goal: null, solution: [], goalText: BUILD_GOAL, doneText: '', doneLabel: 'できた！ 次へ', intro: [], outro: [], tips: [],
     noTricks: true, blind: true, build: true, note: BUILD_NOTE,
   };
 }

@@ -39,16 +39,19 @@ export function boardRegion(portrait = true) {
   const tb = visibleRect($('#topbar')), tw = visibleRect($('#tray-wrap'));
   if (!tb || !tw) return null;
   let top = tb.bottom;
-  for (const sel of portrait ? ['#seekbar', '#side .score-card', '#melody-roll', '#step-bar.show'] : ['#seekbar', '#melody-roll', '#step-bar.show']) {      // 横持ちは、得点が、右の列にあるので、盤の上には、かぶらない。シークバーは、どちらでも、盤の上
+  for (const sel of portrait ? ['#seekbar', '#side .score-card', '#melody-roll', '#step-bar.show'] : ['#seekbar', '#melody-roll']) {      // 横持ちは、得点が、右の列に、手順の帯が、左の上のはしにあるので、盤の上には、かぶらない。シークバーは、どちらでも、盤の上
     const r = visibleRect($(sel));
     if (r) top = Math.max(top, r.bottom + 4);
   }
+  const blind = !portrait && document.body.classList.contains('study-blind') ? visibleRect($('#melody-roll')) : null;          // 調査の課題を、横持ちで: 帯は、左の欄。盤は、その右に
+  if (blind) top = tb.bottom;
   let bottom = tw.top - 4;
   if (portrait && document.body.classList.contains('guide-open')) {            // ガイドのシート（画面の下から立ちあがる）が開いているあいだは、盤を、そのシートの上に、収める（盤が、シートの下にかくれないように）
     const gd = visibleRect($('#guide'));
     if (gd && gd.top > top + 60) bottom = Math.min(bottom, gd.top - 4);
   }
   const region = { top, bottom };
+  if (blind && window.innerWidth - blind.right > 200) { region.left = blind.right + 8; region.right = window.innerWidth - 8; }
   if (!portrait && document.body.classList.contains('guide-open')) {           // 横持ち: ガイドは、左に立つ欄。盤を、その右（得点の列の左）のあいだへ寄せる
     const gd = visibleRect($('#guide')), sd = visibleRect($('#side'));
     if (gd && gd.left < window.innerWidth / 2) {
@@ -77,7 +80,9 @@ export function watchLayout(onChange = () => {}) {
     const sk = visibleRect($('#seekbar')), tbr = visibleRect($('#topbar'));
     const rem = parseFloat(getComputedStyle(root).fontSize) || 14;
     const inset = !phone && sk && tbr ? Math.max(0, Math.round(sk.bottom + 0.3 * rem - tbr.bottom - 1.1 * rem)) : 0;       // PC: 3D の盤を、シークバーにかからないぶん（上のバーの下 1.1rem は、もともと、技のラベルの上があく。バーの下 0.3rem + その空きをのぞいた量）下げる
-    onChange({ phone, portrait, region: phone ? boardRegion(portrait) : boardRegionX(), inset });
+    const labelTop = phone && portrait ? Math.max(stack, tbr ? tbr.bottom : 0) : Math.max(sk ? sk.bottom : 0, tbr ? tbr.bottom : 0, visibleRect($('#melody-roll')) ? visibleRect($('#melody-roll')).bottom : 0);       // 技の名前の札（3D）を出してよい、いちばん上
+    onChange({ phone, portrait, region: phone ? boardRegion(portrait) : boardRegionX(), inset, labelTop: labelTop ? labelTop + 0.3 * rem : 0,
+      labelBottom: tw && visibleRect(tw) && !document.body.classList.contains('study-blind') ? visibleRect(tw).top - 0.25 * rem : 0 });          // 技の札を出してよい、いちばん下（下のトレイの上）。調査の課題では、札が出ないので、決めない
   };
   const mq = window.matchMedia(PHONE_QUERY);
   if (mq.addEventListener) mq.addEventListener('change', update); else if (mq.addListener) mq.addListener(update);

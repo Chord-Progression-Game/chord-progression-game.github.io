@@ -87,7 +87,6 @@ export class Recorder {
   constructor(app, req) {
     this.app = app; this.req = req;
     this.cohort = req.cohort; this.pid = req.pid || ''; this.study = req.study || null;
-    this.studyEnd = null;                    // 調査: 自由に遊ぶあいだ、左下の「調査を終わる」を押したときの処理
     this.ready = false;                      // 参加者の種類を選んで、記録が始まったか（始まるまで、「はじめる」を押せない）
     this.ended = false;
     this.sid = rid(12);
@@ -141,7 +140,7 @@ export class Recorder {
     this.splash = splash;
     if (this.study) {                                                         // 調査モード: 種類を選ぶ画面は出さない。「はじめる」のあと、説明と同意の画面（進行役）から始まる。同意までは、何も記録しない
       document.body.classList.add('rec-study');
-      splash.insertBefore(h('p', { class: 'rec-note rec-studynote', id: 'rec-studynote' }, '学習調査のページです。「始める」を押すと、説明が出ます。'), splash.querySelector('#btn-start') || null);
+      splash.insertBefore(h('p', { class: 'rec-note rec-studynote', id: 'rec-studynote' }, '学習調査のページです。「始める」を押すと説明が出ます。'), splash.querySelector('#btn-start') || null);
       if (this.sink === 'deciding') this.decided = this.decide();
       return;
     }
@@ -185,7 +184,7 @@ export class Recorder {
       file: `記録は、この端末の中にだけ残ります${this.cloudNote}。終わったら、記録のファイルを保存してください。`,
       deciding: '',
     }[this.sink] || '';
-    this.gateNote.textContent = '記録つきで遊びます（開発用）。この遊びの操作（クリック・駒の置き方・点数・画面の大きさ）が記録されます。名前・声・映像は記録しません。' + where;
+    this.gateNote.textContent = '記録つきで遊びます（開発用）。この遊びの操作（クリック・駒の置き方・点数）と、日時・端末とブラウザの種類・画面の大きさが記録されます。名前・声・映像は記録しません。' + where;
   }
 
   // ---------------------------------------------------------------- 記録を始める
@@ -431,8 +430,8 @@ export class Recorder {
   // ---------------------------------------------------------------- 画面の隅の印・終わりの質問
   _mountBadge() {
     const who = `${COHORTS[this.cohort] || ''}${this.pid ? ' ' + this.pid : ''}`;
-    const endBtn = h('button', { type: 'button', dataset: { rec: 'end' }, onclick: () => (this.study ? (this.studyEnd && this.studyEnd()) : this.openSurvey()) }, this.study ? '調査を終わる' : '終わる');
-    if (this.study) endBtn.hidden = true;                                       // 調査: 自由に遊ぶあいだだけ出す（studyEndButton）。調査の終わりは、進行役が決める
+    const endBtn = h('button', { type: 'button', dataset: { rec: 'end' }, onclick: () => this.openSurvey() }, '終わる');
+    if (this.study) endBtn.hidden = true;                                       // 調査では、出さない（終わりは、進行役が決める。自由な時間は、下の道具の行の「調査を終わる」）
     this.badge = h('div', { id: 'rec-badge', title: this.study ? '調査の記録中です（名前・声・映像は記録しません）' : '開発用の記録中です（名前・声・映像は記録しません）' },
       h('i', { class: 'dot' }), h('span', { class: 'who' }, `記録中 ${who}`), h('span', { class: 'sv' }, ''),
       h('button', { type: 'button', dataset: { rec: 'save' }, onclick: () => this.save() }, '保存'),
@@ -469,7 +468,7 @@ export class Recorder {
     const text = (key, label) => h('div', { class: 'rs-q' }, h('p', {}, label), h('textarea', { name: key, maxlength: '300', rows: '2' }));
     const submit = { cloud: '送って、記録を終わる', bridge: '記録を終わる', deciding: '送って、記録を終わる' }[this.sink] || '記録を終わって、ファイルに保存する';
     const form = h('form', { id: 'rec-survey', onsubmit: (ev) => { ev.preventDefault(); this.finish(form); } },
-      h('b', {}, '遊んでみて、どうでしたか？（答えたいところだけで、構いません）'),
+      h('b', {}, '遊んでみて、どうでしたか？'), h('p', { class: 'rs-lead' }, '答えたいところだけで構いません。'),
       scale('why', '点が上がった（下がった）理由は、分かりましたか？', '分からなかった', 'よく分かった'),
       scale('fun', '楽しかったですか？', 'つまらない', '楽しい'),
       text('lost', '迷ったところ・分からなかったところは？'),
@@ -529,12 +528,6 @@ export class Recorder {
     await this._drain();
     const left = this._undelivered();
     return { ok: left === 0 && (this.sink === 'cloud' || this.sink === 'bridge'), sink: this.sink, left };
-  }
-  // 自由に遊ぶあいだ、左下の印に「調査を終わる」を出す・かくす
-  studyEndButton(on, fn = null) {
-    this.studyEnd = on ? fn : null;
-    const b = this.badge && this.badge.querySelector('[data-rec="end"]');
-    if (b) b.hidden = !on;
   }
   _notice(msg) {
     const old = document.getElementById('rec-done');

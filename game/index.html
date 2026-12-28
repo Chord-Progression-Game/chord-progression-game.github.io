@@ -77,7 +77,7 @@
 
   <!-- ステージ選択 -->
   <section id="stages" class="screen hidden">
-    <header><button class="back" data-act="title">◀ 戻る</button><h2><span id="stages-title">TUTORIAL</span> <small id="stages-sub">チュートリアルを選ぶ</small></h2></header>
+    <header><button class="back" data-act="title">◀ 戻る</button><h2><span id="stages-title">チュートリアル</span> <small id="stages-sub">好きな技から練習する</small></h2></header>
     <div id="stage-grid"></div>
   </section>
 
@@ -86,12 +86,12 @@
     <div id="topbar">
       <div class="tb-left">
         <button id="btn-menu" class="chip">◀ MENU</button>
-        <div id="stage-badge"><b id="stage-no">STAGE 01</b><span id="stage-title">Ⅴ-Ⅰ終止</span></div>
+        <div id="stage-badge"><b id="stage-no">ステージ 1</b><span id="stage-title">Ⅴ-Ⅰ終止</span></div>
         <button id="btn-guide-toggle" class="chip phone-only" title="ガイド（説明）を開く・閉じる">ガイド</button>
         <div id="goal-chip" class="goal"><i></i><span id="goal-text"></span></div>
       </div>
       <div class="tb-right">
-        <div id="timer" class="hidden"><b id="timer-num">90</b><span>sec</span></div>
+        <div id="timer" class="hidden"><b id="timer-num">90</b><span>秒</span></div>
         <div class="bpm"><button id="bpm-down" class="mini">−</button><b id="bpm-num">120</b><span>BPM</span><button id="bpm-up" class="mini">＋</button></div>
         <button id="btn-device-hud" class="chip toggle" title="実機（駒を読み取る盤）の使い分け"><span class="dot"></span>盤 <b id="device-hud-state">画面</b></button>
         <button id="btn-hint" class="chip toggle"><span class="dot"></span>ヒント <b id="hint-state">OFF</b></button>
@@ -114,7 +114,7 @@
 
     <aside id="guide">
       <div class="panel-head"><b id="guide-label">ガイド</b><span id="guide-title">はじめに</span><button id="guide-toggle" class="mini" title="しまう">−</button></div>
-      <div class="help-row"><button id="btn-help" class="mini help" aria-pressed="true" title="理論の助け: 用語の説明（理由・オリジナルの欄・フリープレイのガイドの文）を、出す・かくす。はじめは ON">理論の助け ON</button><span>用語の説明を、出す・かくす</span></div>
+      <div class="help-row"><button id="btn-help" class="mini help" aria-pressed="true" title="理論の助け: 用語の説明（理由・オリジナルの欄・フリープレイのガイドの文）を、出す・かくす。はじめは ON">理論の助け ON</button><span>用語の説明を出す・かくす</span></div>
       <div id="guide-body"></div>
     </aside>
 
@@ -122,20 +122,20 @@
       <div class="score-card">
         <div class="score-label">今の得点</div>
         <div class="score-num"><b id="score-num">0</b><span id="score-delta" class="score-delta" aria-live="polite"></span></div>
-        <div class="score-meta"><span id="combo-chip" class="pill">COMBO ×1</span><span id="variety-chip" class="pill">種類 0</span><span id="sense-chip" class="pill hidden" title="ジャッジ（講評）: 名前のついた技にならなくても、耳に馴染む並びは加点、進行感のない並びは減点"></span><span id="melody-chip" class="pill hidden" title="メロディとの相性: メロディの音が、和音の構成音・テンションになっているか。アヴォイドノートとぶつかっていないか"></span></div>
+        <div class="score-meta"><span id="combo-chip" class="pill">コンボ ×1</span><span id="variety-chip" class="pill">種類 0</span><span id="sense-chip" class="pill hidden" title="ジャッジ（講評）: 名前のついた技にならなくても、耳に馴染む並びは加点、進行感のない並びは減点"></span><span id="melody-chip" class="pill hidden" title="メロディとの相性: メロディの音が、和音の構成音・テンションになっているか。アヴォイドノートとぶつかっていないか"></span></div>
         <div class="score-best" id="score-best"></div>
         <button id="btn-side-toggle" class="chip phone-only" title="技の一覧・理由・図鑑を開く・閉じる">技 ▾</button>
       </div>
+      <div id="why" class="why-card hidden"><div class="why-head"><b>理由</b><span id="why-name"></span><button id="why-more" class="mini wm hidden" title="この技の詳しい説明と、使われている曲">くわしく ▸</button></div><p id="why-text"></p></div>
       <div class="panel-head"><b>技</b><span>いま決まっているもの</span></div>
       <ul id="trick-list"></ul>
       <div id="orig" class="orig hidden"></div>
-      <div id="why" class="why-card hidden"><div class="why-head"><b>理由</b><span id="why-name"></span><button id="why-more" class="mini wm hidden" title="この技の詳しい説明と、使われている曲">くわしく ▸</button></div><p id="why-text"></p></div>
       <div class="panel-head collection-head"><b>図鑑</b><span id="collection-count">0 / 20</span></div>
       <div id="collection"></div>
     </aside>
 
     <!-- クリアしたあと、結果の画面を閉じて、盤面を見る・さわっているときの、小さな操作の欄 -->
-    <div id="clear-bar" class="hidden"><b id="clear-bar-title">✓ ステージクリア</b><span id="clear-bar-note">盤面は自由にさわれます</span><button id="btn-clear-result" class="chip">結果を見る</button><button id="btn-clear-next" class="chip primary">つぎへ ▶</button></div>
+    <div id="clear-bar" class="hidden"><b id="clear-bar-title">✓ ステージクリア</b><span id="clear-bar-note">盤面は自由にさわれます</span><button id="btn-clear-result" class="chip">結果を見る</button><button id="btn-clear-next" class="chip primary">次へ ▶</button></div>
 
     <div id="tray-wrap">
       <div id="tray-tools">
@@ -152,7 +152,7 @@
   <!-- メニュー（ゲーム中） -->
   <section id="pause" class="screen modal hidden">
     <div class="card">
-      <h3>MENU</h3>
+      <h3>メニュー</h3>
       <button data-act="resume">続ける</button>
       <button data-act="howto">使い方</button>
       <button data-act="tour">機能の案内</button>
@@ -194,7 +194,7 @@
   <!-- 結果 -->
   <section id="result" class="screen modal hidden">
     <div class="card result-card">
-      <div class="result-kicker" id="result-kicker">STAGE CLEAR</div>
+      <div class="result-kicker" id="result-kicker">ステージクリア</div>
       <h2 id="result-title">Ⅴ-Ⅰ終止</h2>
       <div id="result-stars" class="stars hidden"></div>
       <div id="result-score" class="result-score hidden"></div>

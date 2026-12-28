@@ -12,7 +12,7 @@ export const OPS_ORDER = ['place', 'move', 'remove'];
 export function opsStage({ goalText = '' } = {}) {
   return {
     id: 'sb-ops', no: 0, mode: 'build', title: OPS_TITLE, sub: '', color: '#e2be54', bpm: OPS_BPM, pieces: null, drumId: 2, backingId: 1,
-    goal: null, solution: [], goalText, doneText: '', doneLabel: 'できた！ つぎへ', intro: [], outro: [], tips: [],
+    goal: null, solution: [], goalText, doneText: '', doneLabel: 'できた！ 次へ', intro: [], outro: [], tips: [],
     noTricks: true, blind: true, build: true, ops: true, need: { ...OPS_NEED },
   };
 }

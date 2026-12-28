@@ -7,9 +7,9 @@ import { VERDICT } from '../core/melody.js';
 import { legendEl } from './melodyview.js';
 import { isPhone } from './layout.js';
 import { poseForChord } from '../core/figuremap.js';
-import { listExtras } from '../core/scorediff.js';
+import { listExtras, shortTitle, shortSub } from '../core/scorediff.js';
 import { slidesFor } from '../game/tutorial_slides.js';
-import { richNodes, richInto } from './richtext.js';
+import { richNodes, richInto, plainNodes } from './richtext.js';
 import { pieceEl } from './piece.js';
 // ガイドの手順の、置く駒の絵（文に駒の名前があるので、読み上げでは飛ばす）
 const stepPiece = (chord) => { const el = pieceEl(chord, { cls: 'step-pz' }); el.setAttribute('aria-hidden', 'true'); return el; };
@@ -80,7 +80,7 @@ export class HUD {
   setStage(stage, mode) {
     this.stage = stage; this.mode = mode;
     const e = this.el;
-    e.stageNo.textContent = mode === 'tutorial' ? `STAGE ${String(stage.no).padStart(2, '0')}` : mode === 'trial' ? `CHALLENGE ${String(stage.no).padStart(2, '0')}` : mode === 'challenge' ? 'TIME ATTACK' : mode === 'melody' ? `MELODY ${String(stage.no).padStart(2, '0')}` : 'FREE PLAY';
+    e.stageNo.textContent = mode === 'tutorial' ? `ステージ ${stage.no}` : mode === 'trial' ? `チャレンジ ${stage.no}` : mode === 'melody' ? `メロディ ${stage.no}` : '';          // フリープレイ・タイムアタックは、題名だけ（調査モードでは、「学習 2/3」などの、いまどこか）
     e.stageTitle.textContent = stage.title;
     e.goalChip.style.setProperty('--c', stage.color || '#66ffcc');
     e.goalChip.classList.remove('done');
@@ -101,8 +101,9 @@ export class HUD {
     const R = (t) => richNodes(t);                                                  // 文の中の用語は、青い下線（全部の出現。タップで説明）
     if (this.mode === 'tutorial') {
       const hasSlides = slidesFor(s.id).length > 0;
-      if (hasSlides) body.append(this._slidesButton());                                                                // 説明は、絵つきのスライドで、1枚ずつ（黄色のボタン。いつでも、もういちど見られる）。長い文は、ここに並べない
-      if (s.solution && s.solution.length) body.append(this._listenButton(s.solution.map((x) => x[1]), s.bpm));        // 先に聴いてから、組み立てる（先に聴かせて、あとで名前をつける）
+      const btns = h('div', { class: 'guide-btns' }); body.append(btns);
+      if (hasSlides) btns.append(this._slidesButton());                                                                // 説明は、絵つきのスライドで、1枚ずつ（いつでも、もういちど見られる）。長い文は、ここに並べない
+      if (s.solution && s.solution.length) btns.append(this._listenButton(s.solution.map((x) => x[1]), s.bpm));        // 先に聴いてから、組み立てる（先に聴かせて、あとで名前をつける）
       if (!hasSlides) for (const p of s.intro) body.append(h('p', {}, ...R(p)));
       this.stepBox = h('div', { class: 'steps' });
       body.append(this.stepBox);
@@ -134,7 +135,7 @@ export class HUD {
     }
   }
 
-  // 「▶ 説明のスライドを見る」: チュートリアルの説明（絵つき・1枚ずつ）を、開く。黄色（押しやすいように）
+  // 「▶ 説明のスライドを見る」: チュートリアルの説明（絵つき・1枚ずつ）を、開く。黄色は、見出しの「ガイド ▶」だけ（2026-12-28。黄色のボタンが2つ並んで、いまやる手順より目立っていた）
   _slidesButton() {
     return h('button', { class: 'chip guide-slides-btn', id: 'btn-slides', title: 'このステージの説明を、絵つきのスライドで見る', onclick: () => { if (this.onSlides) this.onSlides(); } },
       h('b', {}, '▶'), ' 説明のスライドを見る');
@@ -186,7 +187,7 @@ export class HUD {
     if (bar) {
       bar.classList.add('show'); bar.classList.toggle('done', st.ready);
       document.body.classList.add('step-bar-on');
-      const parts = [h('span', { class: 'n' }, st.ready ? '✓' : String(st.okCount)),
+      const parts = [st.ready ? h('span', { class: 'n' }, '✓') : '',                        // 満たした条件の数は、となりの「条件 1/2」に出ている（以前は、頭にも「1」が付いて、二重だった）
         h('span', { class: 'sb-text' }, st.ready ? '条件そろい・ノルマ達成！' : `条件 ${st.okCount}/${st.rules.length} ・ 得点 ${st.score}/${st.norm}`)];
       if (st.ready) parts.push(h('button', { class: 'chip primary sb-btn', id: 'btn-trial-done-bar', onclick: () => { if (this.onTrialDone) this.onTrialDone(); } }, '提出する'));
       clear(bar).append(...parts);                                // （Element.append に null を渡すと、「null」という文字が入る。h() は、null を飛ばすが、直接の append は、飛ばさない）
@@ -308,12 +309,13 @@ export class HUD {
     const e = this.el;
     this.setScore(result.score.total);
     const maxMult = Math.max(1, ...result.instances.map((i) => i.comboMult || 1));
-    e.combo.textContent = `COMBO ×${maxMult}`;
+    e.combo.textContent = `コンボ ×${maxMult}`;
     e.variety.textContent = `種類 ${result.score.varietyKinds ?? result.score.kinds}`;
     const oddities = result.oddities || [];
     const critiques = result.critiques || [];
     const melodyWhys = result.melody ? result.melody.steps.map(melodyStepWhy) : [];
     if (this._whyKey && ![...result.instances, ...oddities, ...critiques, ...melodyWhys].some((i) => instanceKey(i) === this._whyKey)) this.setWhy(null);     // 説明していた技が、盤からなくなった
+    if (this._stampKey && ![...result.instances, ...oddities].some((i) => instanceKey(i) === this._stampKey)) this._leaveStamp();          // 上に出ている技の帯も、引っこめる（なくなった技の「+100」が、残っていた）
     const list = clear(e.trickList);
     // ジャッジ（講評）の加点・減点
     const sg = result.score.senseGood || 0, sb = result.score.senseBad || 0;
@@ -356,7 +358,7 @@ export class HUD {
     // 技にならなかったつながり（オリジナルの動き）
     const un = result.unclaimed.slice(0, 3);
     if (un.length) {
-      clear(e.orig).append(h('b', {}, 'オリジナル'), ' 技にならなかったつながり（描写だけ。加点・減点は上の「ジャッジ」の行）', h('br'),
+      clear(e.orig).append(h('b', {}, 'オリジナル'), ...plainNodes(' 技にならなかったつながり（描写だけ。加点・減点は上の「ジャッジ」の行）'), h('br'),
         ...un.flatMap((u) => [`${u.from} → ${u.to}`, h('span', { style: { color: 'var(--faint)' } }, `（${u.tags.join('・')}）`), h('br')]));
       e.orig.classList.remove('hidden');
     } else e.orig.classList.add('hidden');
@@ -369,17 +371,22 @@ export class HUD {
   }
 
   // ---------- スタンプ・通知 ----------
+  // 出ている帯を、すぐに（0.15秒で）引っこめる
+  _leaveStamp() {
+    this._stampKey = null;
+    for (const el of this.el.stamp.children) { el.classList.add('gone'); setTimeout(() => el.remove(), 170); }
+  }
   showStamp(ins, first) {
     const layer = this.el.stamp;
     while (layer.children.length >= 1) layer.removeChild(layer.firstChild);       // 新しい技のスタンプが、前のを置き換える
-    const sub = trickSub(ins), title = trickTitle(ins);
+    const sub = shortSub(ins), title = shortTitle(ins);
     const born = performance.now();
     const el = h('div', { class: 'stamp', style: { '--c': ins.color }, title: 'クリックで、この技の詳しい説明', onclick: () => { if (performance.now() - born >= STAMP_CLICK_GUARD_MS) this.openDetail(ins); } },
-      h('div', { class: 'kicker' }, 'トリック', first ? h('em', {}, '初めて') : null),
+      first ? h('div', { class: 'kicker' }, '初めて') : null,
       h('div', { class: `name${[...title].length >= 9 ? ' long' : ''}` }, title),
-      h('div', { class: 'meta' }, sub ? h('span', { class: 'sub' }, sub) : null,
-        h('span', { class: 'pts' }, `+${ins.total}${ins.comboMult > 1 ? `  ×${ins.comboMult} COMBO` : ''}`)));
-    layer.append(el);
+      h('div', { class: 'meta' }, sub ? h('span', { class: 'sub var' }, sub) : null,
+        h('span', { class: 'pts' }, `+${ins.total}`), ins.comboMult > 1 ? h('span', { class: 'sub' }, `コンボ ×${ins.comboMult}`) : null));
+    layer.append(el); this._stampKey = instanceKey(ins);
     setTimeout(() => el.remove(), 3000);
     this.setWhy(ins);
   }
@@ -390,15 +397,14 @@ export class HUD {
     while (layer.children.length >= 1) layer.removeChild(layer.firstChild);
     const born = performance.now();
     const el = h('div', { class: 'stamp warn', style: { '--c': o.color }, title: 'クリックで、「？」の説明', onclick: () => { if (performance.now() - born >= STAMP_CLICK_GUARD_MS) this.openDetail(o); } },
-      h('div', { class: 'kicker' }, 'うーん…'),
       h('div', { class: 'name' }, '？'),
       h('div', { class: 'meta' }, h('span', { class: 'sub' }, `${o.startPos + 1}番の ${o.chords[0]}（冒頭のドミナント）`), h('span', { class: 'pts neg' }, signed(o.total))));
-    layer.append(el);
+    layer.append(el); this._stampKey = instanceKey(o);
     setTimeout(() => el.remove(), 3000);
     this.setWhy(o);
   }
 
-  clearStamps() { this.el.stamp.replaceChildren(); }
+  clearStamps() { this._stampKey = null; this.el.stamp.replaceChildren(); }
 
   // 最後に決まった技の「なぜ」を、右の列に残す（盤からその技がなくなったら、消す）
   openDetail(ins) { if (this.onOpenDetail) this.onOpenDetail(ins); }
@@ -412,7 +418,7 @@ export class HUD {
     e.whyMore.classList.toggle('hidden', !(ins.warn || TRICKS[ins.kind]));             // 技（と「？」）だけ、詳しい説明がある（ジャッジの講評・メロディには、ない）
     const sub = trickSub(ins);
     e.why.style.setProperty('--c', ins.color);
-    e.whyName.textContent = `${trickTitle(ins)}${sub ? `（${sub}）` : ''}`;
+    clear(e.whyName).append(trickTitle(ins), sub ? h('span', { class: 'nb' }, `（${sub}）`) : '');
     richInto(e.whyText, ins.reason);                                              // 理由・メロディの聞こえ方の説明にも、用語の青い下線
     e.why.style.animation = 'none'; void e.why.offsetWidth; e.why.style.animation = '';     // 新しい技のたびに、すべり込ませる
   }
@@ -429,6 +435,7 @@ export class HUD {
     while (box.children.length >= max) box.firstChild.remove();
     box.append(el);
     setTimeout(() => el.remove(), 3100);
+    return el;                                                   // 用がすんだら、呼んだ側が、先に消せる
   }
 
   setBpm(bpm) { this.el.bpm.textContent = String(bpm); }

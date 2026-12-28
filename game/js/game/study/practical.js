@@ -21,7 +21,7 @@ export function practicalStage(baseOrId) {
   if (!base) throw new Error(`知らない課題のメロディ: ${baseOrId}`);
   return {
     ...base, id: `sp-${base.id}`, no: 0, title: PRACTICAL_TITLE, sub: '', bpm: PRACTICAL_BPM, pieces: PRACTICAL_PIECES.slice(),
-    noTricks: true, blind: true, showNames: true, intro: [], outro: [], tips: [], goalText: PRACTICAL_GOAL, doneText: '', doneLabel: 'できた！ つぎへ', baseId: base.id,
+    noTricks: true, blind: true, showNames: true, intro: [], outro: [], tips: [], goalText: PRACTICAL_GOAL, doneText: '', doneLabel: 'できた！ 次へ', baseId: base.id,
   };
 }
 

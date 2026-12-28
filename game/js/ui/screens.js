@@ -42,27 +42,28 @@ export class Screens {
   // ステージ選択のカード
   buildStageGrid(stages, specials, game, onPick) {
     const grid = clear($('#stage-grid'));
+    const nextLocked = stages.findIndex((s, i) => !game.isUnlocked(stages, i));               // まだ開いていないうちの、最初の1つにだけ、開き方を書く（全部の行に同じ文があると、うるさい。2026-12-28）
     stages.forEach((s, i) => {
       const unlocked = game.isUnlocked(stages, i);
       const rec = game.save.cleared[s.id];
       const card = h('button', { class: `stage-card${unlocked ? '' : ' locked'}${rec ? ' cleared' : ''}`, style: { '--c': s.color || '#6c7a96' }, onclick: () => { if (unlocked) onPick(s, 'tutorial'); } },
-        h('span', { class: 'no' }, `STAGE ${String(s.no).padStart(2, '0')}`),
+        h('span', { class: 'no' }, `ステージ ${s.no}`),
         h('span', { class: 'ttl' }, s.title),
         h('span', { class: 'sub' }, s.sub),
-        h('span', { class: 'st' }, !unlocked ? '🔒 1つ前をクリアで開く' : rec ? `✓ クリア ／ ベスト ${rec.best}` : 'NEW'));
+        h('span', { class: 'st' }, !unlocked ? (i === nextLocked ? '1つ前をクリアすると開きます' : '') : rec ? `クリア ・ ベスト ${rec.best}` : 'まだ'));
       grid.append(card);
     });
     for (const sp of specials) {
       if (sp.mode === 'melody-menu') {                              // 「メロディにコードをつける」の、入り口（メロディを選ぶ画面へ）
         const done = Object.keys(game.save.melody || {}).length;
         grid.append(h('button', { class: 'stage-card special', dataset: { stage: 'melody-menu' }, style: { '--c': '#6fb7d9' }, onclick: () => onPick(null, 'melody-menu') },
-          h('span', { class: 'no' }, 'MELODY'), h('span', { class: 'ttl' }, 'メロディーにコードをつける'), h('span', { class: 'sub' }, '流れるメロディーに和音を合わせる'),
+          h('span', { class: 'no' }, 'メロディ'), h('span', { class: 'ttl' }, 'メロディーにコードをつける'), h('span', { class: 'sub' }, '流れるメロディーに和音を合わせる'),
           h('span', { class: 'st' }, done ? `${done}つ 挑戦ずみ` : 'メロディを選ぶ')));
         continue;
       }
       const bestKey = sp.mode === 'challenge' ? game.save.best.challenge : game.save.best.free;
       grid.append(h('button', { class: 'stage-card special', style: { '--c': sp.mode === 'challenge' ? '#e2573c' : '#86c79a' }, onclick: () => onPick(sp.stage, sp.mode) },
-        h('span', { class: 'no' }, sp.mode === 'challenge' ? 'TIME ATTACK' : 'FREE PLAY'),
+        h('span', { class: 'no' }, sp.mode === 'challenge' ? '90秒' : '自由'),
         h('span', { class: 'ttl' }, sp.stage.title),
         h('span', { class: 'sub' }, sp.stage.sub),
         h('span', { class: 'st' }, bestKey ? `ベスト ${bestKey}` : 'すぐに遊べる')));
@@ -72,15 +73,16 @@ export class Screens {
   // チャレンジステージのカード（「チャレンジステージ」の画面）。ステージ選択と同じ見た目。前のステージをクリア（提出）すると開く。星・ベストも出す
   buildTrialGrid(stages, game, onPick) {
     const grid = clear($('#stage-grid'));
+    const nextLocked = stages.findIndex((s, i) => !game.isTrialUnlocked(stages, i));
     stages.forEach((s, i) => {
       const unlocked = game.isTrialUnlocked(stages, i);
       const rec = (game.save.trial || {})[s.id];
       const stars = rec ? '★'.repeat(rec.stars || 0) + '☆'.repeat(3 - (rec.stars || 0)) : '';
       grid.append(h('button', { class: `stage-card trial${unlocked ? '' : ' locked'}${rec ? ' cleared' : ''}`, dataset: { stage: s.id }, style: { '--c': s.color || '#6c7a96' }, onclick: () => { if (unlocked) onPick(s); } },
-        h('span', { class: 'no' }, `CHALLENGE ${String(s.no).padStart(2, '0')}`),
+        h('span', { class: 'no' }, `チャレンジ ${s.no}`),
         h('span', { class: 'ttl' }, s.title),
         h('span', { class: 'sub' }, s.sub),
-        h('span', { class: 'st' }, !unlocked ? '🔒 1つ前をクリアで開く' : rec ? `${stars}  ベスト ${rec.best}（ノルマ ${s.norm}）` : `NEW ／ ノルマ ${s.norm}点`)));
+        h('span', { class: 'st' }, !unlocked ? (i === nextLocked ? '1つ前をクリアすると開きます' : '') : rec ? `${stars}  ベスト ${rec.best}（ノルマ ${s.norm}）` : `ノルマ ${s.norm}点`)));
     });
   }
 
@@ -91,10 +93,10 @@ export class Screens {
       const rec = (game.save.melody || {})[m.id];
       const stars = rec ? '★'.repeat(rec.stars || 0) + '☆'.repeat(3 - (rec.stars || 0)) : '';
       grid.append(h('button', { class: `stage-card melody${rec ? ' cleared' : ''}`, dataset: { stage: m.id }, style: { '--c': m.color }, onclick: () => onPick(m) },
-        h('span', { class: 'no' }, `MELODY ${String(m.no).padStart(2, '0')}`),
+        h('span', { class: 'no' }, `メロディ ${m.no}`),
         h('span', { class: 'ttl' }, m.title),
         h('span', { class: 'sub' }, m.sub),
-        h('span', { class: 'st' }, rec ? `${stars}  ベスト ${rec.best}（相性 ${Math.round((rec.match || 0) * 100)}%）` : 'NEW')));
+        h('span', { class: 'st' }, rec ? `${stars}  ベスト ${rec.best}（相性 ${Math.round((rec.match || 0) * 100)}%）` : 'まだ')));
     });
   }
 
@@ -113,10 +115,11 @@ export class Screens {
     const box = clear($('#result-tricks'));
     for (const ins of tricks) {
       const sub = trickSub(ins);
-      box.append(h('div', { class: 'rt', style: { '--c': ins.color } }, h('b', {}, `${trickTitle(ins)}`, sub ? h('small', {}, sub) : null, h('small', {}, `+${ins.total}`)), h('span', { style: { color: 'var(--dim)', fontWeight: '700' } }, ins.chords.join(' → ')), h('span', {}, ...richNodes(ins.reason))));
+      box.append(h('div', { class: 'rt', style: { '--c': ins.color } }, h('b', {}, `${trickTitle(ins)}`, sub ? h('small', {}, sub) : null, h('small', { class: 'pt' }, `+${ins.total}`)), h('span', { class: 'ch' }, ins.chords.join(' → ')), h('span', {}, ...richNodes(ins.reason))));
     }
     const btns = clear($('#result-btns'));
     for (const b of buttons) btns.append(h('button', { class: b.primary ? 'primary' : b.accent ? 'accent' : '', onclick: () => { if (this.overlay === 'result') b.onClick(); } }, b.label));         // 結果の画面が見えているときだけ、効く（閉じたあとの、古いボタンで、状態がこわれないように）
     this.show('hud', 'result');
+    const card = $('#result .card'); if (card) card.scrollTop = 0;                 // いつも、いちばん上から（2026-12-28。前の結果で下へ動かした位置が残って、見出しがかくれたまま開いていた）
   }
 }

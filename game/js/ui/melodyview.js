@@ -41,7 +41,8 @@ export class MelodyView {
     this.total = h('b', { class: 'mr-total' }, '+0');
     this.doneBtn = h('button', { class: 'chip primary', id: 'btn-melody-done', onclick: () => this.onDone() }, stage.doneLabel || 'できた！ 採点する');
     const head = h('div', { class: 'mr-head' },
-      h('b', { class: 'mr-label' }, 'MELODY'), this.title,
+      h('b', { class: 'mr-label' }, 'メロディ'), this.title,
+      this.blind && stage.goalText ? h('span', { class: 'mr-goal' }, ...String(stage.goalText).split(/(\d+〜\d+番)/).map((x, i) => (i % 2 ? h('span', { class: 'nb' }, x) : x))) : null,             // 調査の課題: 目標の文（スマホの縦持ちだけ。ほかは、上のバーに出ている）
       h('span', { class: 'mr-stat' }, '相性 ', this.match, h('i', {}, '／ メロディの点 '), this.total),
       this.doneBtn);
     this.grid = h('div', { class: 'mr-grid', style: { '--rows': rows } });
@@ -84,7 +85,8 @@ export class MelodyView {
       result.steps.forEach((st, k) => {
         const c = this.cols[k], chord = st.chord ? this.table.byName(st.chord) : null;
         c.chord.textContent = chord ? chord.name : (st.hasNotes ? '？' : '');
-        c.chord.style.setProperty('--c', chord ? FN_VAR[chord.fn] || 'var(--line-2)' : 'var(--line-2)');
+        c.chord.dataset.fn = chord ? chord.fn : '';
+        if (chord) c.chord.style.setProperty('--c', FN_VAR[chord.fn] || 'var(--line-2)'); else c.chord.style.removeProperty('--c');
         c.chord.classList.toggle('empty', !chord);
         c.col.title = chord ? `${k + 1}番（${chord.name}）` : '';
       });
@@ -100,7 +102,8 @@ export class MelodyView {
       c.col.className = `mr-col v-${st.verdict}${this.last && this.last.steps[k] && this.last.steps[k].verdict !== st.verdict ? ' flash' : ''}`;
       const chord = st.chord ? this.table.byName(st.chord) : null;
       c.chord.textContent = chord ? chord.name : (st.hasNotes ? '？' : '');
-      c.chord.style.setProperty('--c', chord ? FN_VAR[chord.fn] || 'var(--line-2)' : 'var(--line-2)');
+      c.chord.dataset.fn = chord ? chord.fn : '';
+      if (chord) c.chord.style.setProperty('--c', FN_VAR[chord.fn] || 'var(--line-2)'); else c.chord.style.removeProperty('--c');
       c.chord.classList.toggle('empty', !chord);
       c.mark.textContent = v.mark;
       c.pts.textContent = st.hasNotes && chord ? `${signed(st.points)}${st.bonus ? ` ＋${st.bonus}` : ''}` : '';

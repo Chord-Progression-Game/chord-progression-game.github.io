@@ -11,9 +11,9 @@
 .pz .pz-lb {
   position: absolute; left: calc(var(--lx, 0.5) * 100%); top: calc(var(--ly, 0.78) * 100%); transform: translate(-50%, -50%);
   display: flex; flex-direction: column; align-items: center; gap: 0.02em;
-  line-height: 1; color: #fff; white-space: nowrap; pointer-events: none;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55), 0 0 3px rgba(0, 0, 0, 0.35);
+  line-height: 1; color: var(--pz-ink, #fff); white-space: nowrap; pointer-events: none;
 }
+.pz.T { --pz-ink: #2a2010; }                    /* 黄色の駒の文字は、濃い色（盤の駒と同じ。白だと読みにくかった。2026-12-28）*/
 .pz .pz-lb b { font-size: 19cqw; font-weight: 800; letter-spacing: -0.02em; }
 .pz.mid .pz-lb b { font-size: 16cqw; }
 .pz.long .pz-lb b { font-size: 13cqw; }
@@ -45,6 +45,7 @@
 .sl-cell:has(> .sl-chip.pz) { align-items: flex-end; padding-bottom: 0.18rem; }
 .sl-actor .sl-chip.pz { --pz-w: 5.2rem; }
 .sl-actor.home .sl-chip.pz { --pz-w: 3.8rem; }
+.sl-art:has(> .sl-story + .sl-story) .sl-chip.pz { --pz-w: 4.2rem; }                    /* 2段の場面は、少し小さく（絵の場所におさまる）*/
 /* 使い方の図（css/howto.css の .ht-pc の四角を、打ち消す） */
 .ht-pc.pz { display: inline-block; min-width: 0; padding: 0; border-radius: 0; background: none; color: #fff; font-size: inherit; --pz-w: 3.4rem; }
 .ht-cell .ht-pc.pz { height: auto; width: min(64%, 3.6rem); --pz-w: min(64%, 3.6rem); }            /* howto.css の .ht-cell .ht-pc（width 84%）に勝つように、幅も書く */
@@ -58,16 +59,19 @@
 .ht-pose .ex .sl-chip.pz { --pz-w: 2.9rem; padding: 0; }
 .ht-pose .tx > small.nx { color: var(--faint); }
 /* 使い方の「下の駒」の段: ゲームのトレイと同じカード（小さめ）*/
-.ht-lv .col .sl-pcard { width: auto; padding: 0.25rem 0.1rem 0.2rem; }
-.ht-lv .col .sl-pcard .ic { width: 1.9rem; height: 1.9rem; }
+.ht-lv .col .sl-pcard { width: auto; padding-bottom: 0.3rem; }
+.ht-lv .col .sl-pcard .ic { height: 2.3rem; }
+.ht-lv .col .sl-pcard .ic img { width: 2rem; height: 2rem; }
 .ht-lv .col .sl-pcard > b { font-size: 0.86rem; margin-top: 0.15rem; }
 .ht-tray .sl-pcard { width: 3.9rem; }
 .ht-fly .sl-pcard { box-shadow: 0 0 0 2px var(--bg), 0 0.4rem 1rem rgba(0, 0, 0, 0.5); }
 /* ガイドの手順（パソコンの左の欄）: 置く駒の絵 */
-#guide-body .step .step-pz { --pz-w: 2.5rem; margin: -0.2rem 0; }
+#guide-body .step .step-pz { --pz-w: 3rem; margin: -0.1rem 0; }
+#guide-body .step .step-pz .pz-lb small { display: none; }
 /* スライドの場面の駒: スマホでは小さく（縦の小さい画面でも、スクロールしないで読めるように。以前の人型の絵 .sl-fig と同じくらいの高さ）*/
 @media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
   .sl-actor .sl-chip.pz { --pz-w: 4.5rem; }
+  .sl-art:has(> .sl-story + .sl-story) .sl-chip.pz { --pz-w: 3.2rem; }
 }
 @media (max-width: 900px) and (min-height: 521px) and (max-height: 760px), (max-width: 900px) and (orientation: portrait) and (max-height: 760px) {
   .sl-actor .sl-chip.pz { --pz-w: 3.7rem; }
@@ -76,6 +80,7 @@
 @media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
   .sl-actor .sl-chip.pz { --pz-w: 3.2rem; }
   .sl-actor.home .sl-chip.pz { --pz-w: 2.8rem; }
+  .sl-art:has(> .sl-story + .sl-story) .sl-chip.pz { --pz-w: 3rem; }
 }
 
 /* 音楽理論の基礎: 駒を、下（板）でそろえる（人型の高さがちがっても、板が1列にならぶ。2026-12-05 のご指摘「上下にガタガタ」）*/
@@ -85,7 +90,8 @@
 .tp-cells.compose .tp-slot { align-items: flex-end; padding-bottom: 0.25rem; }
 /* 使い方の「下の駒」の列: スマホ縦では、6枚が1列に入る大きさ */
 @media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
-  .ht-tray .sl-pcard { width: 3.15rem; padding: 0.25rem 0.1rem 0.2rem; }
-  .ht-tray .sl-pcard .ic { width: 1.8rem; height: 1.8rem; }
+  .ht-tray .sl-pcard { width: 3.15rem; padding-bottom: 0.3rem; }
+  .ht-tray .sl-pcard .ic { height: 2.2rem; }
+  .ht-tray .sl-pcard .ic img { width: 1.9rem; height: 1.9rem; }
   .ht-tray .sl-pcard > b { font-size: 0.82rem; }
 }

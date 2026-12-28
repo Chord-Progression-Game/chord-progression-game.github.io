@@ -3,6 +3,7 @@
 //   画面の部品だけ。何を選べるか・いま何か は、呼ぶ側（app.js）が model で渡す。選んだら onPick(kind, id) を呼ぶ。
 import { h, clear } from './dom.js';
 import { mountPopup } from './layout.js';
+import { plainNodes } from './richtext.js';
 
 const ROWS = [['instrument', '音色'], ['drum', 'ビート'], ['backing', 'バッキング'], ['voicing', '和音のつなぎ方']];
 
@@ -47,6 +48,6 @@ export class SoundMenu {
     box.append(h('div', { class: 'sm-foot' },
       h('button', { class: 'sm-reset', onclick: () => this.onReset() }, 'ステージの標準に戻す'),
       web ? h('button', { class: 'sm-reset', id: 'sm-import', onclick: () => { this.close(); this.onImport(); } }, 'リズム・コード編集の内容を取り込む') : null,
-      h('span', {}, web ? 'パソコンのリズム・コード編集で作ったドラム・バッキングは、リンクかファイルで、取り込めます' : 'リズム・コード編集の画面で名前をつけて「ゲームに送る」と、ここに増えます')));
+      h('span', {}, ...plainNodes(web ? 'パソコンのリズム・コード編集で作ったドラム・バッキングは、リンクかファイルで取り込めます' : 'リズム・コード編集の画面で名前をつけて「ゲームに送る」を押すと、ここに増えます'))));
   }
 }

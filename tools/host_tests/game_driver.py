@@ -44,7 +44,15 @@ def drag(ch, x0, y0, x1, y1, steps=14, hold=0.0, modifiers=0):
     ch.mouse("mouseReleased", x1, y1, 0, modifiers)
 
 
+def settle(ch, timeout=4.0):
+    """盤が、画面の切りかえのあとに、横へすべり終わるのを待つ（タイトルでは右へ寄せてある。すべっている途中の位置を測ると、駒がとなりのマスに落ちる）。止まっていれば、待たない"""
+    end = time.time() + timeout
+    while time.time() < end and ch.eval("Math.abs(__app.scene.shiftX - __app.scene.shiftTarget) > 0.03"):
+        time.sleep(0.05)
+
+
 def slot_xy(ch, slot):
+    settle(ch)
     return ch.eval("(() => { const p = __app.scene.slotToScreen(%d, 0.4); return [p.x, p.y]; })()" % slot)
 
 

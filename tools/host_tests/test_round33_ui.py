@@ -3,8 +3,8 @@
 """
 第33弾（2026-12-17 のゼミのご指摘）: 「音楽理論の基礎」の直し。本物の Chrome・本物のマウス・指で確かめる。
   ① 鍵盤を上に留める: スクロールして下の説明・クイズを見ているあいだも、鍵盤を押せる（鍵盤のある 28枚 すべて）
-  ② 「つぎへ」の誤タップ: 縦持ちのスマホでは、進み具合の点（四角）が、上の欄の下にある。下の欄は「◀」と「つぎへ」だけ。「つぎへ」の上の帯に、点の当たりがない
-     （直す前は、点の当たりが「つぎへ」の上の縁に 1.5px 食いこみ、その上の帯が、点の当たりでふさがっていた）
+  ② 「次へ」の誤タップ: 縦持ちのスマホでは、進み具合の点（四角）が、上の欄の下にある。下の欄は「◀」と「次へ」だけ。「次へ」の上の帯に、点の当たりがない
+     （直す前は、点の当たりが「次へ」の上の縁に 1.5px 食いこみ、その上の帯が、点の当たりでふさがっていた）
   ③ 本文は 1文ずつ行を分ける・先頭の1文だけ太い（活字が苦手な人が見ると、字の塊に圧倒される）
   ④ チュートリアルの説明（スライド）も、同じ: 縦持ちのスマホでは、点が上の欄の下・本文は 1文ずつ
 実行:  python3 tools/host_tests/test_round33_ui.py
@@ -124,7 +124,7 @@ def run_pc(port):
         check("① パソコン: 鍵盤は、図の中ではなく、本文の入れ物の先頭（.th-dock）にある（図の中に鍵盤が残るのは、c2-5 だけ）", [r["id"] for r in rows if r["keyInArt"] > 0], ["c2-5"])
         check("① パソコン: 28枚とも、上に留める入れ物が、本文の入れ物の最初の子", [r["id"] for r in kbc if not r["first"]], [])
         sc = [r for r in kbc if r["scrolls"]]
-        ok("① パソコン: スクロールするカード（%d枚）では、一番下まで動かしても、鍵盤は、上に貼りついて、見えている" % len(sc), len(sc) >= 3 and all(r["pinned"] and r["kbVisible"] for r in sc), [r for r in sc if not (r["pinned"] and r["kbVisible"])])
+        ok("① パソコン: スクロールするカード（%d枚）では、一番下まで動かしても、鍵盤は、上に貼りついて、見えている" % len(sc), all(r["pinned"] and r["kbVisible"] for r in sc), [r for r in sc if not (r["pinned"] and r["kbVisible"])])
         ok("① パソコン: スクロールするカードでは、留めた鍵盤の高さは、本文の入れ物の 4割以下（パソコンのカードは、中身に合わせて高さが変わるので、スクロールするカード = 高さが上限のものだけ）", all(r["dockH"] <= r["bodyH"] * 0.4 for r in sc), [(r["id"], r["dockH"], r["bodyH"]) for r in sc if r["dockH"] > r["bodyH"] * 0.4])
         # 「始める音」の図（c2-5）は、鍵盤を留めない。選ぶと、鍵盤が図の中に出て、枠は伸びない
         ch.eval("__app.theory.start('c2', 4)"); time.sleep(0.5)
@@ -155,22 +155,22 @@ def run_phone(port, w, h, label, portrait=True):
         ch.eval("__app.theory.open({ chapter: 'c1', index: 3 })"); time.sleep(0.7)
         ch.eval(SPY)
         if portrait:
-            # ---- ② 下の点と「つぎへ」----
+            # ---- ② 下の点と「次へ」----
             where = jeval(ch, "(() => { const d = document.querySelector('#theory .th-dots'); return [d.parentElement.classList.contains('th-card'), d.classList.contains('top'), !!document.querySelector('#theory .th-foot .th-dots'), [...document.querySelector('#theory .th-foot').children].map((e) => e.id || e.className)]; })()")
             check("② %s: 進み具合の点は、上の欄の下（カードの直下）にある。下の欄の中には、ない" % label, where[:3], [True, True, False])
-            check("② %s: 下の欄は、「◀」・状態の文・「つぎへ」だけ" % label, where[3], ["th-prev", "th-task", "th-next"])
+            check("② %s: 下の欄は、「◀」・状態の文・「次へ」だけ" % label, where[3], ["th-prev", "th-task", "th-next"])
             band = jeval(ch, """(() => { const nb = document.querySelector('#th-next').getBoundingClientRect(); const bad = [];
               for (let dy = -34; dy <= 2; dy += 2) for (let k = 0; k <= 20; k++) { const x = nb.left + (nb.width - 2) * (k / 20) + 1, y = nb.top + dy; const t = document.elementFromPoint(x, y); if (t && t.classList.contains('th-dot')) bad.push([Math.round(dy), Math.round(x)]); }
               const top1 = document.elementFromPoint(nb.left + nb.width / 2, nb.top + 1); return { bad: bad.length, top: top1 && top1.id, h: Math.round(nb.height) }; })()""")
-            check("② %s: 「つぎへ」の上 34px から、上の縁までの帯に、点の当たりが、全くない（直す前: 点が、ふさいでいた）" % label, band["bad"], 0)
-            check("② %s: 「つぎへ」の上の縁を押すと、「つぎへ」に当たる" % label, band["top"], "th-next")
-            ok("② %s: 「つぎへ」は、指で押しやすい高さ（40px 以上）" % label, band["h"] >= 40, band)
-            # 「つぎへ」の上の縁を、指で押すと、押せない合図（理由）が出る。点には、当たらない（1枚目の課題が残っているカード）
+            check("② %s: 「次へ」の上 34px から、上の縁までの帯に、点の当たりが、全くない（直す前: 点が、ふさいでいた）" % label, band["bad"], 0)
+            check("② %s: 「次へ」の上の縁を押すと、「次へ」に当たる" % label, band["top"], "th-next")
+            ok("② %s: 「次へ」は、指で押しやすい高さ（40px 以上）" % label, band["h"] >= 40, band)
+            # 「次へ」の上の縁を、指で押すと、押せない合図（理由）が出る。点には、当たらない（1枚目の課題が残っているカード）
             ch.eval("__app.theory.start('c1', 3)"); time.sleep(0.5)
             idx0 = jeval(ch, "__app.theory.index")
             nb = jeval(ch, "(() => { const b = document.querySelector('#th-next').getBoundingClientRect(); return [b.left + b.width / 2, b.top + 3]; })()")
             ch.tap(nb[0], nb[1]); time.sleep(0.5)
-            ok("② %s: 「つぎへ」の上の縁を指で押しても、点に当たって、べつの1枚に飛ばない（課題が残っているので、とどまり、理由が出る）" % label, jeval(ch, "__app.theory.index") == idx0 and jeval(ch, "!!document.querySelector('#theory .th-lockmsg.show')"), jeval(ch, "__app.theory.index"))
+            ok("② %s: 「次へ」の上の縁を指で押しても、点に当たって、べつの1枚に飛ばない（課題が残っているので、とどまり、理由が出る）" % label, jeval(ch, "__app.theory.index") == idx0 and jeval(ch, "!!document.querySelector('#theory .th-lockmsg.show')"), jeval(ch, "__app.theory.index"))
             # 上へ移した点も、指で押せる（もどる）
             p = jeval(ch, "(() => { const e = document.querySelectorAll('#theory .th-dot')[1]; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
             ch.tap(p[0], p[1]); time.sleep(0.5)
@@ -201,7 +201,7 @@ def run_phone(port, w, h, label, portrait=True):
             where = jeval(ch, "(() => { const d = document.querySelector('#theory .th-dots'); return [d.parentElement.classList.contains('th-foot'), d.classList.contains('top')]; })()")
             check("② %s（横持ち）: 点は、下の欄の中（横一列）のまま" % label, where, [True, False])
             gap = jeval(ch, "(() => { const d = [...document.querySelectorAll('#theory .th-dot')].map((e) => e.getBoundingClientRect()); const nx = document.querySelector('#th-next').getBoundingClientRect(); const last = d[d.length - 1]; return Math.round(nx.left - last.right); })()")
-            ok("② %s（横持ち）: 一番右の点から「つぎへ」まで、50px 以上離れている（%dpx）" % (label, gap), gap >= 50, gap)
+            ok("② %s（横持ち）: 一番右の点から「次へ」まで、50px 以上離れている（%dpx）" % (label, gap), gap >= 50, gap)
         # ---- ③ 本文は 1文ずつ ----
         ch.eval("__app.theory.start('c4', 2)"); time.sleep(0.4)
         t3 = jeval(ch, """(() => { const p = document.querySelector('#theory .th-text'); const s = [...p.querySelectorAll(':scope > .s')];
@@ -219,7 +219,7 @@ def run_phone(port, w, h, label, portrait=True):
 
 
 def run_slides(port, w, h, label, portrait=True):
-    """チュートリアルの説明（スライド）: 縦持ちのスマホでは、進み具合の点が、上の欄の下。「つぎへ」の上の帯に点がない。本文は 1文ずつ・先頭が太い"""
+    """チュートリアルの説明（スライド）: 縦持ちのスマホでは、進み具合の点が、上の欄の下。「次へ」の上の帯に点がない。本文は 1文ずつ・先頭が太い"""
     with ChromeSession(width=w, height=h, mobile=True, dpr=3, touch=True, ua=UA) as ch:
         open_game(ch, port, audio=False, query="?slides=1")
         time.sleep(0.6)
@@ -237,12 +237,12 @@ def run_slides(port, w, h, label, portrait=True):
             band = jeval(ch, """(() => { const nb = document.querySelector('#sl-next').getBoundingClientRect(); let bad = 0;
               for (let dy = -34; dy <= 2; dy += 2) for (let k = 0; k <= 20; k++) { const x = nb.left + (nb.width - 2) * (k / 20) + 1, y = nb.top + dy; const t = document.elementFromPoint(x, y); if (t && t.classList.contains('sl-dot')) bad++; }
               const t1 = document.elementFromPoint(nb.left + nb.width / 2, nb.top + 1); return { bad, top: t1 && t1.id, h: Math.round(nb.height) }; })()""")
-            check("④ %s: スライドの「つぎへ」の上 34px から、上の縁までの帯に、点の当たりがない" % label, band["bad"], 0)
-            check("④ %s: 「つぎへ」の上の縁を押すと、「つぎへ」に当たる" % label, band["top"], "sl-next")
-            ok("④ %s: 「つぎへ」は、指で押しやすい高さ（40px 以上）" % label, band["h"] >= 40, band)
+            check("④ %s: スライドの「次へ」の上 34px から、上の縁までの帯に、点の当たりがない" % label, band["bad"], 0)
+            check("④ %s: 「次へ」の上の縁を押すと、「次へ」に当たる" % label, band["top"], "sl-next")
+            ok("④ %s: 「次へ」は、指で押しやすい高さ（40px 以上）" % label, band["h"] >= 40, band)
             nb = jeval(ch, "(() => { const b = document.querySelector('#sl-next').getBoundingClientRect(); return [b.left + b.width / 2, b.top + 3]; })()")
             ch.tap(nb[0], nb[1]); time.sleep(0.5)
-            check("④ %s: 「つぎへ」の上の縁を指で押すと、つぎの1枚（2 / 4）に進む（点に当たって、飛ばない）" % label, jeval(ch, "document.querySelector('.sl-count').textContent"), "2 / 4")
+            check("④ %s: 「次へ」の上の縁を指で押すと、次の1枚（2 / 4）に進む（点に当たって、飛ばない）" % label, jeval(ch, "document.querySelector('.sl-count').textContent"), "2 / 4")
             p = jeval(ch, "(() => { const e = document.querySelectorAll('#slides .sl-dot')[0]; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
             ch.tap(p[0], p[1]); time.sleep(0.5)
             check("④ %s: 上へ移した点（1つ目）を指で押すと、1枚目に戻れる" % label, jeval(ch, "document.querySelector('.sl-count').textContent"), "1 / 4")

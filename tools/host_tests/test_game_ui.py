@@ -64,22 +64,22 @@ def main():
             ch.wait_for("__app.state === 'play'", timeout=10)
 
             # ============ チュートリアル（はじめに）= ステージ0 ============
-            check("ステージ0 が始まる（最初の未クリア）", ch.eval("[document.querySelector('#stage-no').textContent, document.querySelector('#stage-title').textContent]"), ["STAGE 00", "はじめに"])
+            check("ステージ0 が始まる（最初の未クリア）", ch.eval("[document.querySelector('#stage-no').textContent, document.querySelector('#stage-title').textContent]"), ["ステージ 0", "はじめに"])
             for i, n in enumerate(["Ⅰ", "Ⅵm", "Ⅳ"]):
                 drag_piece_to_slot(ch, n, i)
                 time.sleep(0.25)
             check("ステージ0: 3つ置くとクリア", ch.eval("__app.game.cleared"), True)
             ch.wait_for("!document.querySelector('#result').classList.contains('hidden')", timeout=10)
-            check("ステージ0: クリアの画面（ボタン4つ。「盤面を見る・編集する」を含む）", ch.eval("[document.querySelector('#result-kicker').textContent, [...document.querySelectorAll('#result-btns button')].map(b => b.textContent.slice(0, 7))]"), ["STAGE CLEAR", ["次へ ▶ Ⅴ-", "盤面を見る・編", "もう一度", "チュートリアル"]])
+            check("ステージ0: クリアの画面（ボタン4つ。「盤面を見る・編集する」を含む）", ch.eval("[document.querySelector('#result-kicker').textContent, [...document.querySelectorAll('#result-btns button')].map(b => b.textContent.slice(0, 7))]"), ["ステージクリア", ["次へ ▶ Ⅴ-", "盤面を見る・編", "もう一度", "チュートリアル"]])
             click(ch, *center(ch, '#result-btns button:nth-child(2)')); time.sleep(0.3)
             check("盤面を見る・編集する: 結果の画面が閉じて、盤面がそのまま残る（操作の欄が出る）", ch.eval("[document.querySelector('#result').classList.contains('hidden'), !document.querySelector('#clear-bar').classList.contains('hidden'), JSON.stringify(__app.game.board.slice(0, 3)) === JSON.stringify([__app.table.byName('Ⅰ').id, __app.table.byName('Ⅵm').id, __app.table.byName('Ⅳ').id]), __app.state]"), [True, True, True, "play"])
-            check("盤面を見る・編集する: 操作の欄に、つぎのステージの名前", ch.eval("document.querySelector('#btn-clear-next').textContent"), "つぎへ ▶ Ⅴ-Ⅰ終止")
+            check("盤面を見る・編集する: 操作の欄に、次のステージの名前", ch.eval("document.querySelector('#btn-clear-next').textContent"), "次へ ▶ Ⅴ-Ⅰ終止")
             drag_piece_to_slot(ch, "Ⅴ", 5); time.sleep(0.3)
             check("盤面を見る・編集する: 結果を閉じた後も、駒を置ける・クリアのまま", ch.eval("[__app.game.board[5] === __app.table.byName('Ⅴ').id, __app.game.cleared]"), [True, True])
             click(ch, *center(ch, '#btn-clear-result')); time.sleep(0.3)
             check("結果を見る: もう一度、結果の画面が出る（操作の欄は消える）", ch.eval("[!document.querySelector('#result').classList.contains('hidden'), document.querySelector('#clear-bar').classList.contains('hidden')]"), [True, True])
             click(ch, *center(ch, '#result-btns button.primary'))
-            ch.wait_for("document.querySelector('#stage-no').textContent === 'STAGE 01'", timeout=10)
+            ch.wait_for("document.querySelector('#stage-no').textContent === 'ステージ 1'", timeout=10)
 
             # ============ ステージ1（Ⅴ-Ⅰ終止）を、ドラッグで遊ぶ ============
             check("ステージ1: 使える駒は6つ（ⅣM7 → Ⅴ7 → Ⅰ の進行の一部として、終止を覚える）", ch.eval("document.querySelectorAll('#tray .pc').length"), 6)
@@ -102,7 +102,7 @@ def main():
             check("ステージ1: スタンプは小さい（説明は、スタンプに入れない = 3Dのラベルと重ならない）", ch.eval("document.querySelector('.stamp .why') === null"), True)
             check("ステージ1: 右の列に WHY（技の説明）が残る", ch.eval("JSON.stringify([!document.querySelector('#why').classList.contains('hidden'), document.querySelector('#why-name').textContent, document.querySelector('#why-text').textContent.includes('正格終止')])"), '[true,"Ⅴ-Ⅰ終止",true]')
             check("ステージ1: 目標のチップが「決まった」になる", ch.eval("document.querySelector('#goal-chip').classList.contains('done')"), True)
-            check("ステージ1: 図鑑に、2つ見使った（Ⅴ-Ⅰ終止と、途中で Ⅴ7 が最後の駒だったときのドミナント終止。ステージ0 は、技なしで進める）", ch.eval("document.querySelector('#collection-count').textContent"), "3 / 27")          # Ⅴ-Ⅰ終止・ドミナント終止・重ねた強進行（ドミナントモーション）
+            check("ステージ1: 図鑑に、2つ見つかった（Ⅴ-Ⅰ終止と、途中で Ⅴ7 が最後の駒だったときのドミナント終止。ステージ0 は、技なしで進める）", ch.eval("document.querySelector('#collection-count').textContent"), "3 / 27")          # Ⅴ-Ⅰ終止・ドミナント終止・重ねた強進行（ドミナントモーション）
             ch.wait_for("!document.querySelector('#result').classList.contains('hidden')", timeout=8)
             check("ステージ1: クリアの画面に、技の説明が出る", ch.eval("document.querySelectorAll('#result-tricks .rt').length"), 2)          # Ⅴ-Ⅰ終止 + 重ねた強進行
 
@@ -141,7 +141,7 @@ def main():
             for i, n in enumerate(["Ⅵm", "Ⅳ", "Ⅴ", "Ⅰ"]):
                 drag_piece_to_slot(ch, n, i); time.sleep(0.2)
             ch.wait_for("document.querySelector('#score-num').textContent === '541'", timeout=5)          # 小室進行 + Ⅴ-Ⅰ終止（+5%）+ 重ねた強進行（局所的な技。+2%）= ×1.07（2026-12-02）
-            check("小室進行 + Ⅴ-Ⅰ終止 = コンボ ×1.15 → 506、種類 ×1.05（名前のついた2種類）+ ×1.02（重ねた強進行）= ×1.07 → 541 点", ch.eval("[document.querySelector('#combo-chip').textContent, document.querySelector('#variety-chip').textContent]"), ["COMBO ×1.15", "種類 3"])
+            check("小室進行 + Ⅴ-Ⅰ終止 = コンボ ×1.15 → 506、種類 ×1.05（名前のついた2種類）+ ×1.02（重ねた強進行）= ×1.07 → 541 点", ch.eval("[document.querySelector('#combo-chip').textContent, document.querySelector('#variety-chip').textContent]"), ["コンボ ×1.15", "種類 3"])
             check("囲みは3つ（3Dのラベルも。小室進行・Ⅴ-Ⅰ終止・重ねた強進行）", ch.eval("__app.scene.enclosures.size"), 3)
             check("WHY は、最後に決まった技（Ⅴ-Ⅰ終止）", ch.eval("document.querySelector('#why-name').textContent"), "Ⅴ-Ⅰ終止")
             ch.eval("document.querySelector('#btn-clear').click()")
@@ -295,13 +295,13 @@ def main():
             check("チャレンジ: ツーファイブワンで 480 点（400 + 難しさの加点 20 + ガイドトーンの半音進行 60）", ch.eval("document.querySelector('#score-num').textContent"), "480")
             ch.eval("__app.game.timeLeft = 0.2")
             ch.wait_for("!document.querySelector('#result').classList.contains('hidden')", timeout=5)
-            check("タイムアタック: 終わると結果（得点 480・星 1。300 点が、星1つのしきい値）", ch.eval("[document.querySelector('#result-kicker').textContent, document.querySelector('#result-score').textContent.startsWith('480'), document.querySelectorAll('#result-stars b').length]"), ["TIME UP", True, 1])
+            check("タイムアタック: 終わると結果（得点 480・星 1。300 点が、星1つのしきい値）", ch.eval("[document.querySelector('#result-kicker').textContent, document.querySelector('#result-score').textContent.startsWith('480'), document.querySelectorAll('#result-stars b').length]"), ["時間切れ", True, 1])
             # --- 終わったあと: 「盤面を見る・編集する」（チュートリアルと同じ。2026-11-18）---
             check("タイムアタックの結果: ボタンは 3つ（もう一度・盤面を見る・編集する・タイトルへ。選ぶ画面はない）", ch.eval("[...document.querySelectorAll('#result-btns button')].map(b => b.textContent)"), ["もう一度", "盤面を見る・編集する", "タイトルへ"])
             best_before = ch.eval("__app.save.best.challenge")
             ch.eval("[...document.querySelectorAll('#result-btns button')].find(b => b.textContent.includes('盤面を見る')).click()")
             time.sleep(0.5)
-            check("チャレンジ: 「盤面を見る・編集する」で、結果が閉じて、盤面に戻る（操作の欄が出る）", ch.eval("JSON.stringify([document.querySelector('#result').classList.contains('hidden'), !document.querySelector('#clear-bar').classList.contains('hidden'), document.querySelector('#clear-bar-title').textContent, document.querySelector('#btn-clear-next').textContent, __app.state])"), '[true,true,"⏱ タイムアタック終了","もう一度 ▶","play"]')
+            check("チャレンジ: 「盤面を見る・編集する」で、結果が閉じて、盤面に戻る（操作の欄が出る）", ch.eval("JSON.stringify([document.querySelector('#result').classList.contains('hidden'), !document.querySelector('#clear-bar').classList.contains('hidden'), document.querySelector('#clear-bar-title').textContent, document.querySelector('#btn-clear-next').textContent, __app.state])"), '[true,true,"タイムアタック終了","もう一度 ▶","play"]')
             drag_piece_to_slot(ch, "Ⅰ", 3); time.sleep(0.5)
             check("チャレンジ: 終わった後も、盤面を編集できる（駒を置ける）。タイマーは、もう動かない", ch.eval("JSON.stringify([__app.game.board[3] !== null, __app.game.timerRunning, __app.challengeDone])"), '[true,false,true]')
             check("チャレンジ: 編集しても、記録（ベスト）は変わらない", ch.eval("__app.save.best.challenge"), best_before)
@@ -381,16 +381,16 @@ def main():
             # ============ メロディのステージ（「合わせる」）============
             ch.eval("__app.showTitle()"); time.sleep(0.5)
             click(ch, *center(ch, '#title .menu button[data-act=melody]')); time.sleep(0.5)
-            check("合わせる: メロディを選ぶ画面（見出し MELODY・カード5つ・星の記録なし）", ch.eval("JSON.stringify([__app.state, document.querySelector('#stages-title').textContent, document.querySelectorAll('#stage-grid .stage-card.melody').length, [...document.querySelectorAll('#stage-grid .stage-card.melody .st')].map(e => e.textContent)])"), '["stages","MELODY",5,["NEW","NEW","NEW","NEW","NEW"]]')
+            check("合わせる: メロディを選ぶ画面（見出し・カード5つ・星の記録なし）", ch.eval("JSON.stringify([__app.state, document.querySelector('#stages-title').textContent, document.querySelectorAll('#stage-grid .stage-card.melody').length, [...document.querySelectorAll('#stage-grid .stage-card.melody .st')].map(e => e.textContent)])"), '["stages","メロディーにコードをつける",5,["まだ","まだ","まだ","まだ","まだ"]]')
             click(ch, *center(ch, '#stages .back')); time.sleep(0.4)
-            check("合わせる: 戻る → タイトル。チュートリアルを選ぶ画面の見出しは TUTORIAL", ch.eval("__app.showStages(); document.querySelector('#stages-title').textContent"), "TUTORIAL")
+            check("合わせる: 戻る → タイトル。チュートリアルを選ぶ画面の見出しは「チュートリアル」", ch.eval("__app.showStages(); document.querySelector('#stages-title').textContent"), "チュートリアル")
             check("チュートリアルを選ぶ: 入り口のカード（special）は、ない", ch.eval("document.querySelectorAll('#stage-grid .stage-card.special').length"), 0)
             ch.eval("__app.showMelodies()"); time.sleep(0.4)
-            check("メロディを選ぶ画面（見出し MELODY）", ch.eval("document.querySelector('#stages-title').textContent"), "MELODY")
+            check("メロディを選ぶ画面（見出し）", ch.eval("document.querySelector('#stages-title').textContent"), "メロディーにコードをつける")
             click(ch, *center(ch, '#stage-grid .stage-card.melody[data-stage=m01]'))
             ch.wait_for("__app.state === 'play' && __app.game.mode === 'melody'", timeout=10)
             time.sleep(0.6)
-            check("メロディ1: 見出し・メロディの帯が出る（8つの列・音の棒・和音は「？」）・「採点する」は、まだ押せない", ch.eval("JSON.stringify([document.querySelector('#stage-no').textContent, document.body.classList.contains('melody-mode'), !document.querySelector('#melody-roll').classList.contains('hidden'), document.querySelectorAll('#melody-roll .mr-col').length, document.querySelectorAll('#melody-roll .mn').length >= 16, [...document.querySelectorAll('#melody-roll .mr-chord')].every(e => e.textContent === '？'), document.querySelector('#btn-melody-done').disabled])"), '["MELODY 01",true,true,8,true,true,true]')
+            check("メロディ1: 見出し・メロディの帯が出る（8つの列・音の棒・和音は「？」）・「採点する」は、まだ押せない", ch.eval("JSON.stringify([document.querySelector('#stage-no').textContent, document.body.classList.contains('melody-mode'), !document.querySelector('#melody-roll').classList.contains('hidden'), document.querySelectorAll('#melody-roll .mr-col').length, document.querySelectorAll('#melody-roll .mn').length >= 16, [...document.querySelectorAll('#melody-roll .mr-chord')].every(e => e.textContent === '？'), document.querySelector('#btn-melody-done').disabled])"), '["メロディ 1",true,true,8,true,true,true]')
             check("メロディ1: 盤が、帯の場所をあけて、小さく・下へ（盤の見え方を変えている）", ch.eval("JSON.stringify([__app.scene.viewZoom > 1, __app.scene.viewDown > 0])"), "[true,true]")
             check("メロディ1: 駒のトレイは、このステージの駒（Ⅰ・Ⅳ・Ⅴ・Ⅵm・Ⅱm・Ⅲm・Ⅴ7・→。段（Lv.）ごとに、ルート音の順）だけ", ch.eval("JSON.stringify([...document.querySelectorAll('#tray .pc .nm')].map(e => e.textContent))"), '["Ⅰ","Ⅳ","Ⅴ","Ⅵm","Ⅱm","Ⅲm","Ⅴ7","→"]')
             check("メロディ1: ガイドの欄に、色の凡例（5つ）と、ポイント", ch.eval("JSON.stringify([document.querySelectorAll('#guide-body .lg-k').length, !!document.querySelector('#guide-body .note.tip')])"), "[5,true]")
@@ -416,7 +416,7 @@ def main():
             click(ch, *center(ch, '#btn-melody-done'))
             ch.wait_for("!document.querySelector('#result').classList.contains('hidden')", timeout=5)
             time.sleep(0.4)
-            check("メロディ1: 採点する → 結果の画面（MELODY・星3つ・8行の表・お手本の一例・ボタン4つ）", ch.eval("JSON.stringify([document.querySelector('#result-kicker').textContent, document.querySelectorAll('#result-stars b').length, document.querySelectorAll('#result-body .mrr').length, document.querySelector('#result-body .mr-result-note').textContent.includes('お手本の一例'), [...document.querySelectorAll('#result-btns button')].map(b => b.textContent.slice(0, 5))])"), '["MELODY",3,8,true,["次のメロデ","盤面に戻る","もう一度","メロディー"]]')
+            check("メロディ1: 採点する → 結果の画面（星3つ・8行の表・お手本の一例・ボタン4つ）", ch.eval("JSON.stringify([document.querySelector('#result-kicker').textContent, document.querySelectorAll('#result-stars b').length, document.querySelectorAll('#result-body .mrr').length, document.querySelector('#result-body .mr-result-note').textContent.includes('お手本の一例'), [...document.querySelectorAll('#result-btns button')].map(b => b.textContent.slice(0, 5))])"), '["採点の結果",3,8,true,["次のメロデ","盤面に戻る","もう一度","メロディー"]]')
             check("メロディ1: 記録が保存される（最高得点・星3・相性100%）", ch.eval("JSON.stringify([__app.save.melody.m01.stars, Math.round(__app.save.melody.m01.match * 100), __app.save.melody.m01.best === __app.game.analysis.score.total])"), "[3,100,true]")
             click(ch, *center(ch, '#result-btns button:nth-child(2)')); time.sleep(0.3)
             check("メロディ1: 「盤面に戻る」→ 結果が閉じて、盤をさわれる", ch.eval("JSON.stringify([document.querySelector('#result').classList.contains('hidden'), __app.state])"), '[true,"play"]')

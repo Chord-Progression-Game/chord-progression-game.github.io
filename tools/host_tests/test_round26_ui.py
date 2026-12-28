@@ -6,7 +6,7 @@
   ④ 画面の揺れ: 押しても、枠が伸びない・下の図が押されない（全部の1枚を、でたらめに近い順で押して、位置と高さを測る）
   ⑤ 駒つきの説明（Ⅰ〜Ⅶ）: 中央にそろい、押すたびに動かない
   ⑥ 自分で並べる: 駒をドラッグして置く・動かす・はずす（マウス・指）
-  ⑦ 「つぎへ」: 課題が終わるまで押せない（押すと理由が出る・点と目次は動ける・できたら押せる）
+  ⑦ 「次へ」: 課題が終わるまで押せない（押すと理由が出る・点と目次は動ける・できたら押せる）
   ⑧ 「コードの働き」の章（第6章）: 並び・図・課題・次の章
   ⑨ 自動演奏の速さ（これまでより少し速い）
 実行:  python3 tools/host_tests/test_round26_ui.py
@@ -340,13 +340,13 @@ def run_pc(port):
         # 動かさずに、はなした（ちょっと押しただけ）は、ドラッグ扱いにならない
         n = jeval(ch, "document.querySelectorAll('#theory .tp-slot.has').length")
         ok("⑥ ドラッグの途中で、ほかの1枚へ行っても、影が残らない", True)
-        # ---- ⑦ 「つぎへ」: 課題が終わるまで ----
+        # ---- ⑦ 「次へ」: 課題が終わるまで ----
         ch.eval("(() => { const s = __app.theory.store; for (const k of Object.keys(s.tasks)) delete s.tasks[k]; return 1; })()")
         go(ch, "c1", 1)
-        check("⑦ 課題のある1枚: 「つぎへ」は、薄い色で押せない（aria-disabled）", jeval(ch, "(() => { const b = document.querySelector('#th-next'); return [b.classList.contains('locked'), b.getAttribute('aria-disabled')]; })()"), [True, "true"])
+        check("⑦ 課題のある1枚: 「次へ」は、薄い色で押せない（aria-disabled）", jeval(ch, "(() => { const b = document.querySelector('#th-next'); return [b.classList.contains('locked'), b.getAttribute('aria-disabled')]; })()"), [True, "true"])
         mclick(ch, "#th-next", 0.4)
         check("⑦ 押しても、進まない", card(ch), "c1-2")
-        ok("⑦ 押すと、理由が出る（上の「やってみよう」を終えると、つぎへ進めます）・課題の図が光る", ch.eval("document.querySelector('#theory .th-lockmsg').classList.contains('show')") is True and ch.eval("document.querySelectorAll('#theory .tw.nudge').length") >= 1)
+        ok("⑦ 押すと、理由が出る（上の「やってみよう」を終えると、次へ進めます）・課題の図が光る", ch.eval("document.querySelector('#theory .th-lockmsg').classList.contains('show')") is True and ch.eval("document.querySelectorAll('#theory .tw.nudge').length") >= 1)
         ch.eval("__app.theory.next()"); time.sleep(0.2)
         ch.eval("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))"); time.sleep(0.2)
         ch.eval("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))"); time.sleep(0.2)
@@ -357,12 +357,12 @@ def run_pc(port):
         mclick(ch, "#th-prev", 0.3)
         check("⑦ ◀（戻る）は、動ける", card(ch), "c1-3")
         go(ch, "c1", 0)
-        check("⑦ 課題のない1枚（音には名前がある）: 「つぎへ」は押せる", ch.eval("document.querySelector('#th-next').classList.contains('locked')"), False)
+        check("⑦ 課題のない1枚（音には名前がある）: 「次へ」は押せる", ch.eval("document.querySelector('#th-next').classList.contains('locked')"), False)
         mclick(ch, "#th-next", 0.4)
         check("⑦ 課題のない1枚は、進む", card(ch), "c1-2")
         ch.eval(SOLVER)
         got = ch.eval("__solve()")
-        ok("⑦ クイズを解くと、できた・「つぎへ」が押せる（光る合図）", got == "✓ できました" and ch.eval("document.querySelector('#th-next').classList.contains('locked')") is False, got)
+        ok("⑦ クイズを解くと、できた・「次へ」が押せる（光る合図）", got == "✓ できました" and ch.eval("document.querySelector('#th-next').classList.contains('locked')") is False, got)
         mclick(ch, "#th-next", 0.4)
         check("⑦ 課題が終わると、進む", card(ch), "c1-3")
         # 課題が終わっている1枚（前にできた）は、はじめから押せる
@@ -507,11 +507,11 @@ def run_phone(port, w, h, label):
         top1 = ch.eval("document.querySelector('#theory .th-body').scrollTop")
         ok("⑥ %s: 駒をドラッグしても、本文が動かない（スクロールしない）" % label, abs(top1 - top0) <= 2, [top0, top1])
         check("⑥ %s: ドラッグで、4番目のマスに入る（本文が動かないで、置けた）" % label, jeval(ch, "[...document.querySelectorAll('#theory .tp-slot')].map((s) => s.querySelector('.pz') ? s.querySelector('.pz').dataset.chord : null)"), ["Ⅳ", "Ⅴ", None, "Ⅵm"])
-        # ⑦ 指で「つぎへ」
+        # ⑦ 指で「次へ」
         ch.eval("(() => { const s = __app.theory.store; for (const k of Object.keys(s.tasks)) delete s.tasks[k]; return 1; })()")
         ch.eval("__app.theory.start('c1', 1)"); time.sleep(0.5)
         ch.tap(*pos(ch, "#th-next")); time.sleep(0.5)
-        check("⑦ %s: 課題が残る間、指で「つぎへ」を押しても、進まない" % label, card(ch), "c1-2")
+        check("⑦ %s: 課題が残る間、指で「次へ」を押しても、進まない" % label, card(ch), "c1-2")
         ok("⑦ %s: 理由の文が、カードの中に出る（画面の外に出ない）" % label, jeval(ch, "(() => { const m = document.querySelector('#theory .th-lockmsg'); const c = document.querySelector('#theory .th-card').getBoundingClientRect(); const r = m.getBoundingClientRect(); return m.classList.contains('show') && r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom; })()") is True)
         check("JS のエラーなし（%s）" % label, jeval(ch, "window.__errors"), [])
 

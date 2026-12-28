@@ -17,6 +17,14 @@ function toTexture(canvas, maxAniso = 8) {
   return tex;
 }
 
+// 板の色の上で読みやすい文字の色（2026-12-28）: 明るい板（トニックの黄色など）には濃い茶色・ほかは白。
+//   以前は、どの板も白い文字で、黄色い板の「Ⅰ」「Am」が、ほとんど読めなかった
+export const TILE_INK = '#2a2010';
+export function inkOn(color) {
+  const c = new THREE.Color(color).convertLinearToSRGB();
+  return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b > 0.62 ? TILE_INK : '#ffffff';
+}
+
 // 駒の天面の、文字（度数の名前を大きく、コード名を小さく）
 export function pieceLabelTexture(name, symbol, tint = '#ffffff') {
   const c = makeCanvas(512, 256);
@@ -29,12 +37,9 @@ export function pieceLabelTexture(name, symbol, tint = '#ffffff') {
   const len = [...name].length;
   const size = len <= 2 ? 150 : len <= 4 ? 116 : len <= 6 ? 88 : 72;
   g.font = `700 ${size}px ${FONT_STACK}`;
-  g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 6; g.shadowOffsetY = 3;
-  g.fillText(name, 256, 150);
-  g.shadowBlur = 0; g.shadowOffsetY = 0;
-  g.globalAlpha = 0.82;
-  g.font = `600 56px ${FONT_STACK}`;
-  g.fillText(symbol, 256, 224);
+  g.fillText(name, 256, 146);
+  g.font = `600 64px ${FONT_STACK}`;
+  g.fillText(symbol, 256, 226);
   return toTexture(c);
 }
 
@@ -50,21 +55,26 @@ export function numberTexture(text, color = '#948d7d') {
   return toTexture(c);
 }
 
-// 3D の空間に浮かぶラベル（技の名前など）。lines: [{ text, size, color, weight }]。戻り値は、{ texture, aspect }
+// 3D の空間に浮かぶラベル（技の名前など）。lines: [{ text, size, color, weight, tail }]。戻り値は、{ texture, aspect }
+//   tail: 同じ行の右に続ける、もう1つの文字 { text, size, color, weight }（技の名前のあとの、点数）
 //   icon: 左に置く、小さな絵（読み込みずみの Image。ヒントの札に、候補の和音の人型を添える）
-export function labelTexture(lines, { pad = 36, bg = 'rgba(8,10,16,0.78)', border = null, radius = 28, width = 1024, corner = null, icon = null } = {}) {
+export function labelTexture(lines, { pad = 36, bg = 'rgba(8,10,16,0.78)', border = null, radius = 28, width = 1024, minWidth = 260, corner = null, icon = null } = {}) {
   const measure = makeCanvas(8, 8).getContext('2d');
   let h = pad * 2;
   const metrics = lines.map((ln) => {
     measure.font = `${ln.weight || 700} ${ln.size}px ${FONT_STACK}`;
     const lh = Math.round(ln.size * 1.22);
     h += lh;
-    return { lh, w: measure.measureText(ln.text).width };
+    const w0 = measure.measureText(ln.text).width;
+    if (!ln.tail) return { lh, w: w0, w0 };
+    measure.font = `${ln.tail.weight || 700} ${ln.tail.size}px ${FONT_STACK}`;
+    const gap = Math.round(ln.size * 0.42);
+    return { lh, w0, gap, w: w0 + gap + measure.measureText(ln.tail.text).width };
   });
   const iconS = icon ? Math.round(h * 0.86) : 0;                                        // 左の絵（正方形）の1辺
   const iconArea = icon ? iconS + Math.round(pad * 0.5) : 0;
   const maxW = Math.max(...metrics.map((m) => m.w)) + pad * 2.4 + iconArea;
-  const w = Math.min(width, Math.max(260, Math.ceil(maxW)));
+  const w = Math.min(width, Math.max(minWidth, Math.ceil(maxW)));
   const c = makeCanvas(w, Math.ceil(h));
   const g = c.getContext('2d');
   g.beginPath();
@@ -78,8 +88,15 @@ export function labelTexture(lines, { pad = 36, bg = 'rgba(8,10,16,0.78)', borde
   lines.forEach((ln, i) => {
     g.font = `${ln.weight || 700} ${ln.size}px ${FONT_STACK}`;
     g.fillStyle = ln.color || '#fff';
-    g.fillText(ln.text, textX, y + metrics[i].lh / 2 + 2);
-    y += metrics[i].lh;
+    const m = metrics[i], cy = y + m.lh / 2 + 2;
+    if (ln.tail) {
+      const x0 = textX - m.w / 2;
+      g.textAlign = 'left'; g.fillText(ln.text, x0, cy);
+      g.font = `${ln.tail.weight || 700} ${ln.tail.size}px ${FONT_STACK}`; g.fillStyle = ln.tail.color || ln.color || '#fff';
+      g.fillText(ln.tail.text, x0 + m.w0 + m.gap, cy);
+      g.textAlign = 'center';
+    } else g.fillText(ln.text, textX, cy);
+    y += m.lh;
   });
   if (corner) {                                                  // 右上の小さな印（「ⓘ」: 押すと詳しく読める）
     g.font = `700 34px ${FONT_STACK}`;
@@ -104,16 +121,13 @@ export function glowTexture() {
   return tex;
 }
 
-// 床: 中心が少し明るい、暗いグラデーション + ごく薄い格子
+// 床: 中心が少し明るい、暗い無地。以前は、方眼の点を打っていたが、斜めから見ると、ぼやけた点が並んで、画面の汚れのように見えたので、やめた（2026-12-28）
 export function floorTexture(size = 1024) {
   const c = makeCanvas(size, size);
   const g = c.getContext('2d');
   const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
   grad.addColorStop(0, '#221f1a'); grad.addColorStop(0.6, '#171510'); grad.addColorStop(1, '#131210');
   g.fillStyle = grad; g.fillRect(0, 0, size, size);
-  g.fillStyle = 'rgba(241,235,221,0.07)';                       // 細かい点の格子（方眼紙のように）
-  const step = size / 48;
-  for (let i = 0; i <= 48; i++) for (let j = 0; j <= 48; j++) g.fillRect(i * step - 1, j * step - 1, 2, 2);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;

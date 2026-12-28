@@ -3,7 +3,7 @@
 """
 第16弾（2026-12-01 夜）の画面のテスト。ユーザーの追加の依頼を、ユーザーと同じ道すじ（本物のマウス・指）で確かめる。
   ① チュートリアルの説明（スライド）: ステージの始まりに、1枚ずつ、絵つきで出る（クリアずみのステージでも、毎回。?slides=0 で、自動では開かない）/
-     「つぎへ ▶」・「◀」・矢印キー・点・Esc・「とじる」・外を押して閉じる / 最後の1枚は「▶ はじめる」/ 閉じたら、ふつうに遊べる
+     「次へ ▶」・「◀」・矢印キー・点・Esc・「とじる」・外を押して閉じる / 最後の1枚は「▶ はじめる」/ 閉じたら、ふつうに遊べる
   ② 「ガイド」を押すと、いつでも、もういちど見られる / 「ガイド」は、黄色（差し色）でハイライト（スマホは上のバーの「ガイド」・パソコンは、左の欄の「ガイド ▶」と「▶ 説明のスライドを見る」）
   ③ 全ステージ・全スライドが、画面からはみ出さない（パソコン・スマホ縦・スマホ横）。スマホは、ポップアップ（全面ではない。2026-12-01 夜のご指定）
   ④ 使い方に、「コードの名前の読み方」のページがある
@@ -99,9 +99,9 @@ def scenario_slides(ch, port, label, touch):
     ok("%s: 1枚目の絵: 人型（そわそわ）・ひとこと・矢印・家" % label, ch.eval("!!document.querySelector('.sl-story .sl-say') && !!document.querySelector('.sl-story .sl-arrow') && !!document.querySelector('.sl-story .sl-house svg') && !!document.querySelector('.sl-story .sl-chip[data-chord=\"Ⅴ7\"]')"))
     ok("%s: 人型の絵（駒の上の人型と同じ姿勢。2026-12-04 から、3D の駒の絵）が出ている" % label, ch.eval("(() => { const p = document.querySelector('.sl-story .sl-chip.pz[data-pose]'); const i = p ? p.querySelector('img') : document.querySelector('.sl-story img.sl-fig'); const pose = p ? p.dataset.pose : i && i.dataset.pose; return !!i && pose === 'surprise' && i.complete && i.naturalWidth > 10; })()"))
     ok("%s: 遊ぶ画面の上に重なる（盤の操作・演奏は、うしろ）" % label, ch.eval("document.querySelector('#slides').getBoundingClientRect().width >= window.innerWidth - 2"))
-    # --- つぎへ・まえへ
+    # --- 次へ・まえへ
     press(ch, "#sl-next", touch)
-    check("%s: 「つぎへ ▶」で 2 / 4" % label, counter(ch), "2 / 4")
+    check("%s: 「次へ ▶」で 2 / 4" % label, counter(ch), "2 / 4")
     check("%s: 2枚目の文（ご指定）" % label, slide_text(ch), T01[1])
     ok("%s: 2枚目の絵は、盤（2・3・4番に ⅣM7・Ⅴ7・Ⅰ）・かっこ（前ふり・Ⅴ-Ⅰ終止）" % label, ch.eval("document.querySelectorAll('.sl-cell.has').length === 3 && document.querySelectorAll('.sl-brace').length === 2 && document.querySelector('.sl-cell[data-slot=\"3\"] .sl-chip').dataset.chord === 'Ⅴ7'"))
     press(ch, "#sl-prev", touch)
@@ -135,7 +135,7 @@ def scenario_slides(ch, port, label, touch):
         ok("%s: 「ガイド」は、押しやすい大きさ（高さ 30px 以上）" % label, ch.eval("document.querySelector('#btn-guide-toggle').getBoundingClientRect().height") >= 30)
         press(ch, "#btn-guide-toggle", touch)
     else:
-        ok("%s: 左の欄の「ガイド ▶」と「▶ 説明のスライドを見る」は、黄色（差し色）" % label, ch.eval("getComputedStyle(document.querySelector('#guide-label')).backgroundColor") == accent and ch.eval("getComputedStyle(document.querySelector('#btn-slides')).backgroundColor") == accent, accent)
+        ok("%s: 左の欄の「ガイド ▶」は、黄色（差し色）。「▶ 説明のスライドを見る」は、見えていて、黄色ではない（黄色のボタンが、同じ欄に2つ並ばない）" % label, ch.eval("getComputedStyle(document.querySelector('#guide-label')).backgroundColor") == accent and ch.eval("getComputedStyle(document.querySelector('#btn-slides')).backgroundColor") != accent and ch.eval("document.querySelector('#btn-slides').getBoundingClientRect().height") > 20, accent)
         ok("%s: 左の欄に、長い説明の文（intro）は、並ばない（スライドに任せる）" % label, ch.eval("document.querySelectorAll('#guide-body > p').length") == 0)
         press(ch, "#btn-slides", touch)
     check("%s: 「ガイド」で、もう一度開く（1 / 4）" % label, [state(ch)[0], counter(ch)], ["slides", "1 / 4"])
@@ -205,7 +205,7 @@ def scenario_all_slides(ch, port, label, vertical_fit):
     bad_x = [r for r in rows if r["bodyX"] > 1 or r["over"] > 2]
     ok("%s: どの絵も、横にはみ出さない%s" % (label, "" if not bad_x else "（" + ", ".join("%s#%d" % (r["id"], r["i"]) for r in bad_x[:6]) + "）"), not bad_x, str(bad_x[:3]))
     bad_btn = [r for r in rows if r["nextBottom"] > vh + 1 or r["nextTop"] < 0]
-    ok("%s: 「つぎへ ▶」は、いつも、画面の中" % label, not bad_btn, str(bad_btn[:3]))
+    ok("%s: 「次へ ▶」は、いつも、画面の中" % label, not bad_btn, str(bad_btn[:3]))
     if vertical_fit:
         bad_y = [r for r in rows if r["bodyY"] > 2]
         ok("%s: 縦にも、おさまる（スクロールしなくて、読める）%s" % (label, "" if not bad_y else "（" + ", ".join("%s#%d(+%d)" % (r["id"], r["i"], r["bodyY"]) for r in bad_y[:8]) + "）"), not bad_y, str(bad_y[:3]))
@@ -240,8 +240,12 @@ def scenario_cards(ch, port, label, touch, phone, landscape=False):
       const ox = Math.max(0, Math.min(r.right, br.r) - Math.max(r.left, br.l)), oy = Math.max(0, Math.min(r.bottom, br.b) - Math.max(r.top, br.t));
       return { w: Math.round(r.width), h: Math.round(r.height), fs: parseFloat(getComputedStyle(c).fontSize), overBoard: Math.round(ox * oy / (r.width * r.height) * 100), bottom: Math.round(r.bottom), trayTop: Math.round(tray.top), left: Math.round(r.left), right: Math.round(r.right), vw: innerWidth }; })()""")
     if phone:
-        ok("%s: 札は、小さい（幅 %dpx 以下・高さ 110px 以下・文字 11px 以下）" % (label, 190 if not landscape else 150), info["w"] <= (190 if not landscape else 150) and info["h"] <= 110 and info["fs"] <= 11.0, str(info))
-        ok("%s: 札は、盤の絵にかけない（重なり 15%% 以下）" % label, info["overBoard"] <= 15, str(info))
+        # 2026-12-28: 縦持ちは、盤の下の細い帯（1〜2行）。横持ちは、小さい札。どちらも、盤の絵に、まったくかけない
+        if landscape:
+            ok("%s: 札は、小さい（幅 170px 以下・高さ 90px 以下・文字 11px 以下）" % label, info["w"] <= 170 and info["h"] <= 90 and info["fs"] <= 11.0, str(info))
+        else:
+            ok("%s: 札は、盤の下の細い帯（高さ 60px 以下・文字 11.5px 以下）" % label, info["h"] <= 60 and info["fs"] <= 11.5, str(info))
+        ok("%s: 札は、盤の絵にかけない（重なり 0）" % label, info["overBoard"] == 0, str(info))
         ok("%s: 札は、下の駒のトレイにも、画面の外にも、かけない" % label, info["bottom"] <= info["trayTop"] and info["left"] >= 0 and info["right"] <= info["vw"], str(info))
     else:
         ok("%s: パソコンの札は、これまでどおりの大きさ（幅 200px 以上・文字 10.5px 以上）" % label, info["w"] >= 200 and info["fs"] >= 10.5, str(info))
@@ -268,7 +272,7 @@ def scenario_cards(ch, port, label, touch, phone, landscape=False):
     ch.eval("__app.input.cancel()")
     # 札のないところは、ふつうに盤を押せる
     ch.eval("__app.game.place(2, __app.table.byName('ⅠM7').id)"); time.sleep(0.5)
-    ok("%s: つぎの札も出る（消した後も、普通に動く）" % label, ch.eval("document.querySelectorAll('#score-fx .fx-card').length") >= 1)
+    ok("%s: 次の札も出る（消した後も、普通に動く）" % label, ch.eval("document.querySelectorAll('#score-fx .fx-card').length") >= 1)
     check("%s: ページのエラー" % label, ch.eval("JSON.stringify(window.__errors || [])"), "[]")
 
 

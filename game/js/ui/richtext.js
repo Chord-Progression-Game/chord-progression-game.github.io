@@ -8,15 +8,32 @@ import { splitRich } from '../game/glossary.js';
 //   true = 全部の出現 / false = 1つの文（1枚のスライドなど）の中で、最初の1回だけ。ここを変えるだけで、全画面に効く
 export const LINK_ALL = true;
 
+// 途中で行が変わると読みまちがえる、短い並び（C＝ド・全・全・半・…・1〜8番）。「C メジャースケール」「半音4つ」（用語の前後）は、下の richNodes の中で、1つにまとめる
+//   とじかっこ・音の名前のすぐ後の「は・が・も・と…」も、前と離さない（「…（A → E）／もルートが」「『音程』／といいます」のように、助詞が行の頭に来ていた。2026-12-28）
+const KEEP = /([A-G]＝[ァ-ヶー]+|(?:[Ⅰ-Ⅶ]|[A-G][♯♭]?)m7?-5|[♭♯]?[Ⅰ-Ⅶ] = [A-G][♭♯]?|[A-G][♯♭]?(?: → [A-G][♯♭]?){1,3}(?![A-Za-z0-9♯♭])|「?[全半](?:・?[全半]){3,}(?:」[ぁ-ん]{0,5})?|[0-9]+[〜～][0-9]+[番度つ枚]?|(?:[A-G] ){2,7}[A-G](?![A-Za-z0-9♯♭])|（[^（）]{1,10}など）[ぁ-ん]{0,2}|（(?:[A-G][♯♭]?・){2,7}[A-G][♯♭]?）[ぁ-ん]{0,3}|となりどうし|ひとまとまり|丸の内サディスティック|「はぐらかし」|[）」』][ぁ-ん]{1,5}|(?:(?:[♭♯]?[Ⅰ-Ⅶ]|[A-G])[♭♯]?(?:sus47?|dim7?|M7|m7|m|7)?|CDE|ハニホ) (?:とも|から|まで|など|は|が|を|に|で|と|の|も|へ)|という|はさむ)/;
+export const plainNodes = (s) => s.split(KEEP).map((x, i) => (!x ? null : i % 2 ? h('span', { class: 'nb' }, x) : document.createTextNode(x))).filter(Boolean);
+
 // 文 → DOM の部品の並び。『…』の中の用語は、『』も、うすい字で、そのまま出す。seen: 渡すと、その集合に入っている用語は、青くしない（最初の1回だけにするとき）。渡さなければ、LINK_ALL に従う
 export function richNodes(text, seen = LINK_ALL ? null : new Set()) {
-  const nodes = [];
-  for (const tk of splitRich(text, seen)) {
-    if (tk.type === 'text') { nodes.push(document.createTextNode(tk.text)); continue; }
+  const nodes = [], tks = splitRich(text, seen).map((t) => ({ ...t }));
+  for (let i = 0; i < tks.length; i++) {
+    const tk = tks[i], nx = tks[i + 1];
+    if (tk.type === 'text') {
+      const m = nx && nx.type !== 'text' && !nx.bracket ? /(?:^|[^A-Za-z♯♭])([A-G][♯♭]? )$/.exec(tk.text) : null;          // 「C メジャースケール」の「C 」は、後ろの用語といっしょに
+      if (m) nx.head = m[1];
+      nodes.push(...plainNodes(m ? tk.text.slice(0, -m[1].length) : tk.text));
+      continue;
+    }
     // <button> ではなく、ふつうの文字（<span role="button">）にする: <button> は、まわりの文字とは別の「かたまり」になり、行の終わりで「（ループ」「）。」のように、かっこ・句点だけが次の行へ離れた（禁則が働かない）
     const btn = h('span', { role: 'button', tabindex: '0', class: 'gl-term', 'data-gl': tk.id, 'aria-haspopup': 'dialog', title: 'タップで、用語の説明' }, tk.text);
-    if (tk.bracket) nodes.push(h('span', { class: 'gl-br' }, '『'), btn, h('span', { class: 'gl-br' }, '』'));
-    else nodes.push(btn);
+    if (tk.bracket) {
+      const p = nx && nx.type === 'text' ? /^[ぁ-ん]{1,5}/.exec(nx.text) : null, close = h('span', { class: 'gl-br' }, '』');          // 「『音程』と」の「と」は、とじかっこといっしょに
+      if (p) nx.text = nx.text.slice(p[0].length);
+      nodes.push(h('span', { class: 'gl-br' }, '『'), btn, p ? h('span', { class: 'nb' }, close, p[0]) : close); continue;
+    }
+    const n = nx && nx.type === 'text' ? /^[0-9]+つ/.exec(nx.text) : null;                              // 「半音4つ」の「4つ」は、前の用語といっしょに
+    if (n) nx.text = nx.text.slice(n[0].length);
+    nodes.push(tk.head || n ? h('span', { class: 'nb' }, tk.head || null, btn, n ? n[0] : null) : btn);
   }
   return nodes;
 }

@@ -49,22 +49,22 @@ const countKind = (ctx, kind, variant) => ctx.ins.filter((i) => i.kind === kind 
 function checkRule(rule, ctx) {
   const names = ctx.pieces.map((p) => p.chord.name);
   switch (rule.type) {
-    case 'kind': { const n = countKind(ctx, rule.kind, rule.variant); return { text: `「${nameOfKind(rule.kind, rule.variant)}」を ${rule.min}回以上 決める`, ok: n >= rule.min, now: `今 ${n}回` }; }
-    case 'group': { const n = ctx.ins.filter((i) => i.group === rule.group).length; return { text: `${GROUP_NAMES[rule.group] || rule.group}を ${rule.min}回以上 決める`, ok: n >= rule.min, now: `今 ${n}回` }; }
+    case 'kind': { const n = countKind(ctx, rule.kind, rule.variant); return { text: `「${nameOfKind(rule.kind, rule.variant)}」を ${rule.min}回以上決める`, ok: n >= rule.min, now: `今 ${n}回` }; }
+    case 'group': { const n = ctx.ins.filter((i) => i.group === rule.group).length; return { text: `${GROUP_NAMES[rule.group] || rule.group}を ${rule.min}回以上決める`, ok: n >= rule.min, now: `今 ${n}回` }; }
     case 'kinds': { const n = ctx.analysis.score.kinds || 0; return { text: `違う種類の技を ${rule.min}種類以上`, ok: n >= rule.min, now: `今 ${n}種類` }; }
-    case 'combo': { const n = ctx.analysis.score.combo || 0; return { text: `技を ${rule.min}つ以上 つなげる（コンボ）`, ok: n >= rule.min, now: `今 ${n}つ` }; }
+    case 'combo': { const n = ctx.analysis.score.combo || 0; return { text: `技を ${rule.min}つ以上つなげる（コンボ）`, ok: n >= rule.min, now: `今 ${n}つ` }; }
     case 'sense': { const n = ctx.analysis.score.senseGood || 0; return { text: `ジャッジの加点を ${rule.min}点以上（耳に馴染む並び・なめらかな声）`, ok: n >= rule.min, now: `今 +${n}` }; }
     case 'only': { const bad = [...new Set(names.filter((n) => !rule.names.includes(n)))]; return { text: `使える駒は ${rule.names.join('・')} だけ`, ok: bad.length === 0, now: bad.length ? `${bad.join('・')} は使えません` : '' }; }
     case 'use': { const miss = rule.names.filter((n) => !names.includes(n)); return { text: `${rule.names.join('・')} を使う`, ok: miss.length === 0, now: miss.length ? `あと ${miss.join('・')}` : '' }; }
-    case 'level': { const top = Math.max(0, ...ctx.pieces.map((p) => p.chord.level || 0)); return { text: `Lv.${rule.min} 以上の駒を 1つ以上 使う`, ok: top >= rule.min, now: top ? `一番高いのは Lv.${top}` : '' }; }
+    case 'level': { const top = Math.max(0, ...ctx.pieces.map((p) => p.chord.level || 0)); return { text: `Lv.${rule.min} 以上の駒を1つ以上使う`, ok: top >= rule.min, now: top ? `一番高いのは Lv.${top}` : '' }; }
     case 'max': return { text: `駒は ${rule.n}つまで`, ok: ctx.placed <= rule.n, now: `今 ${ctx.placed}つ` };
-    case 'min': return { text: `駒を ${rule.n}つ以上 置く`, ok: ctx.placed >= rule.n, now: `今 ${ctx.placed}つ` };
-    case 'fill': return { text: '8つの場所を、全部使う', ok: ctx.slots >= ctx.board.length, now: `今 ${ctx.slots}か所` };
-    case 'noDup': { const dup = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))]; return { text: '同じ駒は、2回使わない', ok: dup.length === 0, now: dup.length ? `${dup.join('・')} が重なっています` : '' }; }
+    case 'min': return { text: `駒を ${rule.n}つ以上置く`, ok: ctx.placed >= rule.n, now: `今 ${ctx.placed}つ` };
+    case 'fill': return { text: '8つの場所を全部使う', ok: ctx.slots >= ctx.board.length, now: `今 ${ctx.slots}か所` };
+    case 'noDup': { const dup = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))]; return { text: '同じ駒は2回使わない', ok: dup.length === 0, now: dup.length ? `${dup.join('・')} が重なっています` : '' }; }
     case 'maxSame': { const cnt = {}; names.forEach((n) => { cnt[n] = (cnt[n] || 0) + 1; }); const over = Object.keys(cnt).filter((n) => cnt[n] > rule.n); return { text: `同じ駒は ${rule.n}回まで`, ok: over.length === 0, now: over.length ? `${over.join('・')} が多すぎます` : '' }; }
-    case 'ban': { const n = countKind(ctx, rule.kind, rule.variant); return { text: `「${nameOfKind(rule.kind, rule.variant)}」は 使わない`, ok: n === 0, now: n ? `今 ${n}回 決まっています` : '' }; }
+    case 'ban': { const n = countKind(ctx, rule.kind, rule.variant); return { text: `「${nameOfKind(rule.kind, rule.variant)}」は使わない`, ok: n === 0, now: n ? `今 ${n}回 決まっています` : '' }; }
     case 'at': { const id = ctx.board[rule.slot]; const c = id === null || id === undefined ? null : ctx.table.byId(id); const ok = !!c && rule.names.includes(c.name); return { text: `${rule.slot + 1}番は ${rule.names.join(' か ')}`, ok, now: c ? c.name : '空き' }; }       // 分割したマスは、前半の駒
-    case 'noOddity': { const n = (ctx.analysis.oddities || []).length; return { text: '冒頭に、ドミナント（？）を置かない', ok: n === 0, now: n ? '「？」が出ています' : '' }; }
+    case 'noOddity': { const n = (ctx.analysis.oddities || []).length; return { text: '冒頭にドミナント（？）を置かない', ok: n === 0, now: n ? '「？」が出ています' : '' }; }
     default: return { text: String(rule.type), ok: false, now: '' };
   }
 }
@@ -94,58 +94,58 @@ const T = (o) => ({ bpm: 110, drumId: 2, backingId: 1, ...o, stars: [o.norm, Mat
 // norm（ノルマ）は、仮の値。自然な盤（王道進行・小室進行・ツーファイブワンのくり返しなど）が、1〜2つ星になるように、決めた（2026-11-23。2026-11-24 に、点数の配分を見直したので、お手本の盤の点（c01 466・c02 531・c03 645・c04 1318・c05 733・c06 880・c07 1146・c08 880・c09 2155）に合わせて、つけなおした。条件を守ったまま届くことは、game/test/game.test.js の探索で確かめてある）。遊びながら調整する
 export const TRIAL_STAGES = [
   T({
-    id: 'c01', no: 1, title: 'ドミナントを2回', sub: '強い引っぱりを、2回決める', color: '#e2704a', norm: 350, pieces: TRIAL_PIECES_LV12,
+    id: 'c01', no: 1, title: 'ドミナントを2回', sub: '強い引っぱりを2回決める', color: '#e2704a', norm: 350, pieces: TRIAL_PIECES_LV12,
     rules: [{ type: 'kind', kind: 'dominant_motion', min: 2 }, { type: 'max', n: 6 }],
-    intro: ['このモードでは、ステージごとに「条件」があります。条件を全部守ったまま、ノルマの得点をめざそう。', '「ドミナントモーション」は、ルートが完全5度下がる（＝完全4度上がる）動き（例: Ⅱm → Ⅴ7 → ⅠM7）。これを2回決めます。使える駒は、やさしいものだけ。駒は6つまで。'],
-    outro: ['強進行を、つなげて、2回決められました。', 'つぎは、少ない駒で、高い点をねらう条件です。'],
+    intro: ['このモードでは、ステージごとに「条件」があります。条件を全部守ったまま、ノルマの得点をめざそう。', '「ドミナントモーション」は、ルートが完全5度下がる（＝完全4度上がる）動き（例: Ⅱm → Ⅴ7 → ⅠM7）。これを2回決めます。使える駒はやさしいものだけ。駒は6つまで。'],
+    outro: ['強進行をつなげて2回決められました。', '次は少ない駒で高い点をねらう条件です。'],
   }),
   T({
-    id: 'c02', no: 2, title: '4つだけで', sub: '少ない駒で、名前のついた進行を', color: '#9be15d', norm: 400, pieces: null,
+    id: 'c02', no: 2, title: '4つだけで', sub: '少ない駒で名前のついた進行を', color: '#9be15d', norm: 400, pieces: null,
     rules: [{ type: 'max', n: 4 }, { type: 'group', group: 'named', min: 1 }],
     intro: ['駒は4つまで。そのなかで「名前のついた進行」（王道進行・小室進行など）を1つ決めます。', '名前のついた進行は、1番か5番から並べると決まります。4つで決まる進行を思い出してみよう。'],
-    outro: ['4つの駒で、進行がまとまりました。', '少ない駒でも、並べ方しだいで、点は伸びます。'],
+    outro: ['4つの駒で進行がまとまりました。', '少ない駒でも、並べ方しだいで点は伸びます。'],
   }),
   T({
-    id: 'c03', no: 3, title: '全部違う駒', sub: '同じ駒は、2回使わない', color: '#66a0dc', norm: 500, pieces: TRIAL_PIECES_LV123,
+    id: 'c03', no: 3, title: '全部違う駒', sub: '同じ駒は2回使わない', color: '#66a0dc', norm: 500, pieces: TRIAL_PIECES_LV123,
     rules: [{ type: 'noDup' }, { type: 'min', n: 6 }, { type: 'kinds', min: 2 }],
-    intro: ['同じ駒は、2回使えません。6つ以上並べて、2種類以上の技を決めます。', 'ルートの動きが違う駒を、並べていこう。'],
+    intro: ['同じ駒は2回使えません。6つ以上並べて、2種類以上の技を決めます。', 'ルートの動きが違う駒を並べていこう。'],
     outro: ['色々な駒を使うと、技の種類も増えます。', '種類が多いほど、得点の倍率が上がります。'],
   }),
   T({
     id: 'c04', no: 4, title: 'ジャズの入り口', sub: 'ツーファイブワンを2回', color: '#caa660', norm: 900, pieces: TRIAL_PIECES_LV123,
     rules: [{ type: 'kind', kind: 'dominant_motion', variant: 'ツーファイブワン', min: 2 }, { type: 'use', names: ['Ⅱm7', 'Ⅴ7'] }],
-    intro: ['「ツーファイブワン」（Ⅱm7 → Ⅴ7 → ⅠM7）を、2回決めます。Ⅱm7 と Ⅴ7 は、必ず使います。', '盤はループするので、8番から 1番へのつなぎ目も、使えます。'],
-    outro: ['ジャズの基本の形を、くり返せました。', 'つぎは、強い引っぱりを、禁止します。'],
+    intro: ['「ツーファイブワン」（Ⅱm7 → Ⅴ7 → ⅠM7）を2回決めます。Ⅱm7 と Ⅴ7 は必ず使います。', '盤はループするので、8番から1番へのつなぎ目も使えます。'],
+    outro: ['ジャズの基本の形をくり返せました。', '次は強い引っぱりを禁止します。'],
   }),
   T({
-    id: 'c05', no: 5, title: 'ドミナントなしで', sub: '引っぱる動きは、使わない', color: '#b999dc', norm: 550, pieces: TRIAL_PIECES_LV123,
+    id: 'c05', no: 5, title: 'ドミナントなしで', sub: '引っぱる動きは使わない', color: '#b999dc', norm: 550, pieces: TRIAL_PIECES_LV123,
     rules: [{ type: 'ban', kind: 'dominant_motion' }, { type: 'min', n: 5 }, { type: 'kinds', min: 2 }],
-    intro: ['「ドミナントモーション」（ルートが完全5度下がる動き）は、使えません。', 'Ⅴ → Ⅰ や Ⅱm → Ⅴ のような動きに、気をつけて。弱進行や、名前のついた進行を使おう。'],
-    outro: ['強い引っぱりがなくても、ちゃんと形になりました。', 'つぎは、終わらせ方を決めます。'],
+    intro: ['「ドミナントモーション」（ルートが完全5度下がる動き）は使えません。', 'Ⅴ → Ⅰ や Ⅱm → Ⅴ のような動きに気をつけて。弱進行や名前のついた進行を使おう。'],
+    outro: ['強い引っぱりがなくても、ちゃんと形になりました。', '次は終わらせ方を決めます。'],
   }),
   T({
-    id: 'c06', no: 6, title: '終わりを飾る', sub: '8番は Ⅰ か Ⅵm で、終止を決める', color: '#e28cb2', norm: 650, pieces: null,
+    id: 'c06', no: 6, title: '終わりを飾る', sub: '8番は Ⅰ か Ⅵm で終止を決める', color: '#e28cb2', norm: 650, pieces: null,
     rules: [{ type: 'at', slot: 7, names: ['Ⅰ', 'ⅠM7', 'Ⅵm', 'Ⅵm7'] }, { type: 'group', group: 'cadence', min: 1 }, { type: 'min', n: 6 }],
-    intro: ['8番は Ⅰ・ⅠM7・Ⅵm・Ⅵm7 のどれか。そして「終止」の技（Ⅴ-Ⅰ終止・偽終止など）を、1つ決めます。', '終止は、フレーズの終わり（4番か8番）で決まります。'],
-    outro: ['ちゃんと「おしまい」になる進行ができました。', 'つぎは、ちょっと変わった道を通ります。'],
+    intro: ['8番は Ⅰ・ⅠM7・Ⅵm・Ⅵm7 のどれか。そして「終止」の技（Ⅴ-Ⅰ終止・偽終止など）を1つ決めます。', '終止はフレーズの終わり（4番か8番）で決まります。'],
+    outro: ['ちゃんと「おしまい」になる進行ができました。', '次はちょっと変わった道を通ります。'],
   }),
   T({
-    id: 'c07', no: 7, title: '裏からしかける', sub: '裏コードと、セカンダリードミナント', color: '#aa8adc', norm: 800, pieces: null,
+    id: 'c07', no: 7, title: '裏からしかける', sub: '裏コードとセカンダリードミナント', color: '#aa8adc', norm: 800, pieces: null,
     rules: [{ type: 'kind', kind: 'half_step_down', min: 1 }, { type: 'kind', kind: 'dominant_motion', variant: 'セカンダリードミナント', min: 1 }, { type: 'level', min: 4 }],
-    intro: ['「半音下への進行」（裏コード。Ⅱm7 → Ⅱ♭7 → ⅠM7 など）と「セカンダリードミナント」（Ⅰ 以外へ向かうドミナント）を、1つずつ。', 'Lv.4 以上の駒も、1つ使います。ふだんと違う色の和音を、さがそう。'],
-    outro: ['いつもの道を、少しそれて、また戻ってきました。', 'つぎは、声のなめらかさに、こだわります。'],
+    intro: ['「半音下への進行」（裏コード。Ⅱm7 → Ⅱ♭7 → ⅠM7 など）と「セカンダリードミナント」（Ⅰ 以外へ向かうドミナント）を1つずつ。', 'Lv.4 以上の駒も1つ使います。ふだんと違う色の和音を探そう。'],
+    outro: ['いつもの道を少しそれて、また戻ってきました。', '次は声のなめらかさにこだわります。'],
   }),
   T({
-    id: 'c08', no: 8, title: 'なめらかに', sub: 'ジャッジの加点を、しっかり集める', color: '#86c79a', norm: 650, pieces: null,
+    id: 'c08', no: 8, title: 'なめらかに', sub: 'ジャッジの加点をしっかり集める', color: '#86c79a', norm: 650, pieces: null,
     rules: [{ type: 'sense', min: 120 }, { type: 'kinds', min: 3 }, { type: 'noOddity' }],
-    intro: ['名前のついた技だけでなく、耳に馴染む並び・なめらかな声の動き・ベースの階段なども、「ジャッジ」の加点になります。', 'ジャッジの加点を 120点以上。違う種類の技も3種類以上。冒頭に ドミナントを置くと「？」になるので、気をつけて。'],
-    outro: ['技の名前がつかなくても、よい響きの並びは、ちゃんと点になります。', 'つぎは、一番大きな挑戦です。'],
+    intro: ['名前のついた技だけでなく、耳に馴染む並び・なめらかな声の動き・ベースの階段なども、「ジャッジ」の加点になります。', 'ジャッジの加点を 120点以上。違う種類の技も3種類以上。冒頭にドミナントを置くと「？」になるので気をつけて。'],
+    outro: ['技の名前がつかなくても、よい響きの並びはちゃんと点になります。', '次は一番大きな挑戦です。'],
   }),
   T({
     id: 'c09', no: 9, title: '満員御礼', sub: '8つの場所を使いきる', color: '#e2573c', norm: 1500, pieces: null,
     rules: [{ type: 'fill' }, { type: 'kinds', min: 4 }, { type: 'combo', min: 3 }, { type: 'noOddity' }],
-    intro: ['8つの場所を、全部使います。違う種類の技を4種類以上。技を3つ以上つなげて「コンボ」にします。', '駒どうしで、技を共有すると、つながって、倍率がのびます。'],
-    outro: ['全ての条件を守って、高い得点に届きました。', 'チャレンジステージは、これで全部です。フリープレイで、自由に試してみよう。'],
+    intro: ['8つの場所を全部使います。違う種類の技を4種類以上。技を3つ以上つなげて「コンボ」にします。', '技どうしが同じ駒を共有すると、つながって倍率が伸びます。'],
+    outro: ['全ての条件を守って、高い得点に届きました。', 'チャレンジステージはこれで全部です。フリープレイで自由に試してみよう。'],
   }),
 ];
 

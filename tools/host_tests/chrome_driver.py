@@ -39,6 +39,28 @@ class ChromeSession:
         self.profile = None
 
     def __enter__(self):
+        """ Chrome を立ち上げて、つなぐ。同時にいくつも立ち上げると、まれに、つながるまでに時間切れになる（「DevTools のポートが分かりません」「socket.timeout」）→ 自分が立ち上げた Chrome を片づけて、やり直す（3回まで） """
+        for i in range(3):
+            try:
+                return self._start()
+            except Exception:
+                self._cleanup()
+                if i == 2:
+                    raise
+                time.sleep(1.5 + i)
+
+    def _cleanup(self):
+        if self.proc:
+            try:
+                self.proc.kill()
+                self.proc.wait(timeout=5)
+            except Exception:
+                pass
+        if self.profile:
+            shutil.rmtree(self.profile, ignore_errors=True)
+        self.proc = self.cdp = self.profile = None
+
+    def _start(self):
         self.profile = tempfile.mkdtemp()
         args = [CHROME, "--headless=new", "--no-first-run", "--user-data-dir=" + self.profile, "--remote-debugging-port=0",
                 "--autoplay-policy=no-user-gesture-required", "--window-size=%d,%d" % (self.width, self.height),

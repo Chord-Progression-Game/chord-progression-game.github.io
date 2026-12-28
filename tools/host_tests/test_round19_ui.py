@@ -221,14 +221,14 @@ def scenario_slides(ch, port, label, phone):
         check("%s: カードの外（端）を押すと、背景（#slides）。うしろの画面は、押せない" % label, el, "slides")
     else:
         ok("%s: パソコンは、これまでどおり、まん中のポップアップ" % label, r["x"] > 100 and r["w"] < r["W"] - 200, r)
-    ok("%s: 「つぎへ ▶」が、画面の中" % label, jeval(ch, "(() => { const b = document.querySelector('#sl-next').getBoundingClientRect(); return b.bottom <= window.innerHeight && b.right <= window.innerWidth && b.top >= 0; })()"))
+    ok("%s: 「次へ ▶」が、画面の中" % label, jeval(ch, "(() => { const b = document.querySelector('#sl-next').getBoundingClientRect(); return b.bottom <= window.innerHeight && b.right <= window.innerWidth && b.top >= 0; })()"))
     # --- 2枚目: 用語の青い下線・※
     ch.eval("__app.slides.go(1)"); time.sleep(0.4)
     terms = jeval(ch, "[...document.querySelectorAll('.sl-text .gl-term')].map((b) => [b.dataset.gl, b.textContent])")
     check("%s: 2枚目の青い下線の用語（ルート・完全4度・完全5度・弱進行）" % label, [t[0] for t in terms], ["root", "p4", "p5", "weak"])
     ok("%s: 用語は、青（--link）で下線つき" % label, ch.eval("""(() => { const b = document.querySelector('.sl-text .gl-term'); const cs = getComputedStyle(b); const p = document.createElement('i'); p.style.color = 'var(--link)'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return cs.color === c && cs.textDecorationLine.includes('underline'); })()"""))
     ok("%s: ※の説明が、2つ（完全4度・完全5度）出る" % label, ch.eval("[...document.querySelectorAll('.sl-notes-ref li')].map((l) => l.textContent).join('|')").count("※") == 2)
-    # --- 用語をタップ → ポップアップ。どこかをタップで消える（うしろの「つぎへ」は、押されない）
+    # --- 用語をタップ → ポップアップ。どこかをタップで消える（うしろの「次へ」は、押されない）
     tx, ty = jeval(ch, "(() => { const r = document.querySelectorAll('.sl-text .gl-term')[1].getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")
     if phone:
         ch.tap(tx, ty)
@@ -245,13 +245,13 @@ def scenario_slides(ch, port, label, phone):
     else:
         click(ch, nx, ny)
     time.sleep(0.5)
-    check("%s: 「つぎへ」の位置を押す → ポップアップが閉じるだけ（スライドは、進まない）" % label, ch.eval("[__app.glossary.isOpen, __app.slides.index, document.body.classList.contains('gl-open')]"), [False, 1, False])
+    check("%s: 「次へ」の位置を押す → ポップアップが閉じるだけ（スライドは、進まない）" % label, ch.eval("[__app.glossary.isOpen, __app.slides.index, document.body.classList.contains('gl-open')]"), [False, 1, False])
     if phone:
         ch.tap(nx, ny)
     else:
         click(ch, nx, ny)
     time.sleep(0.4)
-    check("%s: もう一度押すと、普通に、つぎへ" % label, ch.eval("__app.slides.index"), 2)
+    check("%s: もう一度押すと、普通に、次へ" % label, ch.eval("__app.slides.index"), 2)
     if not phone:
         # --- Esc: ポップアップだけ閉じる（スライドは、開いたまま）
         ch.eval("__app.slides.go(1)"); time.sleep(0.3)

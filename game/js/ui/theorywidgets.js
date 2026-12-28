@@ -306,11 +306,13 @@ function quiz(spec, ctx) {
   let i = 0;
   const root = h('div', { class: 'tw tq' });
   const stack = (live, ghosts) => h('div', { class: 'tq-stack' }, live, ...ghosts);
-  const gQ = items.map((it) => h('p', { class: 'tq-qg', 'aria-hidden': 'true' }, it.q));
+  // 場所とりの文も、本物と同じ部品（途中で行が変わらない並び .nb）で作る。ふつうの文字だけにすると、折り返しが本物とちがって、答えたとき1行ふえた（2026-12-28）。用語は、押せない・同じ幅の文字（.gl-ghost）に
+  const plain = (text) => { const b = h('span', {}, ...ctx.rich(text)); b.querySelectorAll('.gl-term').forEach((e) => e.replaceWith(h('span', { class: 'gl-ghost' }, e.textContent))); return [...b.childNodes]; };
+  const gQ = items.map((it) => h('p', { class: 'tq-qg', 'aria-hidden': 'true' }, ...plain(it.q)));
   const gO = items.map((it) => h('div', { class: 'tq-og', 'aria-hidden': 'true' }, ...it.options.map((o) => h('span', { class: 'tq-oo' }, o))));
   const gF = items.flatMap((it) => [
-    h('div', { class: 'tq-fg', 'aria-hidden': 'true' }, h('p', {}, `✓ ${it.ok || 'せいかい！'}`), h('span', { class: 'tq-btn-g' }, 'つぎの問題 ▶')),
-    h('div', { class: 'tq-fg', 'aria-hidden': 'true' }, h('p', {}, it.ng || 'もう一度、考えてみよう'))]);
+    h('div', { class: 'tq-fg', 'aria-hidden': 'true' }, h('p', {}, '✓ ', ...plain(it.ok || 'せいかい！')), h('span', { class: 'tq-btn-g' }, '次の問題 ▶')),
+    h('div', { class: 'tq-fg', 'aria-hidden': 'true' }, h('p', {}, ...plain(it.ng || 'もう一度、考えてみよう')))]);
   const count = h('span', {}, '');
   const qLive = h('p', { class: 'tq-q' }), opts = h('div', { class: 'tq-opts' }), fb = h('div', { class: 'tq-fb idle', 'aria-live': 'polite' });
   const render = () => {
@@ -332,7 +334,7 @@ function quiz(spec, ctx) {
       el.classList.add('ok');
       fb.className = 'tq-fb ok'; clear(fb).append(h('p', {}, '✓ ', ...ctx.rich(it.ok || 'せいかい！')));
       ctx.log('quiz', { i, k, ok: 1 });
-      if (i + 1 < items.length) fb.append(btn('つぎの問題 ▶', () => { i++; render(); }, 'primary tq-next'));
+      if (i + 1 < items.length) fb.append(btn('次の問題 ▶', () => { i++; render(); }, 'primary tq-next'));
       else { root.classList.add('is-done'); fb.append(h('p', { class: 'tq-all' }, `✓ ${items.length > 1 ? `${items.length}問とも、` : ''}できました`)); done(); }
     } else {
       el.classList.add('ng'); el.disabled = true;
@@ -948,7 +950,7 @@ function fnintro(spec, ctx) {
       ctx.play(voiceForPlay(diatonicByName(name).notes), { duration: 1.8 });
       heard.add(name); el.classList.add('tried'); cnt.set(heard.size); ctx.log('fnintro', { name });
       if (heard.size === names.length) { done(); doneMark(wrap); }
-    } }, h('b', { class: 'fn-name' }, info.name), coursePiece(ctx, name, 'fn-pz'), h('span', { class: 'fn-words' }, ...info.words.map((w) => h('i', {}, ...w.split(/(?<=の)/).flatMap((part, k) => (k ? [document.createElement('wbr'), part] : [part]))))), h('small', { class: 'fn-play' }, '▶ 聴く'));
+    } }, h('b', { class: 'fn-name' }, info.name), coursePiece(ctx, name, 'fn-pz'), h('span', { class: 'fn-words' }, ...info.words.map((w) => h('i', {}, ...w.split('の').flatMap((part, k, a) => { const s = k < a.length - 1 ? `${part}の` : part; return k ? [document.createElement('wbr'), s] : [s]; })))), h('small', { class: 'fn-play' }, '▶ 聴く'));
     return el;
   });
   const wrap = h('div', { class: 'tw tw-fnintro' }, h('div', { class: 'fn-cols' }, ...cols), cnt.el ? h('div', { class: 'th-row' }, cnt.el) : null);

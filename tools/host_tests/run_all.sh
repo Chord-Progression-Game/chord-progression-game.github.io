@@ -116,6 +116,8 @@ echo "== 第37弾: 用語の青い下線（行の終わりの禁則・キーボ�
 python3 tools/host_tests/test_round36_ui.py
 echo "== 第39弾（2026-12-23 の 5回目）: 調査モードの「操作の練習」（事前テストの前。置く・動かす・外す。PC のマウス・スマホの指・再開・記録）=="
 python3 tools/host_tests/test_round39_ui.py
+echo "== 第43弾（2026-12-28）: 1人目の前の総点検で直したこと（盤が隠れない・札が重ならない・「次へ」の位置・折り返し・終わりの画面・指の押し・英語や絵文字の見出しがない）=="
+python3 tools/host_tests/test_round43_ui.py
 echo "== 公開ページ（https。ブリッジなし）: リズム・コード編集の内容の取り込み =="
 python3 tools/host_tests/test_pages_ui.py
 echo "== 全端末への共有（にせの Firebase）: ブリッジが書く側・ゲームが読む側 =="

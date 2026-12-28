@@ -14,6 +14,11 @@ export function trickLabel(ins) {
   const t = titleOf(ins), s = subOf(ins);
   return s ? `${t}（${s}）` : t;
 }
+// 形そのものに名前がある技は、その名前で呼ぶ（「ドミナントモーション（ツーファイブワン）」→「ツーファイブワン」）。盤の上の札・技のスタンプ・スマホの理由の札で、同じ言い方にする（2026-12-28）
+const KNOWN_FORMS = new Set(['ツーファイブワン', 'セカンダリードミナント', '裏コード', 'カノン進行', 'カノン進行（完全な形）', 'ネアポリタン進行', '8小節ブルース']);
+export function shortTitle(ins) { return KNOWN_FORMS.has(ins.variant) ? ins.variant : titleOf(ins); }
+// 短い名前に入っていない、残りの説明（強進行・のぼる形 など）
+export function shortSub(ins) { return KNOWN_FORMS.has(ins.variant) ? '' : subOf(ins); }
 
 // 判定の結果 → 点の内訳（key → 行）。合計点に入っているものを、すべて、行にする
 //   行: { key, kind: 'trick'|'judge'|'odd'|'variety'|'level'|'cap'|'melody', label, points, color, source, note }
@@ -111,9 +116,9 @@ export function pickLines(delta, max = 3) {
   return { lines, rest: { count: rest.length, points: rest.reduce((s, x) => s + x.points, 0) } };
 }
 
-// 行の、ことば（「なくなった」「ふえた」「へった」。新しく決まったときは、コンボ・くり返しの倍率）。画面の行の、小さな添え書きに使う
+// 行の、ことば（「なくなった」「増えた」「減った」。新しく決まったときは、コンボ・くり返しの倍率）。画面の行の、小さな添え書きに使う
 export function changeText(it) {
   if (it.change === 'gone') return 'なくなった';
-  if (it.change === 'changed' && it.kind !== 'other') return it.note ? it.note : (it.points > 0 ? '増えた' : 'へった');
+  if (it.change === 'changed' && it.kind !== 'other') return it.note ? it.note : (it.points > 0 ? '増えた' : '減った');
   return it.note || '';
 }

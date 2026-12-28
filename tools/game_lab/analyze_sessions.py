@@ -167,11 +167,11 @@ def analyze(path):
     return r
 
 
-QUICK_FLIP_MS = 2000               # 1枚に、これより短くいて、つぎの1枚へ移った = 読まずに通りすぎた（押しまちがい・すばやい行き来）
+QUICK_FLIP_MS = 2000               # 1枚に、これより短くいて、次の1枚へ移った = 読まずに通りすぎた（押しまちがい・すばやい行き来）
 
 
 def analyze_theory(lines, length):
-    """「音楽理論の基礎」の画面（th_ の出来事）。1枚ごとの滞在・点やつぎへを押した回数・クイズの1回目の正答。なければ None"""
+    """「音楽理論の基礎」の画面（th_ の出来事）。1枚ごとの滞在・点や次へを押した回数・クイズの1回目の正答。なければ None"""
     th = [d for d in lines if d["e"].startswith("th_")]
     if not any(d["e"] == "th_card" for d in th):
         return None
@@ -237,7 +237,7 @@ def md_session(r):
         o.append("- 長くいた画面: " + "、".join("%s/%s/%s %d秒" % (x["state"], x["screen"] or "-", x["overlay"] or "-", x["ms"] / 1000) for x in r["screens"]))
     t = r.get("theory")
     if t:
-        o.append("- 音楽理論の基礎: 合計 **%s**（%d 枚・のべ %d 回表示・もどった %d 回）／ 下の点を押した **%d** 回・「つぎへ」%d 回・押せない合図 %d 回 ／ %d 秒以内に、つぎの1枚へ移った %d 回 ／ 課題が終わった %d 回 ／ クイズ 1回目の正答 %d / %d（やりなおし %d 回）" % (
+        o.append("- 音楽理論の基礎: 合計 **%s**（%d 枚・のべ %d 回表示・もどった %d 回）／ 下の点を押した **%d** 回・「次へ」%d 回・押せない合図 %d 回 ／ %d 秒以内に、次の1枚へ移った %d 回 ／ 課題が終わった %d 回 ／ クイズ 1回目の正答 %d / %d（やりなおし %d 回）" % (
             fmt_t(t["total_ms"]), t["cards"], t["visits"], t["backs"], t["dot_taps"], t["next_taps"], t["locked"], QUICK_FLIP_MS // 1000, t["quick"], t["done"], t["quiz_first_ok"], t["quiz_n"], t["quiz_retries"]))
         if t["slow"]:
             o.append("  - 1回目に、長くいたカード: " + "、".join("%s %d秒" % (cid, ms / 1000) for cid, ms in t["slow"]))

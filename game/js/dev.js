@@ -11,7 +11,7 @@ board.forEach((id, i) => scene.setPiece(i, id ? table.byId(id) : null, { animate
 const res = analyze(board, table);
 scene.setAnalysis(res.instances);
 scene.setPlayhead(Number(new URLSearchParams(location.search).get('step') || 2));
-if (new URLSearchParams(location.search).get('burst')) { scene.burstAtSlot(3, '#ff4fa3', 90, 1); scene.shockwave(3, 0xff4fa3); scene.kickBloom(1); }
+if (new URLSearchParams(location.search).get('burst')) { scene.burstAtSlot(3, '#ff4fa3', 90, 1); scene.settle(3, 0xff4fa3); scene.kickBloom(1); }
 let last = performance.now();
 function frame(now) { scene.render((now - last) / 1000); last = now; window.__frames = (window.__frames || 0) + 1; requestAnimationFrame(frame); }
 requestAnimationFrame(frame);

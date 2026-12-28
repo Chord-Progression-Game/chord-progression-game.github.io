@@ -3,6 +3,7 @@
 import { h } from './dom.js';
 import { pieceIcons } from '../render/pieceicons.js';
 import { poseForChord } from '../core/figuremap.js';
+import { inkOn } from '../render/textures.js';
 
 // chord: 駒の表のコード（name・symbol・fn・type・rootPc など）。table に無いコードは、近い駒を写して名前だけ変えたもの（courseChord など）
 // name・symbol: 板の上の文字（省くと、chord のもの。symbol に '' で、名前だけ）/ pose: 人型の姿勢を決めて描く / cls: 足すクラス / dim: うすく
@@ -18,7 +19,7 @@ export function pieceEl(chord, { name = null, symbol = null, pose = null, cls = 
   },
   ic ? h('img', { src: ic.url, alt: '', draggable: 'false' }) : null,
   h('span', { class: 'pz-lb' }, h('b', {}, nm), sy ? h('small', {}, sy) : null));
-  if (chord && chord.color) el.style.setProperty('--pz-c', chord.color);
+  if (chord && chord.color) { el.style.setProperty('--pz-c', chord.color); el.style.setProperty('--pz-ink', inkOn(chord.color)); }          // 自作コードの色: 明るい色の上の文字は、濃い色で
   const p = chord && !chord.isRepeat && !chord.shape ? (pose || poseForChord(chord)) : null;
   if (p) el.dataset.pose = p;                                  // 人型の姿勢（テスト・スタイル用）
   return el;

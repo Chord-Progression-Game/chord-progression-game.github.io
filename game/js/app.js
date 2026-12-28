@@ -70,7 +70,7 @@ async function main() {
   const melodyDoc = new MelodyDoc((save.userMelody || {}).notes || []);                  // フリープレイの、自分でつくった（自動でつけた）メロディ
   const canvas = $('#gl');
   const scene = new SceneManager(canvas);
-  watchLayout(({ phone, portrait, region, inset }) => { scene.setPhoneMode(phone, portrait); scene.setBoardRegion(region); scene.setTopInset(inset); });          // スマホ（縦持ち・横持ち）: 盤の位置・大きさを、見える場所（上のバー・得点・メロディの帯の下〜トレイの上）のまん中に
+  watchLayout(({ phone, portrait, region, inset, labelTop, labelBottom }) => { scene.setPhoneMode(phone, portrait); scene.setBoardRegion(region); scene.setTopInset(inset); scene.setLabelTop(labelTop); scene.setLabelBottom(labelBottom); });          // スマホ（縦持ち・横持ち）: 盤の位置・大きさを、見える場所（上のバー・得点・メロディの帯の下〜トレイの上）のまん中に
   const chordStore = new ChordStore(save, table);                                          // 自作コード・編集したコード（フリープレイだけで見える。table.setMode）
   const game = new Game({ table, presets, save });
   document.body.classList.toggle('figures', scene.figuresOn);                              // 駒の上の人型（?figures=0 で切る）
@@ -81,26 +81,26 @@ async function main() {
   applyHelp();
   // 点が動いた理由（2026-12-01 夜）: 駒を置く・外す・動かしたとき、その駒の頭の上に、「+点数 理由」の札（core/scorediff.js が差を計算・ui/scorefx.js が出す）
   const scorefx = new ScoreFx({
-    layer: $('#score-fx'), scene, maxLines: () => (isPhone() ? 2 : 3), compact: () => isPhone(),         // スマホは、盤が小さいので、札も、小さく・短く（2行 + 残り）。盤の絵にかけない場所に出す（2026-12-01 夜のご指摘）
+    layer: $('#score-fx'), scene, maxCards: 1, maxLines: () => (isPhone() ? 2 : 3), compact: () => isPhone(), occupied: () => game.board.map((id, i) => (id === null || id === undefined ? -1 : i)).filter((i) => i >= 0),         // スマホは、盤が小さいので、札も、小さく・短く（2行 + 残り）。盤の絵にかけない場所に出す（2026-12-01 夜のご指摘）
     minTop: () => { const bar = document.getElementById('seekbar') || document.getElementById('topbar'); return bar ? bar.getBoundingClientRect().bottom + 4 : 0; },
     maxBottom: () => { const tray = document.getElementById('tray-wrap') || document.getElementById('tray'); return tray ? tray.getBoundingClientRect().top : window.innerHeight; },       // 下の駒のトレイには、かけない（上の「演奏 ON・全部消す…」の道具の行も、ふくめて）
     avoid: () => {                                                                      // かぶせたくない場所: 技のスタンプ・3D の技の名前の枠
       const out = [];
-      const st = document.querySelector('#stamp-layer .stamp');
-      if (st) { const r = st.getBoundingClientRect(); out.push([r.left, r.top, r.right, r.bottom]); }
+      const st = document.querySelector('#stamp-layer .stamp:not(.gone)');
+      if (st) { const r = st.parentElement.getBoundingClientRect(); out.push([r.left + st.offsetLeft, r.top + st.offsetTop, r.left + st.offsetLeft + st.offsetWidth, r.top + st.offsetTop + st.offsetHeight, 8]); }          // 出てくる動き（6px 上から）の途中でなく、落ち着いた場所で。5つ目 = 重さ（技の帯は、点の理由の札より、先に読むもの。かくさない）
+      const cb = document.getElementById('clear-bar');
+      if (cb && !cb.classList.contains('hidden')) { const r = cb.getBoundingClientRect(); out.push([r.left - 4, r.top - 4, r.right + 4, r.bottom + 4, 20]); }
       for (const ins of [...game.analysis.instances, ...(game.analysis.oddities || [])]) {
         const r = scene.labelScreenRect(ins);
         if (r) out.push([r.x - r.w / 2, r.y - r.h / 2, r.x + r.w / 2, r.y + r.h / 2]);
       }
-      if (isPhone()) {                                                                  // スマホ: 画面に出ている、右の欄（得点・技の一覧）・左のガイドにも、かけない（横持ちは、盤の左右に、いつも立つ）
-        for (const id of ['side', 'guide']) {
-          const el = document.getElementById(id);
-          if (!el) continue;
-          const cs = getComputedStyle(el);
-          if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-          const r = el.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0 && r.right > 0 && r.left < window.innerWidth && r.bottom > 0 && r.top < window.innerHeight) out.push([r.left, r.top, r.right, r.bottom]);
-        }
+      for (const id of ['side', 'guide', 'melody-roll']) {                              // 右の欄（得点・技の一覧）・左のガイドにも、かけない（スマホの横持ちは、盤の左右に、いつも立つ）。メロディの帯にも（「できた！ 採点する」のボタンにかぶっていた）
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && r.right > 0 && r.left < window.innerWidth && r.bottom > 0 && r.top < window.innerHeight) out.push([r.left, r.top, r.right, r.bottom, 20]);
       }
       return out;
     },
@@ -297,7 +297,7 @@ async function main() {
     const d = scoreDelta(prev, result);
     if (!d.items.length) return;
     hud.showDelta(d.total);
-    if (touched.length <= 2) { const slot = touched[touched.length - 1]; setTimeout(() => { if (app.state === 'play') scorefx.show(d, slot); }, 0); }       // 3つ以上いっぺんに動いたとき（全部消す・まとめて置くなど）は、札は出さず、得点の横の増減だけ。技のスタンプ（このあと、同じ判定の中で出る）を避けて置くために、少しあとに出す
+    if (touched.length <= 2 && !(game.mode === 'melody' && isPortraitPhone())) { const slot = touched[touched.length - 1]; setTimeout(() => { if (app.state === 'play') scorefx.show(d, slot); }, 0); }       // 3つ以上いっぺんに動いたとき（全部消す・まとめて置くなど）は、札は出さず、得点の横の増減だけ。スマホの縦持ちのメロディのモードも、札は出さない（帯と盤で場所がいっぱいで、手前の段のマスを、4秒ふさいでいた。相性の点は帯に、技はスタンプに出る。2026-12-28）。技のスタンプ（このあと、同じ判定の中で出る）を避けて置くために、少しあとに出す
     if (app.recorder) app.recorder.log('fx', { slot: touched[touched.length - 1], n: touched.length, total: d.total, items: d.items.slice(0, 6).map((x) => [x.label, x.points]) });
   }
   game.on('stage', ({ stage }) => {
@@ -388,7 +388,7 @@ async function main() {
     hud.setGoalDone(true);
     if (playerRecently()) haptics.play('clear');
     if (app.sfx && !app.muted) app.sfx.clear(app.engine.nextBeatTime(0.1));
-    scene.kickBloom(1.4); scene.flashScreen('#66ffcc', 0.3);
+    scene.flashScreen('#f1ebdd', 0.14);
     app.clearPending = stage;                    // 結果の画面は、盤面を見てもらってから出す（出す時刻 = clearDueAt）。そのあいだに、メニュー・技の詳細・編集画面などを開いても、閉じて遊ぶ画面にもどったときに、まだ出ていなければ出す（returnToPlay）
     app.clearDueAt = performance.now() + clearDelayMs();
     scheduleClearResult();
@@ -470,13 +470,15 @@ async function main() {
   function celebrate(ins, first) {
     const slot = ins.endFirst;
     const big = ins.points >= 400;
-    scene.burstAtSlot(slot, ins.color, big ? 130 : 75, big ? 1.4 : 1);
-    scene.shockwave(slot, ins.color, big ? 4.4 : 3.2);
-    scene.kickBloom(big ? 1.4 : 0.95); scene.punchCamera(big ? 1 : 0.6);
-    scene.timeScale = 0.4;
-    scene.flashScreen(ins.color, big ? 0.34 : 0.2);
+    const minor = !!(ins.overlay || ins.seam);                                       // 重ねて数えた技・ループのつなぎ目の技: 囲みと、点の札だけ。大きな演出は、名前のついた技にとっておく（2026-12-28）
+    if (!minor || first) {
+      scene.burstAtSlot(slot, ins.color, big ? 40 : 24, big ? 1.2 : 0.9);
+      scene.punchCamera(big ? 1 : 0.6);
+      scene.flashScreen(ins.color, big ? 0.12 : 0.07);
+    }
+    ins.positions.forEach((p) => scene.settle(p, ins.color, { grow: 0.14, opacity: 0.8, sec: 0.55 }));
     ins.positions.forEach((p, i) => setTimeout(() => scene.glowPiece(p, 1), i * 80));
-    hud.showStamp(ins, first);
+    if (!minor || first) hud.showStamp(ins, first);
     app.formedAt.set(`${ins.id}|${ins.startPos}|${ins.endPos}`, performance.now());
     if (first) hud.setCollection(game.collection());
     if (app.sfx && !app.muted) {
@@ -524,7 +526,7 @@ async function main() {
       if (!app.engine.playing && app.playing) app.engine.start();
     }
     if (mode === 'challenge') hud.toast('最初の駒を置くとスタート！');
-    if (mode === 'melody' || mode === 'build') hud.toast(stage.blind && stage.goalText ? stage.goalText : 'メロディが流れます。合う和音を置いてみよう');          // 調査の実技は、「分からなければ、勘でだいじょうぶ」つきの目標の文（スマホは、上の目標の欄が出ない）
+    if (mode === 'melody' && !stage.blind) hud.toast('メロディが流れます。合う和音を置いてみよう');          // 調査の課題は、目標の文が、上のバー（スマホの縦持ちは、帯の中）に出ているので、くり返さない
     if (mode === 'trial') hud.toast('条件を守って、ノルマの得点をめざそう');
     if (mode === 'tutorial') maybeAutoSlides(stage);                              // チュートリアルの始まり: 説明のスライド（クリアずみでも、毎回。「ガイド」で、いつでも）
     if (!slides.isOpen && !stage.blind && !stage.noTour) scheduleTour(tourIdsFor(mode), 'play');          // はじめてのとき: 遊ぶ画面の機能の案内（フリープレイは、その機能も）。調査の実技では、出さない（使い方の説明になるため）
@@ -538,7 +540,7 @@ async function main() {
     document.body.classList.toggle('build-mode', build);
     melodyView.hide(); buildView.hide();
     if (melody) melodyView.show(stage); else if (build) buildView.show(stage);
-    scene.setView(melody || build ? (isPortraitPhone() ? {} : { zoom: 1.14, down: 0.075 }) : {});
+    scene.setView(melody ? (isPortraitPhone() ? {} : { zoom: 1.14, down: stage && stage.blind ? 0.045 : 0.075 }) : {});                 // コード進行を作る課題・操作の練習の帯は、低いので、盤は、ふだんの大きさ・位置のまま（以前は、下に寄って、上が大きく空いていた）
     if (app.engine) app.engine.setMelody(melody ? stage.melody : (mode === 'free' && stage && save.userMelodyOn !== false && melodyDoc.count ? { notes: melodyDoc.notes() } : null));
   }
 
@@ -605,7 +607,7 @@ async function main() {
     game.loadStage(FREE_STAGE, 'free'); game.demoMode = true;        // 盤を空にして、ドラムだけ流しておく
     game.setHints(false);                                           // ヒントの候補が、背景に残らないように（遊ぶときは、startStage が好みどおりに戻す）
     scene.setShift(0);
-    $('#stages-title').textContent = 'TUTORIAL'; $('#stages-sub').textContent = 'チュートリアルを選ぶ';
+    $('#stages-title').textContent = 'チュートリアル'; $('#stages-sub').textContent = '好きな技から練習する';
     screens.buildStageGrid(STAGES, [], game, (s, m) => startStage(s, m));                  // フリープレイ・メロディー・チャレンジステージ・タイムアタックは、タイトルのメニューから
     screens.show('stages');
     app.state = 'stages';
@@ -622,7 +624,7 @@ async function main() {
     game.loadStage(FREE_STAGE, 'free'); game.demoMode = true;
     game.setHints(false);
     scene.setShift(0);
-    $('#stages-title').textContent = 'MELODY'; $('#stages-sub').textContent = 'メロディーにコードをつける';
+    $('#stages-title').textContent = 'メロディーにコードをつける'; $('#stages-sub').textContent = '流れるメロディーに和音を合わせる';
     screens.buildMelodyGrid(MELODY_STAGES, game, (m) => startStage(m, 'melody'));
     screens.show('stages');
     app.state = 'stages';
@@ -639,7 +641,7 @@ async function main() {
     game.loadStage(FREE_STAGE, 'free'); game.demoMode = true;
     game.setHints(false);
     scene.setShift(0);
-    $('#stages-title').textContent = 'CHALLENGE STAGE'; $('#stages-sub').textContent = 'チャレンジステージを選ぶ';
+    $('#stages-title').textContent = 'チャレンジステージ'; $('#stages-sub').textContent = '条件を守って、ノルマの得点をめざす';
     screens.buildTrialGrid(TRIAL_STAGES, game, (t) => startStage(t, 'trial'));
     screens.show('stages');
     app.state = 'stages';
@@ -654,7 +656,7 @@ async function main() {
     const next = nextStageAfter(stage);
     const studyNext = study ? app.study.stageNextLabel(stage) : '';
     screens.showResult({
-      kicker: 'STAGE CLEAR', title: `${stage.title}`, score: game.analysis.score.total, scoreNote: '盤の得点',
+      kicker: 'ステージクリア', title: `${stage.title}`, score: game.analysis.score.total, scoreNote: '盤の得点',
       paragraphs: stage.outro, tricks: game.analysis.instances,
       buttons: study ? [
         { label: studyNext, primary: true, onClick: () => app.study.stageNext(stage) },
@@ -672,9 +674,10 @@ async function main() {
   // クリア（タイムアタックの終了）のあと、結果を閉じて、盤面を見る・さわっているあいだの、小さな操作の欄（結果をもう一度見る / つぎへ・もう一度）
   //   タイムアタックのときは、記録（得点・ベスト）は、終わった時点のまま、もう変わらない。盤面は、自由にさわれる
   function showClearBar(stage, next, opts = {}) {
-    $('#clear-bar-title').textContent = opts.title || '✓ ステージクリア';
+    $('#clear-bar-title').textContent = opts.title || 'ステージクリア';
     $('#clear-bar-note').textContent = opts.note || '盤面は自由にさわれます';
-    $('#btn-clear-next').textContent = opts.nextLabel || (next ? `つぎへ ▶ ${next.title}` : 'フリープレイへ ▶');
+    { const t = opts.nextLabel || (next ? `次へ ▶ ${next.title}` : 'フリープレイへ ▶'), m = opts.kind === 'compose' ? null : /^(.*?▶) (.+)$/.exec(t); $('#btn-clear-next').replaceChildren(...(m ? [m[1], h('span', { class: 'nx' }, ` ${m[2]}`)] : [t])); }          // ステージの名前（.nx）は、スマホの縦持ちでは、かくす（1行に収める）
+    $('#clear-bar').dataset.kind = opts.kind || 'stage';
     $('#clear-bar').classList.remove('hidden');
     app.clearBarStage = stage;
     app.clearBarKind = opts.kind || 'stage';
@@ -701,7 +704,7 @@ async function main() {
       h('span', { class: 'pt' }, st.hasNotes && st.chord ? `${signed(st.points)}${st.bonus ? ` ＋${st.bonus}` : ''}` : ''),
       h('span', { class: 't', title: st.text }, st.brief || st.text)));
     screens.showResult({
-      kicker: 'MELODY', title: e.stage.title, stars: e.stars, score: e.score, scoreNote: e.isBest ? 'NEW BEST!' : `ベスト ${e.best}`,
+      kicker: '採点の結果', title: e.stage.title, stars: e.stars, score: e.score, scoreNote: e.isBest ? '自己ベスト更新' : `ベスト ${e.best}`,
       paragraphs: [`コード進行の点 ${sc.raw}（技・ジャッジ）+ メロディとの相性の点 ${signed(m.total)}（相性 ${Math.round(m.match * 100)}%）= ${e.score}点。`,
         `お手本の一例の得点は ${e.par.total}点。`, ...e.stage.outro],
       extras: [h('div', { class: 'mr-conds' }, e.conds.map((c) => h('div', { class: c.ok ? 'ok' : '' }, `${c.ok ? '✓' : '・'} ${c.text}`))), h('div', { class: 'mr-result' }, rows), h('div', { class: 'mr-result-note' }, `お手本の一例: ${e.stage.answer.join(' → ')}（これが正解というわけではありません）`)],
@@ -719,12 +722,12 @@ async function main() {
     hud.clearStamps(); closeOverlays(); app.state = 'result';
     app.lastChallenge = { score, stars, best };
     screens.showResult({
-      kicker: 'TIME UP', title: 'タイムアタック', stars, score, scoreNote: score >= best ? 'NEW BEST!' : `ベスト ${best}`,
+      kicker: '時間切れ', title: 'タイムアタック', stars, score, scoreNote: score >= best ? '自己ベスト更新' : `ベスト ${best}`,
       paragraphs: [stars === 3 ? '素晴らしい！ 技がしっかり連鎖しています。' : stars >= 1 ? 'いい調子です。技を連鎖させると、コンボで得点がのびます。' : '技を決めるほど、得点がのびます。「ヒント」も使ってみよう。', '得点は90秒の間で一番高かったときの盤の得点です。'],
       tricks: game.analysis.instances,
       buttons: [
         { label: 'もう一度', primary: true, onClick: () => startStage(CHALLENGE_STAGE, 'challenge') },
-        { label: '盤面を見る・編集する', accent: true, onClick: () => { screens.hide('result'); app.state = 'play'; showClearBar(CHALLENGE_STAGE, null, { kind: 'challenge', title: '⏱ タイムアタック終了', note: '盤面は自由にさわれます（記録は、終わったときのまま）', nextLabel: 'もう一度 ▶' }); } },     // 結果を閉じて、盤面を見たり、いじったりする（チュートリアルと同じ）
+        { label: '盤面を見る・編集する', accent: true, onClick: () => { screens.hide('result'); app.state = 'play'; showClearBar(CHALLENGE_STAGE, null, { kind: 'challenge', title: 'タイムアタック終了', note: '盤面は自由にさわれます（記録は、終わったときのまま）', nextLabel: 'もう一度 ▶' }); } },     // 結果を閉じて、盤面を見たり、いじったりする（チュートリアルと同じ）
         { label: 'タイトルへ', onClick: showTitle },
       ],
     });
@@ -741,13 +744,13 @@ async function main() {
     app.lastTrial = e;
     const next = nextTrialAfter(e.stage);
     screens.showResult({
-      kicker: 'CHALLENGE CLEAR', title: e.stage.title, stars: e.stars, score: e.score, scoreNote: `ノルマ ${e.stage.norm}点 ／ ${e.isBest ? 'NEW BEST!' : `ベスト ${e.best}`}`,
-      paragraphs: [`条件を全部守って、ノルマ ${e.stage.norm}点に届きました。`, e.stars < 3 ? `つぎの星は ${e.stage.stars[e.stars]}点です。` : '星3つです。素晴らしい！', ...e.stage.outro],
+      kicker: 'チャレンジ達成', title: e.stage.title, stars: e.stars, score: e.score, scoreNote: `ノルマ ${e.stage.norm}点 ／ ${e.isBest ? '自己ベスト更新' : `ベスト ${e.best}`}`,
+      paragraphs: [`条件を全部守って、ノルマ ${e.stage.norm}点に届きました。`, e.stars < 3 ? `次の星は ${e.stage.stars[e.stars]}点です。` : '星3つです。素晴らしい！', ...e.stage.outro],
       extras: [h('div', { class: 'mr-conds' }, e.state.rules.map((r) => h('div', { class: 'ok' }, `✓ ${r.text}`)))],
       tricks: e.result.instances,
       buttons: [
         { label: next ? `次へ ▶ ${next.title}` : 'チャレンジステージを選ぶ ▶', primary: true, onClick: () => (next ? startStage(next, 'trial') : showTrials()) },
-        { label: '盤面を見る・編集する', accent: true, onClick: () => { screens.hide('result'); app.state = 'play'; showClearBar(e.stage, next, { kind: 'trial', title: '✓ チャレンジクリア', note: '盤面は自由にさわれます（記録は、提出したときのまま）', nextLabel: next ? `つぎへ ▶ ${next.title}` : 'チャレンジステージを選ぶ ▶' }); } },
+        { label: '盤面を見る・編集する', accent: true, onClick: () => { screens.hide('result'); app.state = 'play'; showClearBar(e.stage, next, { kind: 'trial', title: 'チャレンジ達成', note: '盤面は自由にさわれます（記録は、提出したときのまま）', nextLabel: next ? `次へ ▶ ${next.title}` : 'チャレンジステージを選ぶ ▶' }); } },
         { label: 'もう一度', onClick: () => startStage(e.stage, 'trial') },
         { label: 'チャレンジステージを選ぶ', onClick: showTrials },
       ],
@@ -838,6 +841,7 @@ async function main() {
       const st = app.clearBarStage; if (!st) return;
       const kind = app.clearBarKind;
       if (kind === 'compose') { if (app.study && app.study.composing) app.study.composeNext(); return; }          // 調査の学習の3つめ「自由につくる」: 下のバーを閉じるのは、調査の進行役
+      if (kind === 'study-free') { if (app.study) app.study.finishFree(); return; }          // 調査の後の自由な時間を終える
       hideClearBar();
       if (app.study && app.study.active && app.study.phase === 'learn_tutorial') { app.study.stageNext(st); return; }          // 調査の学習中
       if (kind === 'challenge') { startStage(CHALLENGE_STAGE, 'challenge'); return; }
@@ -1313,6 +1317,7 @@ async function main() {
     onContext: openChordMenu, isEditPick: () => app.editPick && app.state === 'play', onEditPick: startEdit, onEditPickCancel: () => setEditPick(false), onEditDrop: (id) => { if (game.mode === 'free') startEdit(id); } });
   input.attach();
   if (iosLayer) { input.addSurface(iosLayer.attachBoard(canvas)); input.onArmedChange = (on) => iosLayer.setBoardActive(on); }          // iPhone: 駒を選んだあと、盤をさわって置くとき、スイッチをさわる（振動）
+  input.onPlacing = () => scorefx.makeWay();                                        // 次の駒を選んだら、盤にかかっている点の理由の札は、引っこめる（札の上では、駒が置けないため）
   app.input = input;
   game.syncSource = () => (app.device && app.device.live ? app.device.latest : null);      // 実機の盤を見ているときは、ステージが変わっても、置いてある駒を盤に出す
   app.device = new DeviceLink({
@@ -1358,7 +1363,7 @@ async function main() {
         showBase: showStudyBase,
         startStage: (st, m) => startStage(st, m),
         opsProgress: (snap) => buildView.setOps(snap),          // 操作の練習: 3つの手順の進み具合を、上の帯に出す
-        caption: (t) => { const el = document.querySelector('#stage-no'); if (el && t) el.textContent = t; },          // 左上の小さな見出し（「STAGE 02」の場所）を、調査の「いまどこか」にする
+        caption: (t) => { const el = document.querySelector('#stage-no'); if (el && t) el.textContent = t; },          // 左上の小さな見出し（「ステージ 2」の場所）を、調査の「いまどこか」にする
         openTheory: (o) => theory.openGuided(o),
         art: (spec) => buildArt(spec, { table, icons: app.poseIcons || {}, poseFor: poseForChord, play: (notes) => { if (app.engine && !app.muted) app.engine.auditionNotes(notes, { duration: 0.9 }); } }),          // 説明のページの図（ゲームの駒と同じ見た目の盤・駒・鍵盤）
         recStatus: () => ({ sink: app.recorder ? app.recorder.sink : 'file' }),          // 記録の送り先（cloud = 自動で届く / bridge = このパソコンに保存 / file = 最後にファイルを保存）
@@ -1367,10 +1372,10 @@ async function main() {
         toast: (m) => hud.toast(m),
         // 自由につくる時間の、下のバー（ステージクリアのあとのバーを使う）。のこり時間の文・「つぎへ」が押せるか
         composeBar: {
-          show: (o) => showClearBar(game.stage, null, { kind: 'compose', title: o.title, note: o.note, nextLabel: o.nextLabel }),
+          show: (o) => showClearBar(game.stage, null, { kind: o.kind || 'compose', title: o.title, note: o.note, nextLabel: o.nextLabel }),          // kind: compose = 自由に作る（学習の3つ目）/ study-free = 調査の後の自由な時間
           note: (t) => { const el = $('#clear-bar-note'); if (el && el.textContent !== t) el.textContent = t; },
           next: (on) => { const b = $('#btn-clear-next'); if (b) b.disabled = !on; },
-          hide: () => { if (app.clearBarKind === 'compose') hideClearBar(); },
+          hide: () => { if (app.clearBarKind === 'compose' || app.clearBarKind === 'study-free') hideClearBar(); },
         },
         soundCheck: () => { if (app.muted || !theoryAudio.ok()) return false; const c = table.byName('Ⅰ'); if (!c) return false; app.engine.audition(c.id, undefined, 1.4); return true; },
       },
@@ -1402,6 +1407,7 @@ async function main() {
   screens.show('splash');
   // 背景に、ゆっくり進む盤を置いておく（起動の画面）
   ['ⅣM7', 'Ⅴ7', 'Ⅲm7', 'Ⅵm7'].forEach((n, i) => scene.setPiece(i, table.byName(n), { animate: false }));
+  if (!isPortraitPhone()) { scene.setShift(-1.9); scene.shiftX = -1.9; }          // タイトルと同じ場所（ロゴ・文字の右）に。まん中だと、文字と重なる
 
   let last = performance.now();
   function frame(now) {
@@ -1419,6 +1425,7 @@ async function main() {
       const en = app.engine;
       studio.setPlayhead(en && en.playing && en.ctx.state === 'running' ? en.loopSlotAt(en.ctx.currentTime - (en.ctx.outputLatency || 0)) / 64 : null);
     }
+    { const st = hud.el.stamp.firstElementChild, r = st ? st.getBoundingClientRect() : null; scene.setLabelMask([...(r && r.width ? [[r.left, r.top, r.right, r.bottom]] : []), ...scorefx.cards.map((c) => [c.box.l, c.box.t, c.box.r, c.box.b])]); }        // 技のスタンプ・点の理由の札の下になる、盤の札は、そのあいだだけ、かくす
     scene.render(dt);
     window.__frames = (window.__frames || 0) + 1;
     requestAnimationFrame(frame);

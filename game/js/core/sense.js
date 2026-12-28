@@ -240,7 +240,7 @@ export function judge(segments, claimed, opts = {}) {
       const a = seg[i].chord, b = seg[i + 1].chord;
       if (a.rootPc === 11 && isTonic(b)) {
         push({ id: `leading|${si}|${i}`, kind: 'good', name: '導音の解決', points: SENSE.leading, positions: [...seg[i].positions, ...seg[i + 1].positions], chords: [a.name, b.name],
-          reason: `${a.name} → ${b.name}。Ⅶ（シ）は半音上のⅠ（ド）へ進みたがる音（導音）。その引力どおりに解決しました。` });
+          reason: `${a.name} → ${b.name}。Ⅶ（B）は半音上の Ⅰ（C）へ進みたがる音（導音）。その引力どおりに解決しました。` });
       }
     }
 
@@ -416,7 +416,7 @@ export function flowReason(prev, y, ctx = {}) {
   if (prev.rootPc === 9 && (prev.type === 'min' || prev.type === 'min7') && y.rootPc === 2 && (y.type === 'min' || y.type === 'min7')) return out(5, `${prev.name} → ${y.name}: Ⅵm → Ⅱm と、4度ずつ上がる『循環コード』（Ⅰ-Ⅵm-Ⅱm-Ⅴ）の流れ`);
   if (prev.rootPc === 2 && (prev.type === 'min' || prev.type === 'min7') && isDominantV(y)) return out(6, `${prev.name} → ${y.name}: Ⅱm → Ⅴ。ツーファイブの流れ（この後 Ⅰ へ）`);
   if (isIvPlain(prev) && isMinorIv(y)) return out(4, `${prev.name} → ${y.name}: 同じ Ⅳ を短調の響きに変えて、せつなくする（サブドミナントマイナー）`);
-  if (prev.rootPc === 11 && isTonic(y)) return out(5, `${prev.name} → ${y.name}: 導音（シ）がドへ解決する`);
+  if (prev.rootPc === 11 && isTonic(y)) return out(5, `${prev.name} → ${y.name}: 導音（B）が C へ解決する`);
   if (isBorrowed(prev) && naturalAfterBorrowed(prev, y)) return out(4, `${prev.name} → ${y.name}: 借りてきた和音から、自然に着地する`);
   if (guideToneMove(prev, y)) return out(4, `${prev.name} → ${y.name}: 7度の音が半音動いて、3度の音へ（ガイドトーンの半音進行）。内声がなめらかにつながる`);
   if (prev.rootPc === y.rootPc && semitoneLinks(prev, y).length) return out(4, `${prev.name} → ${y.name}: ルートはそのまま、内側の声が半音で動く（クリシェの形）`);

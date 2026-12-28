@@ -9,7 +9,7 @@
   ④ まとめまで来ると、その章は完了・Esc（1枚 → 目次 → 閉じる）・閉じるとタイトルの音楽がもどる・最後の章から「チュートリアルへ」
   ⑤ 用語の青い下線（タップで説明）・音の ON/OFF（ミュートのときは鳴らさない）
   ⑥ スマホの縦・横: はみ出さない・題が1段・押すところが大きい・指で押せる
-  ⑦ 機能の案内: はじめてのタイトル・遊ぶ画面（フリープレイは、その機能も）。どこを押しても、つぎへ・スキップ・Esc・二度目は出ない・
+  ⑦ 機能の案内: はじめてのタイトル・遊ぶ画面（フリープレイは、その機能も）。どこを押しても、次へ・スキップ・Esc・二度目は出ない・
      案内のあいだは、盤をさわれない・スペースで演奏が切りかわらない・MENU の「機能の案内」で、もう一度・チュートリアルは、説明のスライドを閉じたあと
   ⑧ 振動の確認ページの K: 3つの列（ふつう・スイッチ・ラベル）が、どれも見えて、横に動かせる・ラベルを押すと、スイッチが切りかわる
 実行:  python3 tools/host_tests/test_round23_ui.py
@@ -126,7 +126,7 @@ def run_pc(port):
         ok("② 鍵盤（ミ）を押すと、その音が鳴る", jeval(ch, "__app.engine.__calls.slice(-1)[0]") == [64])
         ok("② 音名の3つの言い方が出る（ミ ／ E ／ ホ）", "ミ ／ E ／ ホ" in read_text(ch), read_text(ch))
         mclick(ch, "#th-next")
-        check("② つぎへ → 2枚目", card(ch), "c1-2")
+        check("② 次へ → 2枚目", card(ch), "c1-2")
         mclick(ch, '#theory .th-seg button[data-sys="iroha"]')
         check("② 言い方を「ハニホ」にすると、鍵盤の文字がかわる", ch.eval("document.querySelector('#theory .tk-key[data-midi=\"60\"] .lb').textContent"), "ハ")
         ok("② 課題のある1枚: 下の欄に「やってみよう」", task_text(ch) == "やってみよう", task_text(ch))
@@ -203,7 +203,7 @@ def run_pc(port):
         # ---- ④ 完了・Esc・チュートリアルへ ----
         ch.eval("__app.theory.start('c1', 8)"); time.sleep(0.4)
         ok("④ まとめの1枚まで来ると、その章は完了", ch.eval("JSON.parse(localStorage.getItem('chordlines.v1')).theory.done.c1 === true") is True)
-        check("④ まとめの1枚の「つぎへ」は「第2章へ ▶」", ch.eval("document.querySelector('#th-next').textContent"), "第2章へ ▶")
+        check("④ まとめの1枚の「次へ」は「第2章へ ▶」", ch.eval("document.querySelector('#th-next').textContent"), "第2章へ ▶")
         ch.key("Escape"); time.sleep(0.4)
         check("④ 1枚で Esc → 目次", jeval(ch, "[__app.theory.isOpen, !!document.querySelector('#theory .th-home')]"), [True, True])
         ok("④ 目次: 第1章は「✓ 完了」", "✓ 完了" in ch.eval("document.querySelector('#theory .th-ch[data-ch=\"c1\"] .st').textContent"))
@@ -224,7 +224,7 @@ def run_pc(port):
         check("④ 目次で Esc → 閉じて、タイトルへ", jeval(ch, "[__app.theory.isOpen, __app.state, document.querySelector('#theory').classList.contains('hidden')]"), [False, "title", True])
         ok("④ 閉じると、タイトルの音楽が戻る", ch.eval("__app.engine.playing") is True)
         ch.eval("__app.theory.open({ chapter: 'c6', index: 5 })"); time.sleep(0.5)
-        check("④ 最後の1枚の「つぎへ」は「チュートリアルへ ▶」", ch.eval("document.querySelector('#th-next').textContent"), "チュートリアルへ ▶")
+        check("④ 最後の1枚の「次へ」は「チュートリアルへ ▶」", ch.eval("document.querySelector('#th-next').textContent"), "チュートリアルへ ▶")
         mclick(ch, "#th-next", 1.0)
         check("④ 「チュートリアルへ ▶」で、チュートリアルの最初のステージ", jeval(ch, "[__app.state, __app.game.stage.id, __app.theory.isOpen]"), ["play", "t00", False])
         check("JS のエラーなし（パソコン）", jeval(ch, "window.__errors"), [])
@@ -265,7 +265,7 @@ def run_phone(port, w, h, label):
 
 
 def run_tour(port):
-    # はじめてのタイトル → 案内。どこを押しても、つぎへ・スキップで、おわり・二度目は出ない
+    # はじめてのタイトル → 案内。どこを押しても、次へ・スキップで、おわり・二度目は出ない
     with ChromeSession(width=1280, height=800) as ch:
         open_game(ch, port, audio=True, query="?tour=1")
         ch.wait_for("__app.coach.isOpen", timeout=8)
@@ -273,7 +273,7 @@ def run_tour(port):
           return { id: __app.coach.id, title: document.querySelector('.cm-title').textContent, cover: sp.left <= b.left && sp.right >= b.right && sp.top <= b.top && sp.bottom >= b.bottom, inView: bb.left >= 0 && bb.right <= innerWidth && bb.top >= 0 && bb.bottom <= innerHeight, state: __app.state }; })()""")
         check("⑦ 初めてのタイトル: 案内（音楽理論の基礎のボタンを明るく残す・吹き出しが画面の中）", st, {"id": "title", "title": "音楽理論の基礎", "cover": True, "inView": True, "state": "title"})
         click(ch, 1100, 700); time.sleep(0.4)
-        check("⑦ 暗いところを押すと、つぎへ", ch.eval("__app.coach.index"), 1)
+        check("⑦ 暗いところを押すと、次へ", ch.eval("__app.coach.index"), 1)
         mclick(ch, '#coach [data-cm="skip"]', 0.4)
         check("⑦ スキップで、終わる（タイトルのまま）", jeval(ch, "[__app.coach.isOpen, __app.state, document.querySelector('#coach').classList.contains('hidden')]"), [False, "title", True])
         ok("⑦ 見た案内は、保存される", ch.eval("JSON.parse(localStorage.getItem('chordlines.v1')).tours.title === true") is True)

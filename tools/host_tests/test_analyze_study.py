@@ -151,7 +151,8 @@ def main():
         ans = list(csv.reader(open(os.path.join(out, "study_answers.csv"), encoding="utf-8-sig")))
         ok("答えの CSV: P1000 の 事前 12 + 途中 4 + 事後 12 = 28 行（+ P1001 の 事前 12 + 途中 4 = 16 行）+ 見出し", len(ans) == 1 + 28 + 16, str(len(ans)))
         html_text = open(os.path.join(out, "growth_P1000.html"), encoding="utf-8").read()
-        ok("成長カード: 事前 5・事後 10・級・合った場所（3 → 7）・曲線", "成長カード" in html_text and "5</b>/12" in html_text and "10</b>/12" in html_text and "4級" in html_text and "3 か所 → 7 か所" in html_text and "<polyline" in html_text)
+        ok("成長カード: 事前 5・事後 10・級・合った場所（3 → 7）・曲線", "成長カード" in html_text and "5</b>/12" in html_text and "10</b>/12" in html_text and "4級" in html_text and "3か所 → 7か所" in html_text and "<polyline" in html_text)
+        ok("成長カード: 右の端の文字（学んだ後）が、図の幅に入る・差は符号つき", 'viewBox="0 0 340 140"' in html_text and 'x="290"' in html_text and "差 <b>+5</b>" in html_text)
         md = open(os.path.join(out, "study_report.md"), encoding="utf-8").read()
         ok("レポート: 操作の練習の節（できた・途中で終えた・時間・回数）", all(x in md for x in ["## 操作の練習", "3つともできた", "かかった時間 平均 95秒", "置く 5.0・動かす 2.0・外す 1.0"]), md[md.find("## 操作の練習"):md.find("## 操作の練習") + 400])
         ok("レポート: 1人ずつ・区分ごと・形の難しさ・レベルごと・合った場所", all(s in md for s in ["## 1人ずつ", "## 区分ごと", "## 形（A / B）", "## レベルごと", "合った場所", "P1000", "② 経験あり・理論なし"]))
@@ -180,6 +181,32 @@ def main():
         c3 = {c: i for i, c in enumerate(rows3[0])}
         check("前の版の記録: CSV の操作の練習の列は、空", [rows3[1][c3[k]] for k in ("ops_complete", "ops_sec", "ops_place", "ops_move", "ops_remove")], [""] * 5)
         ok("前の版の記録: 報告に、操作の練習の節は出ない", "## 操作の練習" not in open(os.path.join(out3, "study_report.md"), encoding="utf-8").read())
+    # 「完了」の決まり・時間・同じ番号で2回始めた記録（2026-12-29）
+    with tempfile.TemporaryDirectory() as d5:
+        write(d5, "p1.jsonl", full_session("P5001", "pilot", "2026-12-29T10:00:00.000Z", finished=False))                                  # 結果の画面で、ページを閉じた人
+        cut = full_session("P5002", "main", "2026-12-29T11:00:00.000Z", finished=False)
+        k = next(i for i, x in enumerate(cut) if x["e"] == "study_phase" and x["phase"] == "post_survey")
+        write(d5, "p2.jsonl", cut[:k + 1])                                                                                                       # 最後の質問に答えずに、閉じた人
+        trial = full_session("P5003", "main", "2026-12-29T12:00:00.000Z", pre=1, finished=False)
+        write(d5, "p3a.jsonl", [x for x in trial if x["t"] < 190000])                                                                            # 同じ番号で、試しに開いた記録（事前テストまで。正解 1）
+        write(d5, "p3b.jsonl", full_session("P5003", "main", "2026-12-29T13:00:00.000Z", pre=6, post=9))                                        # そのあと、本人が最初から（最後まで）
+        write(d5, "p4a.jsonl", full_session("P5004", "main", "2026-12-29T14:00:00.000Z", pre=4, post=8))                                        # 最後まで終えたあとに
+        write(d5, "p4b.jsonl", [x for x in full_session("P5004", "main", "2026-12-29T18:00:00.000Z", pre=12, finished=False) if x["t"] < 190000])    # 同じリンクを、もう一度開いて同意した記録
+        ppl, rs5 = A.analyze_files(A.paths_from([d5]), min_minutes=5)
+        by = {r["pid"]: r for r in rs5}
+        check("結果の画面で閉じた人（study_end なし）も「完了」・最後の質問に答えていない人は「途中」", [by["P5001"]["status"], by["P5002"]["status"]], ["完了", "途中"])
+        check("同じ番号で2回始めた: 一番先まで進んだ回だけを使う（試しに開いた記録と、混ぜない）", [[by[q]["flags"]["runs"], by[q]["sessions"], by[q]["pre"]["correct"], by[q]["post"]["correct"], by[q]["status"]] for q in ("P5003", "P5004")], [[2, 1, 6, 9, "完了"], [2, 1, 4, 8, "完了"]])
+        one = by["P5001"]
+        ok("時間: 同意を押してから最後の質問まで（番号のページを入れて、結果・自由は入れない）", abs(one["core"] - (sum(v for q, v in one["minutes"].items() if q not in ("result", "free")) + (10000 - 1) / 60000.0)) < 0.02, str([one["core"], one["minutes"]]))
+        check("同じ番号で2回始めても、時間は足されない", round(by["P5003"]["core"], 1), round(by["P5001"]["core"], 1))
+        out5 = os.path.join(d5, "out")
+        A.write_outputs(rs5, ppl, out5, 7)
+        md5 = open(os.path.join(out5, "study_report.md"), encoding="utf-8").read()
+        ok("報告: 2回始めた人の番号が出る・完了と時間の決まりが書いてある", all(x in md5 for x in ["P5003（2回）", "P5004（2回）", "最後の質問まで答えた人", "時間(分。最後の質問まで)"]) and "P5001（" not in md5)
+        r5 = list(csv.reader(open(os.path.join(out5, "study_participants.csv"), encoding="utf-8-sig")))
+        check("CSV: 列は末尾に足した（min_core・runs）", [r5[0][-2:], [x[-1] for x in r5[1:]]], [["min_core", "runs"], ["1", "1", "2", "2"]])
+        a5 = [x for x in csv.reader(open(os.path.join(out5, "study_answers.csv"), encoding="utf-8-sig")) if x[0] == "P5003" and x[1] == "pre"]
+        check("答えの CSV も、使った回だけ（事前の正解 6）", sum(int(x[6]) for x in a5), 6)
     # 時刻の欄（t）に、音名・曲名が入った記録（2026-12-26 より前の「始める音」「動画」の出来事）でも、止まらない
     with tempfile.TemporaryDirectory() as d3:
         src = full_session("P3000", "main", "2026-12-22T10:00:00.000Z")

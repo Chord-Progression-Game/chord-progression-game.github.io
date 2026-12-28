@@ -141,19 +141,19 @@ def scenario(ch, port, label, phone=False):
     time.sleep(0.6)
     check(label + " ④ プリセットのまとめ置き: 札も、増減も、出さない", [len(cards(ch)), ch.eval("document.querySelector('#score-delta').classList.contains('show')")], [0, False])
 
-    # ⑤ 3枚まで・置きかわる・ステージで消える
+    # ⑤ いつも1枚（2026-12-28。前の札は「今の盤」の点ではなくなっている）・置きかわる・ステージで消える
     ch.eval("__app.game.clear()")
     time.sleep(0.4)
-    ch.eval("__app.scorefx.dropOverlapped = false")          # 3枚まで・置きかわる、の確認は、重なり消し（下の ⑤b）を切って行う
+    ch.eval("__app.scorefx.dropOverlapped = false")          # 1枚だけ・置きかわる、の確認は、重なり消し（下の ⑤b）を切って行う
     ch.eval("""(() => { const d = (p) => ({ total: p, from: 0, to: p, clipped: false, items: [{ key: 'k' + p, kind: 'trick', label: 'テスト' + p, points: p, note: '', change: 'new', color: '#e9b93f', source: null }] });
       [0, 1, 2, 3, 4].forEach((s) => __app.scorefx.show(d(10 + s), s)); })()""")
     time.sleep(0.4)
     cs = cards(ch)
-    check(label + " ⑤ 札は、3枚まで（古いほうから消える）", [len(cs), sorted(c["slot"] for c in cs)], [3, ["2", "3", "4"]])
+    check(label + " ⑤ 札は、いつも1枚（続けて5つ出しても、最後の1枚だけ）", [len(cs), sorted(c["slot"] for c in cs)], [1, ["4"]])
     ch.eval("""(() => { const d = { total: 99, from: 0, to: 99, clipped: false, items: [{ key: 'z', kind: 'trick', label: '置きかわり', points: 99, note: '', change: 'new', color: null, source: null }] }; __app.scorefx.show(d, 3); })()""")
     time.sleep(0.3)
     cs = cards(ch)
-    check(label + " ⑤ 同じ駒の札は、置きかわる（3枚のまま・3番目の駒の札が、新しい）", [len(cs), [c for c in cs if c["slot"] == "3"][0]["lines"][0][1]], [3, "置きかわり"])
+    check(label + " ⑤ 別の駒の札が出ると、置きかわる（1枚のまま）", [len(cs), [c for c in cs if c["slot"] == "3"][0]["lines"][0][1]], [1, "置きかわり"])
     # ⑤b つづけて置いて、札が重なるとき: 新しい札が、前の札を消す（最新の操作の理由が、読める）
     ch.eval("__app.scorefx.clear(); __app.scorefx.dropOverlapped = true")
     ch.eval("""(() => { const d = (p) => ({ total: p, from: 0, to: p, clipped: false, items: [{ key: 'k' + p, kind: 'trick', label: 'テスト' + p, points: p, note: '', change: 'new', color: null, source: null }] });
@@ -175,7 +175,10 @@ def scenario_labels(ch, port, label):
         put(ch, slot, name)
     r = jeval(ch, "(() => { const c = document.querySelector('#score-fx .fx-card'); if (!c) return null; const nms = [...c.querySelectorAll('.fx-line .nm')].map((n) => ({ text: n.textContent, clipped: n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1, ellipsis: getComputedStyle(n).textOverflow === 'ellipsis', varText: n.querySelector('.nm-var') ? n.querySelector('.nm-var').textContent : null })); return { nms, bottom: c.getBoundingClientRect().bottom, wrapTop: document.getElementById('tray-wrap').getBoundingClientRect().top }; })()")
     ok(label + " ⑧ 札の技の名前は、切られない（省略の「…」なし・はみ出してかくれることもない）", r is not None and all(not n["clipped"] and not n["ellipsis"] for n in r["nms"]), str(r))
-    ok(label + " ⑧ 「ドミナントモーション（ツーファイブワン）」が、全部、読める（かっこの部分は、ひとかたまり。文字は、そのまま）", r is not None and any(n["text"] == "ドミナントモーション（ツーファイブワン）" and n["varText"] == "（ツーファイブワン）" for n in r["nms"]), str(r))
+    if label == "PC":
+        ok(label + " ⑧ 「ドミナントモーション（ツーファイブワン）」が、全部、読める（かっこの部分は、ひとかたまり。文字は、そのまま）", r is not None and any(n["text"] == "ドミナントモーション（ツーファイブワン）" and n["varText"] == "（ツーファイブワン）" for n in r["nms"]), str(r))
+    else:
+        ok(label + " ⑧ スマホは、短い名前で出る（「ツーファイブワン」。細い帯に入る）", r is not None and any(n["text"] == "ツーファイブワン" for n in r["nms"]), str(r))
     ok(label + " ⑧ 札は、下の道具の行（演奏 ON・全部消す…）とトレイに、かからない", r is not None and r["bottom"] <= r["wrapTop"] - 3, str(r))
     put(ch, 5, "Ⅳ")
     put(ch, 6, "Ⅴ7")

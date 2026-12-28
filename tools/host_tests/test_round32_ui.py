@@ -69,7 +69,7 @@ def open_page(ch, query, begin=True):
 
 
 def tour_titles(ch, tap_xy=None, limit=30):
-    """ 案内を、最後まで、つぎへで進めて、出てきた見出しの並びを返す """
+    """ 案内を、最後まで、次へで進めて、出てきた見出しの並びを返す """
     seen = []
     for _ in range(limit):
         if not ch.eval("__app.coach.isOpen"):

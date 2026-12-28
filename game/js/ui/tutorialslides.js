@@ -5,7 +5,7 @@
 //   ・画面の部品だけ。開く・閉じるときの状態は、呼ぶ側（app.js）が決める（使い方の画面と同じやり方）
 import { h, clear } from './dom.js';
 import { buildArt } from './slideart.js';
-import { richNodes } from './richtext.js';
+import { richNodes, plainNodes } from './richtext.js';
 import { slidesFor, SLIDES_LAST_NOTE } from '../game/tutorial_slides.js';
 import { GLOSSARY, noteOf } from '../game/glossary.js';
 import { isPortraitPhone } from './layout.js';
@@ -127,7 +127,7 @@ export class TutorialSlides {
     const stage = this.stage, deck = this.slidesOf(stage), s = deck[this.index], last = this.index === deck.length - 1;
     const all = this.fullDeckOf(stage), hidden = this.full ? 0 : all.length - deck.length;             // 省いた枚数（0 = 全部出している）
     const at = all.indexOf(s), gapAfter = hidden > 0 && at >= 0 && all[at + 1] && !deck.includes(all[at + 1]);       // この1枚のすぐあとに、省いた説明がある
-    const kicker = stage.no === null || stage.no === undefined ? 'GUIDE' : `STAGE ${String(stage.no).padStart(2, '0')}`;
+    const kicker = stage.no === null || stage.no === undefined ? 'ガイド' : `ステージ ${stage.no}`;
     const card = h('div', { class: 'card sl-card', role: 'dialog', 'aria-label': 'チュートリアルの説明', dataset: { stage: stage.id, slide: String(this.index + 1) }, style: { '--c': stage.color || '' } },
       h('div', { class: 'sl-head' },
         h('b', {}, kicker), h('h3', {}, stage.title), h('span', { class: 'sl-count' }, `${this.index + 1} / ${deck.length}`),
@@ -135,7 +135,7 @@ export class TutorialSlides {
       h('div', { class: 'sl-body' },
         buildArt(s.art, this.getContext()),
         h('p', { class: 'sl-text' }, ...textUnits(s.text)),                                   // 用語は、青い下線（タップで説明）。全部の出現（richtext.js の LINK_ALL。2026-12-02 のご回答）
-        s.notes && s.notes.length ? h('ul', { class: 'sl-notes-ref' }, ...s.notes.map((n) => h('li', {}, noteText(n)))) : null,       // ※ 新しい用語の、ひとこと説明
+        s.notes && s.notes.length ? h('ul', { class: 'sl-notes-ref' }, ...s.notes.map((n) => h('li', {}, ...plainNodes(noteText(n))))) : null,       // ※ 新しい用語の、ひとこと説明
         gapAfter ? h('p', { class: 'sl-trimnote' }, SLIDES_TRIM_NOTE) : null,
         last ? h('p', { class: 'sl-lastnote' }, ...richNodes(SLIDES_LAST_NOTE)) : null),
       h('div', { class: 'sl-foot' },
@@ -143,7 +143,7 @@ export class TutorialSlides {
         h('div', { class: 'sl-dots' }, ...deck.map((q, k) => h('button', { class: `sl-dot${k === this.index ? ' on' : ''}${k < this.index ? ' past' : ''}`, 'aria-label': `${k + 1}枚目`, onclick: () => this.go(k) }))),
         hidden > 0 ? h('button', { class: 'chip', id: 'sl-full', title: '省いた説明（度数・コードの名前）も、見る', onclick: () => this.showFull() }, 'くわしい説明も見る') : null,
         this.onListen && stage.solution && stage.solution.length ? h('button', { class: 'chip listen', id: 'sl-listen', title: 'このステージのお手本を、先に聴いてみよう', onclick: () => this.onListen(stage) }, h('b', {}, '▶'), ' お手本を聴く') : null,
-        h('button', { class: 'chip primary', id: 'sl-next', onclick: () => this.next() }, last ? '▶ 始める' : 'つぎへ ▶')));
+        h('button', { class: 'chip primary', id: 'sl-next', onclick: () => this.next() }, last ? '▶ 始める' : '次へ ▶')));
     clear(this.root).append(card);
     this._placeDots();
     const nx = card.querySelector('#sl-next');

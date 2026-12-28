@@ -1,7 +1,7 @@
 // チュートリアルの説明（スライド）のテスト。2026-12-01 夜。
 //   ・全部のステージ（t00〜t13）に、説明がある・1枚の文は短い・図の駒の名前は、駒の表にある・図の場所・かっこは、盤の中におさまる
 //   ・Ⅴ-Ⅰ終止（t01）は、ご指定の4枚のとおり
-//   ・表示の部品（TutorialSlides）: 開く・閉じる・つぎへ・まえへ・最後の「つぎへ」は閉じる・開けないときは開かない
+//   ・表示の部品（TutorialSlides）: 開く・閉じる・次へ・まえへ・最後の「次へ」は閉じる・開けないときは開かない
 import { ChordTable } from '../js/core/chords.js';
 import { STAGES } from '../js/game/stages.js';
 import { TUTORIAL_SLIDES, SLIDES_LAST_NOTE, slidesFor, trimSlides } from '../js/game/tutorial_slides.js';
@@ -178,15 +178,15 @@ export async function run(t) {
     allow = true;
     t.ok('開く: 1枚目・「1 / 3」・見えている', ts.open(stage) === true && ts.isOpen && ts.index === 0 && !root.classList.contains('hidden') && root.querySelector('.sl-count').textContent === '1 / 3' && root.querySelector('.sl-text').textContent === 'いち。');
     t.eq('開いたとき、onOpen が1回', log, [['open', 'x1']]);
-    t.ok('1枚目: 「まえ」は押せない・「つぎへ ▶」・お手本を聴くボタンがある', root.querySelector('#sl-prev').disabled && root.querySelector('#sl-next').textContent === 'つぎへ ▶' && !!root.querySelector('#sl-listen'));
+    t.ok('1枚目: 「まえ」は押せない・「次へ ▶」・お手本を聴くボタンがある', root.querySelector('#sl-prev').disabled && root.querySelector('#sl-next').textContent === '次へ ▶' && !!root.querySelector('#sl-listen'));
     ts.next();
-    t.ok('つぎへ: 2枚目・図も変わる（Ⅳ）', ts.index === 1 && root.querySelector('.sl-text').textContent === 'に。' && !!root.querySelector('[data-chord="Ⅳ"]') && !root.querySelector('#sl-prev').disabled);
+    t.ok('次へ: 2枚目・図も変わる（Ⅳ）', ts.index === 1 && root.querySelector('.sl-text').textContent === 'に。' && !!root.querySelector('[data-chord="Ⅳ"]') && !root.querySelector('#sl-prev').disabled);
     ts.go(-5); t.ok('まえへ（範囲の外）は、1枚目でとまる', ts.index === 0);
     ts.go(99); t.ok('さきへ（範囲の外）は、最後の1枚でとまる', ts.index === 2);
     t.ok('最後の1枚: ボタンは「▶ 始める」・案内の文（ヒント・ガイド）が出る', root.querySelector('#sl-next').textContent === '▶ 始める' && !!root.querySelector('.sl-lastnote'));
     ts.go(0); t.ok('1枚目に、最後の案内は、出ない', !root.querySelector('.sl-lastnote'));
     ts.go(2); ts.next();
-    t.ok('最後の1枚で「つぎへ」: 閉じる（onClose が1回・中身は空・隠れる）', !ts.isOpen && root.classList.contains('hidden') && root.childNodes.length === 0 && log.filter((x) => x[0] === 'close').length === 1);
+    t.ok('最後の1枚で「次へ」: 閉じる（onClose が1回・中身は空・隠れる）', !ts.isOpen && root.classList.contains('hidden') && root.childNodes.length === 0 && log.filter((x) => x[0] === 'close').length === 1);
     ts.open(stage, { index: 1 });
     t.ok('2枚目から開ける', ts.index === 1 && root.querySelector('.sl-count').textContent === '2 / 3');
     root.querySelector('#sl-listen').click();
@@ -197,7 +197,7 @@ export async function run(t) {
     t.ok('「閉じる」で閉じる', !ts.isOpen);
     ts.open(stage);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
-    t.ok('→ キーで、つぎへ', ts.index === 1);
+    t.ok('→ キーで、次へ', ts.index === 1);
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
     t.ok('← キーで、まえへ', ts.index === 0);
     const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });

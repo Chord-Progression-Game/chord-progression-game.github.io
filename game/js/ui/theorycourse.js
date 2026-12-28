@@ -35,7 +35,7 @@ export class TheoryCourse {
     this.lockTimer = null;
     this.guided = null;               // 調査モード用: { list: 通す章の並び, onFinish }。目次・閉じるを出さず、最後の章を終えたら onFinish（openGuided）
     root.addEventListener('click', (e) => { if (e.target === root && !this.guided) this.close(); });          // 外側（暗いところ）を押すと、閉じる（調査用の流れでは、閉じない）
-    installTouchTaps(root, { skip: '.tw-compose' });          // 指ごとの「押した」を、click にする（指が重なる押しかたで、押しが落ちる・前の鍵盤と取り違えるのを防ぐ。ドラッグで駒を運く「自分で並べる」は、対象外）
+    installTouchTaps(root, { skip: '.tw-compose, .gl-term' });          // 指ごとの「押した」を、click にする（指が重なる押しかたで、押しが落ちる・前の鍵盤と取り違えるのを防ぐ。ドラッグで駒を運ぶ「自分で並べる」は、対象外）
     // 縦持ちのスマホでは、進み具合の点（四角）を、上の欄の下に置く（下の「つぎへ」の近くに点があると、「つぎへ」を押すつもりが、点に当たる。2026-12-17 のゼミのご指摘）。向きが変わったら、置きなおす
     try {
       const mq = window.matchMedia('(max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait)');
@@ -125,9 +125,9 @@ export class TheoryCourse {
     }));
     const allDone = !nx;
     const card = h('div', { class: 'card th-card th-home', role: 'dialog', 'aria-modal': 'true', 'aria-label': COURSE_TITLE },
-      h('div', { class: 'th-head' }, h('b', {}, 'BASICS'), h('h3', {}, COURSE_TITLE), this._soundBtn(), h('button', { class: 'chip', id: 'th-close', onclick: () => this.close() }, '✕ 閉じる')),
+      h('div', { class: 'th-head' }, h('h3', {}, COURSE_TITLE), this._soundBtn(), h('button', { class: 'chip', id: 'th-close', onclick: () => this.close() }, '✕ 閉じる')),
       h('div', { class: 'th-body' },
-        h('p', { class: 'th-lead' }, ...richNodes(`音の名前から、コード進行のしくみまでを、${CHAPTERS.length}つの章で学びます。鍵盤をさわって音を聴きながら、1枚ずつ進みましょう。課題を終えると、つぎへ進めます。終わったら、チュートリアルで駒を並べてみましょう。`)),
+        h('p', { class: 'th-lead' }, ...richNodes(`音の名前から、コード進行のしくみまでを、${CHAPTERS.length}つの章で学びます。鍵盤をさわって音を聴きながら、1枚ずつ進みましょう。課題を終えると、次へ進めます。終わったら、チュートリアルで駒を並べてみましょう。`)),
         h('p', { class: 'th-soundhint' }, '音が出ないときは、端末の音量と消音（マナー）モードを確かめてください。'),          // 音を聴いて学ぶので、いちばん最初に（2026-12-08 の点検: 消音スイッチ・音量で音が出ないとき、気づけない）
         chapters),
       h('div', { class: 'th-foot' },
@@ -195,7 +195,7 @@ export class TheoryCourse {
     let m = card.querySelector('.th-lockmsg');
     if (!m) { m = h('div', { class: 'th-lockmsg', role: 'status' }, ''); card.append(m); }
     const cur = this.chapter ? this.chapter.cards[this.index] : null;
-    m.textContent = message || (cur && !hasDoTask(cur) ? '上の図を押して聴くと、つぎへ進めます' : '上の「やってみよう」を終えると、つぎへ進めます');          // 聴くだけの1枚は、「やってみよう」の枠がない。言い方を、合わせる（2026-12-08 の点検）
+    m.textContent = message || (cur && !hasDoTask(cur) ? '上の図を押して聴くと、次へ進めます' : '上の「やってみよう」を終えると、次へ進めます');          // 聴くだけの1枚は、「やってみよう」の枠がない。言い方を、合わせる（2026-12-08 の点検）
     m.classList.remove('show'); void m.offsetWidth; m.classList.add('show');
     clearTimeout(this.lockTimer); this.lockTimer = setTimeout(() => m.classList.remove('show'), 2800);
     const targets = [...card.querySelectorAll(DO_WIDGETS)];
@@ -247,7 +247,7 @@ export class TheoryCourse {
       },
     };
     const k = this.chapters.indexOf(c);
-    const nextLabel = last ? (k + 1 < this.chapters.length ? `第${this.chapters[k + 1].no}章へ ▶` : this.guided ? '短いテストへ ▶' : 'チュートリアルへ ▶') : 'つぎへ ▶';
+    const nextLabel = last ? (k + 1 < this.chapters.length ? `第${this.chapters[k + 1].no}章へ ▶` : this.guided ? '短いテストへ ▶' : 'チュートリアルへ ▶') : '次へ ▶';
     const body = h('div', { class: 'th-body' });
     const left = h('div', { class: 'th-left' });                // 文・ことわり・※をまとめる入れ物。ふだんは、ないのと同じ（display: contents）。横持ちのスマホでは、左の段になる（右の段 = 図）
     if (card.summary) left.append(h('div', { class: 'th-summary' }, h('b', { class: 'th-sumhead' }, `第${c.no}章のまとめ`), h('ul', {}, ...card.summary.map((s) => h('li', {}, ...splitSentences(s).map((sn, n) => h('span', { class: n === 0 ? 's lead' : 's' }, ...richNodes(sn))))))));

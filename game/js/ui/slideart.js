@@ -80,7 +80,7 @@ function story(spec, ctx0) {
   const root = h('div', { class: `sl-story${spec.stairs ? ' stairs' : ''}` });
   (spec.items || []).forEach((it, i) => {
     if (it.arrow) {
-      root.append(h('div', { class: `sl-arrow ${it.arrow}` }, it.text ? h('small', {}, it.text) : null, h('span', { class: 'sl-line' }, h('i', {}))));
+      root.append(h('div', { class: `sl-arrow ${it.arrow}` }, it.text ? h('small', {}, ...String(it.text).split(/(（[^）]*）)/).filter(Boolean).map((s) => (s[0] === '（' ? h('span', { class: 'nb' }, s) : s))) : null, h('span', { class: 'sl-line' }, h('i', {}))));
     } else if (it.house) {
       root.append(h('div', { class: 'sl-actor home' }, it.say ? h('div', { class: 'sl-say' }, it.say) : null, houseIcon(it.dim), chip(ctx, it.house, { cls: 'solo' }), it.text ? h('small', { class: 'sl-cap' }, it.text) : null));
     } else if (it.c) {
@@ -134,7 +134,7 @@ function keys(spec, ctx = {}) {
   const order = (pc) => hi.indexOf(pc);
   const tap = typeof ctx.play === 'function';
   const mk = (pc, black, left) => h('div', { class: `sl-key${black ? ' black' : ''}${hi.includes(pc) ? ' on' : ''}${tap ? ' tap' : ''}`, style: black ? { '--x': left } : null, dataset: { pc: String(pc) }, onclick: tap ? () => ctx.play([60 + pc]) : null },
-    hi.includes(pc) ? h('em', {}, String(order(pc) + 1)) : null, !black && spec.labels !== false ? h('span', {}, SOLFA[pc] || '') : null);
+    hi.includes(pc) && spec.order !== false ? h('em', {}, String(order(pc) + 1)) : null, !black && spec.labels !== false ? h('span', {}, SOLFA[pc] || '') : null);
   return h('div', { class: 'sl-keys' },
     h('div', { class: 'sl-keyrow' }, ...WHITE.map((pc) => mk(pc, false)), ...BLACK.map(([pc, x]) => mk(pc, true, x))),
     spec.caption ? h('div', { class: 'sl-keycap' }, spec.caption) : null);
@@ -156,7 +156,7 @@ function notes(spec) {
 function tray(spec, ctx) {
   return h('div', { class: 'sl-trayart' },
     h('div', { class: 'sl-tray' }, spec.label === false ? null : h('small', {}, spec.label || '下の駒'), ...(spec.names || []).map((n) => pieceCard(ctx, n, { symbol: !!spec.symbols }))),
-    spec.caption ? h('div', { class: 'sl-traycap' }, spec.caption) : null);
+    spec.caption ? h('div', { class: 'sl-traycap' }, ...String(spec.caption).split(' ／ ').map((s, i, a) => h('span', { class: 'ph' }, s, i < a.length - 1 ? h('span', { class: 'sep' }, ' ／') : null))) : null);
 }
 
 const BUILDERS = { board, story, scale, keys, notes, tray };

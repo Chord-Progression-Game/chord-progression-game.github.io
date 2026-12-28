@@ -92,9 +92,10 @@ export class StudyController {
     if (new URLSearchParams(location.search).get('fresh') === '1') this.store.clear();
     const saved = this.store.load(this.mode);
     if (saved && !saved.finishedAt && saved.consent) {
-      this.ui.setIdentity({ pid: saved.pid, mode: this.mode });
-      this.ui.setPhase(saved.phase);
-      this.ui.resume({ when: fmtWhen(saved.savedAt), label: PHASE_LABEL[saved.phase] || '', pid: saved.pid, onContinue: () => this.resume(saved), onFresh: () => { this.store.clear(); this.begin(); } });
+      const other = this.urlPid && this.urlPid !== saved.pid ? this.urlPid : '';     // リンクの番号とちがう = 同じ端末を使った、前の人の続き。すすめるのは「新しく始める」（前の人の番号で記録しない・前の人の結果を見せない）
+      this.ui.setIdentity({ pid: '', mode: this.mode });                             // どちらかを選ぶまでは、上のバーに番号と「記録中」を出さない（まだ記録していない。番号は、ページの中に出る）
+      this.ui.setPhase(other ? 'intro' : saved.phase);
+      this.ui.resume({ when: fmtWhen(saved.savedAt), label: PHASE_LABEL[saved.phase] || '', pid: saved.pid, other, onContinue: () => this.resume(saved), onFresh: () => { this.store.clear(); this.begin(); } });
     } else this.begin();
   }
 
@@ -172,7 +173,7 @@ export class StudyController {
     if (this.mode === 'pilot' && page.id === 'post1') qs.push(OBSERVER_ITEM);                    // 観察メモは、パイロットだけ（観察する人が書く）
     const store = (this.state.surveys[key] = this.state.surveys[key] || {});
     this.ui.form({
-      title: page.title, intro: page.intro, credit: !!page.credit, questions: qs, answers: store,
+      title: page.title, tag: page.tag || '', intro: page.intro, credit: !!page.credit, questions: qs, answers: store,
       onBack: i > 0 ? () => this._formPages(pages, key, done, i - 1) : null,
       onSubmit: () => {
         this.persist();
@@ -189,7 +190,7 @@ export class StudyController {
   // ---------------------------------------------------------------- 知識テスト（1問ずつ。答えは、問題のあいだには出さない。終わったあとに、結果の画面）
   //   やさしい → むずかしいの順・つづけて 4問、正解できなかったら終わり・「むずかしいので ここでテストを終わる」で、いつでも終われる（事前・事後）。途中の短いテストは、4問ぜんぶ
   _testItems(kind) { return kind === 'mid' ? midItems() : setItems(this.state.order.forms[kind === 'pre' ? 0 : 1]); }
-  _testTag(kind) { return kind === 'pre' ? 'テスト（学ぶ前）' : kind === 'mid' ? '短いテスト' : 'テスト（学んだ後）'; }
+  _testTag(kind) { return kind === 'pre' ? '知識テスト（事前テスト）' : kind === 'mid' ? '短いテスト（学習）' : '知識テスト（事後テスト）'; }
   _pre_test() { this._testStart('pre'); }
   _mid() { this._testStart('mid'); }
   _post_test() { this._testStart('post'); }
@@ -366,7 +367,7 @@ export class StudyController {
   }
   stageNextLabel(stage) {
     const i = TUTORIAL_IDS.indexOf(stage.id);
-    if (i + 1 >= TUTORIAL_IDS.length) return 'つぎへ ▶ 自由に作る';
+    if (i + 1 >= TUTORIAL_IDS.length) return '次へ ▶ 自由に作る';
     const nx = STAGES.find((s) => s.id === TUTORIAL_IDS[i + 1]);
     return `次へ ▶ ${nx.title}`;
   }
@@ -442,17 +443,16 @@ export class StudyController {
 
   _free() {
     document.body.classList.add('study-free');
-    const r = this.app.recorder;
-    if (r && r.studyEndButton) r.studyEndButton(true, () => this.finishFree());
     this.log('study_free_start', {});
     this.host.startStage(FREE_STAGE, 'free');
-    this.host.toast('自由に遊べます。終わったら、左下の「調査を終わる」を押してください');
+    const bar = this.host.composeBar;
+    if (bar) { bar.show({ kind: 'study-free', title: '自由に遊ぶ時間', note: '好きなときに終われます', nextLabel: '調査を終わる' }); bar.next(true); }
+    this.host.toast('自由に遊べます。終わったら「調査を終わる」を押してください');
   }
   finishFree() {
     if (this.phase !== 'free') return;
     document.body.classList.remove('study-free');
-    const r = this.app.recorder;
-    if (r && r.studyEndButton) r.studyEndButton(false);
+    if (this.host.composeBar) this.host.composeBar.hide();
     this.log('study_free_end', {});
     this.host.showBase();
     this.enter('end');
@@ -469,7 +469,7 @@ export class StudyController {
     const r = this.app.recorder;
     const f = this.ui.page({ title: END_TEXT.title, paras: END_TEXT.paras, actions: [] });
     const note = document.createElement('p'); note.className = 'st-note st-send'; note.id = 'st-send'; note.textContent = '記録を送っています…';
-    f.card.append(note);
+    f.side.append(note);
     let how = { sink: 'none', left: 0 };
     try { if (r) how = await r.finishStudy(); } catch (e) { how = { sink: 'error', left: 1 }; }
     note.dataset.state = how.left === 0 && (how.sink === 'cloud' || how.sink === 'bridge') ? 'sent' : 'unsent';

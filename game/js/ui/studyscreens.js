@@ -4,9 +4,11 @@
 //   ・文は、game/study/texts.js・質問は game/study/survey.js
 //   ・2026-12-22: 文だけだと入ってきにくい、というご指摘で、説明のページに図（流れの帯・見本の画面・盤と駒の絵）を足した。
 //       「開発用」の枠が、下のボタン・駒をふさいでいた → 枠は、いつも出さない。上の「開発」ボタン（と MENU）から、画面の真ん中に開く（開いているあいだだけ。選んだら閉じる）
+//   ・2026-12-28: 1ページ = 左の段（side: 題・短い説明・点数）+ 右の段（body: 図・質問・問題・結果）。パソコンは 2段・スマホは side → body の順に 1段。
+//       題と下のボタンの場所は、どのページでも同じ。枠で囲んだ箱・丸い番号・✓ × の絵は、使わない（css/study.css）
 import { h, clear } from './dom.js';
 import { STEP_LABELS, stepOf } from '../game/study/flow.js';
-import { CONSENT, NUMBER_PAGE, RESUME, RESULT_TEXT, MODE_LABEL, PAUSE_NOTICE, TEST_TEXT, TEST_RESULT, PRAC_RESULT, BUILD_RESULT, REC_STATUS, OPS_TEXT } from '../game/study/texts.js';
+import { CONSENT, NUMBER_PAGE, RESUME, RESUME_OTHER, RESULT_TEXT, MODE_LABEL, PAUSE_NOTICE, TEST_TEXT, TEST_RESULT, PRAC_RESULT, BUILD_RESULT, REC_STATUS, OPS_TEXT } from '../game/study/texts.js';
 import { GMSI_CREDIT, GROUP_NAMES, missingAnswers } from '../game/study/survey.js';
 import { levelName, GRADE_TEXT, GRADE_BEST, fitOf } from '../game/study/scoring.js';
 
@@ -18,9 +20,10 @@ const svg = (tag, attrs = {}, ...kids) => {
   return el;
 };
 // 「1〜8番」「5〜10分」「第1〜4章」のような数の範囲は、途中で行が変わらないようにする（「第1〜」「4章を…」と、2行に割れるのを防ぐ）。文字は、そのまま
-const RANGE = /(第?\d+(?:\.\d+)?[〜~](?:第)?\d+(?:\.\d+)?[章番分問回つ個枚％%]?)/g;
+//   質問の空らん（＿＿年間 など）も、途中で切れると読めないので、1かたまりにする。とじかっこ・コードの名前のすぐ後の「を・は・と…」も、前と離さない（行の頭に「を」だけが来ない。richtext.js と同じ）
+const RANGE = /(\d+月\d+日(?: \d+:\d+)?|第?\d+(?:\.\d+)?[〜~](?:第)?\d+(?:\.\d+)?[章番分問回つ個枚％%]?|[ぁ-ん]{0,2}＿＿(?:年間|時間|種類の|のある|に)?|◎ か ○|半音\d+つ|[A-G][♯♭]?(?:・[A-G][♯♭]?)+(?: ?[はがをにでとのも])?|[A-G][♯♭]? (?:ナチュラル)?(?:メジャー|マイナー)(?:スケール|キー)?|[）」』][ぁ-ん]{1,5}|目安として|(?:[♭♯]?[Ⅰ-Ⅶ]|[A-G])[♭♯]?(?:sus47?|dim7?|M7|m7|m|7)? (?:から|まで|など|は|が|を|に|で|と|の|も|へ))/g;
 // 注意: display:flex の入れ物（.st-points li）に直接入れない（文字と部品が別々の flex 項目になり、すき間があく）。span で包む
-const nb = (t) => String(t).split(RANGE).map((x, i) => (i % 2 === 1 ? h('span', { class: 'nb' }, x) : x));
+const nb = (t) => String(t ?? '').split(RANGE).map((x, i) => (i % 2 === 1 ? h('span', { class: 'nb' }, x) : x));
 const paras = (list, cls = 'st-p') => (list || []).map((t) => h('p', { class: cls }, ...nb(t)));
 const pct = (n, d) => (d > 0 ? Math.round((n / d) * 100) : 0);
 const MARK = { ok: '○', ng: '×', dk: '？', skip: '—' };
@@ -56,13 +59,13 @@ export class StudyScreens {
 
   // ---------------------------------------------------------------- 枠
   _top() {
-    const cur = stepOf(this.phase);
+    const cur = stepOf(this.phase), going = !!this.pid && this.phase !== 'end';          // 終わりのページでは、「記録中」と「中断の仕方」を出さない
     return h('header', { class: 'st-top' },
       h('b', { class: 'st-brand' }, 'CHORD LINES'), h('span', { class: 'st-title' }, '学習調査'), h('span', { class: 'st-mode', title: '調査の種類' }, MODE_LABEL[this.mode] || ''),
       h('ol', { class: 'st-steps', 'aria-label': '進み具合' }, ...STEP_LABELS.map((s, i) => h('li', { class: i < cur ? 'done' : i === cur ? 'on' : '', 'aria-current': i === cur ? 'step' : null }, s))),
-      h('span', { class: 'st-pid' }, this.pid ? `参加者番号 ${this.pid}` : ''),
-      this.pid ? h('span', { class: 'st-rec', title: '操作・答え・かかった時間を記録しています（名前・声・映像は記録しません）' }, '● 記録中') : null,
-      this.pid ? h('button', { type: 'button', class: 'st-mini', id: 'st-pause', title: '途中でやめて、後で続ける仕方', onclick: () => this.hooks.onPause && this.hooks.onPause() }, '中断の仕方') : null,
+      h('span', { class: 'st-pid' }, this.pid ? h('i', {}, '参加者番号 ') : null, this.pid || ''),
+      going ? h('span', { class: 'st-rec', title: '操作・答え・かかった時間を記録しています（名前・声・映像は記録しません）' }, h('i', { 'aria-hidden': 'true' }, '●'), ' 記録中') : null,
+      going ? h('button', { type: 'button', class: 'st-mini', id: 'st-pause', title: '途中でやめて、後で続ける仕方', onclick: () => this.hooks.onPause && this.hooks.onPause() }, '中断の仕方') : null,
       this.dev ? h('button', { type: 'button', class: 'st-mini dev', id: 'st-devbtn', title: '開発用（?dev=1）。調査の段階へ移る', onclick: () => this.hooks.onDev && this.hooks.onDev() }, '開発') : null);
   }
   _refreshTop() {
@@ -70,14 +73,16 @@ export class StudyScreens {
     if (old) old.replaceWith(this._top());
   }
 
-  // 1ページを出す。body = 本文の部品の配列 / actions = [{ label, primary, disabled, onClick, id }]
-  frame({ body = [], actions = [], wide = false, cls = '' } = {}) {
+  // 1ページを出す。side = 左の段（題・短い説明・点数）/ body = 右の段（図・質問・問題・結果）の部品の配列 / actions = [{ label, primary, disabled, onClick, id }]
+  //   cls = ページの種類（段の幅が変わる。intro・consent・number・form・quiz・report・items）
+  frame({ side = [], body = [], actions = [], cls = '' } = {}) {
     this._offKeys();
-    const main = h('main', { class: 'st-main' }, h('div', { class: `st-card${wide ? ' wide' : ''}${cls ? ' ' + cls : ''}` }, ...body));
-    const foot = h('footer', { class: 'st-foot' }, h('div', { class: 'st-actions' }, ...actions.map((a) => this._btn(a))));
-    clear(this.root).append(h('div', { class: 'st-wrap', dataset: { phase: this.phase, mode: this.mode } }, this._top(), main, foot));
+    if (!body.length) cls = 'plain';                                             // 文だけのページ（前回の続き・お断り・終わり）: 1段で、ボタンも文の下にそろえる
+    const main = h('main', { class: 'st-main' }, h('div', { class: `st-card${cls ? ' ' + cls : ''}` }, h('div', { class: 'st-side' }, ...side), h('div', { class: 'st-body' }, ...body)));
+    const foot = h('footer', { class: `st-foot${actions.length ? '' : ' empty'}` }, h('div', { class: 'st-actions' }, ...actions.map((a) => this._btn(a))));
+    clear(this.root).append(h('div', { class: `st-wrap${cls ? ' is-' + cls.split(' ')[0] : ''}`, dataset: { phase: this.phase, mode: this.mode } }, this._top(), main, foot));
     main.scrollTop = 0;
-    return { main, foot, card: main.firstChild };
+    return { main, foot, card: main.firstChild, side: main.querySelector('.st-side'), body: main.querySelector('.st-body') };
   }
   // 学習の画面（理論の基礎・チュートリアル）の、うしろ: 上の進み具合だけ。本文・ボタンは、出さない
   blank() {
@@ -116,7 +121,7 @@ export class StudyScreens {
   // 途中でやめて、あとで続けるしかた
   pauseNotice() {
     const P = PAUSE_NOTICE;
-    return this.notice({ title: P.title, cls: 'pause', body: [h('p', { class: 'st-p' }, P.lead), this.stepsStrip(P.steps), ...paras(P.notes, 'st-note')], buttons: [{ label: P.button, primary: true, id: 'st-notice-ok' }] });
+    return this.notice({ title: P.title, cls: 'pause', body: [h('p', { class: 'st-p' }, ...nb(P.lead)), this.stepsStrip(P.steps), ...paras(P.notes, 'st-note')], buttons: [{ label: P.button, primary: true, id: 'st-notice-ok' }] });
   }
 
   // 開発用: 段階へ移る・デモの答え・問題の一覧
@@ -132,11 +137,11 @@ export class StudyScreens {
   }
 
   // ---------------------------------------------------------------- 図（説明の画像）
-  // 3つくらいの手順を、番号・絵・矢印でつなぐ
+  // 3つくらいの手順を、番号と小さな絵で
   stepsStrip(steps, icons = ['close', 'link', 'play']) {
     return h('ol', { class: 'st-steps3', 'aria-label': '手順' }, ...steps.map((t, i) => h('li', {}, h('span', { class: 'ico' }, (ICON[icons[i]] || ICON.play)()), h('b', {}, `${i + 1}`), h('span', {}, t))));
   }
-  // 調査の流れの帯（同意のページ）。番号の丸・段階の名前・やること・時間
+  // 調査の流れの表（同意のページ）。番号・段階の名前・やること・時間
   flowStrip(list) {
     return h('ol', { class: 'st-flow', 'aria-label': '調査の流れ' }, ...list.map((s, i) => h('li', {}, h('i', {}, String(i + 1)), h('b', {}, s.t), h('span', {}, s.d), h('em', {}, s.m))));
   }
@@ -144,8 +149,8 @@ export class StudyScreens {
   recordCols() {
     const C = CONSENT;
     return h('div', { class: 'st-reccols' },
-      h('div', { class: 'st-recbox yes' }, h('div', { class: 'hd' }, h('i', {}, '✓'), h('b', {}, C.recordedHead)), h('ul', {}, ...C.recorded.map((t) => h('li', {}, t)))),
-      h('div', { class: 'st-recbox no' }, h('div', { class: 'hd' }, h('i', {}, '×'), h('b', {}, C.notRecordedHead)), h('ul', {}, ...C.notRecorded.map((t) => h('li', {}, t)))));
+      h('div', { class: 'st-recbox yes' }, h('div', { class: 'hd' }, h('b', {}, C.recordedHead)), h('ul', {}, ...C.recorded.map((t) => h('li', {}, t)))),
+      h('div', { class: 'st-recbox no' }, h('div', { class: 'hd' }, h('b', {}, C.notRecordedHead)), h('ul', {}, ...C.notRecorded.map((t) => h('li', {}, t)))));
   }
   // 問題の画面の見本（押せない）
   quizMock(withStop = true) {
@@ -165,8 +170,8 @@ export class StudyScreens {
   }
   // 自由につくる時間の、下のバーの見本
   composeMock() {
-    return h('div', { class: 'st-mock st-composemock', 'aria-hidden': 'true' }, h('small', { class: 'cap' }, '画面の下のバー'),
-      h('div', { class: 'cb' }, h('b', {}, '自由に作る'), h('span', {}, '残り 4:00'), h('em', {}, 'つぎへ ▶')));
+    return h('div', { class: 'st-mock st-composemock', 'aria-hidden': 'true' }, h('small', { class: 'cap' }, '画面の下に出るバー'),
+      h('div', { class: 'cb' }, h('b', {}, '自由に作る'), h('span', {}, '残り 4:00'), h('em', {}, '次へ ▶')));
   }
   // 説明のページに足す図。name = texts.js の PHASE_TEXT の art
   illustration(name) {
@@ -176,7 +181,7 @@ export class StudyScreens {
     if (name === 'practical') {
       const board = art([{ kind: 'board', cells: {}, numbers: true }, { kind: 'tray', names: ['Ⅰ', 'Ⅱm', 'Ⅳ', 'Ⅴ', 'Ⅵm'], label: '下の駒（ほかにもあります）' }]);          // 盤は、空き（課題の答えの手がかりになる並びは、見せない）
       return h('div', { class: 'st-ill practical' }, h('div', { class: 'st-illart' }, this.melodyBand(), board),
-        h('ol', { class: 'st-points' }, h('li', {}, 'メロディを聴いて、音の名前を見る（上の帯）'), h('li', {}, h('span', {}, ...nb('合いそうな駒を、下から 1〜8番へ置く（何度でも置きかえられます）'))), h('li', {}, '8つ置いたら「できた！ つぎへ」')));
+        h('ol', { class: 'st-points' }, h('li', {}, 'メロディを聴いて、音の名前を見る（上の帯）'), h('li', {}, h('span', {}, ...nb('合いそうな駒を下から選んで1〜8番へ置く（何度でも置きかえられます）'))), h('li', {}, '8つ置いたら「できた！ 次へ」')));
     }
     if (name === 'ops') {          // 操作の練習: 空きの盤と、下の駒。やること 3つ（置く・動かす・外す）。技・点の話は、しない
       const board = art([{ kind: 'board', cells: {}, numbers: true }, { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm', 'Ⅱm7'], label: '下の駒（ほかにもあります）' }]);
@@ -185,42 +190,42 @@ export class StudyScreens {
     if (name === 'build') {
       const board = art([{ kind: 'board', cells: {}, numbers: true }, { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm', 'Ⅱm7'], label: '下の駒（ほかにもあります）' }]);
       return h('div', { class: 'st-ill build' }, h('div', { class: 'st-illart' }, board),
-        h('ol', { class: 'st-points' }, h('li', {}, h('span', {}, ...nb('下の駒を 1〜8番へ置いて、進行を作る（何度でも置きかえられます）'))), h('li', {}, '8つ置いたら「できた！ つぎへ」'), h('li', {}, '難しいときは「難しいので この課題を終わる」（2回押します）')));
+        h('ol', { class: 'st-points' }, h('li', {}, h('span', {}, ...nb('下の駒を1〜8番へ置いて進行を作る（何度でも置きかえられます）'))), h('li', {}, '8つ置いたら「できた！ 次へ」'), h('li', {}, '難しいときは「難しいので この課題を終わる」（2回押します）')));
     }
     if (name === 'compose') {
-      const b = art({ kind: 'board', cells: { 2: 'ⅣM7', 3: 'Ⅴ7', 4: 'Ⅰ' }, braces: [[3, 4, 'Ⅴ-Ⅰ終止', 'trick']], numbers: true });
-      return h('div', { class: 'st-ill compose' }, h('div', { class: 'st-illart' }, b), this.composeMock(), h('p', { class: 'st-note ctr' }, '技が決まると点が入ります（見本）'));
+      const b = art({ kind: 'board', cells: { 2: 'ⅣM7', 3: 'Ⅴ7', 4: 'Ⅰ' }, braces: [[3, 2, 'Ⅴ-Ⅰ終止', 'trick']], numbers: true });          // 囲み = [始まりの番号, いくつ分, 名前]
+      return h('div', { class: 'st-ill compose' }, h('div', { class: 'st-illart' }, b), this.composeMock(), h('p', { class: 'st-note' }, '技が決まると点が入ります（上の2つは見本です）'));
     }
     if (name === 'theory') {
-      const k = art({ kind: 'keys', hi: [0, 4, 7], labels: true, caption: '鍵盤を押して、音を聴きながら学びます' });
+      const k = art({ kind: 'keys', hi: [0, 4, 7], order: false, labels: true, caption: '鍵盤を押して、音を聴きながら学びます' });
       return h('div', { class: 'st-ill theory' }, h('div', { class: 'st-illart' }, k));
     }
     if (name === 'tutorial') {
       const b = art({ kind: 'board', cells: { 3: 'Ⅱm7', 4: 'Ⅴ7', 5: 'ⅠM7' }, braces: [[3, 3, 'ツーファイブワン', 'trick']], numbers: true });
-      return h('div', { class: 'st-ill tutorial' }, h('div', { class: 'st-illart' }, b), h('p', { class: 'st-note ctr' }, '駒を並べて「技」が決まると、点が入ります（見本）'));
+      return h('div', { class: 'st-ill tutorial' }, h('div', { class: 'st-illart' }, b), h('p', { class: 'st-note' }, '駒を並べて「技」が決まると点が入ります（見本です）'));
     }
     return h('div', { class: 'st-ill' });
   }
 
   // ---------------------------------------------------------------- 説明のページ（段階のはじめの案内・ひとこと）
   page({ title, tag = '', paras: ps = [], notes = [], actions = [], extra = [] }) {
-    return this.frame({ body: [h('h2', { class: 'st-h' }, title), tag ? h('p', { class: 'st-tag' }, tag) : null, ...paras(ps), ...extra, ...paras(notes, 'st-note')], actions });          // 短い説明の文 → 図と手順（図があるページ）
+    return this.frame({ cls: 'intro', side: [h('h2', { class: 'st-h' }, title), tag ? h('p', { class: 'st-tag' }, tag) : null, ...paras(ps)], body: [...extra, ...paras(notes, 'st-note')], actions });          // 左 = 題と短い説明 / 右 = 図と手順（図があるページ）
   }
 
   // ---------------------------------------------------------------- 説明と同意
   consent({ onAgree, onDecline }) {
     const C = CONSENT;
     const checks = C.checks.map((t, i) => h('label', { class: 'st-check' }, h('input', { type: 'checkbox', id: `st-consent-${i}`, onchange: () => sync() }), h('span', {}, t)));
-    const list = (arr, cls = 'st-list') => h('ul', { class: cls }, ...arr.map((t) => h('li', {}, t)));
+    const list = (arr, cls = 'st-list') => h('ul', { class: cls }, ...arr.map((t) => h('li', {}, ...nb(t))));
     const sync = () => this.setDisabled('st-agree', !checks.every((l) => l.querySelector('input').checked));
     const rec = this._recStatus();
     const f = this.frame({
       cls: 'consent',
-      body: [h('h2', { class: 'st-h' }, C.title, h('small', {}, C.sub)), ...paras(C.lead),
-        h('h3', { class: 'st-h3' }, C.flowTitle), this.flowStrip(C.flow), h('p', { class: 'st-note' }, C.flowNote),
-        h('h3', { class: 'st-h3' }, C.recordTitle), this.recordCols(), ...paras(C.recordedNote, 'st-note'), ...paras(C.summary, 'st-p st-summary'),
-        h('details', { class: 'st-more' }, h('summary', {}, C.moreTitle), list(C.use), list(C.free)),
-        rec,
+      side: [h('h2', { class: 'st-h' }, C.title), ...paras(C.lead),
+        h('h3', { class: 'st-h3' }, C.flowTitle), this.flowStrip(C.flow), h('p', { class: 'st-note' }, ...nb(C.flowNote))],
+      body: [h('h3', { class: 'st-h3' }, C.recordTitle), this.recordCols(), h('div', { class: 'st-notes' }, ...paras(C.recordedNote, 'st-note'), rec),
+        list(C.summary, 'st-summary'),
+        h('details', { class: 'st-more' }, h('summary', {}, C.moreTitle), list(C.use)),
         h('div', { class: 'st-checks' }, ...checks)],
       actions: [{ label: C.decline, quiet: true, id: 'st-decline', onClick: () => onDecline() }, { label: C.agree, primary: true, id: 'st-agree', disabled: true, onClick: () => onAgree() }],
     });
@@ -267,44 +272,57 @@ export class StudyScreens {
     const N = NUMBER_PAGE;
     const status = h('p', { class: 'st-note st-soundok', role: 'status' }, '');
     return this.frame({
-      body: [h('h2', { class: 'st-h' }, N.title), h('p', { class: 'st-p' }, N.lead), h('div', { class: 'st-pidbig', id: 'st-pidbig' }, pid), ...paras(N.paras),
+      cls: 'number',
+      side: [h('h2', { class: 'st-h' }, N.title), h('p', { class: 'st-p' }, ...nb(N.lead)), h('div', { class: 'st-pidbig', id: 'st-pidbig' }, pid)],
+      body: [...paras(N.paras),
         h('div', { class: 'st-soundrow' }, h('button', { type: 'button', class: 'st-btn', id: 'st-sound', onclick: () => { const ok = onSound(); status.textContent = ok ? N.soundOk : N.soundNg; } }, N.soundBtn), status),
-        h('div', { class: 'st-resumebox' }, h('h3', { class: 'st-h3' }, PAUSE_NOTICE.title), h('p', { class: 'st-note' }, PAUSE_NOTICE.lead), this.stepsStrip(PAUSE_NOTICE.steps), ...paras(PAUSE_NOTICE.notes, 'st-note'))],
+        h('div', { class: 'st-resumebox' }, h('h3', { class: 'st-h3' }, PAUSE_NOTICE.title), h('p', { class: 'st-note' }, ...nb(PAUSE_NOTICE.lead)), this.stepsStrip(PAUSE_NOTICE.steps), ...paras(PAUSE_NOTICE.notes, 'st-note'))],
       actions: [{ label: N.next, primary: true, id: 'st-next', onClick: () => onNext() }],
     });
   }
 
   // 前回の続き
-  resume({ when, label = '', pid, onContinue, onFresh }) {
+  // other: リンクの参加者番号（残っている続きの番号 pid と、ちがうときだけ）
+  resume({ when, label = '', pid, other = '', onContinue, onFresh }) {
+    if (other) {
+      return this.frame({
+        cls: 'intro',
+        side: [h('h2', { class: 'st-h' }, RESUME_OTHER.title), h('p', { class: 'st-tag' }, RESUME_OTHER.tag(other)), h('p', { class: 'st-p' }, ...nb(RESUME_OTHER.para(pid, when))), h('p', { class: 'st-note' }, ...nb(RESUME_OTHER.freshNote(pid)))],
+        actions: [{ label: RESUME_OTHER.cont(pid), quiet: true, id: 'st-continue', onClick: () => onContinue() }, { label: RESUME_OTHER.fresh, primary: true, id: 'st-fresh', onClick: () => onFresh() }],
+      });
+    }
     return this.frame({
-      body: [h('h2', { class: 'st-h' }, RESUME.title), h('p', { class: 'st-p' }, RESUME.para(when, label)), h('p', { class: 'st-note' }, `参加者番号 ${pid}`), h('p', { class: 'st-note' }, RESUME.freshNote)],
+      cls: 'intro',
+      side: [h('h2', { class: 'st-h' }, RESUME.title), h('p', { class: 'st-tag' }, `参加者番号 ${pid}`), h('p', { class: 'st-p' }, ...nb(RESUME.para(when, label))), h('p', { class: 'st-note' }, ...nb(RESUME.freshNote))],
       actions: [{ label: RESUME.fresh, quiet: true, id: 'st-fresh', onClick: () => onFresh() }, { label: RESUME.cont, primary: true, id: 'st-continue', onClick: () => onContinue() }],
     });
   }
 
   // ---------------------------------------------------------------- 質問のページ
   // questions: survey.js の質問 / answers: いまの答え（書きかえる）/ credit: Gold-MSI の出典を出すか
-  form({ title, intro = '', credit = false, questions, answers, submitLabel = 'つぎへ ▶', onSubmit, onBack = null, extra = [] }) {
+  form({ title, tag = '', intro = '', credit = false, questions, answers, submitLabel = '次へ ▶', onSubmit, onBack = null, extra = [] }) {
     const ans = answers;
-    const nodes = questions.map((q) => this._question(q, ans));
-    const msg = h('p', { class: 'st-warn hidden', role: 'alert' }, 'まだ答えていない質問があります。');
+    const msg = h('p', { class: 'st-warn hidden', role: 'alert' }, 'まだ答えていない質問があります。赤い文字の質問に答えてください。');
+    const answered = () => { if (!this.root.querySelector('.st-q.missing')) msg.classList.add('done'); };          // 赤い印の質問に全部答えたら、知らせを消す（場所は残す。消すと、スマホで下の質問がずれる）
+    const nodes = questions.map((q) => this._question(q, ans, answered));
     const submit = () => {
       const miss = missingAnswers(questions, ans);
       this.root.querySelectorAll('.st-q').forEach((el) => el.classList.toggle('missing', miss.includes(el.dataset.q)));
-      msg.classList.toggle('hidden', miss.length === 0);
+      msg.classList.toggle('hidden', miss.length === 0); msg.classList.remove('done');
       if (miss.length) { const el = this.root.querySelector(`.st-q[data-q="${miss[0]}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); return; }
       onSubmit(ans);
     };
     return this.frame({
-      wide: true, cls: 'form',
-      body: [h('h2', { class: 'st-h' }, title), intro ? h('p', { class: 'st-p' }, intro) : null, msg, ...nodes, credit ? h('p', { class: 'st-credit' }, GMSI_CREDIT) : null, ...extra],
+      cls: 'form',
+      side: [h('h2', { class: 'st-h' }, title), tag ? h('p', { class: 'st-tag' }, tag) : null, intro ? h('p', { class: 'st-p' }, ...nb(intro)) : null, msg],
+      body: [...nodes, credit ? h('p', { class: 'st-credit' }, GMSI_CREDIT) : null, ...extra],
       actions: [onBack ? { label: '◀ 戻る', quiet: true, id: 'st-back', onClick: () => onBack() } : null, { label: submitLabel, primary: true, id: 'st-submit', onClick: submit }].filter(Boolean),
     });
   }
 
-  _question(q, ans) {
-    const wrap = h('div', { class: `st-q t-${q.type}`, role: 'group', 'aria-labelledby': `st-qt-${q.id}`, dataset: { q: q.id } }, h('p', { class: 'st-qtext', id: `st-qt-${q.id}` }, q.text));
-    const miss = () => wrap.classList.remove('missing');
+  _question(q, ans, onAnswer = () => {}) {
+    const wrap = h('div', { class: `st-q t-${q.type}`, role: 'group', 'aria-labelledby': `st-qt-${q.id}`, dataset: { q: q.id } }, h('p', { class: 'st-qtext', id: `st-qt-${q.id}` }, ...nb(q.text)));
+    const miss = () => { wrap.classList.remove('missing'); onAnswer(); };
     if (q.type === 'likert') {
       const val = ans[q.id];
       const picked = h('p', { class: 'st-picked', 'aria-live': 'polite' }, q.labels && val ? `選んだ答え: ${q.labels[val - 1]}` : '');
@@ -352,10 +370,10 @@ export class StudyScreens {
     } } : null;
     const f = this.frame({
       cls: 'quiz',
-      body: [h('div', { class: 'st-qhead' }, h('b', { class: 'st-qno' }, `${index + 1} / ${total}`), h('span', { class: 'st-tag' }, tag), h('span', { class: 'st-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(index + 1) }, h('i', { style: { width: `${pct(index, total)}%` } }))),
-        h('p', { class: 'st-stem', id: 'st-stem' }, view.stem), h('div', { class: 'st-opts', role: 'group' }, ...view.options.map(optBtn), dk),
+      side: [h('div', { class: 'st-qhead' }, h('b', { class: 'st-qno' }, `${index + 1} / ${total}`), h('span', { class: 'st-tag' }, tag), h('span', { class: 'st-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(index + 1) }, h('i', { style: { width: `${pct(index, total)}%` } })))],
+      body: [h('p', { class: 'st-stem', id: 'st-stem' }, ...nb(view.stem)), h('div', { class: 'st-opts', role: 'group' }, ...view.options.map(optBtn), dk),
         onStop && index < 3 ? h('p', { class: 'st-note st-stopnote' }, TEST_TEXT.stopNote) : null],
-      actions: [stopBtn, { label: index + 1 < total ? 'つぎへ ▶' : '終わり ▶', primary: true, id: 'st-next', disabled: true, onClick: () => { if (chosen !== undefined) onNext(chosen); } }].filter(Boolean),
+      actions: [stopBtn, { label: index + 1 < total ? '次へ ▶' : '終わり ▶', primary: true, id: 'st-next', disabled: true, onClick: () => { if (chosen !== undefined) onNext(chosen); } }].filter(Boolean),
     });
     this._onKeys((e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -376,7 +394,7 @@ export class StudyScreens {
       return h('li', { class: `t${g}${g === now ? ' now' : ''}${before !== null && g === before ? ' was' : ''}${g === GRADE_BEST ? ' best' : ''}`, dataset: { grade: String(g) } },
         h('div', { class: 'box' }, h('b', {}, `${g}級`), g === GRADE_BEST ? h('em', {}, T.pyramidTop) : null), h('div', { class: 'tags' }, ...tags));
     });
-    return h('section', { class: 'st-pyr', 'aria-label': T.pyramidHead }, h('h3', { class: 'st-h3' }, T.pyramidHead), h('ol', { class: 'st-pyr-tiers' }, ...rows), h('p', { class: 'st-note' }, T.pyramidCaption));
+    return h('section', { class: 'st-pyr', 'aria-label': T.pyramidHead }, h('h3', { class: 'st-h3' }, T.pyramidHead), h('ol', { class: 'st-pyr-tiers' }, ...rows), h('p', { class: 'st-note' }, ...nb(T.pyramidCaption)));
   }
 
   // ---------------------------------------------------------------- テストのあとの、結果の画面（点・級・分野ごと・答え合わせ）
@@ -397,18 +415,19 @@ export class StudyScreens {
     const pyr = grade ? this.pyramid({ now: grade, before: compare ? compare.grade : null }) : null;
     const cmp = compare ? h('div', { class: 'st-cmp' }, cmpLine(TEST_RESULT.compareHead, `${compare.correct}${TEST_RESULT.scoreUnit} → ${score.correct}${TEST_RESULT.scoreUnit}`, deltaOf(compare.correct, score.correct), score.correct - compare.correct > 0),
       cmpLine('コード力', `${levelName(compare.grade)} → ${levelName(grade)}`)) : null;
-    const stopNote = stopped === 'rule' ? h('p', { class: 'st-note' }, TEST_RESULT.stopRule) : stopped === 'user' ? h('p', { class: 'st-note' }, TEST_RESULT.stopUser) : null;
+    const stopNote = stopped === 'rule' ? h('p', { class: 'st-note' }, ...nb(TEST_RESULT.stopRule)) : stopped === 'user' ? h('p', { class: 'st-note' }, ...nb(TEST_RESULT.stopUser)) : null;
     let review = null;
     if (reveal) {
       const miss = items.filter((it) => answers[it.id] && !answers[it.id].correct);
       review = h('section', { class: 'st-review' }, h('h3', { class: 'st-h3' }, TEST_RESULT.reviewTitle),
-        miss.length ? h('ol', { class: 'st-reviewlist' }, ...miss.map((it) => { const a = answers[it.id], yours = a.choice === null || a.choice === undefined ? '分からない' : it.options[a.choice]; return h('li', {}, h('b', {}, it.stem),
-          h('p', {}, h('span', {}, `${TEST_RESULT.yours}: `), yours), h('p', { class: 'ok' }, h('span', {}, `${TEST_RESULT.answer}: `), it.options[it.answer]), it.why ? h('p', { class: 'st-note' }, `${TEST_RESULT.point}: ${it.why}`) : null); }))
-          : h('p', { class: 'st-note' }, TEST_RESULT.reviewNone));
+        miss.length ? h('ol', { class: 'st-reviewlist' }, ...miss.map((it) => { const a = answers[it.id], yours = a.choice === null || a.choice === undefined ? '分からない' : it.options[a.choice]; return h('li', {}, h('b', {}, ...nb(it.stem)),
+          h('p', {}, h('span', {}, `${TEST_RESULT.yours}: `), yours), h('p', { class: 'ok' }, h('span', {}, `${TEST_RESULT.answer}: `), it.options[it.answer]), it.why ? h('p', { class: 'st-note' }, ...nb(`${TEST_RESULT.point}: ${it.why}`)) : null); }))
+          : h('p', { class: 'st-note' }, ...nb(TEST_RESULT.reviewNone)));
     }
     return this.frame({
-      wide: true, cls: 'testresult',
-      body: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, T.lead), big, pyr, cmp, h('h3', { class: 'st-h3' }, TEST_RESULT.mapTitle), table, legend, stopNote, T.note ? h('p', { class: 'st-note' }, T.note) : null, review],
+      cls: 'report testresult',
+      side: [h('h2', { class: 'st-h' }, T.title), T.tag ? h('p', { class: 'st-tag' }, T.tag) : null, h('p', { class: 'st-p' }, ...nb(T.lead)), big, cmp],
+      body: [pyr, h('h3', { class: 'st-h3' }, TEST_RESULT.mapTitle), table, legend, stopNote, T.note ? h('p', { class: 'st-note' }, ...nb(T.note)) : null, review],
       actions: [{ label: TEST_RESULT.next, primary: true, id: 'st-next', onClick: () => onNext() }],
     });
   }
@@ -427,8 +446,9 @@ export class StudyScreens {
     const cmp = before ? h('div', { class: 'st-cmp' }, cmpLine(`${PRAC_RESULT.big}（${PRAC_RESULT.before} → ${PRAC_RESULT.now}）`, `${bf} → ${fit}`, deltaOf(bf, fit), fit - bf > 0),
       hasNat && typeof before.natural === 'number' ? cmpLine(`${PRAC_RESULT.linkBig}（${PRAC_RESULT.before} → ${PRAC_RESULT.now}）`, `${before.natural} → ${rec.natural}`, deltaOf(before.natural, rec.natural), rec.natural - before.natural > 0) : null) : null;
     return this.frame({
-      wide: true, cls: 'pracresult',
-      body: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, T.lead), big, cmp, strip, legend, ...paras(PRAC_RESULT.help, 'st-note'), hasNat ? h('p', { class: 'st-note' }, PRAC_RESULT.helpLink) : null, T.note ? h('p', { class: 'st-note' }, T.note) : null],
+      cls: 'report pracresult',
+      side: [h('h2', { class: 'st-h' }, T.title), T.tag ? h('p', { class: 'st-tag' }, T.tag) : null, h('p', { class: 'st-p' }, ...nb(T.lead)), big, cmp],
+      body: [strip, legend, ...paras(PRAC_RESULT.help, 'st-note'), hasNat ? h('p', { class: 'st-note' }, ...nb(PRAC_RESULT.helpLink)) : null, T.note ? h('p', { class: 'st-note' }, ...nb(T.note)) : null],
       actions: [{ label: PRAC_RESULT.next, primary: true, id: 'st-next', onClick: () => onNext() }],
     });
   }
@@ -441,11 +461,12 @@ export class StudyScreens {
     const big = h('div', { class: 'st-scores one' }, h('div', { class: 'st-score post' }, h('small', {}, BUILD_RESULT.big), h('b', {}, String(rec.score)), h('span', {}, BUILD_RESULT.unit)));
     const cmp = before ? h('div', { class: 'st-cmp' }, cmpLine(`${BUILD_RESULT.big}（${BUILD_RESULT.before} → ${BUILD_RESULT.now}）`, `${before.score}${BUILD_RESULT.unit} → ${rec.score}${BUILD_RESULT.unit}`, deltaOf(before.score, rec.score), rec.score - before.score > 0)) : null;
     const techs = (rec.techs || []);
-    const tech = h('section', { class: 'st-techs' }, h('h3', { class: 'st-h3' }, BUILD_RESULT.techsHead), techs.length ? h('div', { class: 'st-tchips' }, ...techs.map((n) => h('span', { class: 'tc' }, n))) : h('p', { class: 'st-note' }, BUILD_RESULT.techsNone));
+    const tech = h('section', { class: 'st-techs' }, h('h3', { class: 'st-h3' }, BUILD_RESULT.techsHead), techs.length ? h('div', { class: 'st-tchips' }, ...techs.map((n) => h('span', { class: 'tc' }, n))) : h('p', { class: 'st-note' }, ...nb(BUILD_RESULT.techsNone)));
     return this.frame({
-      wide: true, cls: 'buildresult',
-      body: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, T.lead), big, cmp, tech, h('h3', { class: 'st-h3' }, BUILD_RESULT.mine), chips(rec.board), h('p', { class: 'st-note' }, BUILD_RESULT.help),
-        T.note ? h('p', { class: 'st-note' }, T.note) : null],
+      cls: 'report buildresult',
+      side: [h('h2', { class: 'st-h' }, T.title), T.tag ? h('p', { class: 'st-tag' }, T.tag) : null, h('p', { class: 'st-p' }, ...nb(T.lead)), big, cmp],
+      body: [h('h3', { class: 'st-h3' }, BUILD_RESULT.mine), chips(rec.board), tech, h('p', { class: 'st-note' }, ...nb(BUILD_RESULT.help)),
+        T.note ? h('p', { class: 'st-note' }, ...nb(T.note)) : null],
       actions: [{ label: BUILD_RESULT.next, primary: true, id: 'st-next', onClick: () => onNext() }],
     });
   }
@@ -454,8 +475,8 @@ export class StudyScreens {
   itemsPage({ bank, onBack }) {
     const tplOf = (form, tpls) => tpls.map((t) => bank.items.find((i) => i.tpl === t && i.form === form)).filter(Boolean);
     const groups = [['A', 'A 形（事前・事後のどちらか。順番は参加者番号で入れかえ。やさしい → 難しい）', tplOf('A', bank.ladder)], ['B', 'B 形（A 形のもう一方）', tplOf('B', bank.ladder)], ['C', 'C 形（学習の途中の短いテスト）', tplOf('C', bank.mid)]];
-    const body = [h('h2', { class: 'st-h' }, '問題の一覧（正解つき）', h('small', {}, `開発用・参加者には出ません ／ 問題集 ${bank.version}`)),
-      h('p', { class: 'st-note' }, '◎ が正解です。画面では選択肢の順番が人ごとに入れかわります。A 形と B 形は、同じ単元・同じレベルで、問題も答えも別です。続けて4問正解できなかったら、そこで終わりです（A 形・B 形）。'),
+    const side = [h('h2', { class: 'st-h' }, '問題の一覧（正解つき）', h('small', {}, `開発用・参加者には出ません ／ 問題集 ${bank.version}`))];
+    const body = [h('p', { class: 'st-note' }, '◎ が正解です。画面では選択肢の順番が人ごとに入れかわります。A 形と B 形は、同じ単元・同じレベルで、問題も答えも別です。続けて4問正解できなかったら、そこで終わりです（A 形・B 形）。'),
       h('p', { class: 'st-note' }, ...bank.levels.map((L) => h('span', { class: 'st-lvtag' }, `Lv.${L.no} ${L.name}`)))];
     for (const [, label, list] of groups) {
       body.push(h('h3', { class: 'st-h3' }, label));
@@ -463,7 +484,7 @@ export class StudyScreens {
         h('span', { class: 'meta' }, `Lv.${i.lv} ／ ${i.ch} ／ ${i.topic}`), h('b', {}, i.stem),
         h('ul', {}, ...i.options.map((o, k) => h('li', { class: k === i.answer ? 'ans' : '' }, `${k === i.answer ? '◎' : '・'} ${o}`))), i.why ? h('p', { class: 'st-note' }, `理由: ${i.why}`) : null))));
     }
-    return this.frame({ wide: true, cls: 'items', body, actions: [{ label: '◀ 戻る', primary: true, id: 'st-items-back', onClick: onBack }] });
+    return this.frame({ cls: 'items', side, body, actions: [{ label: '◀ 戻る', primary: true, id: 'st-items-back', onClick: onBack }] });
   }
 
   // ---------------------------------------------------------------- 結果（成長カード）
@@ -471,12 +492,12 @@ export class StudyScreens {
     const T = RESULT_TEXT;
     const have = s.pre.answered > 0 && s.post.answered > 0;
     const diff = s.diff;
-    const gainText = !have ? '' : diff > 0 ? '問 増えました' : diff === 0 ? '同じでした' : '問 減りました（学ぶ前とは別の問題なので、難しさが違うこともあります）';
+    const gainText = !have ? '' : diff > 0 ? '増えました' : diff === 0 ? '同じでした' : '減りました（学ぶ前とは別の問題なので、難しさが違うこともあります）';
     const scores = h('div', { class: 'st-scores' },
       h('div', { class: 'st-score' }, h('small', {}, '学ぶ前'), h('b', {}, String(s.pre.correct)), h('span', {}, `/ ${s.pre.total}問`)),
       h('div', { class: 'st-arrow', 'aria-hidden': 'true' }, '→'),
       h('div', { class: 'st-score post' }, h('small', {}, '学んだ後'), h('b', {}, String(s.post.correct)), h('span', {}, `/ ${s.post.total}問`)));
-    const gain = have ? h('div', { class: `st-gain${diff > 0 ? ' up' : ''}` }, h('b', {}, diff > 0 ? `+${diff}` : diff === 0 ? '±0' : String(diff).replace('-', '−')), h('span', {}, gainText)) : null;
+    const gain = have ? h('div', { class: `st-gain${diff > 0 ? ' up' : ''}` }, h('b', {}, diff > 0 ? `+${diff}` : diff === 0 ? '±0' : String(diff).replace('-', '−'), h('small', {}, '問')), h('span', {}, gainText)) : null;
     const level = have && !s.level.post ? h('div', { class: 'st-level' }, h('small', {}, 'コード力'), h('b', {}, levelName(s.level.pre)), h('i', {}, '→'), h('b', { class: 'post' }, levelName(s.level.post))) : null;          // 級のピラミッドが出るときは、重ねて出さない
     const pyr = have && s.level.post ? this.pyramid({ now: s.level.post, before: s.level.pre }) : null;
     // 成長の曲線（学ぶ前 → 途中 → 学んだあと。% で）
@@ -497,17 +518,20 @@ export class StudyScreens {
     const nat = pf && qf && pf.natural !== null && qf.natural !== null ? h('div', { class: 'st-row' }, h('b', {}, 'つながりが自然な場所'), h('span', {}, `${pf.natural}か所 → ${qf.natural}か所`)) : null;
     const sf = s.self.pre && s.self.post ? h('div', { class: 'st-row' }, h('b', {}, '自信（コード進行を並べる）'), h('span', {}, `${s.self.pre.S1} → ${s.self.post.S1}（7段階）`)) : null;
     const cp = s.compose ? h('div', { class: 'st-row' }, h('b', {}, '自由に作った進行の最高得点'), h('span', {}, `${s.compose.peak}点（技 ${s.compose.tricks}種類）`)) : null;
-    const tm = h('div', { class: 'st-row' }, h('b', {}, '学習にかかった時間'), h('span', {}, `音楽理論の基礎 ${Math.round(s.minutes.theory)}分 ／ チュートリアル ${Math.round(s.minutes.tutorial)}分 ／ 自由に作る ${Math.round(s.minutes.compose)}分`));
-    const obs = mode === 'pilot' ? h('details', { class: 'st-obs' }, h('summary', {}, '観察する人向けの情報（パイロットだけ）'),
+    const tm = h('div', { class: 'st-row' }, h('b', {}, '学習にかかった時間'), h('span', {}, ...[`音楽理論の基礎 ${Math.round(s.minutes.theory)}分`, `チュートリアル ${Math.round(s.minutes.tutorial)}分`, `自由に作る ${Math.round(s.minutes.compose)}分`].flatMap((x, i) => (i ? [' ／ ', h('span', { class: 'nb' }, x)] : [h('span', { class: 'nb' }, x)]))));
+    const obs = mode === 'pilot' ? h('details', { class: 'st-obs' }, h('summary', {}, '観察する人向けの情報'),
       h('p', {}, `形: ${s.forms.pre} → ${s.forms.post} ／ メロディ: ${s.melodies.pre} → ${s.melodies.post} ／ 問題集 ${s.bank}`),
       h('p', {}, `出した問題: 事前 ${s.tests.pre ? s.tests.pre.reached : '—'}問・事後 ${s.tests.post ? s.tests.post.reached : '—'}問 ／ 途中のテスト ${s.mid.correct}/${s.mid.total} ／ 音楽的訓練の点 ${s.mt === null ? '—' : s.mt}（7〜49）／ 区分 ${s.group ? GROUP_NAMES[s.group] : '決まっていません'}`),
       h('p', {}, `ゲイン ${s.gain === null ? '—' : Math.round(s.gain * 100) / 100} ／ 全体 ${Math.round(s.minutes.total)}分 ／ 級の基準は仮のものです`)) : null;
     const status = h('p', { class: 'st-note st-send', id: 'st-send', role: 'status' }, T.sending);
     const lead = mode === 'pilot' ? T.freeLeadPilot : T.freeLead;
     const f = this.frame({
-      wide: true, cls: 'result',
-      body: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, T.lead), scores, gain, level, pyr, h('div', { class: 'st-plot' }, curve, h('p', { class: 'st-note' }, T.noteMid)), levels, build, prac, nat, (prac || build) ? h('p', { class: 'st-note' }, `${T.noteBuild}${T.notePrac}`) : null, sf, cp, tm, obs, status,
-        free ? h('p', { class: 'st-p st-freelead' }, lead) : null],
+      cls: 'report result',
+      side: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, ...nb(T.lead)), scores, gain, level],
+      body: [pyr, h('section', { class: 'st-plot' }, h('h3', { class: 'st-h3' }, T.plotHead), curve, h('p', { class: 'st-note' }, ...nb(T.noteMid))),
+        h('section', {}, h('h3', { class: 'st-h3' }, T.levelsHead), levels),
+        h('section', { class: 'st-rows' }, h('h3', { class: 'st-h3' }, T.othersHead), build, prac, nat, sf, cp, tm, (prac || build) ? h('p', { class: 'st-note' }, ...nb(`${T.noteBuild}${T.notePrac}`)) : null), obs, status,
+        free ? h('p', { class: 'st-p st-freelead' }, ...nb(lead)) : null],
       actions: [{ label: T.endBtn, quiet: true, id: 'st-end', onClick: () => onEnd() }, free ? { label: T.freeBtn, primary: true, id: 'st-free', onClick: () => onFree() } : null].filter(Boolean),
     });
     return { ...f, status };
@@ -516,7 +540,7 @@ export class StudyScreens {
   setSendStatus(kind) {
     const el = this.root.querySelector('#st-send');
     if (!el) return;
-    el.textContent = kind === 'sent' ? RESULT_TEXT.sent : kind === 'unsent' ? RESULT_TEXT.unsent : kind === 'file' ? RESULT_TEXT.file : RESULT_TEXT.sending;
+    el.replaceChildren(...nb(kind === 'sent' ? RESULT_TEXT.sent : kind === 'unsent' ? RESULT_TEXT.unsent : kind === 'file' ? RESULT_TEXT.file : RESULT_TEXT.sending));
     el.dataset.state = kind;
   }
 }

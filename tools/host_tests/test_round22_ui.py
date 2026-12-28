@@ -232,7 +232,11 @@ def scenario_stamp(ch, port):
             ch.tap(x, y); time.sleep(0.3)
             armed = ch.eval("__app.input.armed")
             ch.tap(r2[0], r2[1]); time.sleep(0.5)
-            check("③ 駒を選んでいる間は、札の上をタップしても、技の説明は開かない（札が、置こうとしたタップを横取りしない）", [armed, ch.eval("__app.state"), ch.eval("document.body.classList.contains('placing')")], [cid(ch, "Ⅳ"), "play", False])
+            check("③ 駒を選んでいる間は、札の上をタップしても、技の説明は開かない（札が、置こうとしたタップを横取りしない）", [armed, ch.eval("__app.state"), ch.eval("__app.input.armed")], [cid(ch, "Ⅳ"), "play", cid(ch, "Ⅳ")])
+            # 2026-12-28: スマホの札は、得点の欄の右に出る。盤の上（駒の板・人型）には、かからない
+            over = jeval(ch, "(() => { const s = document.querySelector('#stamp-layer .stamp'); if (!s) return 0; const b = s.getBoundingClientRect(), r = __app.scorefx._boardRect(); return Math.max(0, Math.min(b.right, r.r) - Math.max(b.left, r.l)) * Math.max(0, Math.min(b.bottom, r.b) - Math.max(b.top, r.t)); })()")
+            check("③ 技の札は、盤の上にかからない", round(over), 0)
+            ch.eval("__app.input.cancel()"); time.sleep(0.6)
             ch.eval("__app.game.place(5, %d)" % cid(ch, "Ⅴ7")); time.sleep(0.15)
             ch.eval("__app.game.place(6, %d)" % cid(ch, "Ⅰ")); time.sleep(0.8)
             r3 = jeval(ch, "(() => { const s = document.querySelector('#stamp-layer .stamp'); if (!s) return null; const b = s.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()")
