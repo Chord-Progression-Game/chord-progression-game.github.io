@@ -435,7 +435,7 @@ def part_resume(w):
 
 
 def part_doors(w):
-    """段階の始まりの扉（いま何の時間か。2.4秒で消える）"""
+    """段階の始まりの扉（いま何の時間か。約3秒で消える）"""
     w.open(BASE.replace("&opener=0", "") % "T8002"); w.ch.eval("__app.begin(true).then(() => true)"); w.until("__app.state === 'study'", 60)
     for p in ("bg", "pre_ops", "pre_prac", "pre_test", "learn_theory", "mid", "pre_build", "learn_tutorial", "free_compose", "selfpost", "post_prac", "post_test", "post_build", "post_survey"):
         w.jump(p); w.shot("door_%s" % p, 0.5)

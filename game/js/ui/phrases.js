@@ -3,10 +3,14 @@
 //   文字の間に、幅のない文字を入れる: U+200B = ここで折ってよい / U+FEFF = ここでは折らない / 空白 → U+00A0 = この空白では折らない。
 //   css は html.phrases（word-break: keep-all）で、目印のある所と空白でだけ折れるようにする。目印の幅・高さは 0（Safari のエンジンで確認）。
 //   画面の文字を読み取る所は plainText() で目印を外す。高さを測る所は、その前に settleText() を呼ぶ（目印を入れるのは、画面に出る直前にまとめて行うため）
-//   ?phrases=1 = Chrome でも使う（テスト用）/ ?phrases=0 = 使わない
+//   Safari 27.0〜27.2（2026年の秋〜冬の iPhone）は、keep-all のとき「記号（括弧・、。・・！？: . など）の直後なら、どこでも折ってよい」と扱う（Apple の不具合。27.3 で取り消し）。
+//     目印では止められないので、折らない記号の直後で、文字の部品（Text）を 2つに分ける（部品の最後の文字の後ろは、折る所に数えられない。要素は足さないので、見た目・並びは変わらない）。2026-12-29 のご指摘「（／上の C から」
+//   ?phrases=1 = Chrome でも使う（テスト用）/ ?phrases=0 = 使わない / ?phrases=27 = 上の不具合のまね（テスト用。古い Safari のエンジンで、27.0〜27.2 の折れ方を確かめる）
 const CUT = '\u200b', GLUE = '\ufeff', HARD = '\u00a0';
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'CANVAS', 'SVG', 'IFRAME', 'VIDEO', 'AUDIO', 'NOSCRIPT']);
 const JA = /[\u3040-\u30ff\u4e00-\u9fff→]/;
+export const MARK = /[\p{Ps}\p{Pe}\p{Pi}\p{Pf}\p{Po}]/u;                                                                                             // 27.0〜27.2 が「直後で折ってよい」とする記号
+const target = (s) => JA.test(s) || (MARK.test(s) && /[^\u0000-\u00ff]/.test(s));                                                            // 「Ⅴ7（G7）」のように、かな・漢字のない文も、記号があれば見る
 
 // ---------------------------------------------------------------- 区切りの決まり（文字だけで決まる。画面に触らない）
 const NO_HEAD = '、。，．,.）」』】］)]・：；:;？！?!…‥ー〜～％%ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ々ゝゞ＝=＋+／/→♯♭';          // 行の頭に置かない
@@ -16,7 +20,7 @@ const WITH_PREV = /^(?:いう|いった|いい|して|した|する|なる|な�
 const AFTER_TE = /^(?:お[いきくけこ]|み[るてたよまれ]|しま[ういっえ]|くだ[さ]|くれ|もら[ういえっ]|ほし[いくか]|い[くけきっるたな]|いま[すしせ]|く[る]|き[たてま])/;          // 「〜て」「〜で」のすぐ後: 「控えて｜おいて」「覚えて｜ください」「並べて｜みよう」
 const WITH_NEXT = /(?:^|[^ぁ-ん])(?:この|その|あの|どの|もう|よく|まだ|また|すぐ|こう|そう|ほぼ|ごく|でも|とても|もっと|少し|一番|同じ|次の|今の|前の|後の|別の|上の|下の|右の|左の|大きな|小さな|約)$/;
 // 途中で折らない言葉（区切りの計算が、まちがえるもの・短くてまとめたいもの）
-const WORDS = /明るい|明るく|明るさ|ぐいぐい|ぐいっと|のぼ[らりるれろっ]|くだ[らりるれろっ]|しくみ|すばや[いく]|ひとつずつ|[0-9０-９]つずつ|半音ずつ|わがまま|ぐるぐる|ほの暗[いく]|間違[いえっわ]|完全音程|長音程|短音程|一部分|部分|となり同士|となりどうし|ひとまとまり|ひとつながり|ひと息|ひとこと|おしゃれ|もう一度|もう1つ|そのもの|みんな|つながり|つながっ|まとまり|はぐらか[さしすせそ]|気持ち|盛り上が|聴き比べ|聴きくらべ|くり返[しすさ]|もど[らりるれろっ]|拍の頭|並べ替え|始まり|終わり|浮遊感|安定感|緊張感|全音|半音|和音|音名|音程|度数|主音|根音|長調|短調|鍵盤|黒鍵|白鍵|駒|丸の内サディスティック|というわけ|の代わり|文の中/g;
+const WORDS = /のような|のように|初めての人|次の人|前の人|別の人|明るい|明るく|明るさ|ぐいぐい|ぐいっと|のぼ[らりるれろっ]|くだ[らりるれろっ]|しくみ|すばや[いく]|ひとつずつ|[0-9０-９]つずつ|半音ずつ|わがまま|ぐるぐる|ほの暗[いく]|間違[いえっわ]|完全音程|長音程|短音程|一部分|部分|となり同士|となりどうし|ひとまとまり|ひとつながり|ひと息|ひとこと|おしゃれ|もう一度|もう1つ|そのもの|みんな|つながり|つながっ|まとまり|はぐらか[さしすせそ]|気持ち|盛り上が|聴き比べ|聴きくらべ|くり返[しすさ]|もど[らりるれろっ]|拍の頭|並べ替え|始まり|終わり|浮遊感|安定感|緊張感|全音|半音|和音|音名|音程|度数|主音|根音|長調|短調|鍵盤|黒鍵|白鍵|駒|丸の内サディスティック|というわけ|の代わり|文の中/g;
 const CHORD = '[♭♯]?(?:[Ⅰ-Ⅶ]|[A-G])[♯♭]?(?:sus47?|dim7?|aug7?|M7|m7-5|m7|m6|m|7|6|9)?';
 const NOWRAP = [                                                                                                                              // 途中で折らない並び（空白も）
   new RegExp(`${CHORD}(?: → ${CHORD})+(?![A-Za-z0-9♯♭])`, 'g'),                                                                             // Ⅱm7 → Ⅴ7 → ⅠM7（長いものは、下の solid で外す）
@@ -127,7 +131,7 @@ export function phrasePlan(text, boundaries) {
 }
 
 // ---------------------------------------------------------------- 画面に入れる
-let parser = null, watcher = null;
+let parser = null, watcher = null, mimic27 = false;
 const memo = new Map();                 // 文 → phrasePlan の結果
 const shown = new WeakMap();            // 文字の部品（Text）→ { raw: もとの文字, out: 目印つきの文字 }
 const own = new WeakSet();              // 自分で足した、目印だけの部品
@@ -135,7 +139,7 @@ const own = new WeakSet();              // 自分で足した、目印だけの�
 export function needsPhrases(search = location.search) {
   const q = new URLSearchParams(search).get('phrases');
   if (q === '0') return false;
-  if (q === '1') return true;
+  if (q === '1' || q === '27') return true;
   return !(window.CSS && CSS.supports && CSS.supports('word-break', 'auto-phrase'));
 }
 export const strip = (s) => String(s == null ? '' : s).replace(/[\u200b\ufeff]/g, '').replace(/\u00a0/g, ' ');
@@ -144,7 +148,7 @@ export const plainText = (el) => strip(el && el.textContent);
 const rawOf = (node) => { const s = shown.get(node); return s && s.out === node.data ? s.raw : node.data.replace(/[\u200b\ufeff]/g, ''); };
 function planOf(text) {
   let p = memo.get(text);
-  if (!p) { if (memo.size > 3000) memo.clear(); p = phrasePlan(text, parser.parseBoundaries(text)); memo.set(text, p); }
+  if (!p) { if (memo.size > 3000) memo.clear(); p = JA.test(text) ? phrasePlan(text, parser.parseBoundaries(text)) : { cut: new Uint8Array(text.length + 1), hard: new Uint8Array(text.length) }; memo.set(text, p); }
   return p;
 }
 const styleOf = (el) => getComputedStyle(el);
@@ -173,30 +177,37 @@ const glueAt = (text, g) => g > 0 && g < text.length && !/[\s（「『【［]/.t
 const nowrapOf = (node) => /nowrap/.test(styleOf(node.parentElement).whiteSpace);
 function planRun(nodes, jobs) {
   const raws = nodes.map(rawOf), text = raws.join('');
-  if (text.length < 2 || !JA.test(text)) { nodes.forEach((n, i) => { if (n.data !== raws[i]) jobs.push([n, raws[i], raws[i]]); }); return; }
+  if (text.length < 2 || !target(text)) { nodes.forEach((n, i) => { if (n.data !== raws[i]) jobs.push([n, [[raws[i], raws[i]]]]); }); return; }
   const { cut, hard } = planOf(text), solid = nodes.map(nowrapOf);
   let at = 0;
   nodes.forEach((node, k) => {
-    const raw = raws[k]; let out = '';
+    const raw = raws[k], parts = []; let out = '', from = 0;
     for (let i = 0; i < raw.length; i++) {
       const g = at + i;
+      if (i > 0 && !solid[k] && !cut[g] && MARK.test(raw[i - 1])) { parts.push([raw.slice(from, i), out]); out = ''; from = i; }                     // 記号の直後で折らない所: 文字の部品を、ここで分ける
       if (i > 0 || (k > 0 && !solid[k])) {                                                                                                       // 部品のさかい目の目印は、折ってよいほうの部品に入れる
         if (cut[g]) out += solid[k] ? '' : CUT;
         else if (!solid[k] && glueAt(text, g)) out += GLUE;
-      }
+      } else if (k > 0 && !solid[k - 1] && !cut[g] && MARK.test(text[g - 1]) && glueAt(text, g)) out += GLUE;                                     // 「CDE・」と、折らない部品「ハニホ の」のさかい目: 記号のすぐ後ろに目印を足すと、記号が部品の最後の文字でなくなる（27.0〜27.2 で折れる）ので、後ろの部品の頭に入れる
       out += raw[i] === ' ' && hard[g] ? HARD : raw[i];
     }
     const endAt = at + raw.length, nextSolid = k + 1 < nodes.length && solid[k + 1];
-    if (nextSolid && !solid[k]) out += cut[endAt] ? CUT : glueAt(text, endAt) ? GLUE : '';                                                       // すぐ後ろが、折らない部品（用語など）のとき: 「（＝」と「完全5度」のさかい目
-    if (nextSolid && solid[k] && cut[endAt]) jobs.push([node, raw, out, nodes[k + 1]]); else jobs.push([node, raw, out]);
+    if (nextSolid && !solid[k]) out += cut[endAt] ? CUT : glueAt(text, endAt) && !MARK.test(raw[raw.length - 1]) ? GLUE : '';                                                       // すぐ後ろが、折らない部品（用語など）のとき: 「（＝」と「完全5度」のさかい目
+    parts.push([raw.slice(from), out]);
+    if (nextSolid && solid[k] && cut[endAt]) jobs.push([node, parts, nodes[k + 1]]); else jobs.push([node, parts]);
     at = endAt;
   });
 }
 
+const mimic = (out) => (mimic27 ? out.replace(new RegExp(`(${MARK.source})(?=[^])`, 'gu'), `$1${CUT}`) : out);
 function put(jobs) {
-  for (const [node, raw, out, between] of jobs) {
-    if (node.data !== out) node.data = out;
-    shown.set(node, { raw, out });
+  for (const [node, parts, between] of jobs) {
+    let at = node;
+    parts.forEach(([raw, plain], i) => {
+      const out = mimic(plain);
+      if (i > 0) { const t = document.createTextNode(out); at.after(t); at = t; } else if (node.data !== out) node.data = out;
+      shown.set(at, { raw, out });
+    });
     if (between) {                                                                                                                                // 折らない部品どうしのさかい目: 間に、目印だけの部品を置く
       let a = node; while (a.parentNode && !a.parentNode.contains(between)) a = a.parentNode;
       const nx = a.nextSibling;
@@ -208,14 +219,14 @@ function put(jobs) {
 function work(targets) {                 // targets: 変わった要素の集合
   const done = new Set(), jobs = [];
   const deep = (el) => {
-    if (done.has(el) || SKIP.has(el.tagName.toUpperCase()) || !JA.test(el.textContent)) return;
+    if (done.has(el) || SKIP.has(el.tagName.toUpperCase()) || !target(el.textContent)) return;
     done.add(el);
     const blocks = [];
     for (const run of runsOf(el, blocks)) planRun(run, jobs);
     for (const b of blocks) deep(b);
   };
   for (const el of targets) {
-    if (!el || !el.isConnected || !JA.test(el.textContent)) continue;
+    if (!el || !el.isConnected || !target(el.textContent)) continue;
     const b = blockOf(el);
     if (!b) continue;
     if (b === el) deep(el);
@@ -237,10 +248,14 @@ function onRecords(list) {
 // いま変わった分に、すぐ目印を入れる（この後、すぐに大きさを測るとき）
 export function settleText() { if (watcher) { const r = watcher.takeRecords(); if (r.length) onRecords(r); } }
 
+async function loadParser() { if (!parser) { const { Parser, model } = await import('../../vendor/budoux/budoux-ja.js'); parser = new Parser(model); } }
+// テスト用: el の中だけに目印を入れる（見張りは始めない。game/test/text.test.js）
+export async function applyPhrases(el) { await loadParser(); work(new Set([el])); }
+
 export async function startPhrases() {
   if (watcher || !needsPhrases()) return false;
-  const { Parser, model } = await import('../../vendor/budoux/budoux-ja.js');
-  parser = new Parser(model);
+  await loadParser();
+  mimic27 = new URLSearchParams(location.search).get('phrases') === '27';
   const root = document.documentElement;
   root.classList.add('phrases');
   if (window.CSS && CSS.supports && CSS.supports('word-break', 'auto-phrase')) root.classList.add('phrases-test');          // Chrome で試すとき: 文節で折る css を止める

@@ -3,7 +3,7 @@
    ・色は、黄 = 次に押すもの・選んだもの / 緑・赤 = 正解・間違い だけ
    ・パソコン = 2段（左: 題と説明 / 右: 図・質問・問題・結果）。題と下のボタンは、どのページでも同じ場所。スマホ = 1段
    ・押すところは、指で押せる大きさ（2.7rem 以上）。下のボタンは、いつも見える
-   ・テストのあいだは白い紙・そのほか（学習・練習・質問）は黒い画面（2026-12-29。いまテストなのか学習なのかが、読まなくても分かるように）。色の変数を、下の2つの組で入れかえるだけ。
+   ・テストのあいだは白い紙・そのほか（学習・練習・アンケート）は黒い画面（2026-12-29。いまテストなのか学習なのかが、読まなくても分かるように）。色の変数を、下の2つの組で入れかえるだけ。
      新しい部品には、色を直接書かず、変数（--text・--dim・--key・--band・--warn・--mix・--ng・--hot）を使う */
 
 #study { position: absolute; inset: 0; z-index: 30; background: var(--bg); height: 100vh; height: 100dvh; --page: 70rem; --side: 21rem; --colgap: 3.4rem; }
@@ -33,20 +33,23 @@ body[data-study-kind="test"] :is(#topbar, #melody-roll) {
 .st-lead { margin: 0; font-size: 1.14rem; font-weight: 800; line-height: 1.7; }
 
 /* ---------- 扉: 段階の始まりに、画面いっぱいに出す ---------- */
-/* .st-opener は透明の板で、画面いっぱいの押しを受ける。中の .st-door（色のついた扉）は、clip-path で開け閉めする。
-   1つにすると、切り取られている所（開く途中の右側）は当たりがなくなって、「次へ」を続けて2回押した指が、後ろのページの「始める」に届いてしまう */
+/* .st-opener は透明の板で、画面いっぱいの押しを受ける（続けて2回押した指が、後ろのページの「始める」に届かないように）。中の .st-door（色のついた扉）は、フェードで出て、フェードで消える。
+   画面を替えるのは、出きった後（ui/studyscreens.js の opener。st-door-in の終わりで onCovered）。文字は、出るとき少し遅れて・消えるときは先に（前後の画面の文字と、重なって見えないように）*/
 .st-opener { position: fixed; inset: 0; z-index: 95; overflow: hidden; color: var(--text); cursor: pointer; }
-.st-door { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; background: var(--bg); padding: var(--sa-t, 0px) calc(8vw + var(--sa-r, 0px)) var(--sa-b, 0px) calc(8vw + var(--sa-l, 0px)); animation: st-door 0.3s cubic-bezier(0.3, 0.7, 0.2, 1) both; }
-.st-opener.out .st-door { animation: st-door-out 0.24s ease-in both; }
-@keyframes st-door { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes st-door-out { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
-.st-opener .in { width: 100%; max-width: 74rem; margin: 0 auto; }
+.st-door { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; background: var(--bg); padding: var(--sa-t, 0px) calc(8vw + var(--sa-r, 0px)) var(--sa-b, 0px) calc(8vw + var(--sa-l, 0px)); animation: st-door-in 0.28s ease-out both; }
+.st-opener .in { width: 100%; max-width: 74rem; margin: 0 auto; animation: st-text-in 0.26s ease-out 0.16s both; }
+.st-opener.now .st-door, .st-opener.now .in { animation: none; }
+.st-opener.out .st-door { animation: st-door-out 0.36s ease-in-out both; }
+.st-opener.out .in { animation: st-door-out 0.18s ease-in both; }
+@keyframes st-door-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes st-text-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes st-door-out { from { opacity: 1; } to { opacity: 0; } }
 .st-opener p { margin: 0; }
 .st-opener .big { font-size: min(13vw, 25vh, 11.5rem); font-size: min(13vw, 25svh, 11.5rem); font-weight: 900; line-height: 1.12; letter-spacing: -0.02em; white-space: nowrap; }
 .st-opener .big i { font-style: normal; font-size: 0.46em; font-weight: 800; letter-spacing: 0; font-variant-numeric: tabular-nums; margin-left: 0.3em; }
 .st-opener .ttl { margin-top: 0.5em; font-size: clamp(1.5rem, min(5.2vw, 7vh), 3.1rem); font-size: clamp(1.5rem, min(5.2vw, 7svh), 3.1rem); font-weight: 800; line-height: 1.35; }
 .st-opener .ln { margin-top: 0.55em; font-size: clamp(max(1.1rem, 16px), min(3.4vw, 5vh), 1.75rem); font-size: clamp(max(1.1rem, 16px), min(3.4vw, 5svh), 1.75rem); font-weight: 600; line-height: 1.65; }
-@media (prefers-reduced-motion: reduce) { .st-door, .st-opener.out .st-door { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .st-door, .st-opener .in, .st-opener.out .st-door, .st-opener.out .in { animation: none; } }
 
 /* ---------- 上: 題と進み具合 ---------- */
 .st-top { display: flex; align-items: center; gap: 0.35rem 1rem; flex-wrap: wrap; padding: calc(0.45rem + var(--sa-t, 0px)) 1.1rem 0.45rem; border-bottom: 1px solid var(--line); flex: none; }
@@ -129,11 +132,12 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
 
 /* ---------- 参加者番号・中断の仕方 ---------- */
 .st-pidbig { font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 4.6rem; font-weight: 800; letter-spacing: 0.01em; line-height: 1; }
-.st-kinds { display: grid; gap: 0.7rem; margin-top: 0.4rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }          /* 画面の色の見本: 白 = テスト / 黒 = 学習・練習・質問 */
-.st-kinds .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 30rem; }
-.st-kinds .row b { padding: 1rem 1.1rem; background: var(--bg); color: var(--text); font-size: 1.06rem; font-weight: 800; line-height: 1.5; box-shadow: inset 0 0 0 1px var(--line-2); }
+.st-kinds { display: grid; gap: 0.7rem; margin-top: 0.4rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }          /* 画面の色の見本: 白 = 知識・実技テスト / 黒 = 学習・練習・アンケートなど */
+.st-kinds .row { display: grid; max-width: 26rem; }                                    /* 1行ずつ。横に2つ並べると、スマホで3行に折れて、下が切れた */
+.st-kinds .row b { padding: 0.72rem 1.1rem; background: var(--bg); color: var(--text); font-size: 1.06rem; font-weight: 800; line-height: 1.5; box-shadow: inset 0 0 0 1px var(--line-2); }
+.st-kinds .row b i { display: inline-block; font-style: normal; white-space: nowrap; }
 .st-soundrow { display: flex; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; }
-.st-pausenote { margin-top: 0.4rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
+.st-pausenote { display: grid; gap: 0.5rem; margin-top: 0.4rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
 .st-steps3 { list-style: none; margin: 0.2rem 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem; }
 .st-steps3 li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.4rem 0.55rem; align-items: baseline; align-content: start; font-size: 1rem; line-height: 1.55; }
 .st-steps3 .ico { grid-column: 1 / -1; }
@@ -196,6 +200,7 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
 .st-score span { font-size: 1.05rem; color: var(--dim); }
 .st-score span.cap { margin-left: -0.2rem; font-size: max(0.88rem, 11.5px); }
 .st-score.post b { color: var(--hot, var(--accent)); }
+.st-scores.one:has(.prog) .st-score small { min-width: 10em; }                   /* 2つの軸（合った場所・コード進行の得点）の数字の頭をそろえる */
 .st-scores:not(.one) { gap: 0.4rem 1.4rem; }
 .st-arrow { font-size: 1.5rem; color: var(--dim); }
 @media (min-width: 901px) and (min-height: 521px) { .st-card.result .st-arrow { display: none; } }          /* パソコンは、2つの点を上下に並べる（矢印が行の右に余る）*/
@@ -435,6 +440,7 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
   .st-wrap.is-quiz .st-btn.quiet { flex: 0 1 auto; max-width: 11rem; padding: 0.3rem 0.8rem; font-size: 0.92rem; }
   .st-wrap.is-quiz .st-btn.primary { flex: 1 1 0; min-width: 6rem; }
   #clear-bar .wd { display: none; }          /* 「この時間を終わる ▶」→「終わる ▶」（左の「全部消す」に重なる）*/
+  #clear-bar .wt { display: block; font-size: 0.74rem; line-height: 1.3; }          /* 「残り3分から／終われます」は2行に */
 }
 @media (max-width: 640px), (max-height: 520px) and (orientation: landscape) {          /* 7つの名前は1行に入らないので、線を並べて、いまの所だけ名前を出す */
   .st-steps { gap: 0 4px; align-items: center; }

@@ -200,6 +200,7 @@ def summarize(p, threshold=7, min_minutes=15):
     bscore = lambda k: build[k]["score"] if k in build else None  # noqa: E731
     bkinds = lambda k: build[k].get("kinds") if k in build else None  # noqa: E731   # 見つけた技の種類の数（2026-12-23: 条件をやめて、ゲームの得点で採点）
     nat = lambda k: prac[k].get("natural") if k in prac else None  # noqa: E731
+    prog = lambda k: prac[k].get("score") if k in prac else None  # noqa: E731          # メロディにつけたコードを、コード進行として採点した点（同じコードだけなら 0点。2026-12-29 から、参加者の結果の画面にも出す）
     held = lambda k: prac[k].get("held") if k in prac else None  # noqa: E731          # 長くのばす音が、コードの音に入っている場所の数（0〜8。2026-12-29 から記録）。画面に出す「合った場所」は、ゆるい（運まかせで 5.9・全部 Ⅱm でも 8）ので、伸びは、こちらで見る
     fit = lambda k: (prac[k]["fit"] if isinstance(prac[k].get("fit"), int) else prac[k].get("perfect", 0) + prac[k].get("good", 0)) if k in prac else None  # noqa: E731          # 合った場所（◎ か ○）。見出しの指標（2026-12-22）
     return {
@@ -207,7 +208,7 @@ def summarize(p, threshold=7, min_minutes=15):
         "pre": pre, "mid": mid, "post": post, "diff": None if pre_c is None or post_c is None else post_c - pre_c, "gain": gain_of(pre_c, post_c, 12 if n_pre and n_post else None),
         "levelPre": level_of(pre_c) if pre_c is not None else None, "levelPost": level_of(post_c) if post_c is not None else None,
         "clashPre": clash("pre"), "clashPost": clash("post"), "unfitPre": unfit("pre"), "unfitPost": unfit("post"), "fitPre": fit("pre"), "fitPost": fit("post"), "prac": prac, "mt": mt_score(bg, st.get("survey")), "exp": exp,
-        "build": build, "buildPre": bscore("pre"), "buildPost": bscore("post"), "buildKindsPre": bkinds("pre"), "buildKindsPost": bkinds("post"), "naturalPre": nat("pre"), "naturalPost": nat("post"), "heldPre": held("pre"), "heldPost": held("post"),
+        "build": build, "buildPre": bscore("pre"), "buildPost": bscore("post"), "buildKindsPre": bkinds("pre"), "buildKindsPost": bkinds("post"), "naturalPre": nat("pre"), "naturalPost": nat("post"), "progPre": prog("pre"), "progPost": prog("post"), "heldPre": held("pre"), "heldPost": held("post"),
         "metricPre": (prac.get("pre") or {}).get("metric", "judge-v1"), "metricPost": (prac.get("post") or {}).get("metric", "judge-v1"), "compose": compose, "ops": ops, "theory": thy, "group": group,
         "P": {k: post_s.get(k) for k in ("P1", "P3", "P4", "P5")}, "selfPre": sp, "selfPost": so, "free": {k: post_s.get(k, "") for k in ("F1", "F2", "O1")},
         "minutes": {k: round(v, 2) for k, v in dur.items()}, "total": round(total, 2), "core": round(core, 2), "stages": stages, "skips": skips, "w": h.get("w"), "h": h.get("h"), "touch": h.get("touch"), "ua": (h.get("ua") or "")[:60],
@@ -258,16 +259,16 @@ def answer_rows(people):
 def md_report(rs, threshold):
     done = [r for r in rs if r["status"] == "完了"]
     o = ["# 調査（?study）の記録の分析（%d人。完了 %d・途中 %d・短すぎ %d）" % (len(rs), len(done), sum(1 for r in rs if r["status"] == "途中"), sum(1 for r in rs if r["status"] == "短すぎ")), "",
-         "※ 有意差ではなく、1人ずつの「これだけ伸びた」を見る。区分ごとは、平均と範囲だけ。級のしきい値・区分の軸2のしきい値（事前 %d 点以上）は、パイロットの後に決めて固定する（今は仮）。" % threshold, "",
-         "## 1人ずつ", "", "| 番号 | 種類 | 状態 | 事前 | 途中(4) | 事後 | 差 | ゲイン | 級 | 合った場所 | ぶつかる場所 | 長い音が合った場所 | 作る課題（得点） | 出した問題（事前→事後）| 音楽的訓練 | 区分 | 時間(分。最後の質問まで) | 形 | 順 |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+         "※ 有意差ではなく、1人ずつの「これだけ伸びた」を見る。区分ごとは、平均と範囲だけ。級の境目と、「理論あり」と見なす点（事前 %d 点以上）は、1人目を始める前に決めた値（2026-12-29）。" % threshold, "",
+         "## 1人ずつ", "", "| 番号 | 種類 | 状態 | 事前 | 途中(4) | 事後 | 差 | ゲイン | 級 | 合った場所 | つけた進行の得点 | ぶつかる場所 | 長い音が合った場所 | 作る課題（得点） | 出した問題（事前→事後）| 音楽的訓練 | 区分 | 時間(分。最後の質問まで) | 形 | 順 |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rs:
         lv = "%s→%s" % (fmt(r["levelPre"]), fmt(r["levelPost"])) if r["levelPre"] is not None else "—"
-        o.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s→%s | %s→%s | %s→%s | %s→%s | %s→%s | %s | %s | %s | %s→%s | %s |" % (
+        o.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s→%s | %s→%s | %s→%s | %s→%s | %s→%s | %s→%s | %s | %s | %s | %s→%s | %s |" % (
             r["pid"], {"pilot": "A（パイロット）", "main": "B（本番）"}.get(r["mode"], r["mode"]), r["status"], fmt(r["pre"]["correct"] if r["pre"]["answered"] else None), fmt(r["mid"]["correct"] if r["mid"]["answered"] else None),
-            fmt(r["post"]["correct"] if r["post"]["answered"] else None), fmt(r["diff"]), fmt(r["gain"], 2), lv, fmt(r["fitPre"]), fmt(r["fitPost"]), fmt(r["clashPre"]), fmt(r["clashPost"]), fmt(r["heldPre"]), fmt(r["heldPost"]), fmt(r["buildPre"]), fmt(r["buildPost"]), r["pre"]["answered"] or "—", r["post"]["answered"] or "—", fmt(r["mt"]), GROUP_NAMES.get(r["group"], "—"), fmt(r["core"], 0),
+            fmt(r["post"]["correct"] if r["post"]["answered"] else None), fmt(r["diff"]), fmt(r["gain"], 2), lv, fmt(r["fitPre"]), fmt(r["fitPost"]), fmt(r["progPre"]), fmt(r["progPost"]), fmt(r["clashPre"]), fmt(r["clashPost"]), fmt(r["heldPre"]), fmt(r["heldPost"]), fmt(r["buildPre"]), fmt(r["buildPost"]), r["pre"]["answered"] or "—", r["post"]["answered"] or "—", fmt(r["mt"]), GROUP_NAMES.get(r["group"], "—"), fmt(r["core"], 0),
             r["forms"][0], r["forms"][1], "%s→%s" % tuple(r["melodies"])))
     o += ["", "※ 「完了」= 最後の質問まで答えた人。時間は、同意を押してから最後の質問に答えるまで（同意の文を読む時間・結果を見る時間・自由に遊ぶ時間は入っていない）。",
-          "", "※ 「合った場所」は参加者の画面に出す数で、ゆるい（運まかせでも平均 5.9 / 8・同じ Ⅱm を8つ並べても 8 / 8）。伸びを見るときは「長い音が合った場所」（長くのばす音がコードの音に入っている場所。運まかせで平均 3.4 / 8）を使う。"]
+          "", "※ メロディの課題は、「合った場所」と「つけた進行の得点」を並べて見る（どちらも参加者の画面に出す数）。「合った場所」はゆるい（運まかせでも平均 5.9 / 8・同じ Ⅱm を8つ並べても 8 / 8。そのときの得点は 0点。運まかせの得点は平均 300点くらい）。「長い音が合った場所」（長くのばす音がコードの音に入っている場所。運まかせで平均 3.4 / 8）は、画面には出さない、厳しいほうの見方。"]
     again = [r for r in rs if r["flags"]["runs"] > 1]
     if again:
         o += ["", "※ 同じ番号で、最初から始めた記録が2回以上ある: %s。一番先まで進んだ回だけを使った。別の人が同じ番号のリンクを使っていないか、確かめる。" % "・".join("%s（%d回）" % (r["pid"], r["flags"]["runs"]) for r in again)]
@@ -276,7 +277,7 @@ def md_report(rs, threshold):
         o += ["", "※ 「メロディにコードをつける」の数え方が、記録によって違います（%s）。judge-v1（2026-12-22 まで。ゲームの採点）と tones-v2（2026-12-23 から。構成音で数える）は、比べられません。" % "・".join(metrics)]
     banks = sorted({str(r["bank"]) for r in rs if r["bank"]})
     if len(banks) > 1:
-        o += ["", "※ 知識テストの問題集の版が、記録によって違います（%s）。k2-… の最後の2問（Lv.6）は、学習で扱っていない内容（セカンダリードミナント・裏コード）でした。点は、そのまま比べられません。" % "・".join(banks)]
+        o += ["", "※ 知識テストの問題集の版が、記録によって違います（%s）。k2-… の最後の2問（Lv.6）は、学習で扱っていない内容（セカンダリードミナント・裏コード）でした。k3-… までは、選択肢の書き方で答えを絞れる問題がありました（k4-… で直した）。点は、そのまま比べられません。" % "・".join(banks)]
     surveys_v = sorted({str(r["survey"]) for r in rs if r["survey"]})
     if len(surveys_v) > 1:
         o += ["", "※ 質問の版が、記録によって違います（%s）。音楽的訓練の点（M1・M2）の文は、s3 から肯定の文です（点は、版に合わせて数えています）。" % "・".join(surveys_v)]
@@ -339,13 +340,15 @@ def growth_html(r):
     bars = "".join('<div class="ch"><span>%s</span><b><i class="a" style="width:%d%%"></i><i class="b" style="width:%d%%"></i></b><em>%d/%d → %d/%d</em></div>' % (
         html.escape("Lv.%s %s" % (c, LEVEL_NAMES.get(c, ""))), (pre["byLv"].get(c, [0, 1])[0] / max(1, pre["byLv"].get(c, [0, 1])[1])) * 100, (post["byLv"].get(c, [0, 1])[0] / max(1, post["byLv"].get(c, [0, 1])[1])) * 100,
         *pre["byLv"].get(c, [0, 0]), *post["byLv"].get(c, [0, 0])) for c in chs)
-    lv = '<p class="lv">コード力 <b>%s級</b> → <b>%s級</b>（仮のしきい値）</p>' % (r["levelPre"], r["levelPost"]) if r["levelPre"] and r["levelPost"] else ""
+    lv = '<p class="lv">コード力 <b>%s級</b> → <b>%s級</b></p>' % (r["levelPre"], r["levelPost"]) if r["levelPre"] and r["levelPost"] else ""
     css = ("body{font-family:'Hiragino Sans',sans-serif;background:#131210;color:#f1ebdd;max-width:44rem;margin:2rem auto;padding:0 1rem;line-height:1.7;word-break:auto-phrase;text-wrap:pretty}h1{font-size:1.5rem}h2{font-size:1.1rem;margin-top:2rem}.big{display:flex;gap:1.5rem;align-items:baseline}.big b{font-size:3rem}.big .post{color:#f2c14e}"
            ".ch{display:grid;grid-template-columns:14.5rem 1fr auto;gap:.8rem;align-items:center;font-size:.85rem;padding:.15rem 0}.ch em{font-style:normal;color:#aaa393}.ch b{position:relative;height:.9rem;background:#262320;display:block}.ch i{position:absolute;left:0;height:50%}.ch .a{top:0;background:#7d7769}.ch .b{top:50%;background:#f2c14e}"
            "svg{width:100%;max-width:29rem}svg polyline{fill:none;stroke:#f2c14e;stroke-width:2.5}svg circle{fill:#131210;stroke:#f2c14e;stroke-width:2.5}svg .v{fill:#f1ebdd;font-size:11px;text-anchor:middle}svg .l{fill:#aaa393;font-size:10.5px;text-anchor:middle}.lv b{color:#f2c14e}.note{color:#aaa393;font-size:.85rem}")
     prac = ""
     if r["fitPre"] is not None and r["fitPost"] is not None:
         prac = "<p>メロディにコードをつける: 合った場所 <b>%dか所 → %dか所</b>（8か所中。ぶつかる場所は %sか所 → %sか所）</p>" % (r["fitPre"], r["fitPost"], r["clashPre"], r["clashPost"])
+    if r["progPre"] is not None and r["progPost"] is not None:
+        prac += "<p>メロディにつけたコードの、コード進行の得点: <b>%d点 → %d点</b></p>" % (r["progPre"], r["progPost"])
     if r["heldPre"] is not None and r["heldPost"] is not None:
         prac += "<p>長くのばす音がコードの音に入っている場所: <b>%dか所 → %dか所</b>（8か所中。運まかせだと平均 3か所くらい）</p>" % (r["heldPre"], r["heldPost"])
     if r["buildPre"] is not None and r["buildPost"] is not None:

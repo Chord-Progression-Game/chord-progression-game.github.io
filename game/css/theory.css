@@ -218,6 +218,8 @@
 /* メロディに合うコード（鍵盤つきの問題）: メロディの音 = 黒いふちと「♪」 */
 .tk-key.mel { box-shadow: inset 0 0 0 3px #1b1915; }
 .tk-key.mel .mk { color: #1b1915; font-size: max(1rem, 13px); }
+.tk-key.mel.short { box-shadow: inset 0 0 0 1px #1b1915; }                    /* 短く通りすぎる音 */
+.tk-key.mel.short .mk { font-size: max(0.72rem, 10px); }
 .tq-head .tq-mel { margin-left: auto; }
 .tq-head .tq-mel span { font: inherit; color: inherit; }
 .tq-head:has(.tq-mel) { align-items: center; gap: 0.6rem; justify-content: flex-start; }
@@ -683,3 +685,18 @@ body.tp-dragging, body.tp-dragging * { cursor: grabbing !important; }
 @media (max-width: 480px) { .tw-resolve .iv-panel.ivt .iv-l2 { min-height: 2.7rem; } }
 /* 横持ちのスマホ: 1つ目の進行の説明が、右の「聴いた: 0 / 3」に重ならないように */
 @media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) { .tw-prog > .th-row + .tp-row > .tp-head { padding-right: 5.6rem; } }
+
+/* ================================================================ 2026-12-29 の3回目: 縦持ちで、章の名前が「第3章 色々」のように切れていた（調査では、札と「中断の仕方」が入って、名前の場所が 100px しかない）。
+   1段目 = 札とボタン / 2段目 = 章の名前と、この1枚の題（パソコンと同じ並び。入りきらないときだけ、題が次の段へ）。幅 340px 以下は、ふだんの基礎も同じ */
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
+  .th-head.has-kind > b { order: 8; flex: 0 0 auto; }
+  .modal .th-head.has-kind h3 { order: 9; flex: 0 1 auto; }
+  .th-head.has-kind::after { content: ''; order: 7; flex: 0 0 100%; height: 0; margin-top: -0.35rem; }          /* ここで段を分ける */
+  .th-head.has-kind > .th-sound { margin-left: auto; }
+}
+@media (max-width: 340px) and (orientation: portrait) {
+  .th-head:has(> b) > b { order: 8; flex: 0 0 auto; }
+  .modal .th-head:has(> b) h3 { order: 9; flex: 0 1 auto; }
+  .th-head:has(> b)::after { content: ''; order: 7; flex: 0 0 100%; height: 0; margin-top: -0.35rem; }
+  .th-head:has(> b) > .th-sound { margin-left: auto; }
+}

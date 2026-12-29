@@ -501,10 +501,13 @@ async function round26(t, { P, allCards, arts }) {
     // 2026-12-29 に足した 2枚（調査のテストと課題に出るのに、学習で扱っていなかったこと）
     const c49 = CHAPTERS[3].cards.find((c) => c.id === 'c4-9'), c410 = CHAPTERS[3].cards.find((c) => c.id === 'c4-10');
     t.ok('「ほかのキーのコード」: C 以外の 3つのキーで、7つのコードを聴ける・Ⅰ Ⅳ Ⅴ はメジャー・Ⅱ Ⅲ Ⅵ はマイナー・変わるのは名前だけ', arts2(c49)[0].kind === 'keychords' && arts2(c49)[0].keys.length === 3 && !arts2(c49)[0].keys.includes('C4') && /Ⅰ・Ⅳ・Ⅴ はメジャーコード、Ⅱ・Ⅲ・Ⅵ はマイナーコード/.test(c49.text) && /変わるのはコードの名前だけ/.test(c49.text));
-    t.ok('「メロディに合うコード」: 長くのばす音が入っているコードを探す・問題 3つ（E → C・A → F・B と D → G）', /長くのばす音/.test(c410.text) && arts2(c410)[0].items.length === 3 && arts2(c410)[0].items.every((q) => q.mel && q.chords && q.chords.length === q.options.length));
+    t.ok('「メロディに合うコード」: メロディの音を構成音（コードトーン）に含むコードで進行を作ると耳に馴染みやすい（2026-12-29 のご指定。事後の課題の前に、学習で伝える）・長くのばす音を見る・問題 3つ（E → C・B と D → G・長い A と短い B → F）', /構成音（コードトーン）/.test(c410.text) && /耳に馴染みやすく/.test(c410.text) && /長くのばす音/.test(c410.text) && arts2(c410)[0].items.length === 3 && arts2(c410)[0].items.every((q) => q.mel && q.chords && q.chords.length === q.options.length) && c410.id === 'c4-10' && CHAPTERS[3].cards.some((c) => c.summary && c.summary.some((x) => /構成音に含む/.test(x))));
     // 「入っている・入っていない」の説明が、本当の構成音と合っているか
     const TRI = { 'Ⅰ': [0, 4, 7], 'Ⅳ': [5, 9, 0], 'Ⅴ': [7, 11, 2] };
-    t.ok('「メロディに合うコード」の答え: 正解のコードにだけ、メロディの音が全部入っている', arts2(c410)[0].items.every((q) => q.chords.every((n, k) => q.mel.every((x) => TRI[n].includes({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[x[0]])) === (k === q.answer))));
+    const PCS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, inChord = (n, list) => list.every((x) => TRI[n].includes(PCS[x[0]]));
+    t.ok('「メロディに合うコード」の答え: 正解のコードにだけ、長くのばす音が全部入っている', arts2(c410)[0].items.every((q) => q.chords.every((n, k) => inChord(n, q.mel.filter((x) => !(q.short || []).includes(x))) === (k === q.answer))));
+    const q3 = arts2(c410)[0].items[2];
+    t.ok('3問目: 短い音だけが入っているコード（G）は正解でない・正解（F）には、短い音は入っていない（「長くのばす音を見る」を確かめる問題）', q3.short.length === 1 && q3.mel.length === 2 && inChord(q3.chords[2], q3.short) && !inChord(q3.chords[q3.answer], q3.short) && q3.answer === 1, JSON.stringify([q3.mel, q3.short, q3.answer]));
     const c48 = CHAPTERS[3].cards.find((c) => c.id === 'c4-8'), a48 = arts2(c48)[0];
     t.eq('発展の1枚: メジャー C・マイナー Cm・dim・aug の4つを聴き比べる（5度の半音の数 7・7・6・8）', [a48.chords.map((x) => x.label), a48.chords.map((x) => describeChord(x.notes.map(P)).fifth), a48.chords.map((x) => describeChord(x.notes.map(P)).third)], [['C', 'Cm', 'Cdim', 'Caug'], [7, 7, 6, 8], [4, 3, 3, 4]]);
     t.ok('発展の1枚の文: dim = 短3度を2つ・aug = 長3度を2つ・減5度・増5度・Ⅶm(♭5) と同じ形', /短3度を2つ/.test(c48.text) && /長3度を2つ/.test(c48.text) && /減5度/.test(c48.text) && /増5度/.test(c48.text) && /Ⅶm\(♭5\)/.test(c48.text));

@@ -682,11 +682,16 @@ async function main() {
   function showClearBar(stage, next, opts = {}) {
     $('#clear-bar-title').textContent = opts.title || 'ステージクリア';
     $('#clear-bar-note').textContent = opts.note || '盤面は自由にさわれます';
-    { const t = opts.nextLabel || (next ? `次へ ▶ ${next.title}` : 'フリープレイへ ▶'), m = opts.kind === 'compose' ? null : /^(.*?▶) (.+)$/.exec(t), w = opts.kind === 'compose' ? /^(.+を)(終わる.*)$/.exec(t) : null; $('#btn-clear-next').replaceChildren(...(m ? [m[1], h('span', { class: 'nx' }, ` ${m[2]}`)] : w ? [h('span', { class: 'wd' }, w[1]), w[2]] : [t])); }          // ステージの名前（.nx）は、スマホの縦持ちでは、かくす（1行に収める）
+    setClearNext(opts.nextLabel || (next ? `次へ ▶ ${next.title}` : 'フリープレイへ ▶'), opts.kind);
     $('#clear-bar').dataset.kind = opts.kind || 'stage';
     $('#clear-bar').classList.remove('hidden');
     app.clearBarStage = stage;
     app.clearBarKind = opts.kind || 'stage';
+  }
+  // 下のバーの、黄色のボタンの文。ステージの名前（.nx）は、スマホの縦持ちでは、かくす（1行に収める）。自由に作る時間（compose）は、「この時間を｜終わる」「残り3分から｜終われます」の2つのまとまりに分ける（スマホでは、.wd はかくす・.wt は2行に。css/study.css）
+  function setClearNext(t, kind = 'stage') {
+    const m = kind === 'compose' ? null : /^(.*?▶) (.+)$/.exec(t), w = kind === 'compose' ? /^(.+?(?:を|から))(終わ.*)$/.exec(t) : null, wait = w && w[1].endsWith('から');
+    $('#btn-clear-next').replaceChildren(...(m ? [m[1], h('span', { class: 'nx' }, ` ${m[2]}`)] : wait ? [h('span', { class: 'wt' }, w[1]), h('span', { class: 'wt' }, w[2])] : w ? [h('span', { class: 'wd' }, w[1]), w[2]] : [t]));
   }
   function hideClearBar() { $('#clear-bar').classList.add('hidden'); app.clearBarStage = null; app.clearBarKind = null; }
 
@@ -848,8 +853,8 @@ async function main() {
       const kind = app.clearBarKind;
       if (kind === 'compose') { if (app.study && app.study.composing) app.study.composeNext(); return; }          // 調査の学習の3つめ「自由につくる」: 下のバーを閉じるのは、調査の進行役
       if (kind === 'study-free') { if (app.study) app.study.finishFree(); return; }          // 調査の後の自由な時間を終える
+      if (app.study && app.study.active && app.study.phase === 'learn_tutorial') { app.study.stageNext(st); return; }          // 調査の学習中（バーは、次のステージを読み込むとき・扉が出てから、調査の進行役が閉じる）
       hideClearBar();
-      if (app.study && app.study.active && app.study.phase === 'learn_tutorial') { app.study.stageNext(st); return; }          // 調査の学習中
       if (kind === 'challenge') { startStage(CHALLENGE_STAGE, 'challenge'); return; }
       if (kind === 'trial') { const nt = nextTrialAfter(st); if (nt) startStage(nt, 'trial'); else showTrials(); return; }
       const nx = nextStageAfter(st); if (nx) startStage(nx, 'tutorial'); else startStage(FREE_STAGE, 'free');
@@ -1388,6 +1393,7 @@ async function main() {
           show: (o) => showClearBar(game.stage, null, { kind: o.kind || 'compose', title: o.title, note: o.note, nextLabel: o.nextLabel }),          // kind: compose = 自由に作る（学習の3つ目）/ study-free = 調査の後の自由な時間
           note: (t) => { const el = $('#clear-bar-note'); if (el && plainText(el) !== t) el.textContent = t; },
           next: (on) => { const b = $('#btn-clear-next'); if (b) b.disabled = !on; },
+          label: (t) => setClearNext(t, 'compose'),          // ボタンの文だけを替える（残り3分になったとき）
           hide: () => { if (app.clearBarKind === 'compose' || app.clearBarKind === 'study-free') hideClearBar(); },
         },
         soundCheck: () => { if (app.muted || !theoryAudio.ok()) return false; const c = table.byName('Ⅰ'); if (!c) return false; app.engine.audition(c.id, undefined, 1.4); return true; },

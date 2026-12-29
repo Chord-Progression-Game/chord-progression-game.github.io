@@ -41,6 +41,8 @@ canvas#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100d
 #ui > * { pointer-events: auto; }
 .hidden { display: none !important; }
 button { font-family: inherit; color: inherit; cursor: pointer; }
+html { -webkit-tap-highlight-color: transparent; }          /* 指で押した所の、ブラウザの光り方（Android は青）。「外側を押すと閉じる」窓は、窓ぜんぶが押せる部品と見なされるので、「次へ」のたびに画面ぜんぶが青く光っていた（2026-12-29）*/
+button, select, label, [role="button"] { -webkit-tap-highlight-color: rgba(120, 110, 90, 0.3); }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .num, #score-num b, #timer b, .bpm b, #stage-no, .stage-card .no, .stamp .pts, .result-score { font-family: var(--num); font-variant-numeric: tabular-nums; }
 
@@ -702,7 +704,8 @@ body.placing .stamp { pointer-events: none !important; }          /* 駒を選�
 .web-only #btn-device, .web-only #btn-device-hud { display: none; }
 /* 起動の画面の、音・部品のクレジット（CC BY 3.0 の表記） */
 #splash .credits { margin: 0; font-size: 0.72rem; line-height: 1.6; color: var(--faint); max-width: 44rem; }
-#splash .credits a { color: var(--dim); margin-left: 0.6em; }
+#splash .credits > span { display: inline-block; margin-right: 1.4em; }          /* 1つの出典の途中で、行を変えない */
+#splash .credits a { color: var(--dim); }
 
 
 /* ---------- チャレンジステージ: 条件・ノルマ（左のガイドの欄）---------- */

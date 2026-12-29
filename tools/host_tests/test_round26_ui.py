@@ -452,6 +452,7 @@ def show_slots(ch):
 def run_shift(port, w, h, label, clicks=9, mobile=False, reverse_too=True):
     kw = dict(mobile=True, dpr=3, touch=True, ua=UA) if mobile else {}
     with ChromeSession(width=w, height=h, **kw) as ch:
+        ch.cdp.sock.settimeout(60)                                  # 返事を待つ長さ（ふだんは 10秒）。並べて回していると、描画が 10秒ほど止まることがあり、検査の途中で落ちていた（2026-12-29。中身の検査は同じ）
         open_game(ch, port, audio=False)
         time.sleep(0.6)
         ch.eval("__app.theory.open()"); time.sleep(0.5)

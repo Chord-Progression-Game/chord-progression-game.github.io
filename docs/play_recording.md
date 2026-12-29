@@ -152,7 +152,7 @@ URL に `?rec=...` を付けたときだけ動く。**ふだんの遊びでは�
 - つながらないとき（1回の問い合わせに4秒・全部で12秒まで待つ）・合言葉がないときは、P + 4けたのばらばらの番号（P1000〜）。調査は止まらない
 - 受け取り（`rec_collect.py`）は、札を記録として扱わない（ファイルを作らない）。`rec_cloud.py fetch --delete` でも、札は消さない（消すと、同じ番号がもう一度配られる）
 - 番号を最初から配り直したいとき（発表の後など）は、合言葉を替える（`rec_cloud.py setup --new --apply`）
-- 増えた記録: `study_start` に `seat`（札の番号。0 = 取れなかった）・`urlPid`（1 = リンクの番号）/ `study_opener`（段階の始まりの扉。`how` = auto・tap・key / `ms` = 出ていた時間）/ `study_practical` に `held`（長い音がコードの音に入っている場所の数）・`techs`（技の名前）・`score`（コード進行としての得点。画面には出さない）
+- 増えた記録: `study_start` に `seat`（札の番号。0 = 取れなかった）・`urlPid`（1 = リンクの番号）/ `study_opener`（段階の始まりの扉。`how` = auto・tap・key / `ms` = 出ていた時間）/ `study_practical` に `held`（長い音がコードの音に入っている場所の数）・`techs`（技の名前）・`score`（コード進行としての得点。2026-12-29 夜の版から、結果の画面にも「コード進行の得点」として出す）
 - 分析（`analyze_study.py`）: CSV の末尾に `held_pre`・`held_post`・`prac_score_pre`・`prac_score_post`・`prac_techs_pre`・`prac_techs_post`・`bank`（問題の版）を足した。成長カードに「長くのばす音がコードの音に入っている場所」が出る。前の版の問題（k2）とメロディ（m02）の記録も読める
 
 ## 左下の印と、QR コード（2026-12-29）

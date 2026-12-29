@@ -154,7 +154,7 @@ game/
   js/ui/haptics.js      振動（スマホの手ごたえ。Android の navigator.vibrate。**iPhone は、本物のスイッチを、駒・盤にかぶせて、指で直接さわる方式**〔2026-12-01 夜。確認ページの C・D だけ効いた〕。?haptics=0 / ios-touch / ios。docs/haptics.md）
   js/ui/richtext.js     文の中の用語を、青い下線のボタンにする（game/glossary.js の用語集）
   js/ui/glossarypop.js  用語の説明のポップアップ（どこをタップしても閉じる）
-  js/ui/phrases.js      日本語の文を、言葉の途中で折らない（iPhone・Mac の Safari 用。文節の区切りに、幅のない文字を入れる。Chrome は css の word-break: auto-phrase だけでできるので、動かない。?phrases=1 で Chrome でも試せる・?phrases=0 で使わない）。画面の文字を読み取る所は plainText() を通す
+  js/ui/phrases.js      日本語の文を、言葉の途中で折らない（iPhone・Mac の Safari 用。文節の区切りに、幅のない文字を入れる。Chrome は css の word-break: auto-phrase だけでできるので、動かない。?phrases=1 で Chrome でも試せる・?phrases=0 で使わない・?phrases=27 で iPhone の Safari 27.0〜27.2 の折れ方〔かっこのすぐ後ろで折れる不具合〕をまねる）。画面の文字を読み取る所は plainText() を通す
   js/net/recorder.js    遊びの記録（開発用。URL に ?rec=... か ?study=... を付けたときだけ。初心者・経験者・調査の参加者の操作を、時刻つきで残す。docs/play_recording.md）
   js/game/study/        **調査モード（?study=pilot / main）**: controller.js 進行役 / flow.js 段階・順番・保存 / items.js・itembank.js 知識テストの問題（itembank.js は tools/game_lab/gen_study_items.py が作る）/ survey.js 質問（Gold-MSI 日本語版「音楽的訓練」7項目ほか）と点の出しかた / scoring.js 採点・ゲイン・級 / practical.js 実技（メロディにコードをつける。音の名前つき・構成音で数える）/ build.js 実技（コード進行をつくる。自由につくって、ゲームの採点で得点）/ **ops.js 操作の練習（置く・動かす・外す を数える。事前テストの前。2026-12-23 の 5回目）**/ texts.js 参加者に見せる文。画面は ui/studyscreens.js・ui/buildview.js・css/study.css。docs/study_mode_spec.md の 8〜10章
   audio/                ピアノ（21個）・ドラム（8個）の音。出どころは audio/CREDITS.md
@@ -205,6 +205,7 @@ python3 tools/host_tests/test_analyze_study.py       # 第34弾: 調査モード
 python3 tools/host_tests/test_round39_ui.py          # 第39弾: 調査モードの「操作の練習」（置く・動かす・外す。PC のマウス・スマホの指・再開・記録・同意の流れの帯）
 python3 tools/host_tests/test_round43_ui.py          # 第43弾: 総点検で直したこと（盤が隠れない・札が重ならない・「次へ」の位置・折り返し・指の押し・英語や絵文字の見出しがない）
 python3 tools/host_tests/test_round45_ui.py [doors|labels|stages|seats|resume|theory|melody|options]   # 第45弾: 調査の「いま何の時間か」（扉・札・白い紙と黒い画面）・1枚の QR コードで番号は自動・再開・足した2枚・事後のメロディ・選択肢
+python3 tools/host_tests/test_round46_ui.py [switch|ask|compose|axes|head|tap]   # 第46弾: 調査の段階の切り替わり（扉が画面をおおってから後ろを替える。1コマずつ）・アンケートの扉・自由な時間は残り3分から・メロディの課題の2つの数・理論の基礎の章の名前
 python3 tools/host_tests/test_round44_ui.py          # 第44弾: 改行（iPhone の Safari と同じ文節の改行）・青い下線は最初の1回・駒の列をなぞる・技の札が候補の札に重ならない・調査の画面が1画面に収まる・記録用の印・QR コード
 python3 tools/host_tests/test_safari_ui.py           # 第44弾: Safari と同じエンジン（WebKit）で全画面。言葉の途中で折れない・横にずれない・文字が切れない（iPhone の縦2通り・横・Mac。約1分。swiftc がない Mac では省略）
 python3 -X utf8 tools/game_lab/safari_lines.py       # 同じエンジンで、折れた文を全部書き出す（目で読む用。大きさ・画面を選べる。--shot フォルダ で画面も撮る）

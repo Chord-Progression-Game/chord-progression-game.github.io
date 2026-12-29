@@ -4,8 +4,9 @@
 iPhone の Safari と同じ描画エンジン（この Mac の WebKit）でゲームを開いて、画面の文が、実際にどこで折れているかを全部書き出す。
   python3 -X utf8 tools/game_lab/safari_lines.py                          iPhone の大きさ（402x654）で、全部の画面
   python3 -X utf8 tools/game_lab/safari_lines.py 390x664 theory           大きさと、調べる画面を選ぶ
-      theory = 理論の基礎 / slides = チュートリアルのスライド / howto = 使い方 / play = 選ぶ画面・遊ぶ画面・ガイド / tricks = 技の詳細 / study = 調査（パイロット）
+      outer = 体験の外（起動の画面 5通り・調査の続きから・お断り・途中でやめる案内・終わり・扉）/ theory = 理論の基礎 / slides = チュートリアルのスライド / howto = 使い方 / play = 選ぶ画面・遊ぶ画面・ガイド / tricks = 技の詳細 / study = 調査（パイロット）
   python3 -X utf8 tools/game_lab/safari_lines.py --shot フォルダ            画面も1枚ずつ撮る
+  python3 -X utf8 tools/game_lab/safari_lines.py --engine .../Release      別の版の WebKit で見る（この Mac より新しい iPhone の折れ方。くわしくは docs/brushup_2026-12-28.md の 11章）
 出力は 1行 = 1つの文。同じ文は1回だけ。「/」= 折ってよい所で折れた / 「×」= それ以外の所（入りきらなくて、言葉の途中）で折れた。
   「/」でも不自然なことがある（例: 盛り／上がって）ので、文を直したら、目で読んで確かめる。直す場所は game/js/ui/phrases.js の WORDS など。
 「横」で始まる行 = 横に動いてしまう入れ物・枠の外へ出た文字（Safari だけで起きるものがある。2026-12-29: 本文が横に 13〜42px ずれて動いた）。
@@ -62,7 +63,10 @@ WIDE = r"""
     if (skip) continue; const r = document.createRange(); r.selectNodeContents(e); for (const z of r.getClientRects()) if (z.width > 1 && (z.right > b + 1.5 || z.left < a - 1.5)) { out.push('横に切れる 「' + e.textContent.replace(/[\u200b\ufeff]/g, '').trim().slice(0, 20) + '」 ' + Math.round(Math.max(z.right - b, a - z.left)) + 'px'); break; } }
   return [...new Set(out)]; })()
 """
-PARTS = ["theory", "slides", "howto", "play", "tricks", "study"]
+PARTS = ["outer", "theory", "slides", "howto", "play", "tricks", "study"]
+ENGINE = os.environ.get("CHORDTOY_WEBKIT", "")          # 別の版の WebKit（Release フォルダ）。--engine か、この環境変数で
+PHRASES = "27"          # 折れ方の確かめ方（?phrases=）。27 = Safari 27.0〜27.2（ユーザーの iPhone）の「記号の直後ならどこでも折る」不具合をまねる。この Mac のエンジンは 18.6 で、そのままでは出ない（2026-12-29）
+NO_TAIL, NO_HEAD = "（「『【［([＃", "、。，．,.）」』】］)]：；:;？！?!…‥ー〜～々"          # 行の終わり・行の頭に来てはいけない文字（目印があっても、来ていたら × にする）
 # 技の詳細: 全部の技の、全部の形を盤に並べて、出た技（名前と形ごとに1つ）
 TRICK_BOARDS = r"""
 const { PATTERNS, analyze } = await import('/js/core/tricks.js'), T = __app.table, seen = new Set(), out = [];
@@ -121,6 +125,8 @@ class Page:
     """ Safari と同じエンジンの、1つのページ """
     def __init__(self, w, h):
         env = dict(os.environ, WK_W=str(w), WK_H=str(h), WK_UA=UA if w < 900 else "")
+        if ENGINE:                                             # 取り寄せた、別の版の WebKit で動かす（--engine）
+            env.update({k: ENGINE for k in ("DYLD_FRAMEWORK_PATH", "DYLD_LIBRARY_PATH", "__XPC_DYLD_FRAMEWORK_PATH", "__XPC_DYLD_LIBRARY_PATH")})
         self.p = subprocess.Popen([build()], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env)
         json.loads(self.p.stdout.readline().decode("utf-8"))
 
@@ -157,6 +163,18 @@ class Page:
             self.p.kill()
 
 
+# 体験の外の画面: 起動の画面は、開き方ごとに文がちがう / 調査の、続きから・お断り・中断・終わりは、部品をじかに出す
+SPLASH = [("splash", ""), ("splash-rec", "rec=1"), ("splash-recnov", "rec=novice&pid=B01"), ("splash-pilot", "study=pilot"), ("splash-main", "study=main&pid=P101")]
+OUTER = [
+    ("out-resume", "u.resume({ when: '12月30日 10:00', label: T.PHASE_LABEL.post_prac, pid: 'P105', onContinue() {}, onFresh() {} })"),
+    ("out-resume-done", "u.resume({ when: '12月30日 10:00', pid: 'P105', done: true, onContinue() {}, onFresh() {} })"),
+    ("out-resume-other", "u.resume({ when: '12月30日 10:00', pid: 'P105', other: 'P106', onContinue() {}, onFresh() {} })"),
+    ("out-declined", "u.page({ title: T.DECLINED.title, paras: T.DECLINED.paras, actions: [] })"),
+    ("out-pause", "u.pauseNotice()"),
+    ("out-end", "u.closeNotice(); u.page({ title: T.END_TEXT.title, paras: [...T.END_TEXT.paras, T.END_TEXT.sent, T.END_TEXT.saved, T.END_TEXT.file], actions: [] })"),
+]
+
+
 def collect(w, h, parts, shot=""):
     """ 画面を順に開いて集める → (折れた文 [(画面, 行の並び, 言葉の途中で折れた行の番号)], 横のはみ出し {内容: [画面]}, 点検した画面の数) """
     srv = Server(("127.0.0.1", 0), functools.partial(Files, directory=os.path.join(ROOT, "game")))
@@ -168,13 +186,32 @@ def collect(w, h, parts, shot=""):
         for t in pg.get(WIDE):
             wide.setdefault(t, []).append(tag)
         for lines, bad in pg.get(LINES.replace("ROOT", json.dumps(root))):
+            bad = sorted(set(bad) | {i for i in range(1, len(lines)) if lines[i][0] in NO_HEAD or lines[i - 1][-1] in NO_TAIL})
             if tuple(lines) not in seen:
                 seen.add(tuple(lines))
                 rows.append((tag, lines, bad))
         if shot:
             pg.cmd(shot=os.path.join(shot, tag + ".png"), scale=2)
     try:
-        pg.cmd(load="http://127.0.0.1:%d/index.html?slides=0&tour=0&hints=0&cloud=off" % srv.server_port)
+        if "outer" in parts:
+            for tag, q in SPLASH:
+                pg.cmd(load="http://127.0.0.1:%d/index.html?fresh=1&cloud=off&phrases=%s&%s" % (srv.server_port, PHRASES, q))
+                pg.wait("window.__ready && window.__app")
+                time.sleep(0.3)
+                look(tag, "#splash")
+            pg.js("await __app.begin(false)")                     # いま開いているのは、調査（本番）の起動の画面
+            time.sleep(0.6)
+            for tag, code in OUTER:
+                pg.js("const T = await import('/js/game/study/texts.js'), u = __app.study.ui; %s; return 1" % code)
+                time.sleep(0.15)
+                look(tag, "body")
+            for ph in json.loads(pg.js("const T = await import('/js/game/study/texts.js'); return JSON.stringify(Object.keys(T.PHASE_TEXT))")):
+                pg.js("const T = await import('/js/game/study/texts.js'), F = await import('/js/game/study/flow.js'), x = T.PHASE_TEXT['%s'], k = F.kindOf('%s'); "
+                      "__app.study.ui.opener({ kind: k, big: x.big, n: x.n, title: k === 'ask' ? '' : x.title, line: x.line, ms: 1e8 }); return 1" % (ph, ph))
+                time.sleep(0.5)
+                look("door-" + ph, "#study-opener")
+            pg.js("__app.study.ui.closeOpener()")
+        pg.cmd(load="http://127.0.0.1:%d/index.html?slides=0&tour=0&hints=0&cloud=off&phrases=%s" % (srv.server_port, PHRASES))
         pg.wait("window.__ready && window.__app")
         pg.js("await __app.begin(false)")                         # false = 音の部品を作らない（Mac から音を鳴らさない）
         time.sleep(0.8)
@@ -227,7 +264,7 @@ def collect(w, h, parts, shot=""):
                 look("trick-%d" % i, "#trickdetail")
             pg.js("__app.trickDetail.close()")
         if "study" in parts:                                                   # 参加者に見せる画面（パイロットの順番で、全部の段階）
-            pg.cmd(load="http://127.0.0.1:%d/index.html?study=pilot&fresh=1&slides=0&tour=0&opener=0&cloud=off" % srv.server_port)
+            pg.cmd(load="http://127.0.0.1:%d/index.html?study=pilot&fresh=1&slides=0&tour=0&opener=0&cloud=off&phrases=%s" % (srv.server_port, PHRASES))
             pg.wait("window.__ready && window.__app")
             pg.js("await __app.begin(false)")
             time.sleep(0.8)
@@ -261,7 +298,10 @@ def main():
     ap.add_argument("size", nargs="?", default="402x654", help="画面の大きさ（既定: 402x654 = iPhone で、上下の帯が出ているとき）")
     ap.add_argument("parts", nargs="*", help=" / ".join(PARTS) + "。なければ全部")
     ap.add_argument("--shot", default="", help="画面を撮って入れるフォルダ")
+    ap.add_argument("--engine", default=ENGINE, help="別の版の WebKit で動かす（archives.webkit.org の Release フォルダ）。まねでなく、本物の折れ方を見る")
     o = ap.parse_args()
+    if o.engine:
+        globals().update(ENGINE=os.path.abspath(o.engine), PHRASES="")
     parts = o.parts
     if "x" not in o.size or not o.size.split("x")[0].isdigit():          # 大きさを省いて、画面の名前から始めたとき
         parts, o.size = [o.size] + parts, "402x654"

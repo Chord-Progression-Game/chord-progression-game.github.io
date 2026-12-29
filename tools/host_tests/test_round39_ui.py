@@ -10,7 +10,7 @@
   ⑤ 途中で閉じて開き直す: 練習の最初から・終わったあとは、くり返さない・練習を足す前の保存でも続けられる
   ⑥ 開発用: 段階へ移る・「全部うめる」のあとも、練習をやりなおせる
   ⑦ スマホ（縦・横・小さい縦長）: 指で置く・動かす・外す・はみ出さない・ボタンが画面の中・説明がかくれない
-  ⑧ 同意の流れの帯: 「質問と練習 約5分」
+  ⑧ 同意の流れの表: 1つ目は「はじめに（アンケート・駒の操作の練習）約5分」
 実行:  python3 tools/host_tests/test_round39_ui.py
 Chrome（/Applications/Google Chrome.app）がなければ、省略する（終了コード 0）。
 """
@@ -170,7 +170,7 @@ def scenario_pc(mock):
         check("① 案内: 題・左上の札「練習」・約2分・ボタン「練習を始める ▶」", jeval(ch, "[document.querySelector('.st-h').textContent, ((e) => (e ? e.textContent : ''))(document.querySelector('.st-where .st-kind')), ((e) => (e ? e.textContent : ''))(document.querySelector('.st-where .st-time')), document.querySelector('#st-go').textContent]"), ["操作の練習", "練習", "約2分", "練習を始める ▶"])
         check("① 案内: 太い1行 + 文は 1つ・図（空の盤 8つと、下の駒 5つ）・手順の一覧は、ここには出さない（練習の画面で、1つずつ出る。2026-12-29）", jeval(ch, "[document.querySelectorAll('.st-card .st-lead, .st-card .st-p').length, document.querySelectorAll('.st-ill.ops .sl-cell, .st-ill.ops .sl-board > *').length > 0, document.querySelectorAll('.st-ill.ops .st-points li').length]"), [2, True, 0])
         txt = ch.eval("document.querySelector('.st-card').textContent")
-        ok("① 案内の文: 「テストの前に駒の動かし方を練習します」「どの駒でも大丈夫」「点や正解は出ません」", all(w in txt for w in ["テストの前に駒の動かし方を練習します", "どの駒でも大丈夫", "点や正解は出ません"]), txt[:300])
+        ok("① 案内の文: 「駒の動かし方を練習します」「どの駒でも大丈夫」「点や正解は出ません」・「テスト」とは書かない（2026-12-29）", all(w in txt for w in ["駒の動かし方を練習します", "どの駒でも大丈夫", "点や正解は出ません"]) and "テスト" not in txt, txt[:300])
         ok("① 案内: 青い下線（用語）が出ない・技の名前・得点の話が出ない", ch.eval("document.querySelectorAll('#study .gl-term').length") == 0 and not any(w in txt for w in ["ドミナント", "得点", "ヒント", "ジャッジ", "進行"]), txt[:300])
         check("① 上の区切り: 「はじめに」が光っている（まだ事前テストではない）", jeval(ch, "[document.querySelector('.st-steps li.on').textContent, document.querySelectorAll('.st-steps li.done').length]"), ["はじめに", 0])
         ok("① 案内: 「練習を始める ▶」が、画面の中にある・押せる（上に別の部品がない）", inside_view(ch, "#st-go") and ch.eval("(() => { const e = document.querySelector('#st-go'), r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && (t === e || e.contains(t)); })()"))
@@ -436,7 +436,7 @@ def scenario_consent_flow(mock):
     with ChromeSession(width=1280, height=800) as ch:
         open_study(ch, mock, "T3920", dev=False)
         rows = jeval(ch, "[...document.querySelectorAll('.st-flow li')].map((l) => l.textContent)")
-        check("⑧ 同意の画面の流れの表: 7段・はじめは「質問と練習」（約5分）", [len(rows), "質問と練習" in rows[0] and "約5分" in rows[0] and "操作の練習" in rows[0]], [7, True])
+        check("⑧ 同意の画面の流れの表: 7段・1つ目は「はじめに」= アンケートと駒の操作の練習（約5分。上の進み具合と同じ名前）", [len(rows), "はじめに" in rows[0] and "約5分" in rows[0] and "アンケート" in rows[0] and "操作の練習" in rows[0]], [7, True])
         mins = [int(r.split("約")[1].split("分")[0]) for r in rows]
         ok("⑧ 流れの帯の時間の合計は、80〜90分（見出しは「約1時間25分」）", 80 <= sum(mins) <= 90 and "約1時間25分" in ch.eval("document.querySelector('.st-h3').textContent"), "%s %s" % (mins, ch.eval("document.querySelector('.st-h3').textContent")))
     with ChromeSession(width=1280, height=800) as ch:

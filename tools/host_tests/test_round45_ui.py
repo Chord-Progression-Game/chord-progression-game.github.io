@@ -3,7 +3,7 @@
 """
 第45弾（2026-12-29。ご本人が、調査を最初から最後まで通したあとのご指摘）を、本物の Chrome・マウス・指で確かめる。
   ご指摘: 「今自分が何をやっているかをしっかりと把握させたい」「事後テストのメロディが変」「QRコードは、参加者それぞれで分けないといけないのですか」「学習で扱っていないのに、テストに出されているなら、大問題」
-  ① 扉: 段階の始まりに、いま何の時間かが、画面いっぱいに出る（テスト = 白い紙・ほか = 黒い画面）・画面に収まる・自動で消える・すぐの押しは数えない・後ろのボタンは押せない・キーでも進める・記録に残る
+  ① 扉: 段階の始まりに、いま何の時間かが、画面いっぱいに出る（テスト = 白い紙・ほか = 黒い画面）・画面に収まる・約3秒で自動で消える・すぐの押しは数えない（1.5秒から）・後ろのボタンは押せない・キーでも進める・記録に残る（前の画面から次の画面への切り替わり方は test_round46_ui.py）
   ② 札と色: どの画面でも、左上に「事後テスト 1/3」などの札が見える・テストのあいだは紙の色（ゲームの上のバーも）・学習は黒・進み具合は、左から右へだけ進む
   ③ チュートリアルの番号: 上のバーも説明のスライドも「ステージ 1/8」（「ステージ 0」と並ばない）
   ④ 参加者番号: 1枚の QR コードを全員で使える。番号は、順番に自動で（P101・P102…）・同時に始めても重ならない・リンクに番号があればそれ・つながらないときも止まらない
@@ -35,8 +35,9 @@ KEY = "StudyKey2026x"
 SIZES = [("Mac", dict(width=1440, height=740)), ("スマホ縦", dict(width=402, height=654, dpr=2, mobile=True, touch=True, ua=UA)),
          ("スマホ横", dict(width=874, height=292, dpr=2, mobile=True, touch=True, ua=UA)), ("小さいスマホ", dict(width=317, height=516, dpr=2, mobile=True, touch=True, ua=UA))]
 DOORS = ["bg", "pre_ops", "pre_prac", "pre_test", "learn_theory", "mid", "pre_build", "learn_tutorial", "free_compose", "selfpost", "post_prac", "post_test", "post_build", "post_survey"]
-WHERE = {"bg": "質問 1/2", "pre_ops": "練習", "pre_prac": "事前テスト 1/3", "pre_test": "事前テスト 2/3", "learn_theory": "学習 1/3", "mid": "学習 1/3", "pre_build": "事前テスト 3/3", "learn_tutorial": "学習 2/3", "free_compose": "学習 3/3",
-         "selfpost": "質問", "post_prac": "事後テスト 1/3", "post_test": "事後テスト 2/3", "post_build": "事後テスト 3/3", "post_survey": "質問"}
+WHERE = {"bg": "アンケート 1/2", "pre_ops": "練習", "pre_prac": "事前テスト 1/3", "pre_test": "事前テスト 2/3", "learn_theory": "学習 1/3", "mid": "学習 1/3", "pre_build": "事前テスト 3/3", "learn_tutorial": "学習 2/3", "free_compose": "学習 3/3",
+         "selfpost": "アンケート", "post_prac": "事後テスト 1/3", "post_test": "事後テスト 2/3", "post_build": "事後テスト 3/3", "post_survey": "アンケート"}
+ASK = {"bg", "selfpost", "post_survey"}          # アンケートの扉は、「アンケート」と「〜についてのアンケートです。」の2行だけ
 TESTS = {"pre_prac", "pre_test", "pre_build", "post_prac", "post_test", "post_build"}
 fails = 0
 checks = 0
@@ -131,12 +132,12 @@ def scenario_doors(size, kw):
             if not d:
                 bad.append([p, "扉が出ない"]); continue
             want = texts[p]
-            big = next(x for x in d["ps"] if x["c"] == "big"); ttl = next(x for x in d["ps"] if x["c"] == "ttl"); ln = next(x for x in d["ps"] if x["c"] == "ln")
+            big = next(x for x in d["ps"] if x["c"] == "big"); ttl = next((x for x in d["ps"] if x["c"] == "ttl"), {"t": ""}); ln = next(x for x in d["ps"] if x["c"] == "ln")
             if not (d["full"] and d["top"]):
                 bad.append([p, "画面を全部おおっていない"])
             if not d["inside"]:
                 bad.append([p, "文字が、画面からはみ出す", [[round(x["l"]), round(x["r"]), round(x["top"]), round(x["bot"])] for x in d["ps"]]])
-            if [big["t"], ttl["t"], ln["t"]] != [want["big"] + (" " + want["n"] if want.get("n") else ""), want["title"], want["line"]]:
+            if [big["t"], ttl["t"], ln["t"]] != [want["big"] + (" " + want["n"] if want.get("n") else ""), "" if p in ASK else want["title"], want["line"]]:
                 bad.append([p, "文がちがう", big["t"], ttl["t"], ln["t"]])
             if (d["lum"] > 200) != (p in TESTS) or (d["kind"] == "test") != (p in TESTS):
                 bad.append([p, "色がちがう", d["kind"], d["lum"]])
@@ -147,25 +148,25 @@ def scenario_doors(size, kw):
         r = json.loads(ch.eval("(async () => { __app.study.devJump('pre_prac'); const out = []; for (let i = 0; i < 16; i++) { await new Promise(requestAnimationFrame); const o = document.querySelector('#study-opener'); if (!o) continue; out.push([[innerWidth - 30, innerHeight - 24], [innerWidth / 2, innerHeight - 24], [innerWidth - 30, 20], [30, innerHeight / 2]].every(([x, y]) => { const e = document.elementFromPoint(x, y); return e === o || o.contains(e); })); } return JSON.stringify(out); })()"))
         ok("① %s: 扉が開く途中も、画面のどこを押しても、後ろのページには届かない" % size, len(r) >= 10 and all(r), r)
         # すぐの押しは、数えない（前のページの「次へ」を続けて押した指が、扉を消してしまわないように）・後ろのボタンにも届かない
+        until(lambda: not ch.eval("!!document.querySelector('#study-opener')"), 6); go = center(ch, "#st-go")
+        tap = ch.tap if touch else (lambda x, y: click(ch, x, y))
         jump(ch, "pre_test"); time.sleep(0.05)
-        go = center(ch, "#st-go")
-        (ch.tap if touch else lambda x, y: click(ch, x, y))(*go); time.sleep(0.25)
+        tap(*go); time.sleep(0.6); tap(*go); time.sleep(0.15)
         check("① %s: 出てすぐの押しは、数えない（扉は残る・後ろの「テストを始める」も押されない）" % size, jeval(ch, "[!!document.querySelector('#study-opener') && !document.querySelector('#study-opener.out'), !!document.querySelector('#st-stem')]"), [True, False])
-        time.sleep(0.75)
-        (ch.tap if touch else lambda x, y: click(ch, x, y))(*go)
+        time.sleep(0.95); tap(*go)
         gone = until(lambda: not ch.eval("!!document.querySelector('#study-opener')"), 1.2)
-        check("① %s: 0.8秒たってから押すと、すぐ消える・同じ押しで、後ろのボタンは押されない（案内のページが見える）" % size, [gone, ch.eval("!!document.querySelector('#st-go')"), ch.eval("!!document.querySelector('#st-stem')")], [True, True, False])
+        check("① %s: 1.5秒たってから押すと、消える・同じ押しで、後ろのボタンは押されない（案内のページが見える）" % size, [gone, ch.eval("!!document.querySelector('#st-go')"), ch.eval("!!document.querySelector('#st-stem')")], [True, True, False])
         t0 = time.time(); jump(ch, "pre_build")
-        gone = until(lambda: not ch.eval("!!document.querySelector('#study-opener')"), 5); dt = time.time() - t0
-        ok("① %s: 押さなくても、2.4秒くらいで自動で消える" % size, gone and 2.2 <= dt <= 4.2, round(dt, 2))
-        # キー: Enter・スペースで進める（0.8秒あと）。後ろの画面には、届かない
-        jump(ch, "mid"); time.sleep(0.2); ch.key("Enter"); time.sleep(0.2)
+        gone = until(lambda: not ch.eval("!!document.querySelector('#study-opener')"), 6); dt = time.time() - t0
+        ok("① %s: 押さなくても、3秒くらいで自動で消える" % size, gone and 2.9 <= dt <= 4.8, round(dt, 2))
+        # キー: Enter・スペースで進める（1.5秒あと）。後ろの画面には、届かない
+        jump(ch, "mid"); time.sleep(0.5); ch.key("Enter"); time.sleep(0.2)
         a = ch.eval("!!document.querySelector('#study-opener') && !document.querySelector('#study-opener.out')")
-        time.sleep(0.75); ch.key("Enter"); gone = until(lambda: not ch.eval("!!document.querySelector('#study-opener')"), 1.2)
-        check("① %s: キー（Enter）: すぐは数えない → 0.8秒たてば消える・後ろの「クイズを始める」は押されない" % size, [a, gone, ch.eval("!!document.querySelector('#st-stem')")], [True, True, False])
+        time.sleep(1.0); ch.key("Enter"); gone = until(lambda: not ch.eval("!!document.querySelector('#study-opener')"), 1.2)
+        check("① %s: キー（Enter）: すぐは数えない → 1.5秒たてば消える・後ろの「クイズを始める」は押されない" % size, [a, gone, ch.eval("!!document.querySelector('#st-stem')")], [True, True, False])
         r = jeval(ch, "__app.recorder.lines().filter((l) => l.e === 'study_opener').map((l) => [l.phase, l.how, l.ms])")
         hows = {(x[0], x[1]) for x in r}
-        ok("① %s: 記録: どうやって閉じたか（自動・押した・キー）と、出ていた時間（ミリ秒）" % size, ("pre_test", "tap") in hows and ("pre_build", "auto") in hows and ("mid", "key") in hows and all(800 <= x[2] <= 3500 for x in r), r)
+        ok("① %s: 記録: どうやって閉じたか（自動・押した・キー）と、出ていた時間（ミリ秒）" % size, ("pre_test", "tap") in hows and ("pre_build", "auto") in hows and ("mid", "key") in hows and all(1500 <= x[2] <= 4500 for x in r), r)
         check("① %s: JS のエラー" % size, jeval(ch, "window.__errors || []"), [])
 
 
@@ -266,8 +267,8 @@ def scenario_seats():
         with ChromeSession(width=402, height=654, dpr=2, mobile=True, touch=True, ua=UA) as ch:
             open_study(ch, q)
             check("④ 別の端末（スマホ）の3人目: P103（101・102 は使われているので、次の番号）", agree(ch, True), "P103")
-            r = jeval(ch, "[window.innerWidth, (() => { const b = document.querySelector('#st-pidbig').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; })(), document.querySelector('.st-kinds') !== null, document.querySelectorAll('.st-kinds b').length]")
-            check("④ スマホ: 番号が、画面の中に大きく出る・画面の色の見本（テスト・学習）がある", r[1:], [True, True, 2])
+            r = jeval(ch, "[window.innerWidth, (() => { const b = document.querySelector('#st-pidbig').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; })(), document.querySelector('.st-kinds') !== null, document.querySelectorAll('.st-kinds b').length, [...document.querySelectorAll('.st-kinds b')].map((e) => e.textContent.replace(/[\\u200b\\ufeff]/g, ''))]")
+            check("④ スマホ: 番号が、画面の中に大きく出る・画面の色の見本に、色の名前も文字で書いてある（2026-12-29 のご指定）", r[1:], [True, True, 2, ["知識・実技テスト（白色）", "学習・練習・アンケートなど（黒色）"]])
             # 同時に: 2つの記録が、同じ瞬間に番号を取っても、重ならない
             ch.eval("(async () => { localStorage.removeItem('chordlines.study.seat'); const R = __app.recorder; const mk = (s) => Object.assign(Object.create(Object.getPrototypeOf(R)), { decided: null, sink: 'cloud', cloud: R.cloud, sid: s }); window.__two = await Promise.all([mk('aaaaaaaaaaa1').claimSeat(), mk('aaaaaaaaaaa2').claimSeat(), mk('aaaaaaaaaaa3').claimSeat()]); })(); true")
             until(lambda: ch.eval("!!window.__two"))
@@ -353,7 +354,7 @@ def scenario_theory():
             check("⑥ %s: メロディの音（E）が、鍵盤に ♪ の印で出る" % size, jeval(ch, "[...document.querySelectorAll('#theory .tk-key.mel')].map((e) => [Number(e.dataset.midi), e.querySelector('.mk').textContent])"), [[64, "♪"]])
             press(ch, '.tq-opt[data-k="1"]', touch); time.sleep(0.25)
             check("⑥ %s: 違うコードを選ぶと、どの音が入っていないかが出る・もう一度選べる" % size, jeval(ch, "[document.querySelector('.tq-fb').textContent.includes('E は入っていません'), document.querySelector('.tq').classList.contains('is-done')]"), [True, False])
-            for k in ("0", "1", "2"):
+            for k in ("0", "2", "1"):          # ① E → C ／ ② B と D → G ／ ③ 長い A と短い B → F
                 until(lambda: ch.eval("!!document.querySelector('.tq-opt[data-k=\"%s\"]:not(:disabled)')" % k)); press(ch, '.tq-opt[data-k="%s"]' % k, touch); time.sleep(0.25)
                 if ch.eval("!!document.querySelector('.tq-next')"):
                     press(ch, ".tq-next", touch); time.sleep(0.2)

@@ -46,7 +46,7 @@ def build(src_path):
         "items": items,
     }
     digest = hashlib.sha1(json.dumps(body, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:8]
-    return body, "k3-" + digest                                         # k3 = 2026-12-29（学習の範囲の外の2問をやめた）
+    return body, "k4-" + digest                                         # k4 = 2026-12-29 の夜（選択肢を見くらべるだけで消去できる問題を直した）/ k3 = 2026-12-29（学習の範囲の外の2問をやめた）
 
 
 def render(body, version):

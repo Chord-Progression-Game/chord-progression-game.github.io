@@ -457,7 +457,7 @@ def scenario_macstudy():
         for c in ("#st-consent-0", "#st-consent-1", "#st-agree"):
             press(ch, c, False)
         until(lambda: ch.eval("!!document.querySelector('#st-pidbig')")); time.sleep(0.3); tops["参加者番号"] = foot(ch)
-        press(ch, "#st-next", False); until(lambda: ch.eval("__app.study.phase") == "bg"); time.sleep(0.3); tops["質問 1/2"] = foot(ch)
+        press(ch, "#st-next", False); until(lambda: ch.eval("__app.study.phase") == "bg"); time.sleep(0.3); tops["アンケート 1/2"] = foot(ch)
         check("⑤ 質問の空欄（＿＿）が、途中で切れない", ch.eval("[...document.querySelectorAll('.st-q .nb, .st-qtext .nb')].filter((e) => /＿/.test(e.textContent) && new Set([...e.getClientRects()].map((r) => Math.round(r.top / 6))).size > 1).length"), 0)
         warn_ok(ch, "Mac", False)
         for p, nm in (("pre_ops", "操作の練習"), ("pre_prac", "メロディ"), ("pre_test", "知識テスト"), ("learn_theory", "理論"), ("mid", "確認クイズ"), ("pre_build", "作る課題"), ("learn_tutorial", "チュートリアル"), ("free_compose", "自由に作る")):

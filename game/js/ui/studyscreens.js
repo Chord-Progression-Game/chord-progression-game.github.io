@@ -23,8 +23,9 @@ const svg = (tag, attrs = {}, ...kids) => {
   return el;
 };
 // 「1〜8番」「5〜10分」「第1〜4章」のような数の範囲は、途中で行が変わらないようにする（「第1〜」「4章を…」と、2行に割れるのを防ぐ）。文字は、そのまま
+//   押すボタンの名前（「新しく始める（別の人）」を押して…）も、途中で折らない（2026-12-29 の3回目）
 //   質問の空らん（＿＿年間 など）も、途中で切れると読めないので、1かたまりにする。とじかっこ・コードの名前のすぐ後の「を・は・と…」も、前と離さない（行の頭に「を」だけが来ない。richtext.js と同じ）
-const RANGE = /(\d+月\d+日(?: \d+:\d+)?|第?\d+(?:\.\d+)?[〜~](?:第)?\d+(?:\.\d+)?[章番分問回つ個枚％%]?|[ぁ-ん]{0,2}＿＿(?:年間|時間|種類の|のある|に)?|◎ か ○|△ や × には|半音\d+つ|[A-G][♯♭]?(?:・[A-G][♯♭]?)+(?: ?[はがをにでとのも])?|[A-G][♯♭]? (?:ナチュラル)?(?:メジャー|マイナー)(?:スケール|キー)?|[）」』][ぁ-ん]{1,5}|目安として|(?:[♭♯]?[Ⅰ-Ⅶ]|[A-G])[♭♯]?(?:sus47?|dim7?|M7|m7|m|7)? (?:から|まで|など|は|が|を|に|で|と|の|も|へ))/g;
+const RANGE = /(「[^「」]{1,16}」を(?=押)|\d+月\d+日(?: \d+:\d+)?|第?\d+(?:\.\d+)?[〜~](?:第)?\d+(?:\.\d+)?[章番分問回つ個枚％%]?|[ぁ-ん]{0,2}＿＿(?:年間|時間|種類の|のある|に)?|◎ か ○|△ や × には|半音\d+つ|[A-G][♯♭]?(?:・[A-G][♯♭]?)+(?: ?[はがをにでとのも])?|[A-G][♯♭]? (?:ナチュラル)?(?:メジャー|マイナー)(?:スケール|キー)?|[）」』][ぁ-ん]{1,5}|目安として|(?:[♭♯]?[Ⅰ-Ⅶ]|[A-G])[♭♯]?(?:sus47?|dim7?|M7|m7|m|7)? (?:から|まで|など|は|が|を|に|で|と|の|も|へ))/g;
 // 注意: display:flex の入れ物（.st-points li）に直接入れない（文字と部品が別々の flex 項目になり、すき間があく）。span で包む
 const nb = (t) => String(t ?? '').split(RANGE).map((x, i) => (i % 2 === 1 ? h('span', { class: 'nb' }, x) : x));
 const paras = (list, cls = 'st-p') => (list || []).map((t) => h('p', { class: cls }, ...nb(t)));
@@ -66,36 +67,46 @@ export class StudyScreens {
     this._refreshTop();
   }
 
-  // ---------------------------------------------------------------- 扉: 段階の始まりに、いま何の時間かを、画面いっぱいに出す（2.4秒。0.8秒たてば、押しても進める）
-  //   後ろでは、もうそのページができている。扉のあいだに押したもの・キーは、後ろには届かない（外側の透明の板が、開く途中・閉じる途中も、画面いっぱいで受ける）
-  opener({ kind = '', big, n = '', title = '', line = '', ms = 2400, hold = 800, onClose = () => {} }) {
-    this.closeOpener();
+  // ---------------------------------------------------------------- 扉: 段階の始まりに、いま何の時間かを、画面いっぱいに出す（約3秒。1.5秒たてば、押しても進める）
+  //   ①前の画面の上に、フェードイン（0.28秒）②画面いっぱいに出きったところで onCovered（呼んだ側が、後ろの画面を替える）③フェードアウト（0.36秒）すると、もう次の画面になっている（2026-12-29 の 3回目のご指定）
+  //   扉のあいだに押したもの・キーは、後ろには届かない（外側の透明の板が、出る途中・消える途中も、画面いっぱいで受ける）
+  opener({ kind = '', big, n = '', title = '', line = '', ms = 3000, hold = 1500, onCovered = () => {}, onClose = () => {} }) {
+    const now = !!(this._opener && this._opener.covered) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);          // もう扉が画面いっぱいに出ている（続きから再開して、その段階が終わっていたとき）・動きを減らす設定: フェードインなしで、すぐ替える
+    this.closeOpener(); this.closeNotice();
     const t0 = performance.now();
-    const el = h('div', { id: 'study-opener', class: 'st-opener', role: 'status', dataset: { kind } },
+    const el = h('div', { id: 'study-opener', class: `st-opener${now ? ' now' : ''}`, role: 'status', dataset: { kind } },
       h('div', { class: 'st-door' }, h('div', { class: 'in' }, h('p', { class: 'big' }, big, n ? h('i', {}, ` ${n}`) : null), title ? h('p', { class: 'ttl' }, title) : null, line ? h('p', { class: 'ln' }, ...nb(line)) : null)));
-    const o = { el, timer: null, key: null, closing: false };
+    const o = { el, timer: null, cover: null, key: null, covered: false, closing: false };
+    const cover = () => {                                                         // 画面いっぱいに出きった。ここから先は、後ろの画面が見えない
+      if (o.covered || this._opener !== o) return;
+      o.covered = true;
+      clearTimeout(o.cover);
+      onCovered();
+    };
     const done = (how) => {
       const at = performance.now() - t0;
-      if (o.closing || (how !== 'auto' && at < hold)) return;
+      if (o.closing || !o.covered || (how !== 'auto' && at < hold)) return;
       o.closing = true;
       clearTimeout(o.timer);
       el.classList.add('out');
-      o.timer = setTimeout(() => { if (this._opener === o) this.closeOpener(); }, 240);
+      o.timer = setTimeout(() => { if (this._opener === o) this.closeOpener(); }, 380);
       onClose(how, Math.round(at));
     };
     o.key = (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && ['Enter', ' ', 'Escape', 'ArrowRight'].includes(e.key)) done('key'); };
     el.addEventListener('click', () => done('tap'));
+    el.addEventListener('animationend', (e) => { if (e.animationName === 'st-door-in') cover(); });          // 時間で決めずに、フェードインが本当に終わったとき（重い端末で、途中の透けた扉ごしに、画面が替わるのが見えないように）
     window.addEventListener('keydown', o.key, true);
     document.body.append(el);
-    o.timer = setTimeout(() => done('auto'), ms);
     this._opener = o;
+    o.timer = setTimeout(() => { cover(); done('auto'); }, ms);
+    if (now) cover(); else o.cover = setTimeout(cover, 700);                          // 700ms: 動きの終わりの知らせが来なかったとき（裏のタブなど）の控え
     return el;
   }
   closeOpener() {
     const o = this._opener;
     if (!o) return;
     this._opener = null;
-    clearTimeout(o.timer);
+    clearTimeout(o.timer); clearTimeout(o.cover);
     window.removeEventListener('keydown', o.key, true);
     o.el.remove();
   }
@@ -216,13 +227,13 @@ export class StudyScreens {
       h('div', { class: 'cols' }, ...bars.map((b, k) => h('div', { class: 'col' }, h('i', {}, String(k + 1)), h('div', { class: 'lane' }, ...b.map((y, j) => h('span', { class: 'note', style: { '--y': y, '--x': j } }))), h('span', { class: 'nm' }, names[k])))));
   }
   // 説明のページに足す図。name = texts.js の PHASE_TEXT の art
-  illustration(name) {
+  illustration(name, steps = []) {
     const art = (spec) => (this.hooks.art ? this.hooks.art(spec) : null);
     if (name === 'quiz') return this.quizMock();
     if (name === 'practical') {
       const board = art([{ kind: 'board', cells: {}, numbers: true }, { kind: 'tray', names: ['Ⅰ', 'Ⅱm', 'Ⅳ', 'Ⅴ', 'Ⅵm'], label: '下の駒（ほかにもあります）' }]);          // 盤は、空き（課題の答えの手がかりになる並びは、見せない）
       return h('div', { class: 'st-ill practical' }, h('div', { class: 'st-illart' }, this.melodyBand(), board),
-        h('ol', { class: 'st-points' }, h('li', {}, h('span', {}, 'メロディを聴く（上の帯に音の名前が出る）')), h('li', {}, h('span', {}, ...nb('合いそうな駒を下から選んで1〜8番へ置く'))), h('li', {}, h('span', {}, '8つ置いたら「できた！ 次へ」'))));
+        h('ol', { class: 'st-points' }, ...steps.map((x) => h('li', {}, h('span', {}, ...nb(x))))));
     }
     if (name === 'ops') {          // 操作の練習: 空きの盤と、下の駒。やり方は、次の画面で1つずつ出るので、ここには並べない。技・点の話は、しない
       const board = art([{ kind: 'board', cells: {}, numbers: true }, { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm', 'Ⅱm7'], label: '下の駒（ほかにもあります）' }]);
@@ -318,8 +329,8 @@ export class StudyScreens {
       side: [h('h2', { class: 'st-h' }, N.title), h('p', { class: 'st-p' }, ...nb(N.lead)), h('div', { class: 'st-pidbig', id: 'st-pidbig' }, pid)],
       body: [...paras(N.paras),
         h('div', { class: 'st-soundrow' }, h('button', { type: 'button', class: 'st-btn', id: 'st-sound', onclick: () => { const ok = onSound(); status.textContent = ok ? N.soundOk : N.soundNg; } }, N.soundBtn), status),
-        h('div', { class: 'st-kinds' }, h('p', { class: 'st-p' }, ...nb(N.kindsHead)), h('div', { class: 'row' }, ...N.kinds.map(([k, t]) => h('b', { dataset: { kind: k } }, t)))),          // 白 = テスト / 黒 = 学習・練習・質問
-        h('p', { class: 'st-note st-pausenote' }, ...nb(N.pause))],                                 // くわしい手順は「中断の仕方」（右上）で、いつでも見られる
+        h('div', { class: 'st-kinds' }, h('p', { class: 'st-p' }, ...nb(N.kindsHead)), h('div', { class: 'row' }, ...N.kinds.map(([k, t, c]) => h('b', { dataset: { kind: k } }, t, h('i', {}, c))))),          // 白 = 知識・実技テスト / 黒 = 学習・練習・アンケートなど（色を、言葉でも書く）
+        h('div', { class: 'st-pausenote' }, ...paras(N.notes, 'st-note'))],                          // くわしい手順は「中断の仕方」（右上）で、いつでも見られる
       actions: [{ label: N.next, primary: true, id: 'st-next', onClick: () => onNext() }],
     });
   }
@@ -343,13 +354,13 @@ export class StudyScreens {
     }
     return this.frame({
       cls: 'intro', label: '',
-      side: [h('h2', { class: 'st-h' }, RESUME.title), h('p', { class: 'st-tag' }, RESUME.tag(pid)), h('p', { class: 'st-p' }, ...nb(RESUME.para(when, label))), h('p', { class: 'st-note' }, ...nb(RESUME.freshNote(pid)))],
+      side: [h('h2', { class: 'st-h' }, RESUME.title), h('p', { class: 'st-tag' }, RESUME.tag(pid)), h('p', { class: 'st-p' }, ...nb(RESUME.para(when))), label ? h('p', { class: 'st-p' }, ...nb(RESUME.stage(label))) : null, h('p', { class: 'st-note' }, ...nb(RESUME.freshNote(pid)))],
       actions: [{ label: RESUME.fresh, quiet: true, id: 'st-fresh', onClick: () => onFresh() }, { label: RESUME.cont(pid), primary: true, id: 'st-continue', onClick: () => onContinue() }],
     });
   }
 
   // ---------------------------------------------------------------- 質問のページ
-  // questions: survey.js の質問 / answers: いまの答え（書きかえる）/ credit: Gold-MSI の出典を出すか / tag: 左上の札（「質問 1/2」。なければ「質問」）
+  // questions: survey.js の質問 / answers: いまの答え（書きかえる）/ credit: Gold-MSI の出典を出すか / tag: 左上の札（「アンケート 1/2」。なければ「アンケート」）
   form({ title, tag = '', intro = '', credit = false, questions, answers, submitLabel = '次へ ▶', onSubmit, onBack = null, extra = [] }) {
     const ans = answers;
     const msg = h('p', { class: 'st-warn hidden', role: 'alert' }, 'まだ答えていない質問があります。赤い文字の質問に答えてください。');
@@ -482,18 +493,20 @@ export class StudyScreens {
     });
   }
 
-  // ---------------------------------------------------------------- 実技「メロディにコードをつける」のあとの、結果の画面（合った場所・つながり・8か所の記号）
+  // ---------------------------------------------------------------- 実技「メロディにコードをつける」のあとの、結果の画面（合った場所・コード進行の得点・8か所の記号。技の名前は、出さない）
   //   rec: 保存した実技の記録 / before: 学ぶ前の記録（事後のとき）
   practicalResult({ kind, rec, before = null, onNext }) {
     const T = PRAC_RESULT[kind];
     const fit = fitOf(rec), of = typeof rec.fitOf === 'number' ? rec.fitOf : (rec.notedSteps || 8);
-    const hasNat = typeof rec.natural === 'number' && typeof rec.naturalOf === 'number';
+    const hasNat = typeof rec.natural === 'number' && typeof rec.naturalOf === 'number', hasProg = typeof rec.score === 'number';
     const strip = h('div', { class: 'st-pstrip', role: 'list', 'aria-label': '1〜8番の結果' }, ...(rec.board || []).map((name, k) => { const v = (rec.verdicts || [])[k] || 'none'; return h('div', { class: `st-pcol v-${VCLASS[v] || 'none'}`, role: 'listitem', dataset: { slot: String(k + 1) } }, h('i', {}, String(k + 1)), h('b', {}, name), h('span', { class: 'mk' }, VMARK[v] || '—')); }));
     const legend = h('p', { class: 'st-legend rows' }, ...PRAC_RESULT.legend.map(([v, g, t]) => h('span', { dataset: { v } }, h('span', { class: `st-mk v-${v}` }, g), t)));
     const bf = before ? fitOf(before) : null;
     const big = h('div', { class: 'st-scores one' }, h('div', { class: 'st-score post' }, h('small', {}, PRAC_RESULT.big), h('b', {}, String(fit)), h('span', {}, `/ ${of}`), h('span', { class: 'cap' }, PRAC_RESULT.bigNote)),
+      hasProg ? h('div', { class: 'st-score post prog' }, h('small', {}, PRAC_RESULT.progBig), h('b', {}, String(rec.score)), h('span', {}, PRAC_RESULT.progUnit)) : null,
       hasNat ? h('div', { class: 'st-score' }, h('small', {}, PRAC_RESULT.linkBig), h('b', {}, String(rec.natural)), h('span', {}, `/ ${rec.naturalOf}`)) : null);
-    const cmp = before ? h('div', { class: 'st-cmp' }, cmpLine(`${PRAC_RESULT.big}（${PRAC_RESULT.before} → ${PRAC_RESULT.now}）`, `${bf} → ${fit}`, deltaOf(bf, fit), fit - bf > 0),
+    const cmp = before ? h('div', { class: 'st-cmp' }, cmpLine(`${PRAC_RESULT.cmpFit}（${PRAC_RESULT.before} → ${PRAC_RESULT.now}）`, `${bf} → ${fit}`, deltaOf(bf, fit), fit - bf > 0),
+      hasProg && typeof before.score === 'number' ? cmpLine(`${PRAC_RESULT.cmpProg}（${PRAC_RESULT.before} → ${PRAC_RESULT.now}）`, `${before.score} → ${rec.score}`, deltaOf(before.score, rec.score), rec.score - before.score > 0) : null,
       hasNat && typeof before.natural === 'number' ? cmpLine(`${PRAC_RESULT.linkBig}（${PRAC_RESULT.before} → ${PRAC_RESULT.now}）`, `${before.natural} → ${rec.natural}`, deltaOf(before.natural, rec.natural), rec.natural - before.natural > 0) : null) : null;
     return this.frame({
       cls: 'report pracresult',
@@ -565,6 +578,7 @@ export class StudyScreens {
     const build = bs && bs.scorePre !== null && bs.scorePost !== null ? h('div', { class: 'st-row' }, h('b', {}, 'コード進行を作る'), h('span', {}, `得点 ${bs.scorePre}点 → ${bs.scorePost}点`)) : null;
     const pf = s.practical.fitPre, qf = s.practical.fitPost;
     const prac = pf && qf ? h('div', { class: 'st-row' }, h('b', {}, 'メロディにコードをつける'), h('span', {}, `合った場所 ${pf.fit}か所 → ${qf.fit}か所（${qf.of}か所中）`)) : null;
+    const pracProg = pf && qf && pf.score !== null && qf.score !== null ? h('div', { class: 'st-row' }, h('b', {}, 'メロディにつけたコード進行'), h('span', {}, `得点 ${pf.score}点 → ${qf.score}点`)) : null;
     const nat = pf && qf && pf.natural !== null && qf.natural !== null ? h('div', { class: 'st-row' }, h('b', {}, 'つながりが自然な場所'), h('span', {}, `${pf.natural}か所 → ${qf.natural}か所`)) : null;
     const mt = s.practical.post && s.practical.post.techs && s.practical.post.techs.length ? h('div', { class: 'st-row' }, h('b', {}, T.melodyTechs), h('span', {}, ...s.practical.post.techs.flatMap((x, i) => (i ? ['・', h('span', { class: 'nb' }, x)] : [h('span', { class: 'nb' }, x)])))) : null;          // 事後のメロディにつけた進行の、技の名前。課題のすぐ後の画面には出さない（次の知識テストの答えが見えるため）
     const sf = s.self.pre && s.self.post ? h('div', { class: 'st-row' }, h('b', {}, '自信（コード進行を並べる）'), h('span', {}, `${s.self.pre.S1} → ${s.self.post.S1}（7段階）`)) : null;
@@ -581,7 +595,7 @@ export class StudyScreens {
       side: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, ...nb(T.lead)), scores, gain, level],
       body: [pyr, h('section', { class: 'st-plot' }, h('h3', { class: 'st-h3' }, T.plotHead), curve, h('p', { class: 'st-note' }, ...nb(T.noteMid))),
         h('section', {}, h('h3', { class: 'st-h3 st-chhead' }, T.levelsHead, h('small', { class: 'pre' }, T.levelsPre), h('small', { class: 'post' }, T.levelsPost)), levels),
-        h('section', { class: 'st-rows' }, h('h3', { class: 'st-h3' }, T.othersHead), prac, mt, nat, build, sf, cp, tm), obs, status,
+        h('section', { class: 'st-rows' }, h('h3', { class: 'st-h3' }, T.othersHead), prac, pracProg, mt, nat, build, sf, cp, tm), obs, status,
         free ? h('p', { class: 'st-p st-freelead' }, ...nb(lead)) : null],
       actions: [{ label: T.endBtn, quiet: true, id: 'st-end', onClick: () => onEnd() }, free ? { label: T.freeBtn, primary: true, id: 'st-free', onClick: () => onFree() } : null].filter(Boolean),
     });

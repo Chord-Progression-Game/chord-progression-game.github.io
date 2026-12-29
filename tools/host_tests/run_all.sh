@@ -122,6 +122,8 @@ echo "== 第44弾（2026-12-29）: 改行（iPhone の Safari と同じ文節の
 python3 tools/host_tests/test_round44_ui.py
 echo "== 第45弾（2026-12-29 午後）: 調査の「いま何の時間か」（扉・札・白い紙と黒い画面・進み具合）・1枚の QR コードで番号は自動・事後のメロディが王道進行になる・理論の基礎に足した2枚 =="
 python3 tools/host_tests/test_round45_ui.py
+echo "== 第46弾（2026-12-29 夜）: 段階の切り替わり（扉が画面をおおってから後ろを替える・1コマずつ）・アンケートの扉・自由な時間は残り3分から終われる・メロディの課題の2つの数・理論の基礎の上の欄 =="
+python3 tools/host_tests/test_round46_ui.py
 echo "== Safari と同じエンジン（WebKit）で全画面を見る: 言葉の途中で折れない・横にずれない・文字が切れない（iPhone の縦 2通り・横・Mac。Chrome では見つからない崩れ）=="
 python3 tools/host_tests/test_safari_ui.py
 echo "== 公開ページ（https。ブリッジなし）: リズム・コード編集の内容の取り込み =="

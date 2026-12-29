@@ -82,7 +82,7 @@ export function makeKeyboard({ from, to, labels = 'letter', blackNames = false, 
     el: root, lo, hi, n, has: (m) => els.has(m), keyEl: (m) => els.get(m),
     center: (m) => (pos.get(m) || { c: 0 }).c,
     mark(m, cls = 'on', badge = null) { const el = els.get(m); if (!el) return; el.classList.add(...String(cls).split(' ').filter(Boolean)); if (badge !== null) el.querySelector('.mk').textContent = badge; },          // badge: null なら、印の文字は、そのまま
-    unmark(m) { const el = els.get(m); if (!el) return; el.classList.remove('on', 'r1', 'r3', 'r5', 'r7', 'mid', 'sel', 'done', 'low', 'mel'); el.querySelector('.mk').textContent = ''; },
+    unmark(m) { const el = els.get(m); if (!el) return; el.classList.remove('on', 'r1', 'r3', 'r5', 'r7', 'mid', 'sel', 'done', 'low', 'mel', 'short'); el.querySelector('.mk').textContent = ''; },
     clear() { for (const m of els.keys()) kb.unmark(m); clear(tags); clear(top); },
     flash(m, cls = 'hit', ms = 380) { const el = els.get(m); if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); },
     setLabels(next) { sys = next; for (const [m, el] of els) el.querySelector('.lb').textContent = textOf(m); },
@@ -298,7 +298,7 @@ function intervalWidget(spec, ctx) {
 // ---- quiz: やってみよう（選ぶ問題）。全部正解で ✓ ----
 //   場所とり（2026-12-07 のご指摘: 答えると枠が伸びる・問題が進むと枠が縮む）: 全部の問題の「問い・選び・答え」を、同じ場所に重ねて置く（ghost。見えない）。
 //   いちばん大きいぶんの高さが、いつもとれるので、問題を進めても・答えても、枠が動かない。ghost は、文字だけ（押せない・読み上げない）
-//   kb があると、鍵盤つきの問題（メロディに合うコードを選ぶ。2026-12-29）: 問題のメロディの音（it.mel）を鍵盤に「♪」で出し、選んだコード（it.chords）の音も出して、いっしょに鳴らす
+//   kb があると、鍵盤つきの問題（メロディに合うコードを選ぶ。2026-12-29）: 問題のメロディの音（it.mel）を鍵盤に「♪」で出し、選んだコード（it.chords）の音も出して、いっしょに鳴らす。it.short = 短く通りすぎる音（小さい ♪・短く鳴らす・コードと同時には鳴らさない）
 function quiz(spec, ctx) {
   const done = ctx.task('do');
   const items = spec.items || [];
@@ -306,11 +306,15 @@ function quiz(spec, ctx) {
   const root = h('div', { class: 'tw tq' });
   const ngs = (it) => (Array.isArray(it.ng) ? it.ng.filter(Boolean) : [it.ng || 'もう一度、考えてみよう']);          // まちがえたときの文。選んだ答えごとに変えるときは、並び（正しい答えの場所は null）
   const kb = spec.kb ? makeKeyboard({ from: spec.kb.from, to: spec.kb.to, onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } }) : null;
-  const markMel = (it) => it.mel.forEach((x) => kb.mark(M(x), 'mel', '♪'));
+  const isShort = (it, x) => (it.short || []).includes(x);
+  const markMel = (it) => it.mel.forEach((x) => kb.mark(M(x), isShort(it, x) ? 'mel short' : 'mel', '♪'));
   // メロディを鳴らす。chord（MIDI の列）があれば、メロディのあとに、コードとメロディをいっしょに鳴らす
   const playMel = (it, chord = null) => {
-    const ms = it.mel.map(M), all = chord ? [...new Set([...chord, ...ms])].sort((a, b) => a - b) : null;
-    ctx.seq([...ms.map((m) => ({ notes: [m], dur: sec(0.75), next: sec(0.6), onStart: () => kb.flash(m, 'hit', 420) })), ...(all ? [{ notes: all, dur: sec(1.9), onStart: () => all.forEach((m) => kb.flash(m, 'hit', 700)) }] : [])]);
+    const long = it.mel.filter((x) => !isShort(it, x)).map(M), pass = it.mel.filter((x) => isShort(it, x)).map(M);
+    const tail = pass.map((m) => ({ notes: [m], dur: sec(0.3), next: sec(0.3), onStart: () => kb.flash(m, 'hit', 300) }));          // 短い音は、長い音の後に、短く
+    const all = chord ? [...new Set([...chord, ...long])].sort((a, b) => a - b) : null;
+    ctx.seq([...long.map((m) => ({ notes: [m], dur: sec(pass.length ? 1.2 : 0.75), next: sec(pass.length ? 1.2 : 0.6), onStart: () => kb.flash(m, 'hit', pass.length ? 1000 : 420) })), ...tail,
+      ...(all ? [{ notes: all, dur: sec(1.9), next: pass.length ? sec(1.2) : undefined, onStart: () => all.forEach((m) => kb.flash(m, 'hit', 700)) }, ...tail] : [])]);
   };
   const stack = (live, ghosts) => h('div', { class: 'tq-stack' }, live, ...ghosts);
   // 場所とりの文も、本物と同じ部品（途中で行が変わらない並び .nb）で作る。ふつうの文字だけにすると、折り返しが本物とちがって、答えたとき1行ふえた（2026-12-28）。用語は、押せない・同じ幅の文字（.gl-ghost）に

@@ -226,7 +226,8 @@ export class TheoryCourse {
     if (k + 1 < list.length) this.start(list[k + 1].id, 0); else if (this.guided) this._finishGuided(); else this.toTutorial();
   }
   toTutorial() { this.onEvent('th_tutorial', {}); this.close(true); this.onTutorial(); }
-  _finishGuided() { const g = this.guided; this.onEvent('th_guided_done', {}); this.close(true); if (g && g.onFinish) g.onFinish(); }
+  // 調査用の流れの終わり。ここでは閉じない: 段階の扉が画面いっぱいに出てから、呼んだ側が閉じる（app.js の showStudyBase → closeOverlays）。先に閉じると、扉が出る前に、画面が替わって見える
+  _finishGuided() { const g = this.guided; if (!g || g.finished) return; g.finished = true; this.stopSeq(); this.onEvent('th_guided_done', {}); if (g.onFinish) g.onFinish(); }
 
   render() {
     this.stopSeq();

@@ -6,6 +6,9 @@ Chrome のテストでは見つからない、Safari だけの不具合があっ
   ① 文が、言葉の途中で折れない（文節で折る機能が Safari にはない。直し = game/js/ui/phrases.js）
   ② 本文が横に動かない・文字が枠の外へ出ない（理論の基礎・スライド・使い方・タイトルが、横に 13〜42px ずれて動いた）
   ③ 下の駒の札（「これを置こう」）が、左端・右端の駒でも切れない（左端の駒で、いつも 5〜12px 切れていた）
+この Mac の Safari は、iPhone（Safari 27.0〜27.2）と折れ方が違う: 27.0〜27.2 には「折らない」と決めた文でも、かっこ・句読点のすぐ後ろで折れる不具合があり、「「／始める」を押すと」「（／上の C から」となっていた（2026-12-29 の2回目のご指摘。この Mac だけで見ていて、見落とした）。
+  → この検査は、その折れ方をまねて動かす（?phrases=27。道具の PHRASES）。本物の 27.x と同じ版の WebKit で見る方法は、docs/brushup_2026-12-28.md の 11章。
+調べる画面には、体験の外（起動の画面・続きから・お断り・途中でやめる案内・終わり・扉）も入れてある。
   python3 tools/host_tests/test_safari_ui.py              4つの大きさを同時に（約1分）
   python3 tools/host_tests/test_safari_ui.py 402x654      大きさを選ぶ
 画面の外の窓で動くので、画面には何も出ない。音は出ない。swiftc がない Mac では、省略する。
@@ -66,7 +69,7 @@ def run(size, label):
     w, h = (int(x) for x in size.split("x"))
     try:
         rows, wide, count = sl.collect(w, h, sl.PARTS)
-        ok("%s %s: 全部の画面を開いて、文を集めた（%d 画面・折れた文 %d）" % (size, label, count, len(rows)), count > 190 and len(rows) > 20, (count, len(rows)))
+        ok("%s %s: 全部の画面を開いて、文を集めた（%d 画面・折れた文 %d）" % (size, label, count, len(rows)), count > 225 and len(rows) > 20, (count, len(rows)))
         bad = ["%s: %s" % (tag, sl.show(lines, b)) for tag, lines, b in rows if any(not lines[i].startswith("（") for i in b)]          # 「強い／（ぐいっ）」のような、かっこの前は、自然な所
         ok("%s %s: 言葉の途中で折れた文がない" % (size, label), not bad, bad)
         ok("%s %s: 本文が横に動かない・文字が枠の外へ出ない" % (size, label), not wide, wide)

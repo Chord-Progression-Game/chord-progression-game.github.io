@@ -1,7 +1,7 @@
 // 調査モードの採点・まとめ。画面（DOM）には触れない（ブラウザの外でも動く）。
 //   ・知識テスト: 正解 = 1点 / まちがい・「わからない」・出さなかった問題 = 0点。難しさのレベルごとの点も出す
 //   ・伸び: 規格化ゲイン g = (事後 − 事前) ÷ (満点 − 事前)。事前が満点なら、g は出さない（素点の差を見る）。個人の成長カードは、素点を主に出す
-//   ・実技（メロディにコードをつける）: メロディに「合った場所」の数（0〜8。◎ か ○ の場所）。ゲームの点（技・ジャッジ）は使わない（記録には残す）。数えかたは game/study/practical.js（metric = 'judge-v1'。ゲームの採点と同じ決まり）
+//   ・実技（メロディにコードをつける）: メロディに「合った場所」の数（0〜8。◎ か ○ の場所）と、「コード進行の得点」（ゲームの採点）の2つ。足し合わせない。数えかたは game/study/practical.js（metric = 'judge-v1'。ゲームの採点と同じ決まり）
 //       この数えかたは、ゆるい（運まかせでも平均 5.9 / 8 合う）。厳しく見たいときは、記録に残る held（長くのばす音が、コードの音に入っている場所の数。運まかせで平均 3.4）を使う。画面には出さない
 //   ・実技（コード進行を作る）: ゲームの採点（技・ジャッジ）の得点。game/study/build.js
 //   ・自由につくる時間: 記録だけ（得点の最高・置いた回数・見つけた技の数）。伸びの測定には使わない
@@ -86,7 +86,7 @@ export function summarize(state) {
   const mt = musicalTraining(bg);
   const preC = have(pre) ? pre.correct : null;
   const preMap = skillMap(pre), postMap = skillMap(post);
-  const f = (rec) => (rec ? { fit: fitOf(rec), of: typeof rec.fitOf === 'number' ? rec.fitOf : (rec.notedSteps || 8), natural: typeof rec.natural === 'number' ? rec.natural : null, naturalOf: typeof rec.naturalOf === 'number' ? rec.naturalOf : null } : null);
+  const f = (rec) => (rec ? { fit: fitOf(rec), score: typeof rec.score === 'number' ? rec.score : null, of: typeof rec.fitOf === 'number' ? rec.fitOf : (rec.notedSteps || 8), natural: typeof rec.natural === 'number' ? rec.natural : null, naturalOf: typeof rec.naturalOf === 'number' ? rec.naturalOf : null } : null);
   const bd = state.build || {};
   const bscore = (r) => (r && typeof r.score === 'number' ? r.score : null);
   const self = (o) => (o && (o.S1 !== undefined || o.S2 !== undefined) ? { S1: o.S1, S2: o.S2 } : null);

@@ -49,8 +49,8 @@ export const SELF_ITEMS = [
 ];
 
 export const BG_PAGES = [
-  { id: 'bg1', title: '音楽の経験について', tag: '質問 1/2', intro: '今の自分に一番近いものを選んでください。文の中の＿＿に入るものを選ぶ質問もあります。', credit: true, questions: MT_ITEMS },
-  { id: 'bg2', title: 'コードの知識と自信', tag: '質問 2/2', intro: '分かる範囲で大丈夫です。', questions: [...CHORD_ITEMS, ...SELF_ITEMS] },
+  { id: 'bg1', title: '音楽の経験について', tag: 'アンケート 1/2', intro: '今の自分に一番近いものを選んでください。文の中の＿＿に入るものを選ぶ質問もあります。', credit: true, questions: MT_ITEMS },
+  { id: 'bg2', title: 'コードの知識と自信', tag: 'アンケート 2/2', intro: '分かる範囲で大丈夫です。', questions: [...CHORD_ITEMS, ...SELF_ITEMS] },
 ];
 
 // ---------------------------------------------------------------- 事後アンケート（1ページ）

@@ -2,7 +2,7 @@
 //   ① 言葉の途中で折らない（ui/phrases.js。Safari には、文節で折る機能がないので、折ってよい場所を自分で計算する）
 //   ② 用語の青い下線は、1つの画面で最初の1回だけ（game/glossary.js の splitRich・ui/richtext.js の seenSet）
 //   ③ 説明は、要点だけ（ui/sentences.js の gist・withoutPlace・ui/hud.js の whyShort）。長い名前の「（…）」は、ひとかたまり（richtext.js の nameParts）
-import { phrasePlan, strip } from '../js/ui/phrases.js';
+import { phrasePlan, strip, applyPhrases, MARK } from '../js/ui/phrases.js';
 import { Parser, model } from '../vendor/budoux/budoux-ja.js';
 import { splitRich, GLOSSARY } from '../js/game/glossary.js';
 import { LINK_ALL, seenSet, richNodes, nameParts } from '../js/ui/richtext.js';
@@ -80,6 +80,7 @@ export async function run(t) {
     });
   }
   t.ok(`見せる文の数（点検した数）: ${all.length}`, all.length > 900);
+  t.log(`点検した文: ${all.length}`);
   const none = (k, what) => t.eq(`${what}（${all.length}個の文で）`, [...new Set(bad[k])].slice(0, 6), []);
   none('join', '目印を入れても、文字は変わらない');
   none('head', '行の頭に来ない記号（、。）」・→ など）の前で、折らない');
@@ -88,6 +89,26 @@ export async function run(t) {
   none('word', 'カタカナの言葉・英数字の途中で、折らない');
   none('num', '数字と、その後ろの単位（5度・3つ・25分）は、離さない');
   none('long', '折れないまとまりは、18字まで（狭い欄でも、文字の途中で切れない）');
+  // ① の続き: iPhone の Safari 27.0〜27.2 は「記号の直後なら、どこでも折ってよい」と扱う（2026-12-29 のご指摘「（／上の C から」「『「』だけが行の終わりに残る」）。
+  //   文字の部品（Text）の最後の文字の後ろは、折る所に数えられない → 折らない記号の直後で、部品が分かれているか。見せる文の全部で調べる
+  {
+    const box = document.createElement('div'); box.style.cssText = 'position:absolute;left:-9999px;top:0;width:300px'; document.body.append(box);
+    const rich = document.createElement('style'); rich.textContent = '.t27 .nb, .t27 .gl-term { white-space: nowrap }'; document.head.append(rich); box.className = 't27';
+    const CUT = '\u200b';
+    const broken = (el) => { const out = []; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) { if (/nowrap/.test(getComputedStyle(n.parentElement).whiteSpace)) continue; for (let i = 1; i < n.data.length; i++) if (MARK.test(n.data[i - 1]) && n.data[i] !== CUT) out.push(strip(n.data.slice(Math.max(0, i - 6), i)) + '／' + strip(n.data.slice(i, i + 6))); } return out; };
+    const plain = all.map((s) => { const p = document.createElement('p'); p.textContent = s; box.append(p); return p; });
+    const mixed = all.map((s) => { const p = document.createElement('p'); p.append(...richNodes(s)); box.append(p); return p; });
+    const before = plain.concat(mixed).reduce((n, p) => n + broken(p).length, 0);
+    await applyPhrases(box);
+    t.eq(`記号の直後で勝手に折れる所がない（${all.length}個の文を、そのままと、用語の部品つきで）`, [...new Set(plain.concat(mixed).flatMap(broken))].slice(0, 8), []);
+    t.ok('調べ方が空振りでない: 目印を入れる前は、1000 か所以上あった', before > 1000, String(before));
+    t.eq('部品を分けても、文字は変わらない', plain.concat(mixed).filter((p, k) => strip(p.textContent) !== strip(all[k % all.length])).map((p) => p.textContent).slice(0, 3), []);
+    const ex = document.createElement('p'); ex.textContent = 'C メジャースケールを、6番目の音（上の C から2つ下の A）から始めてみましょう。'; box.append(ex); await applyPhrases(ex);
+    t.eq('ご指摘の写真の文: 「（」の直後で部品が分かれる・「音」と「（上の」の間は折ってよい', [ex.childNodes.length > 1, [...ex.childNodes].some((n) => n.data.endsWith('（')), /音\u200b（$/.test([...ex.childNodes].find((n) => n.data.endsWith('（')).data)], [true, true, true]);
+    ex.firstChild.data = '駒を置いて、聴いてみよう。'; while (ex.childNodes.length > 1) ex.lastChild.remove();
+    await applyPhrases(ex); t.eq('文が書きかわっても、もとの部品が残らない', strip(ex.textContent), '駒を置いて、聴いてみよう。');
+    box.remove(); rich.remove();
+  }
   t.eq('目印を外すと、もとの文', strip('全音と\u200b半音\ufeff、\u00a0C'), '全音と半音、 C');
 
   // ============ ② 用語の青い下線は、1つの画面で最初の1回だけ ============
