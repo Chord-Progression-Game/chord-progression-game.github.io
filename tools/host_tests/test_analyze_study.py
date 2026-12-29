@@ -148,7 +148,7 @@ def main():
         col = {c: i for i, c in enumerate(rows[0])}
         check("CSV: P1000 の 事前・事後・ゲイン・級・合った場所・区分・MT", [rows[1][col[k]] for k in ("pre", "post", "gain", "level_pre", "level_post", "fit_pre", "fit_post", "group", "mt")], ["5", "10", "0.714", "4", "2", "3", "7", "2", "19"])
         check("CSV: 操作の練習の列（できた 1・95秒・置く 5・動かす 2・外す 1）・段階の時間の列 min_pre_ops", [rows[1][col[k]] for k in ("ops_complete", "ops_sec", "ops_place", "ops_move", "ops_remove")] + [rows[1][col["min_pre_ops"]] != ""], ["1", "95", "5", "2", "1", True])
-        check("CSV: 末尾に足した列（held・つけたコード進行の点と技・問題集の版）", [rows[0][-7:], [rows[1][col[k]] for k in ("held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank")]], [["held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank"], ["2", "6", "0", "900", "", "王道進行・ツーファイブワン", "k4-x"]])
+        check("CSV: 末尾に足した列（held・つけたコード進行の点と技・問題集の版）", [rows[0][-14:-7], [rows[1][col[k]] for k in ("held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank")]], [["held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank"], ["2", "6", "0", "900", "", "王道進行・ツーファイブワン", "k4-x"]])
         ok("CSV: SUS の列は、ない・P2 の列も、ない", "sus" not in col and "P2" not in col and "fit_pre" in col and "pre_reached" in col)
         ans = list(csv.reader(open(os.path.join(out, "study_answers.csv"), encoding="utf-8-sig")))
         ok("答えの CSV: P1000 の 事前 12 + 途中 4 + 事後 12 = 28 行（+ P1001 の 事前 12 + 途中 4 = 16 行）+ 見出し", len(ans) == 1 + 28 + 16, str(len(ans)))
@@ -227,6 +227,25 @@ def main():
         A.write_outputs(rs6, ppl6, os.path.join(d6, "out"), 7)
         r6 = list(csv.reader(open(os.path.join(d6, "out", "study_participants.csv"), encoding="utf-8-sig")))
         check("held のない記録: CSV の列は空", r6[2][r6[0].index("held_pre")], "")
+    # 進め方の版（2026-12-30: 課題の時間の上限・テストの鍵盤）。前の版（r1）の人がまざると、そのことを書く
+    with tempfile.TemporaryDirectory() as d7:
+        write(d7, "a.jsonl", full_session("P7001", "pilot", "2026-12-29T10:00:00.000Z"))
+        new = full_session("P7002", "main", "2026-12-30T10:00:00.000Z")
+        for x in new:
+            if x["e"] == "study_start":
+                x["rev"] = "r2-2026-12-30"
+            if x["e"] == "study_answer":
+                x["keys"] = 3
+            if x["e"] == "study_practical":
+                x.update(timeup=1 if x["kind"] == "pre" else 0, placed=6)
+                x["board"] = ["Ⅰ"] * 6 + ["", ""]
+        write(d7, "b.jsonl", new)
+        ppl7, rs7 = A.analyze_files(A.paths_from([d7]), min_minutes=5)
+        A.write_outputs(rs7, ppl7, os.path.join(d7, "out"), 7)
+        md7 = open(os.path.join(d7, "out", "study_report.md"), encoding="utf-8").read()
+        ok("報告: 進め方の版が違う人がまざると、別に書くように出る・時間の上限で終わった課題も出る", "進め方の版が、記録によって違います" in md7 and "P7001 は、課題に時間の上限がなく" in md7 and "P7002（メロディ（事前））" in md7)
+        r7 = list(csv.reader(open(os.path.join(d7, "out", "study_participants.csv"), encoding="utf-8-sig")))
+        check("CSV: 末尾の列（rev・timeup・keys）。前の版の人は、鍵盤の列が空", [r7[0][-7:], r7[1][-7:], r7[2][-7:-2], [int(x) > 0 for x in r7[2][-2:]]], [["rev", "timeup_prac_pre", "timeup_prac_post", "timeup_build_pre", "timeup_build_post", "keys_pre", "keys_post"], ["r1", "0", "0", "", "", "", ""], ["r2-2026-12-30", "1", "0", "", ""], [True, True]])
     # 時刻の欄（t）に、音名・曲名が入った記録（2026-12-26 より前の「始める音」「動画」の出来事）でも、止まらない
     with tempfile.TemporaryDirectory() as d3:
         src = full_session("P3000", "main", "2026-12-22T10:00:00.000Z")

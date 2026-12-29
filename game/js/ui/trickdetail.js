@@ -63,7 +63,7 @@ export class TrickDetail {
       if (others.length) body.append(this.section(others.length < d.variants.length ? 'ほかの形' : '形の違い', ...others.map((v) => h('div', { class: 'td-var' }, h('b', {}, v.name), P(withoutPlace(v.text))))));
       body.append(this.section('いつ決まる？', P(d.condition), d.overlayNote ? P(d.overlayNote, 'td-note') : null));
       body.append(this.pointsSection(d));
-      body.append(this.songsSection(d));
+      const songs = this.songsSection(d); if (songs) body.append(songs);          // 曲の例がない技では、何も出さない（append(null) は「null」という文字になる。2026-12-30）
     }
     card.append(head, body);
     clear(this.root).append(card);

@@ -119,7 +119,8 @@ def run_pc(port):
         ok("① タイトルのデモ（盤に駒を置く）も止まる", ch.eval("__app.game.board.every((x) => x === null)") is True)
         check("① 目次: 7つの章・進み具合", jeval(ch, "[document.querySelectorAll('#theory .th-ch').length, document.querySelector('#theory .th-prog').textContent]"), [7, "0 / 7 章 完了"])
         mclick(ch, "#th-resume", 0.5)
-        check("① 「第1章から ▶」で、第1章の1枚目", card(ch), "c1-1")
+        check("① 「第1章から ▶」で、第1章の1枚目「この画面の使い方」（2026-12-30）", card(ch), "c1-0")
+        ch.eval("__app.theory.start('c1', 1)"); time.sleep(0.4)
         ch.eval(SPY)
         # ---- ② 鍵盤 ----
         mclick(ch, KEY % 64)
@@ -134,14 +135,14 @@ def run_pc(port):
         check("② 全問できると、下の欄が「✓ できました」", task_text(ch), "✓ できました")
         ok("② できたことは、保存される", ch.eval("JSON.parse(localStorage.getItem('chordlines.v1')).theory.tasks['c1-2'] === true") is True)
         # ---- ③ 度・黒鍵・組み立て・同主調・コード・4種類・コード進行 ----
-        ch.eval("__app.theory.start('c1', 5)"); time.sleep(0.4)
-        check("③ 度の1枚（半音・黒鍵の後の 6枚目）", card(ch), "c1-4")
+        ch.eval("__app.theory.start('c1', 6)"); time.sleep(0.4)
+        check("③ 度の1枚（半音・黒鍵の後の 7枚目）", card(ch), "c1-4")
         mclick(ch, KEY % 60); mclick(ch, KEY % 67, 0.4)
         ok("③ C → G を押すと「完全5度」・「C・D・E・F・G の5つめ ／ 半音7つ」", "完全5度" in ch.eval("document.querySelector('#theory .iv-l1').textContent") and "C・D・E・F・G の5つめ" in ch.eval("document.querySelector('#theory .iv-panel').textContent") and "半音7つ" in ch.eval("document.querySelector('#theory .iv-panel').textContent"), ch.eval("document.querySelector('#theory .iv-panel').textContent"))
         check("③ 鍵盤の上のかっこにも「完全5度」", ch.eval("(document.querySelector('#theory .tk-brace b') || {}).textContent"), "完全5度")
         mclick(ch, KEY % 61)
         ok("③ 度の1枚でも、黒鍵が押せる（2026-12-07。C♯ を選んだ表示）", "選びました" in ch.eval("document.querySelector('#theory .iv-l1').textContent"), ch.eval("document.querySelector('#theory .iv-l1').textContent"))
-        ch.eval("__app.theory.start('c1', 4)"); time.sleep(0.4)
+        ch.eval("__app.theory.start('c1', 5)"); time.sleep(0.4)
         mclick(ch, KEY % 67)
         ok("③ 黒鍵の課題: 違う鍵盤を押すと「それは… の鍵盤です」（英語の音名）", "それは「G」の鍵盤です" in read_text(ch), read_text(ch))
         mclick(ch, KEY % 66); mclick(ch, KEY % 70)
@@ -170,7 +171,7 @@ def run_pc(port):
         for d in range(1, 8):
             mclick(ch, '#theory .tc-pad[data-deg="%d"]' % d, 0.2)
         check("③ Ⅶ のコードは Ⅶm(♭5)（Bm(♭5)）", ch.eval("document.querySelector('#theory .tc-name').textContent"), "Ⅶm(♭5)（Bm(♭5)）")
-        check("③ Ⅶ のコードの音は B・D・F", ch.eval("document.querySelector('#theory .tc-body .tc-notes').textContent"), "B・D・F")
+        check("③ Ⅶ のコードの音は B・D・F", ch.eval("document.querySelector('#theory .tc-body .tc-skip').getAttribute('aria-label')"), "B・D・F")
         check("③ Ⅰ〜Ⅶ を全部押すと、できた", task_text(ch), "✓ できました")
         ch.eval("__app.theory.start('c5', 2)"); time.sleep(0.4)
         names = []
@@ -203,7 +204,7 @@ def run_pc(port):
         time.sleep(5.3)
         check("③ 自分で並べる: 聴き終わると、できた", task_text(ch), "✓ できました")
         # ---- ④ 完了・Esc・チュートリアルへ ----
-        ch.eval("__app.theory.start('c1', 8)"); time.sleep(0.4)
+        ch.eval("__app.theory.start('c1', 9)"); time.sleep(0.4)
         ok("④ まとめの1枚まで来ると、その章は完了", ch.eval("JSON.parse(localStorage.getItem('chordlines.v1')).theory.done.c1 === true") is True)
         check("④ まとめの1枚の「次へ」は「第2章へ ▶」", ch.eval("document.querySelector('#th-next').textContent"), "第2章へ ▶")
         ch.key("Escape"); time.sleep(0.4)
@@ -214,7 +215,7 @@ def run_pc(port):
         ok("⑤ 青い下線の用語を押すと、説明が出る（基礎の画面は開いたまま）", jeval(ch, "[!document.querySelector('#gl-layer').classList.contains('hidden'), __app.theory.isOpen]") == [True, True])
         click(ch, 20, 20); time.sleep(0.4)
         ok("⑤ どこかを押すと、説明が消える（基礎の画面は開いたまま）", jeval(ch, "[document.querySelector('#gl-layer').classList.contains('hidden'), __app.theory.isOpen]") == [True, True])
-        ch.eval("__app.theory.start('c1', 0)"); time.sleep(0.4)
+        ch.eval("__app.theory.start('c1', 1)"); time.sleep(0.4)
         mclick(ch, "#theory .th-sound")
         ok("⑤ 「音: ON」を押すと、ミュート（音: OFF）", jeval(ch, "[__app.muted, document.querySelector('#theory .th-sound').textContent]") == [True, "音: OFF"])
         n0 = ch.eval("__app.engine.__calls.length")
@@ -240,7 +241,7 @@ def run_phone(port, w, h, label):
         check("⑥ %s: 指で押して開く" % label, ch.eval("__app.state"), "theory")
         ok("⑥ %s: 目次の章が見えて、押せる大きさ" % label, ch.eval("Math.min(...[...document.querySelectorAll('#theory .th-ch')].map((e) => e.getBoundingClientRect().height))") >= 44)
         bad = []
-        for c, n in (("c1", 9), ("c2", 7), ("c4", 10), ("c5", 5), ("cfn", 6), ("c6", 6)):
+        for c, n in (("c1", 10), ("c2", 7), ("c4", 11), ("c5", 5), ("cfn", 6), ("c6", 6)):
             for i in range(n):
                 ch.eval("__app.theory.start('%s', %d)" % (c, i)); time.sleep(0.15)
                 r = jeval(ch, """(() => { const card = document.querySelector('#theory .th-card'), body = card.querySelector('.th-body'), cr = card.getBoundingClientRect();
@@ -256,11 +257,11 @@ def run_phone(port, w, h, label):
                 if r["over"] or r["small"] or r["tiny"] or not r["headOk"] or r["kmin"] < 18:
                     bad.append(r)
         ok("⑥ %s: どの1枚も、はみ出さない・押すところは 26px 以上・文字は 12px 以上・題の置き場所（縦 = ボタンの下 / 横 = ボタンと同じ1行）・白鍵は 18px 以上の幅" % label, not bad, json.dumps(bad[:3], ensure_ascii=False))
-        ch.eval("__app.theory.start('c1', 0)"); time.sleep(0.4)
+        ch.eval("__app.theory.start('c1', 1)"); time.sleep(0.4)
         ch.eval(SPY)
         mtap(ch, KEY % 67)
         ok("⑥ %s: 指で鍵盤（ソ）を押すと鳴る・名前が出る" % label, jeval(ch, "__app.engine.__calls.slice(-1)[0]") == [67] and "ソ ／ G ／ ト" in read_text(ch), read_text(ch))
-        ch.eval("__app.theory.start('c1', 1)"); time.sleep(0.4)
+        ch.eval("__app.theory.start('c1', 2)"); time.sleep(0.4)
         mtap(ch, OPT % 1)
         ok("⑥ %s: 指でクイズに答えられる" % label, ch.eval("document.querySelector('#theory .tq-opt[data-k=\"1\"]').classList.contains('ok')") is True)
         check("JS のエラーなし（%s）" % label, jeval(ch, "window.__errors"), [])

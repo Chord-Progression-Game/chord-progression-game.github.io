@@ -20,9 +20,9 @@ export function nextFreeSlot(board) {
 
 export class Input {
   // onLabel(ins): 技の枠（3D の、名前と点数の四角）を押したときに呼ぶ（詳しい説明を出す）。canInspect(): 実機の盤のときも、枠は押せる（駒を置く操作と、別に決める）
-  // 自作コード用: onContext({ id, slot, x, y, touch }) = 駒を右クリック（スマホでは、長押し）/ isEditPick() ・ onEditPick(id) ・ onEditPickCancel() = 「コードを編集」を押したあと、編集する駒を選ぶ / onEditDrop(id) = 駒を「コードを編集」のボタンに投げ入れた
-  constructor({ scene, game, hud, table, canvas, audition, sfx, enabled = () => true, onLabel = null, canInspect = () => true, onContext = null, isEditPick = () => false, onEditPick = null, onEditPickCancel = null, onEditDrop = null }) {
-    Object.assign(this, { scene, game, hud, table, canvas, audition, sfx, enabled, onLabel, canInspect, onContext, isEditPick, onEditPick, onEditPickCancel, onEditDrop });
+  // 自作コード用: onContext({ id, slot, x, y, touch }) = 駒を右クリック（スマホでは、長押し）/ canContext() = いま、そのメニューが出るか / isEditPick() ・ onEditPick(id) ・ onEditPickCancel() = 「コードを編集」を押したあと、編集する駒を選ぶ / onEditDrop(id) = 駒を「コードを編集」のボタンに投げ入れた
+  constructor({ scene, game, hud, table, canvas, audition, sfx, enabled = () => true, onLabel = null, canInspect = () => true, onContext = null, canContext = () => true, isEditPick = () => false, onEditPick = null, onEditPickCancel = null, onEditDrop = null }) {
+    Object.assign(this, { scene, game, hud, table, canvas, audition, sfx, enabled, onLabel, canInspect, onContext, canContext, isEditPick, onEditPick, onEditPickCancel, onEditDrop });
     this.pending = null;        // ボタンを押したが、まだドラッグが始まっていない
     this.drag = null;           // ドラッグ中
     this.armed = null;          // クリックで選んだ駒（ID）
@@ -86,7 +86,7 @@ export class Input {
   // スマホ: 駒を長押し（動かさずに、0.5秒）すると、右クリックと同じメニューが出る
   armLongPress(e) {
     clearTimeout(this._lp);
-    if (!this.onContext || e.pointerType !== 'touch') return;
+    if (!this.onContext || e.pointerType !== 'touch' || !this.canContext()) return;          // メニューが出ないモード（フリープレイ以外）では、長く押してからでも、駒を動かせる（以前は、0.5秒押してから動かすと、駒がついてこなかった。2026-12-30）
     const p = this.pending;
     this._lp = setTimeout(() => {
       if (!this.pending || this.pending !== p || this.drag) return;
@@ -100,6 +100,7 @@ export class Input {
     const card = e.target.closest && e.target.closest('#tray .pc');
     if (!this.onContext) return;
     e.preventDefault();
+    if (!this.canContext()) return;                               // メニューが出ないモード: 押している途中の駒を、手ばなさない（Android は、長押しでも contextmenu が来る）
     clearTimeout(this._lp);
     if (card) { this.pending = null; this.unlisten(); this.onContext({ id: Number(card.dataset.id), slot: -1, x: e.clientX, y: e.clientY }); return; }
     if (this.isBoardEl(e.target)) {

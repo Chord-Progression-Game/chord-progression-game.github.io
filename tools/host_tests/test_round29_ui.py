@@ -127,9 +127,9 @@ def run_content(port):
                 for need, name, pat in LATER:
                     if c["no"] < need and re.search(pat, txt):
                         bad.append("第%d章 %s: %s" % (c["no"], cid, name))
-        ok("① 描かれた文字（図の中も）に、あとの章で習う言葉がない（%d枚）" % total, not bad and total == 49, bad)
+        ok("① 描かれた文字（図の中も）に、あとの章で習う言葉がない（%d枚）" % total, not bad and total == 51, bad)
         # ---- ① 用語の説明: 理論コースの中は、まだ習っていないことを出さない。外（ゲーム）は、これまでの説明 ----
-        go(ch, "c1", 6)
+        go(ch, "c1", 7)
         click_term(ch, "完全5度")
         inside = popup_text(ch)
         ok("① 理論コースの中で『完全5度』を押す: 距離の説明だけ（ルート・コードの話をしない）", "半音7つ" in inside and "ルート" not in inside, inside)
@@ -143,7 +143,7 @@ def run_content(port):
         close_pop(ch)
         ch.eval("__app.theory.open()"); time.sleep(0.5)
         # ---- ② 異名同音・主音・キー ----
-        go(ch, "c1", 4)
+        go(ch, "c1", 5)
         ok("② 第1章「黒鍵の名前」: 『異名同音』が青い下線の用語", ch.eval("[...document.querySelectorAll('#theory .th-text .gl-term')].some((e) => e.textContent === '異名同音')"))
         click_term(ch, "異名同音")
         ok("② 『異名同音』を押すと、説明が開く（C♯ と D♭ は、同じ黒鍵）", "C♯ と D♭" in popup_text(ch), popup_text(ch))
@@ -160,11 +160,11 @@ def run_content(port):
         t = popup_text(ch)
         ok("② 『キー（調）』を押すと、説明が開く（理論コースの中: ゲームの話をしない）", "C メジャーキー" in t and "このゲーム" not in t, t)
         close_pop(ch)
-        go(ch, "c1", 7)
+        go(ch, "c1", 8)
         ok("② 増・減の1枚: クイズに、コード（Bm(♭5)・Caug）がない・※は出さない（本文とクイズの答えに書いてある。2026-12-29）", "Bm(♭5)" not in ch.eval("document.querySelector('#theory .th-card').innerText") and "Caug" not in ch.eval("document.querySelector('#theory .th-card').innerText")
            and ch.eval("document.querySelectorAll('#theory .th-notes li').length") == 0)
         # ---- ③ 発展の1枚 ----
-        go(ch, "c4", 8)
+        go(ch, "c4", 9)
         ok("③ 第4章 9枚目（c4-8）: 題の横に「発展」の印・下の点に破線の点が 1つ", ch.eval("!!document.querySelector('#theory .th-head h3 .th-adv')") and ch.eval("document.querySelectorAll('#theory .th-dot.adv').length") == 1,
            ch.eval("document.querySelector('#theory .th-head h3').textContent"))
         check("③ 題は「発展」+「dim と aug」", ch.eval("document.querySelector('#theory .th-head h3').textContent"), "発展dim と aug")
@@ -173,7 +173,7 @@ def run_content(port):
         ch.eval("document.querySelector('#th-next').click()"); time.sleep(0.4)
         check("③ 押すと、そのまま まとめ（c4-7）へ進む", ch.eval("document.querySelector('#theory .th-card').dataset.card"), "c4-7")
         ok("③ 第4章のまとめに、「（発展）…」の1行がある", "（発展）" in ch.eval("document.querySelector('#theory .th-summary').innerText"))
-        go(ch, "c4", 8)
+        go(ch, "c4", 9)
         names = jeval(ch, "[...document.querySelectorAll('#theory .tw-chord .th-btn.play')].map((b) => b.textContent.replace('▶', '').trim())")
         check("③ 図: C・Cm・Cdim・Caug の4つを聴き比べる", names, ["C", "Cm", "Cdim", "Caug"])
         ch.eval("document.querySelectorAll('#theory .tw-chord .th-btn.play')[3].click()"); time.sleep(0.5)
@@ -181,8 +181,8 @@ def run_content(port):
         ch.eval("document.querySelectorAll('#theory .tw-chord .th-btn.play')[2].click()"); time.sleep(0.5)
         check("③ Cdim を押すと、5度は 半音6つ（減5度）", ch.eval("document.querySelector('#theory .tc-count li.fifth').textContent").replace("\n", ""), "C → G♭: 半音6つ（減5度）")
         # 下の点: 発展の1枚の先へも、動ける（課題が終わっていなくても）
-        go(ch, "c4", 8)
-        ch.eval("document.querySelectorAll('#theory .th-dot')[9].click()"); time.sleep(0.4)
+        go(ch, "c4", 9)
+        ch.eval("document.querySelectorAll('#theory .th-dot')[10].click()"); time.sleep(0.4)
         check("③ 発展の1枚（c4-8）から、何も聴かずに、まとめの点へ動ける（発展の1枚が、止めない）", ch.eval("document.querySelector('#theory .th-card').dataset.card"), "c4-7")
         check("JS のエラーなし（パソコン）", jeval(ch, "window.__errors"), [])
 
@@ -233,9 +233,9 @@ def run_landscape(port, w, h, label, insets):
                 n += 1
                 if r:
                     bad.append("%s-%d: %s" % (c["id"], i + 1, "; ".join(r)))
-        ok("④ %s: 理論コース全%d枚で、上下の欄・ボタンが、見える高さと安全領域におさまる（見切れ 0）" % (label, n), not bad and n == 49, bad[:6])
+        ok("④ %s: 理論コース全%d枚で、上下の欄・ボタンが、見える高さと安全領域におさまる（見切れ 0）" % (label, n), not bad and n == 51, bad[:6])
         # 押せるものを押した状態（増・減の表・クイズ）でも
-        go(ch, "c1", 7)
+        go(ch, "c1", 8)
         ch.eval("[...document.querySelectorAll('#theory button.iv-cell')].forEach((b) => b.click())"); time.sleep(0.6)
         ok("④ %s: 増・減の表を全部押した後も、見切れない" % label, not jraw(ch, FIT_CALL), jraw(ch, FIT_CALL))
         # 目次の「閉じる」→ タイトル

@@ -33,7 +33,7 @@ const NOOP = Object.assign(() => {}, { counted: false });          // 数えな�
 // 「発展」の1枚と、まとめの「（発展）」の行を抜いた章（調査用の流れ）
 const withoutAdvanced = (c) => (c.cards.some((k) => k.advanced) ? { ...c, cards: c.cards.filter((k) => !k.advanced).map((k) => (k.summary ? { ...k, summary: k.summary.filter((s) => !s.startsWith('（発展）')) } : k)) } : c);
 // 課題の残っている図（光らせる目印）: やってみる課題の図を先に。なければ、終わっていない図の先頭
-const DO_WIDGETS = '.th-art > .tq:not(.is-done), .th-art > .tw-build:not(.is-done), .th-art > .tw-startnote:not(.is-done), .th-art > .tw-keychords:not(.is-done), .th-art > .tw-lower:not(.is-done), .th-art > .tw-compose:not(.is-done), .th-art > .tw-keys:not(.is-done)';
+const DO_WIDGETS = '.th-art > .tq:not(.is-done), .th-art > .tw-tryui:not(.is-done), .th-art > .tw-majmin:not(.is-done), .th-art > .tw-build:not(.is-done), .th-art > .tw-startnote:not(.is-done), .th-art > .tw-keychords:not(.is-done), .th-art > .tw-lower:not(.is-done), .th-art > .tw-compose:not(.is-done), .th-art > .tw-keys:not(.is-done)';
 
 export class TheoryCourse {
   constructor({ root, audio, getSave = () => ({}), writeSave = () => {}, canOpen = () => true, onOpen = () => {}, onClose = () => {}, onTutorial = () => {}, onEvent = () => {}, getTable = () => null }) {
@@ -231,6 +231,7 @@ export class TheoryCourse {
 
   render() {
     this.stopSeq();
+    this._cueBack = false;
     const c = this.chapter, card = c.cards[this.index], last = this.index === c.cards.length - 1;
     const t = this.store;
     t.last[c.id] = Math.max(t.last[c.id] || 0, this.index);
@@ -240,6 +241,7 @@ export class TheoryCourse {
     const wasDone = !!t.tasks[card.id];
     const hasDo = hasDoTask(card);                         // やってみる課題（クイズ・組み立てなど）がある1枚では、「聴いてみる」は課題に数えない（theory_course.js の taskCount と同じ決まり）
     this.pending = 0;
+    this._onBack = null;                                   // 「この画面の使い方」の1枚（ui/theorywidgets.js の tryui）だけ: 「◀ 戻る」を押すと、練習として受けとる
     const token = ++this.cardToken;
     const seen = seenSet();                                // この1枚で、もう青くした用語（同じ用語は、最初の1回だけ青くする）
     if (seen && card.summary) for (const id of glossaryIds()) if (!introduced(c).has(id)) seen.add(id);          // まとめで青くするのは、この章で習った用語だけ（前の章の「半音」「ルート」などまで青いと、要点より目立つ）
@@ -251,6 +253,8 @@ export class TheoryCourse {
       seq: (steps, opts) => this.seq(steps, opts),
       stopSeq: () => this.stopSeq(),
       seqActive: () => this.seqActive(),
+      onBack: (fn) => { this._onBack = fn; },
+      cueBack: (on) => { this._cueBack = on; const b = this.root.querySelector('#th-prev'); if (b) b.classList.toggle('th-cue', on); },
       task: (kind = 'do') => {
         if (kind === 'listen' && hasDo) return NOOP;
         this.pending++;
@@ -297,7 +301,7 @@ export class TheoryCourse {
         this.guided && this.guided.onDev ? h('button', { class: 'chip', id: 'th-dev', onclick: () => this.guided.onDev(), title: '開発用（?dev=1）' }, '開発') : null),
       body,
       h('div', { class: 'th-foot' },
-        h('button', { class: 'chip', id: 'th-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), 'aria-label': 'まえの1枚' }, '◀'),
+        h('button', { class: `chip${this._onBack && this._cueBack ? ' th-cue' : ''}`, id: 'th-prev', disabled: this.index === 0 && !this._onBack, onclick: () => { if (this._onBack) this._onBack(); else this.go(this.index - 1); } }, '◀ 戻る'),          // 2026-12-30: 「◀」だけでは、戻れることに気づかなかった（最初のパイロットのご指摘）
         h('div', { class: 'th-dots' }, ...c.cards.map((q, j) => h('button', { class: `th-dot${j === this.index ? ' on' : ''}${t.tasks[q.id] ? ' ok' : ''}${q.advanced ? ' adv' : ''}`, 'aria-label': `${j + 1}枚目: ${q.advanced ? '発展 ' : ''}${q.title}`, onclick: () => this.dotGo(j) }))),          // 縦持ちのスマホでは、_placeDots() が、上の欄の下へ移す
         h('button', { type: 'button', class: 'th-task', 'aria-live': 'polite', onclick: () => this._toTask() }),
         h('button', { class: 'chip primary', id: 'th-next', onclick: () => this.next(), title: '', 'aria-disabled': 'false' }, nextLabel)));

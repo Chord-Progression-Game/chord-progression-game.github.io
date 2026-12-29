@@ -167,7 +167,7 @@ def summarize(p, threshold=7, min_minutes=15):
             c = lv.setdefault(d.get("lv", d.get("level", 0)), [0, 0])          # 前の版の記録は、level（難しさ 1〜3）。いまは lv（階段のレベル 1〜6）
             c[1] += 1
             c[0] += 1 if d.get("correct") else 0
-        return {"correct": sum(1 for d in a.values() if d.get("correct")), "answered": len(a), "dontKnow": sum(1 for d in a.values() if d.get("choice") is None), "byLv": lv, "ms": sum(d.get("ms", 0) for d in a.values())}
+        return {"correct": sum(1 for d in a.values() if d.get("correct")), "answered": len(a), "dontKnow": sum(1 for d in a.values() if d.get("choice") is None), "keys": sum(d.get("keys") or 0 for d in a.values()), "byLv": lv, "ms": sum(d.get("ms", 0) for d in a.values())}
 
     pre, mid, post = score("pre"), score("mid"), score("post")
     n_pre = 12 if pre["answered"] else None
@@ -212,7 +212,8 @@ def summarize(p, threshold=7, min_minutes=15):
         "metricPre": (prac.get("pre") or {}).get("metric", "judge-v1"), "metricPost": (prac.get("post") or {}).get("metric", "judge-v1"), "compose": compose, "ops": ops, "theory": thy, "group": group,
         "P": {k: post_s.get(k) for k in ("P1", "P3", "P4", "P5")}, "selfPre": sp, "selfPost": so, "free": {k: post_s.get(k, "") for k in ("F1", "F2", "O1")},
         "minutes": {k: round(v, 2) for k, v in dur.items()}, "total": round(total, 2), "core": round(core, 2), "stages": stages, "skips": skips, "w": h.get("w"), "h": h.get("h"), "touch": h.get("touch"), "ua": (h.get("ua") or "")[:60],
-        "bank": st.get("bank"), "survey": st.get("survey"), "consent": st.get("consent"),
+        "bank": st.get("bank"), "survey": st.get("survey"), "consent": st.get("consent"), "rev": st.get("rev") or "r1",          # 進め方の版。r1 = 2026-12-30 より前（課題に時間の上限なし・テストに鍵盤なし）
+        "timeup": {"%s_%s" % (n, k): (src[k].get("timeup") or 0) if k in src else None for n, src in (("prac", prac), ("build", build)) for k in ("pre", "post")},          # 課題が、時間の上限（5分）で終わったか
     }
 
 
@@ -228,7 +229,7 @@ def csv_rows(rs):
     cols = ["pid", "mode", "status", "at", "sessions", "resumed", "forms_pre", "forms_post", "mel_pre", "mel_post", "pre", "mid", "post", "diff", "gain", "level_pre", "level_post", "fit_pre", "fit_post", "clash_pre", "clash_post", "unfit_pre", "unfit_post", "pre_reached", "post_reached",
             "mt", "exp_axis", "theory_axis", "group", "P1", "P3", "P4", "P5", "S1_pre", "S2_pre", "S1_post", "S2_post", "min_theory", "min_tutorial", "min_total", "skips", "w", "h", "touch",
             "natural_pre", "natural_post", "metric_pre", "build_pre", "build_post", "build_kinds_pre", "build_kinds_post", "compose_peak", "compose_tricks", "compose_min", "survey", *["min_" + ph for ph in PHASE_COLS], "ops_complete", "ops_sec", "ops_place", "ops_move", "ops_remove", "min_core", "runs",
-            "held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank"]          # 列は、いつも末尾に足す（前の集計の並びを変えない）。held = 長くのばす音が、コードの音に入っている場所の数（学習で習う見方。合った場所より厳しい。運まかせで平均 3.4）・prac_score / prac_techs = つけたコードを、コード進行として見た点と技（2026-12-29）
+            "held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank", "rev", "timeup_prac_pre", "timeup_prac_post", "timeup_build_pre", "timeup_build_post", "keys_pre", "keys_post"]          # 列は、いつも末尾に足す（前の集計の並びを変えない）。held = 長くのばす音が、コードの音に入っている場所の数（学習で習う見方。合った場所より厳しい。運まかせで平均 3.4）・prac_score / prac_techs = つけたコードを、コード進行として見た点と技（2026-12-29）。rev = 進め方の版・timeup = 時間の上限で終わった（1）・keys = 知識テストの鍵盤を押した回数（2026-12-30）
     rows = [cols]
     for r in rs:
         m = r["minutes"]
@@ -239,7 +240,7 @@ def csv_rows(rs):
                      fmt(r["naturalPre"]), fmt(r["naturalPost"]), r["metricPre"], fmt(r["buildPre"]), fmt(r["buildPost"]), fmt(r["buildKindsPre"]), fmt(r["buildKindsPost"]),
                      (r["compose"] or {}).get("peak", ""), (r["compose"] or {}).get("tricks", ""), round((r["compose"] or {}).get("ms", 0) / 60000.0, 2) if r["compose"] else "", r["survey"] or "", *[m.get(ph, "") for ph in PHASE_COLS],
                      *([(r["ops"] or {}).get("complete", ""), round((r["ops"] or {}).get("ms", 0) / 1000.0), (r["ops"] or {}).get("place", ""), (r["ops"] or {}).get("move", ""), (r["ops"] or {}).get("remove", "")] if r["ops"] else [""] * 5), r["core"], r["flags"]["runs"],
-                     *[fmt(r[k]) if r[k] is not None else "" for k in ("heldPre", "heldPost")], *[(r["prac"].get(k) or {}).get("score", "") for k in ("pre", "post")], *["・".join((r["prac"].get(k) or {}).get("techs") or []) for k in ("pre", "post")], r["bank"] or ""])
+                     *[fmt(r[k]) if r[k] is not None else "" for k in ("heldPre", "heldPost")], *[(r["prac"].get(k) or {}).get("score", "") for k in ("pre", "post")], *["・".join((r["prac"].get(k) or {}).get("techs") or []) for k in ("pre", "post")], r["bank"] or "", r["rev"], *["" if r["timeup"][k] is None else r["timeup"][k] for k in ("prac_pre", "prac_post", "build_pre", "build_post")], *[r[k]["keys"] if r[k]["answered"] and r["rev"] != "r1" else "" for k in ("pre", "post")]])
     return rows
 
 
@@ -278,6 +279,13 @@ def md_report(rs, threshold):
     banks = sorted({str(r["bank"]) for r in rs if r["bank"]})
     if len(banks) > 1:
         o += ["", "※ 知識テストの問題集の版が、記録によって違います（%s）。k2-… の最後の2問（Lv.6）は、学習で扱っていない内容（セカンダリードミナント・裏コード）でした。k3-… までは、選択肢の書き方で答えを絞れる問題がありました（k4-… で直した）。点は、そのまま比べられません。" % "・".join(banks)]
+    revs = sorted({r["rev"] for r in rs})
+    if len(revs) > 1:
+        old = "・".join(r["pid"] for r in rs if r["rev"] == "r1")
+        o += ["", "※ 進め方の版が、記録によって違います（%s）。%s は、課題に時間の上限がなく、知識テストに鍵盤もない版で受けた人です（r1）。学習の説明も、今より分かりにくい版でした。この人の点や時間は、ほかの人と平均せず、1人の記録として別に書いてください。" % ("・".join(revs), old)] if old else ["", "※ 進め方の版が、記録によって違います（%s）。平均する前に、何が違うかを docs/study_mode_spec.md で確かめる。" % "・".join(revs)]
+    ups = [(r["pid"], [n for n, k in (("メロディ（事前）", "prac_pre"), ("メロディ（事後）", "prac_post"), ("コード進行（事前）", "build_pre"), ("コード進行（事後）", "build_post")) if r["timeup"][k]]) for r in rs]
+    if any(x for _, x in ups):
+        o += ["", "※ 課題が、時間の上限（5分）で終わった人: " + "・".join("%s（%s）" % (p, "、".join(x)) for p, x in ups if x) + "。置いてあった駒だけで数えています。"]
     surveys_v = sorted({str(r["survey"]) for r in rs if r["survey"]})
     if len(surveys_v) > 1:
         o += ["", "※ 質問の版が、記録によって違います（%s）。音楽的訓練の点（M1・M2）の文は、s3 から肯定の文です（点は、版に合わせて数えています）。" % "・".join(surveys_v)]

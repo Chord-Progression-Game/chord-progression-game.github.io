@@ -28,6 +28,7 @@ class Cdp:
             buf += self.sock.recv(4096)
         head, _, self.rest = buf.partition(b"\r\n\r\n")
         assert b" 101 " in head.split(b"\r\n")[0], head
+        self.sock.settimeout(45)          # 返事を待つ長さ。つなぐときは 10秒のまま。3本を並べて回すと、描画が 10秒ほど止まることがあり、検査の途中で落ちていた（2026-12-30）
         self.next_id = 0
 
     def _recv_exact(self, n):

@@ -99,7 +99,8 @@ INVARIANTS = r"""
   { const sb = A.seekbar, en = A.engine;
     if (!sb) bad.push('シークバーがない');
     else {
-      if (en && en.scrub && !sb.dragging) bad.push('シークバー: エンジンはつかんでいるのに、バーは、つかんでいない（演奏が止まったまま）');
+      if (en && en.scrub && !sb.dragging && !A.melodyView.scrubbing) bad.push('シークバー: エンジンはつかんでいるのに、バーも、メロディの帯も、つかんでいない（演奏が止まったまま）');
+      if (A.melodyView.scrubbing && (!en || !en.scrub)) bad.push('メロディの帯: つかんでいるのに、エンジンは、つかんでいない');
       if (en && sb.dragging && !en.scrub && en.playing) bad.push('シークバー: バーはつかんでいるのに、エンジンは、つかんでいない');
       if (!(sb.pos >= 0 && sb.pos <= sb.len)) bad.push('シークバー: 位置が範囲の外: ' + sb.pos + ' / ' + sb.len);
       if (en && en.playing && en.ctx.state === 'running') { const p = en.loopPosAt(); if (!(p.pos >= 0 && p.pos < p.len)) bad.push('エンジンの演奏の位置が、範囲の外: ' + p.pos + ' / ' + p.len); }
@@ -170,6 +171,11 @@ def actions(rng, phone):
     def js_lab_save():
         return "(() => { if (__app.chordLab.isOpen) { const l = __app.chordLab; if (l.s.mode === 'new' && l.s.notes.length >= 2) { l.s.notes = l.s.notes.concat([%d]).filter((x, i, a) => a.indexOf(x) === i).slice(0, 8); l.recompute(); } document.querySelector('#cl-save').click(); } return 1; })()" % rng.choice([61, 66, 70, 74])
 
+    def band_js(kind, a=0.0, b=0.0):          # メロディの帯（2026-12-30）: 押す・なぞると、演奏の位置が動く
+        pre = "const g = document.querySelector('#melody-roll .mr-grid'); if (!g || !g.offsetParent) return 0; const r = g.getBoundingClientRect(); const ev = (t, f) => g.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, button: 0, buttons: 1, pointerId: 1, pointerType: 'mouse', clientX: r.left + r.width * f, clientY: r.top + r.height / 2 }));"
+        body = {"drag": "ev('pointerdown', %f); ev('pointermove', %f); ev('pointerup', %f);" % (a, b, b), "down": "ev('pointerdown', %f);" % a, "up": "ev('pointerup', %f);" % a}[kind]
+        return "(() => { %s %s return 1; })()" % (pre, body)
+
     def seek_js(kind, a=0.0, b=0.0):
         pre = "const el = document.querySelector('#seekbar'), r = document.querySelector('#seekbar .sk-track').getBoundingClientRect(); const ev = (t, f) => el.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, clientX: r.left + r.width * f, clientY: r.top + r.height / 2, pointerId: 41, pointerType: 'mouse', button: 0, buttons: 1 }));"
         if kind == "drag":
@@ -233,7 +239,7 @@ def actions(rng, phone):
         (1, "BPM", lambda: js_click(rng.choice(['#bpm-up', '#bpm-down']))),
         (2, "技のシート", lambda: js_click('#btn-side-toggle')),
         (2, "ガイドのシート", lambda: js_click('#btn-guide-toggle')),
-        (2, "メロディ: 採点", lambda: js_click('#btn-melody-done')),
+        (2, "メロディ: 採点", lambda: js_click('#btn-melody-done')), (4, "メロディ: 帯をなぞる", lambda: band_js("drag", rng.random(), rng.random())), (2, "メロディ: 帯をつかむだけ", lambda: band_js("down", rng.random())), (2, "メロディ: 帯をはなす", lambda: band_js("up", rng.random())),
         (2, "チャレンジステージ: 提出", lambda: js_click('#btn-trial-done')),
         (2, "タイムアップ", lambda: "(() => { if (__app.game.mode === 'challenge' && __app.game.timerRunning) __app.game.timeLeft = 0.03; return 1; })()"),
         (2, "クリアを早める", lambda: "(() => { __app.clearDelayOverride = %d; return 1; })()" % rng.choice([100, 400, 900])),

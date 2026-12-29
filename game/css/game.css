@@ -419,6 +419,11 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 .v-bad .mr-mark { color: var(--danger); }
 .v-bad .mr-pts { color: var(--danger); }
 .mr-playhead { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--accent); opacity: 0; pointer-events: none; }
+/* 帯を押す・左右になぞると、演奏の位置が動く（2026-12-30）。線の上の三角が、つまみ */
+.mr-playhead::before { content: ""; position: absolute; left: 50%; top: -1px; width: 12px; height: 8px; transform: translateX(-50%); background: var(--accent); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.mr-grid { cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mr-grid.is-scrubbing, .mr-grid.is-scrubbing .mr-col { cursor: ew-resize; }
+.mr-grid.is-scrubbing .mr-playhead { width: 3px; }
 .mr-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin: 0.6rem 0 0.2rem; font-size: 0.74rem; color: var(--dim); }
 .lg-k::before { content: ""; display: inline-block; width: 0.75rem; height: 0.42rem; margin-right: 0.3rem; vertical-align: middle; border-radius: 2px; background: var(--k); }
 .melody-mode #stamp-layer { top: calc(var(--topbar-h, 3.4rem) + 8.2rem + var(--seek-h)); }

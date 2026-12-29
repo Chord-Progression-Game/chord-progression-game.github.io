@@ -10,8 +10,10 @@
 //       ①段階の始まりに、画面いっぱいの扉（opener）②左の段のいちばん上に、いつも見出しの札（.st-kind。「事後テスト 1/3」）③テストのページは白い紙・ほかは黒い画面（data-kind。色は css/study.css）
 import { h, clear } from './dom.js';
 import { kindLabel } from './kindlabel.js';
+import { makeKeyboard } from './keyboard.js';
+import { installTouchTaps } from './touchtap.js';
 import { STEP_LABELS, stepOf, kindOf } from '../game/study/flow.js';
-import { CONSENT, NUMBER_PAGE, RESUME, RESUME_OTHER, RESUME_DONE, RESULT_TEXT, MODE_LABEL, PAUSE_NOTICE, PHASE_WHERE, TEST_TEXT, TEST_RESULT, PRAC_RESULT, BUILD_RESULT, REC_STATUS } from '../game/study/texts.js';
+import { CONSENT, NUMBER_PAGE, RESUME, RESUME_OTHER, RESUME_DONE, RESULT_TEXT, MODE_LABEL, PAUSE_NOTICE, PHASE_WHERE, TEST_TEXT, TEST_RESULT, PRAC_RESULT, BUILD_RESULT, REC_STATUS, TASK_TEXT } from '../game/study/texts.js';
 import { GMSI_CREDIT, GROUP_NAMES, missingAnswers } from '../game/study/survey.js';
 import { levelName, GRADE_TEXT, GRADE_BEST, fitOf } from '../game/study/scoring.js';
 
@@ -51,7 +53,7 @@ export class StudyScreens {
   constructor({ root, mode = 'pilot', onEvent = () => {} }) {
     this.root = root; this.mode = mode; this.onEvent = onEvent;
     this.pid = ''; this.phase = 'intro'; this.dev = false;
-    this.hooks = { art: null, recStatus: null, setKey: null, onPause: null, onDev: null };
+    this.hooks = { art: null, playKey: null, recStatus: null, setKey: null, onPause: null, onDev: null };
     this._keys = null;
     this._escNotice = null;
     this._opener = null;
@@ -212,12 +214,22 @@ export class StudyScreens {
       h('div', { class: 'st-recbox yes' }, h('div', { class: 'hd' }, h('b', {}, C.recordedHead)), h('ul', {}, ...C.recorded.map((t) => h('li', {}, t)))),
       h('div', { class: 'st-recbox no' }, h('div', { class: 'hd' }, h('b', {}, C.notRecordedHead)), h('ul', {}, ...C.notRecorded.map((t) => h('li', {}, t)))));
   }
-  // 問題の画面の見本（押せない）
+  // 音が鳴るだけの鍵盤（知識テストの問題と、見本に添える。2026-12-30 のご指摘: 最初の参加者が、頭の中で鍵盤を思い浮かべられず、紙に鍵盤を描いていた）。音の名前は、どこにも出さない（答えになるため）
+  testKeys(onPress = () => {}) {
+    const kb = makeKeyboard({ from: 'C4', to: 'B5', labels: 'none', quiet: true, onKey: (m) => { kb.flash(m); if (this.hooks.playKey) this.hooks.playKey(m); onPress(m); } });
+    const el = h('div', { class: 'st-keys' }, kb.el, h('p', { class: 'st-note' }, TEST_TEXT.keysNote));
+    installTouchTaps(el);                                                      // 指を重ねて押しても、押した鍵盤が鳴る（理論の基礎と同じ）
+    return el;
+  }
+  // 問題の画面の見本。実際に押せる（2026-12-30 のご指摘: 「選んでください」とあるのに、押しても反応しなかった）
   quizMock() {
-    const S = TEST_TEXT.sample;                                               // 答え方は見本で分かるので、手順の文は並べない（2026-12-29）
+    const S = TEST_TEXT.sample, opts = [];
+    const stem = h('p', { class: 'stem', 'aria-live': 'polite' }, S.stem);
+    const pick = (b) => { opts.forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); stem.textContent = S.after; };
+    const opt = (cls, ...kids) => { const b = h('button', { type: 'button', class: `opt${cls}`, 'aria-pressed': 'false', onclick: () => pick(b) }, ...kids); opts.push(b); return b; };
     return h('div', { class: 'st-ill quiz' },
-      h('div', { class: 'st-mock', 'aria-hidden': 'true' }, h('small', { class: 'cap' }, S.cap), h('p', { class: 'stem' }, S.stem),
-        h('div', { class: 'opts' }, ...S.options.map((o, i) => h('span', { class: `opt${i === 0 ? ' on' : ''}` }, h('i', {}, String(i + 1)), o)), h('span', { class: 'opt dk' }, h('i', {}, '？'), S.dk, h('em', {}, S.dkNote)))));
+      h('div', { class: 'st-mock' }, h('small', { class: 'cap' }, S.cap), stem, this.testKeys(),
+        h('div', { class: 'opts' }, ...S.options.map((o, i) => opt('', h('i', {}, String(i + 1)), o)), opt(' dk', h('i', {}, '？'), S.dk, h('em', {}, S.dkNote)))));
   }
   // メロディの帯の見本（上の帯。音の高さの印と、音の名前を、8つの区切りに）
   melodyBand() {
@@ -417,6 +429,7 @@ export class StudyScreens {
   // ---------------------------------------------------------------- テスト（1問ずつ。問題のあいだは、答え合わせを出さない。終わったあとに、結果の画面）
   // view = items.js の presentItem の結果 / onNext(選んだ選択肢の番号 or null) / onStop: 「むずかしいので ここでテストを終わる」（なければ、出さない）
   quiz({ index, total, view, tag = '', onNext, onStop = null }) {
+    let keys = 0;                                                                // 鍵盤を押した回数（記録に残す）
     let chosen;                                                                  // undefined = まだ / null = わからない / 数 = もとの選択肢の番号
     const buttons = [];
     const mark = () => buttons.forEach((b) => b.classList.toggle('on', b.dataset.idx === String(chosen === null ? -1 : chosen)));
@@ -432,14 +445,14 @@ export class StudyScreens {
     const f = this.frame({
       cls: 'quiz',
       side: [h('div', { class: 'st-qhead' }, h('b', { class: 'st-qno' }, String(index + 1), h('i', {}, ` / ${total}問`)), h('span', { class: 'st-tag' }, tag), h('span', { class: 'st-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(index + 1) }, h('i', { style: { width: `${pct(index, total)}%` } })))],
-      body: [h('p', { class: 'st-stem', id: 'st-stem' }, ...nb(view.stem)), h('div', { class: 'st-opts', role: 'group' }, ...view.options.map(optBtn), dk),
+      body: [h('p', { class: 'st-stem', id: 'st-stem' }, ...nb(view.stem)), this.testKeys(() => { keys++; }), h('div', { class: 'st-opts', role: 'group' }, ...view.options.map(optBtn), dk),
         onStop && index < 3 ? h('p', { class: 'st-note st-stopnote' }, TEST_TEXT.stopNote) : null],
-      actions: [stopBtn, { label: index + 1 < total ? '次へ ▶' : '終わり ▶', primary: true, id: 'st-next', disabled: true, onClick: () => { if (chosen !== undefined) onNext(chosen); } }].filter(Boolean),
+      actions: [stopBtn, { label: index + 1 < total ? '次へ ▶' : '終わり ▶', primary: true, id: 'st-next', disabled: true, onClick: () => { if (chosen !== undefined) onNext(chosen, { keys }); } }].filter(Boolean),
     });
     this._onKeys((e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (/^[1-9]$/.test(e.key)) { const k = +e.key - 1; if (k < view.options.length) { pick(view.options[k].idx); e.preventDefault(); } else if (k === view.options.length) { pick(null); e.preventDefault(); } }
-      else if (e.key === 'Enter' && chosen !== undefined && !(e.target && e.target.tagName === 'BUTTON')) { e.preventDefault(); onNext(chosen); }
+      else if (e.key === 'Enter' && chosen !== undefined && !(e.target && e.target.tagName === 'BUTTON')) { e.preventDefault(); onNext(chosen, { keys }); }
     });
     return f;
   }
@@ -499,7 +512,7 @@ export class StudyScreens {
     const T = PRAC_RESULT[kind];
     const fit = fitOf(rec), of = typeof rec.fitOf === 'number' ? rec.fitOf : (rec.notedSteps || 8);
     const hasNat = typeof rec.natural === 'number' && typeof rec.naturalOf === 'number', hasProg = typeof rec.score === 'number';
-    const strip = h('div', { class: 'st-pstrip', role: 'list', 'aria-label': '1〜8番の結果' }, ...(rec.board || []).map((name, k) => { const v = (rec.verdicts || [])[k] || 'none'; return h('div', { class: `st-pcol v-${VCLASS[v] || 'none'}`, role: 'listitem', dataset: { slot: String(k + 1) } }, h('i', {}, String(k + 1)), h('b', {}, name), h('span', { class: 'mk' }, VMARK[v] || '—')); }));
+    const strip = h('div', { class: 'st-pstrip', role: 'list', 'aria-label': '1〜8番の結果' }, ...(rec.board || []).map((name, k) => { const v = (rec.verdicts || [])[k] || 'none'; return h('div', { class: `st-pcol v-${VCLASS[v] || 'none'}`, role: 'listitem', dataset: { slot: String(k + 1) } }, h('i', {}, String(k + 1)), h('b', {}, name || '—'), h('span', { class: 'mk' }, VMARK[v] || '—')); }));
     const legend = h('p', { class: 'st-legend rows' }, ...PRAC_RESULT.legend.map(([v, g, t]) => h('span', { dataset: { v } }, h('span', { class: `st-mk v-${v}` }, g), t)));
     const bf = before ? fitOf(before) : null;
     const big = h('div', { class: 'st-scores one' }, h('div', { class: 'st-score post' }, h('small', {}, PRAC_RESULT.big), h('b', {}, String(fit)), h('span', {}, `/ ${of}`), h('span', { class: 'cap' }, PRAC_RESULT.bigNote)),
@@ -510,7 +523,7 @@ export class StudyScreens {
       hasNat && typeof before.natural === 'number' ? cmpLine(`${PRAC_RESULT.linkBig}（${PRAC_RESULT.before} → ${PRAC_RESULT.now}）`, `${before.natural} → ${rec.natural}`, deltaOf(before.natural, rec.natural), rec.natural - before.natural > 0) : null) : null;
     return this.frame({
       cls: 'report pracresult',
-      side: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, ...nb(T.lead)), big, cmp],
+      side: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, ...nb(T.lead)), rec.timeup ? h('p', { class: 'st-note st-timeup' }, ...nb(TASK_TEXT.result)) : null, big, cmp],
       body: [strip, legend, ...paras(PRAC_RESULT.help, 'st-note'), hasNat ? h('p', { class: 'st-note' }, ...nb(PRAC_RESULT.helpLink)) : null, T.note ? h('p', { class: 'st-note' }, ...nb(T.note)) : null],
       actions: [{ label: PRAC_RESULT.next, primary: true, id: 'st-next', onClick: () => onNext() }],
     });
@@ -527,7 +540,7 @@ export class StudyScreens {
     const tech = h('section', { class: 'st-techs' }, h('h3', { class: 'st-h3' }, BUILD_RESULT.techsHead), techs.length ? h('div', { class: 'st-tchips' }, ...techs.map((n) => h('span', { class: 'tc' }, n))) : h('p', { class: 'st-note' }, ...nb(BUILD_RESULT.techsNone)));
     return this.frame({
       cls: 'report buildresult',
-      side: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, ...nb(T.lead)), big, cmp],
+      side: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, ...nb(T.lead)), rec.timeup ? h('p', { class: 'st-note st-timeup' }, ...nb(TASK_TEXT.result)) : null, big, cmp],
       body: [h('h3', { class: 'st-h3' }, BUILD_RESULT.mine), chips(rec.board), tech, h('p', { class: 'st-note' }, ...nb(BUILD_RESULT.help)),
         T.note ? h('p', { class: 'st-note' }, ...nb(T.note)) : null],
       actions: [{ label: BUILD_RESULT.next, primary: true, id: 'st-next', onClick: () => onNext() }],

@@ -51,11 +51,12 @@ export function heldCount(res) {
   return res.steps.filter((s) => { const long = s.items.filter((i) => i.len >= 4); return long.length > 0 && long.every((i) => i.cat === 'chord'); }).length;
 }
 
-// 盤（駒の ID の配列）を、メロディに対して採点する。8つ全部に和音が置かれていないときは null
-export function judgePractical(board, stage, table) {
-  if (!board || board.length !== 8 || board.some((x) => x === null || x === undefined)) return null;
+// 盤（駒の ID の配列）を、メロディに対して採点する。8つ全部に和音が置かれていないときは null（partial: 時間が来たとき。空きの場所は「合った場所」に数えない）
+export function judgePractical(board, stage, table, { partial = false } = {}) {
+  const empty = (x) => x === null || x === undefined;
+  if (!board || board.length !== 8 || (!partial && board.some(empty))) return null;
   const res = judgeMelody(board, stage.melody, table);
-  const names = board.map((id) => { const c = table.byId(id); return c ? c.name : `#${id}`; });
+  const names = board.map((id) => { if (empty(id)) return ''; const c = table.byId(id); return c ? c.name : `#${id}`; });
   const prog = analyze(board, table);                              // コード進行としての技と点。点は、課題のすぐあとの画面にも出す。技の名前は、最後の結果の画面だけ（知識テストの答えの名前が見えてしまうため）
-  return { board: names, metric: METRIC_VERSION, ...practicalSummary(res), held: heldCount(res), techs: techNames(prog), score: Math.max(0, Math.round(prog.score.total)) };
+  return { board: names, placed: board.filter((x) => !empty(x)).length, metric: METRIC_VERSION, ...practicalSummary(res), held: heldCount(res), techs: techNames(prog), score: Math.max(0, Math.round(prog.score.total)) };
 }

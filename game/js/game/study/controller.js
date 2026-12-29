@@ -14,9 +14,10 @@
 //       / study_result / study_free_start / study_free_end / study_end / study_pause_info / study_opener（扉を閉じた: how = auto・tap・key / ms）/ study_dev_jump（?dev=1 のとき）
 //   ・?dev=1 で、段階へ移る画面（開発用。左上でなく、上の「開発」か、MENU から開く）。?fresh=1 で、前回の続きを捨てる（途中から再開したいときは、付けない）。&pid=… で、参加者番号を決める
 //   ・?composems=N&composemin=N: 自由につくる時間・終わりのボタンが押せるまでの時間（ミリ秒）を変える（テスト用）。?opener=0: 扉を出さない（テスト用）
+//   ・?taskms=N: 2つの課題の時間の上限（ミリ秒）を変える（テスト用）
 //   ・参加者番号: &pid= がなければ、P101 から順に、空いている番号を取る（recorder.js の claimSeat）。1枚の QR コードを全員で使っても、問題とメロディの順番が、かたよらない（flow.js の assign は、番号の 4つおきに 1周する）
 import { STAGES, FREE_STAGE } from '../stages.js';
-import { PHASES, THEORY_CHAPTERS, TUTORIAL_IDS, COMPOSE_MS, COMPOSE_MIN_MS, newPid, seatPid, cleanPid, newState, enterPhase, closePhase, nextPhase, kindOf, StudyStore } from './flow.js';
+import { PHASES, THEORY_CHAPTERS, TUTORIAL_IDS, COMPOSE_MS, COMPOSE_MIN_MS, TASK_MS, TASK_WARN_MS, STUDY_REV, newPid, seatPid, cleanPid, newState, enterPhase, closePhase, nextPhase, kindOf, StudyStore } from './flow.js';
 import { setItems, midItems, presentItem, judgeAnswer, testProgress, STOP_MISSES, BANK_VERSION } from './items.js';
 import { ITEM_BANK } from './itembank.js';
 import { BG_PAGES, POST_PAGES, SELF_ITEMS, OBSERVER_ITEM, SURVEY_VERSION } from './survey.js';
@@ -24,7 +25,7 @@ import { summarize, scoreResponses, skillMap, levelOf } from './scoring.js';
 import { practicalStage, judgePractical } from './practical.js';
 import { buildStage, judgeBuild } from './build.js';
 import { opsStage, OpsTracker } from './ops.js';
-import { CONSENT_VERSION, PHASE_TEXT, PHASE_LABEL, PHASE_WHERE, NUMBER_PAGE, DECLINED, END_TEXT, COMPOSE_TEXT, OPS_TEXT } from './texts.js';
+import { CONSENT_VERSION, PHASE_TEXT, PHASE_LABEL, PHASE_WHERE, NUMBER_PAGE, DECLINED, END_TEXT, COMPOSE_TEXT, OPS_TEXT, TASK_TEXT } from './texts.js';
 
 export const SKIP_AFTER_MS = 5 * 60 * 1000;                       // チュートリアルの 1ステージに、5分いても終わらないときだけ、MENU に「むずかしいので このステージをとばす」を出す（詰まったときの出口）
 
@@ -52,14 +53,15 @@ function compact(s) {
 
 export class StudyController {
   // mode: 'pilot' | 'main' / app: app.js の app / host: ゲーム本体とのつなぎ（showBase・startStage・openTheory・resetSave・toast・soundCheck・art・recStatus・setKey・composeBar）/ ui: StudyScreens / store: StudyStore
-  constructor({ mode, app, host, ui, store = new StudyStore(), dev = false, urlPid = '', openers = true, skipAfterMs = SKIP_AFTER_MS, composeMs = COMPOSE_MS, composeMinMs = COMPOSE_MIN_MS }) {
-    Object.assign(this, { mode, app, host, ui, store, dev, urlPid: cleanPid(urlPid), openers, skipAfterMs, composeMs, composeMinMs });
+  constructor({ mode, app, host, ui, store = new StudyStore(), dev = false, urlPid = '', openers = true, skipAfterMs = SKIP_AFTER_MS, composeMs = COMPOSE_MS, composeMinMs = COMPOSE_MIN_MS, taskMs = TASK_MS }) {
+    Object.assign(this, { mode, app, host, ui, store, dev, urlPid: cleanPid(urlPid), openers, skipAfterMs, composeMs, composeMinMs, taskMs });
     this.state = null;
     this.practical = null;                // メロディの課題の途中 { kind, melodyId, stage, t0 }
     this.building = null;                 // コード進行をつくる課題の途中 { kind, stage, t0 }
     this.ops = null;                      // 操作の練習の途中 { stage, tracker }（置く・動かす・外す を数える）
     this.composing = null;                // 自由につくる時間の途中 { t0 }
     this.composeTimer = null;
+    this.task = null; this.taskTimer = null;          // 課題の残り時間 { left, last, warned, onEnd }
     this.stageT0 = 0;
     this.skipTimer = null;
     this.ended = false;
@@ -77,6 +79,7 @@ export class StudyController {
   _cleanup() {
     this.practical = null; this.building = null; this.composing = null;
     if (this.ops) { this.ops.tracker.detach(); this.ops = null; }
+    this._taskStop();
     clearTimeout(this.skipTimer); clearInterval(this.composeTimer); this.composeTimer = null;
     document.body.classList.remove('study-blind', 'study-free', 'study-skip-ok', 'study-compose');
     if (this.host.composeBar) this.host.composeBar.hide();
@@ -88,6 +91,7 @@ export class StudyController {
     if (this.dev) document.body.classList.add('study-dev');
     this.ui.setHooks({
       art: (spec) => (this.host.art ? this.host.art(spec) : null),
+      playKey: (m) => { if (this.host.playKey) this.host.playKey(m); },
       recStatus: () => (this.host.recStatus ? this.host.recStatus() : { sink: 'file' }),
       setKey: (k) => (this.host.setKey ? this.host.setKey(k) : Promise.resolve('file')),
       onPause: () => this.openPauseInfo(),
@@ -125,7 +129,7 @@ export class StudyController {
     this.host.resetSave();                                       // 前の人の進み具合（クリア・理論の基礎・案内の表示）を、引きつがない
     const r = this.app.recorder;
     if (r) { r.pid = pid; r.start('study'); }
-    this.log('study_start', { mode: this.mode, pid, forms: st.order.forms, melodies: st.order.melodies, bank: BANK_VERSION, survey: SURVEY_VERSION, consent: CONSENT_VERSION, dev: this.dev ? 1 : 0, urlPid: this.urlPid ? 1 : 0, seat: seat || 0 });
+    this.log('study_start', { mode: this.mode, pid, forms: st.order.forms, melodies: st.order.melodies, bank: BANK_VERSION, survey: SURVEY_VERSION, consent: CONSENT_VERSION, rev: STUDY_REV, taskMs: this.taskMs, dev: this.dev ? 1 : 0, urlPid: this.urlPid ? 1 : 0, seat: seat || 0 });
     enterPhase(st, 'intro');
     this.persist();
     this.ui.setIdentity({ pid, mode: this.mode });
@@ -237,12 +241,12 @@ export class StudyController {
     this.ui.quiz({
       index: i, total: items.length, view, tag: this._testTag(kind),
       onStop: rule ? () => { meta.stopped = 'user'; this.persist(); this.log('study_test_stop', { kind, at: i }); this._runTest(kind, items); } : null,
-      onNext: (choice) => {
+      onNext: (choice, { keys = 0 } = {}) => {
         const j = judgeAnswer(item, choice), ms = Math.round(performance.now() - t0);
         answers[item.id] = { choice: j.choice, correct: j.correct, ms };
         const pos = choice === null ? view.options.length : view.options.findIndex((o) => o.idx === choice);     // 画面で、何番目の選択肢か（位置のかたよりを見るため）
         this.persist();
-        this.log('study_answer', { kind, id: item.id, tpl: item.tpl, ch: item.ch, lv: item.lv, choice: j.choice, text: j.text, correct: j.correct ? 1 : 0, pos, ms });
+        this.log('study_answer', { kind, id: item.id, tpl: item.tpl, ch: item.ch, lv: item.lv, choice: j.choice, text: j.text, correct: j.correct ? 1 : 0, pos, ms, keys });
         this._runTest(kind, items);
       },
     });
@@ -296,6 +300,26 @@ export class StudyController {
     return true;
   }
 
+  // ---------------------------------------------------------------- 課題の時間の上限（5分。事前と事後で同じ）。残り時間は、上の帯に出す。残り1分で知らせて、0 になったら、そこまでの盤で終わる
+  //   数えるのは、課題の画面が見えているあいだだけ（メニューを開いている・ほかのアプリへ移っている・パソコンが閉じているあいだは、止まる）
+  _taskStart(onEnd) {
+    this._taskStop();
+    this.task = { left: this.taskMs, last: performance.now(), warned: this.taskMs <= TASK_WARN_MS, onEnd };
+    this._taskShow();
+    this.taskTimer = setInterval(() => this._taskTick(), 250);
+  }
+  _taskStop() { clearInterval(this.taskTimer); this.taskTimer = null; this.task = null; }
+  _taskShow() { const t = this.task; if (t && this.host.taskTime) this.host.taskTime(TASK_TEXT.left(mmss(Math.max(0, t.left))), t.left <= TASK_WARN_MS); }
+  _taskTick() {
+    const t = this.task; if (!t) return;
+    const now = performance.now(), dt = Math.min(1000, now - t.last); t.last = now;
+    if (this.app.state !== 'play' || document.hidden) return;
+    t.left -= dt;
+    if (t.left <= 0) { this._taskStop(); this.host.toast(TASK_TEXT.over); t.onEnd(); return; }
+    this._taskShow();
+    if (!t.warned && t.left <= TASK_WARN_MS) { t.warned = true; this.host.toast(TASK_TEXT.warn); }
+  }
+
   // ---------------------------------------------------------------- 課題 1: コード進行をつくる（置いている最中は、点・ヒント・説明は出さない。置いたあとに、結果）
   _pre_build() { this._buildStart('pre'); }
   _post_build() { this._buildStart('post'); }
@@ -310,17 +334,19 @@ export class StudyController {
     this.log('study_build_start', { kind });
     this.host.startStage(stage, 'build');
     this.host.caption(PHASE_WHERE[kind === 'pre' ? 'pre_build' : 'post_build']);          // 左上の見出しの札: いま何の時間か
+    this._taskStart(() => this.buildSubmit(false, { timeup: true }));
   }
   // 「できた！ つぎへ」（complete）・「むずかしいので この課題を終わる」（!complete。そこまでの盤を採点する）。app.js の finishBuild から
-  buildSubmit(complete) {
+  buildSubmit(complete, { timeup = false } = {}) {
     const b = this.building;
     if (!b) return false;
     const res = judgeBuild(this.app.game.board, this.app.table, { slotsPerBar: this.app.game.slotsPerBar });
     if (complete && res.placed < 8) { this.host.toast('1〜8番の、8つ全部に駒を置いてください'); return false; }
-    const rec = { ...res, complete: complete ? 1 : 0, ms: Math.round(performance.now() - b.t0) };
+    this._taskStop();
+    const rec = { ...res, complete: complete ? 1 : 0, timeup: timeup ? 1 : 0, ms: Math.round(performance.now() - b.t0) };
     this.state.build[b.kind] = rec;
     this.persist();
-    this.log('study_build', { kind: b.kind, board: rec.board, placed: rec.placed, score: rec.score, kinds: rec.kinds, techs: rec.techs, complete: rec.complete, ms: rec.ms });
+    this.log('study_build', { kind: b.kind, board: rec.board, placed: rec.placed, score: rec.score, kinds: rec.kinds, techs: rec.techs, complete: rec.complete, timeup: rec.timeup, ms: rec.ms });
     this.building = null;
     document.body.classList.remove('study-blind');
     this.host.showBase();
@@ -347,18 +373,20 @@ export class StudyController {
     this.log('study_practical_start', { kind, melody: melodyId });
     this.host.startStage(stage, 'melody');
     this.host.caption(PHASE_WHERE[kind === 'pre' ? 'pre_prac' : 'post_prac']);
+    this._taskStart(() => this.practicalSubmit({ timeup: true }));
   }
 
-  // 「できた！ つぎへ」（app.js の finishMelody から）。8つ全部に和音があるときだけ、受けとる
-  practicalSubmit() {
+  // 「できた！ つぎへ」（app.js の finishMelody から）。8つ全部に和音があるときだけ、受けとる。timeup: 時間が来た（空きがあっても、そこまでの駒で数える）
+  practicalSubmit({ timeup = false } = {}) {
     const p = this.practical;
     if (!p) return false;
-    const res = judgePractical(this.app.game.board, p.stage, this.app.table);
+    const res = judgePractical(this.app.game.board, p.stage, this.app.table, { partial: timeup });
     if (!res) { this.host.toast('1〜8番の、8つ全部に和音を置いてください'); return false; }
-    const rec = { melody: p.melodyId, ...res, ms: Math.round(performance.now() - p.t0) };
+    this._taskStop();
+    const rec = { melody: p.melodyId, ...res, timeup: timeup ? 1 : 0, ms: Math.round(performance.now() - p.t0) };
     this.state.practical[p.kind] = rec;
     this.persist();
-    this.log('study_practical', { kind: p.kind, melody: rec.melody, metric: rec.metric, board: rec.board, clash: rec.clash, good: rec.good, perfect: rec.perfect, fit: rec.fit, held: rec.held, verdicts: rec.verdicts, techs: rec.techs, score: rec.score, ms: rec.ms });
+    this.log('study_practical', { kind: p.kind, melody: rec.melody, metric: rec.metric, board: rec.board, clash: rec.clash, good: rec.good, perfect: rec.perfect, fit: rec.fit, held: rec.held, verdicts: rec.verdicts, techs: rec.techs, score: rec.score, placed: rec.placed, timeup: rec.timeup, ms: rec.ms });
     this.practical = null;
     document.body.classList.remove('study-blind');
     this.host.showBase();

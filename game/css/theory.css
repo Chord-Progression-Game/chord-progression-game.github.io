@@ -341,7 +341,7 @@ body.coach-on #toasts { visibility: hidden; }
   .th-chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* 「聴いた: 1 / 3」の数（2026-12-04 の2回目。どこまでで「できた」かを見せる）*/
-.th-heard.ok { color: var(--ok); font-weight: 800; }
+.th-heard.ok, .th-count.ok { color: var(--ok); font-weight: 800; }
 .tw-prog > .th-row + .tp-row { border-top: 0; padding-top: 0.1rem; }
 @media (min-width: 380px) { .tw-prog > .th-row { height: 2.4rem; align-items: center; margin-bottom: -3rem; pointer-events: none; } .tw-prog > .th-row + .tp-row { padding-top: 0; } .tw-prog > .th-row + .tp-row > .tp-head { min-height: 2.4rem; } }          /* 数は、1つ目の進行の「▶」と同じ行の右に（数だけの行で、図を下げない）*/
 /* 目次の下の欄（スマホ縦）: 進み具合を1段目に、ボタン2つを2段目に（「第1章から ▶」が2行に折れないように）*/
@@ -387,7 +387,9 @@ body.coach-on #toasts { visibility: hidden; }
 .tc-info.stack { display: grid; justify-items: center; align-items: center; }
 .tc-info.stack > * { grid-area: 1 / 1; }
 .tc-info.stack .tc-body { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.3rem; visibility: hidden; }
-.tc-info.stack.live .tc-body { visibility: visible; }
+.tc-info.stack.live .tc-body:not(.tc-ghost) { visibility: visible; }
+.tc-info.stack:has(.tc-ghost) { align-items: start; } .tc-info.stack:has(.tc-ghost) .tc-ph { align-self: center; }
+.tc-info.stack:has(.tc-ghost) .tc-body { align-self: stretch; } .tc-info.stack:has(.tc-ghost) .tc-skip { margin-top: auto; }          /* 上でそろえる（読み方が1行のときも2行のときも、駒の位置は同じ） */
 .tc-info.stack .tc-ph { margin: 0; }
 .tc-info.stack.live .tc-ph { visibility: hidden; }
 .tc-count { min-height: calc(var(--lines, 2) * 1.55rem); width: min(100%, 21rem); justify-items: start; margin-left: auto; margin-right: auto; }
@@ -699,4 +701,87 @@ body.tp-dragging, body.tp-dragging * { cursor: grabbing !important; }
   .modal .th-head:has(> b) h3 { order: 9; flex: 0 1 auto; }
   .th-head:has(> b)::after { content: ''; order: 7; flex: 0 0 100%; height: 0; margin-top: -0.35rem; }
   .th-head:has(> b) > .th-sound { margin-left: auto; }
+}
+
+/* ================================================================ 2026-12-30（最初のパイロットのご指摘）: 押せるもの・押すと何が起きるかを、いつも書く
+   .th-press = 図のいちばん上の「▼ ○○を押すと、△△」/ .th-cue = 押してほしいものの黄色い枠（押すと消える）。押せるボタンとマスは、下に濃いふちを付けて、表の字と見分ける */
+.th-press { display: flex; align-items: baseline; gap: 0.45rem; margin: 0; font-size: max(0.98rem, 13px); font-weight: 800; line-height: 1.5; }
+.th-press i { flex: none; font-style: normal; font-size: 0.8em; color: var(--accent); }
+.th-row > .th-press { flex: 1 1 12rem; min-width: 0; }
+.tw .chip:not(.empty), .iv-cell:not(.faint), .th-ntable .nc, .tl-chip, .tq-opt { box-shadow: 0 2px 0 #100e0b; }
+.tw .chip.tried, .iv-cell.tried { box-shadow: inset 0 -2px 0 var(--ok), 0 2px 0 #100e0b; }
+.tw .chip:active:not(:disabled), .iv-cell:active, .tl-chip:active, .tq-opt:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+.tw .chip.th-cue, .iv-cell.th-cue, .tl-chip.th-cue, .fn-col.th-cue, .fm-pick.th-cue, .th-foot .chip.th-cue { border-color: var(--accent); outline: 1px solid var(--accent); background: #40371f; color: var(--text); }
+.gl-term.th-cue { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* 1つ飛ばしで重ねる様子（C・(D)・E・(F)・G）。重ねる音の色は、鍵盤の印（ルート・3度・5度・7度）と同じ */
+.tc-say, .cl-say { margin: 0; color: var(--text); font-size: max(0.92rem, 12px); font-weight: 700; line-height: 1.5; text-align: center; }
+.tc-skip { display: flex; align-items: center; justify-content: center; gap: 0.35rem; margin-top: 0.15rem; font-weight: 800; }
+.tc-skip .pk { min-width: 1.9rem; padding: 0.1rem 0.35rem; border-radius: 3px; text-align: center; background: var(--accent); color: var(--bg); }
+.tc-skip .pk:nth-child(3) { background: #66a0dc; color: #0f1c2b; } .tc-skip .pk:nth-child(5) { background: #86c79a; color: #17261b; } .tc-skip .pk:nth-child(7) { background: #e28cb2; color: #2a1720; }
+.tc-skip .sk { color: var(--faint); font-size: 0.86em; }
+
+/* ダイアトニックコードの一覧: 駒の下に、メジャー（明るい札）・マイナー（暗い札）・特別（破線） */
+.tl-chip > em, .mm-pad > em { font-style: normal; font-weight: 800; font-size: max(0.68rem, 10px); line-height: 1.5; white-space: nowrap; }
+.tl-chip > em { padding: 0 0.3em; border: 1px solid transparent; border-radius: 3px; }
+.tl-chip > em.major { background: var(--text); color: var(--bg); }
+.tl-chip > em.minor { background: #15130f; border-color: var(--line-2); color: var(--text); }
+.tl-chip > em.special { border: 1px dashed var(--dim); color: var(--dim); }
+.cl-say { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; align-content: start; gap: 0 0.8rem; min-height: 1.5em; visibility: hidden; }
+.cl-say.live { visibility: visible; }
+.cl-saybox { display: grid; } .cl-saybox > * { grid-area: 1 / 1; }          /* 見えない一番長い文を重ねて、高さをとっておく */
+.cl-say b { font-size: 1.15em; }
+.cl-say small { color: var(--dim); font-size: 0.92em; }
+
+/* 1・4・5 はメジャー（押して覚える）: 明るい札 = メジャー / 暗い札 = マイナー */
+.mm-pads { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.35rem; }
+.tw .mm-pad { display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 0; padding: 0.35rem 0 0.25rem; line-height: 1.3; }
+.mm-pad small { color: var(--dim); font-size: max(0.68rem, 10px); }
+.mm-pad b { font-size: 1.2rem; }
+.mm-pad em { min-height: 1.5em; }
+.tw .mm-pad.major { background: var(--text); color: var(--bg); border-color: var(--text); }
+.mm-pad.major small { color: #5b564a; }
+.tw .mm-pad.minor { background: #15130f; border-color: var(--dim); }
+.tw .mm-pad.special { background: none; border: 1px dashed var(--dim); }
+.mm-pad.ng { animation: tk-ng 0.45s; }
+
+/* この画面の使い方（第1章の最初の1枚） */
+.tu-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; }
+.tu-row { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); gap: 0.6rem; padding: 0.75rem 0.2rem; border-bottom: 1px solid var(--line); }
+.tu-row:last-child { border-bottom: 0; }
+.tu-no { font: 800 1.25rem var(--num); font-style: normal; line-height: 1.35; color: var(--dim); text-align: center; }
+.tu-row.now .tu-no { color: var(--accent); }
+.tu-row.done .tu-no { color: var(--ok); }
+.tu-main { display: grid; gap: 0.5rem; justify-items: start; }
+.tu-text { margin: 0; font-size: max(1.04rem, 14px); font-weight: 800; line-height: 1.6; }
+.tu-try { margin: 0; font-size: max(1.04rem, 14px); font-weight: 700; line-height: 1.7; }
+.tu-try .gl-br { display: none; }
+.tu-cells { display: flex; gap: 0.4rem; }
+.tu-cells .iv-cell { min-width: 4.4rem; min-height: 2.8rem; }
+.tu-cells .iv-cell b { font-size: 1.05rem; }
+.tu-back { color: var(--dim); }
+.tu-row.now .tu-back { color: var(--accent); }
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) { .tu-row { padding: 0.4rem 0.2rem; } .tu-main { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } }
+@media (prefers-reduced-motion: reduce) { .mm-pad.ng { animation: none; } }
+
+/* ほかのキーのコード: 選ぶボタンは、説明の行に並べる。広い画面では、段の名前を左の列に（1枚が、下へ動かさずに見える）*/
+.kc-top { justify-content: flex-start; }
+.kc-top > .kc-keys { flex: none; }
+.kc-top > .th-press { flex: 1 1 100%; }
+@media (min-width: 901px) and (min-height: 521px) {
+  .modal .th-card { height: 50rem; max-height: 96vh; max-height: 96dvh; }
+  .tw-keychords .kc-head, .tw-keychords .kc-row { padding-left: 6rem; }
+  .kc-top > .th-press { flex: 1 1 12rem; }
+  .tw-keychords .kc-lab { height: 0; line-height: 1; position: relative; top: 0.95rem; }
+  .tw-keychords .kc-pad { flex-direction: row; gap: 0.1em; min-height: 2.3rem; padding: 0.1rem 0; }
+  .tw-keychords .kc-pad small { min-height: 0; }
+  .modal .tw-keychords { gap: 0.4rem; padding-top: 0.6rem; padding-bottom: 0.6rem; }
+}
+
+/* 押した結果の欄（見える所まで動かすとき）: 画面の下の縁に、ぴったり付かない */
+.tw :is(.tc-info, .cl-saybox, .tw-scaleinfo, .tw-sn-area, .tk-read, .iv-panel) { scroll-margin-bottom: 0.6rem; }
+/* 横持ちのスマホ: 一覧の7つを1列に（4 + 3 だと、読み方の欄を見せるとき、押した上の段の駒が隠れる）*/
+@media (max-height: 520px) and (min-width: 780px) and (max-width: 1000px) and (orientation: landscape) {
+  .tw-clist { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; }
+  .tl-chip .pz { --pz-w: min(3.4rem, 100%); }
 }

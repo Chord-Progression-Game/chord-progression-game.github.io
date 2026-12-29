@@ -105,7 +105,7 @@ LINT_JS = r"""
 })()
 """
 
-THEORY_SCENES = [("c1", 0, "c1_1"), ("c1", 7, "c1_9"), ("c4", 5, "c4_6"), ("c5", 3, "c5_4"), ("c6", 4, "c6_5"), ("c6", 5, "c6_6")]
+THEORY_SCENES = [("c1", 1, "c1_1"), ("c1", 8, "c1_9"), ("c4", 5, "c4_6"), ("c5", 3, "c5_4"), ("c6", 4, "c6_5"), ("c6", 5, "c6_6")]
 
 SHEET_HTML = """<!doctype html><meta charset=utf-8><style>body{margin:0;background:#222;font:12px sans-serif;color:#eee}
 .row{display:flex;gap:8px;padding:8px}.c{flex:none}.c img{display:block;width:%dpx;border:1px solid #555}.c div{padding:2px 0}</style><div class=row>%s</div>"""

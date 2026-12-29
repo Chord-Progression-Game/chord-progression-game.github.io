@@ -337,9 +337,9 @@ def scenario_theory():
             open_study(ch, "pid=T4506&cloud=off&fresh=1&dev=1&opener=0")
             jump(ch, "learn_theory"); press(ch, "#st-go", touch); until(lambda: ch.eval("__app.theory.isOpen"))
             r = jeval(ch, "__app.theory.chapters[3].cards.map((c) => c.id)")
-            check("⑥ %s: 調査の第4章は 9枚（足した c4-9・c4-10 は、まとめの前・発展の c4-8 は通さない）" % size, r, ["c4-1", "c4-2", "c4-3", "c4-4", "c4-5", "c4-6", "c4-9", "c4-10", "c4-7"])
+            check("⑥ %s: 調査の第4章は 10枚（足した c4-11・c4-9・c4-10 は、まとめの前・発展の c4-8 は通さない）" % size, r, ["c4-1", "c4-2", "c4-3", "c4-4", "c4-5", "c4-6", "c4-11", "c4-9", "c4-10", "c4-7"])
             # ほかのキーのコード
-            ch.eval("__app.theory.start('c4', 6); true"); time.sleep(0.4)
+            ch.eval("__app.theory.start('c4', 7); true"); time.sleep(0.4)
             base = jeval(ch, "[...document.querySelectorAll('.kc-row.base .kc-pad')].map((e) => e.textContent)")
             check("⑥ %s: 上の段は C メジャーキー（C Dm Em F G Am Bm(♭5)）" % size, base, ["C", "Dm", "Em", "F", "G", "Am", "Bm(♭5)"])
             press(ch, ".kc-keys button:nth-child(1)", touch); time.sleep(0.2)
@@ -350,7 +350,7 @@ def scenario_theory():
             press(ch, ".kc-row:not(.base) .kc-pad:nth-child(6)", touch); time.sleep(0.2)
             ok("⑥ %s: コードを押すと、鍵盤にその音の印・名前と構成音が出る（D メジャーキーの Ⅵm = Bm）" % size, jeval(ch, "[[...document.querySelectorAll('#theory .tk-key.on')].length, document.querySelector('.tw-keychords').textContent.includes('D メジャーキーの Ⅵm = Bm（B・D・F♯）')]") == [3, True], ch.eval("document.querySelector('.tw-keychords').textContent"))
             # メロディに合うコード
-            ch.eval("__app.theory.start('c4', 7); true"); time.sleep(0.4)
+            ch.eval("__app.theory.start('c4', 8); true"); time.sleep(0.4)
             check("⑥ %s: メロディの音（E）が、鍵盤に ♪ の印で出る" % size, jeval(ch, "[...document.querySelectorAll('#theory .tk-key.mel')].map((e) => [Number(e.dataset.midi), e.querySelector('.mk').textContent])"), [[64, "♪"]])
             press(ch, '.tq-opt[data-k="1"]', touch); time.sleep(0.25)
             check("⑥ %s: 違うコードを選ぶと、どの音が入っていないかが出る・もう一度選べる" % size, jeval(ch, "[document.querySelector('.tq-fb').textContent.includes('E は入っていません'), document.querySelector('.tq').classList.contains('is-done')]"), [True, False])

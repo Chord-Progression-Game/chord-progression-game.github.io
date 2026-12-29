@@ -543,7 +543,7 @@ def scenario_phonestudy():
         # 用語の説明: 指で開いて、そのまま開いている。どこかをタップで閉じる
         jump(ch, "learn_theory"); press(ch, "#st-go", True); until(lambda: ch.eval("__app.theory.isOpen")); time.sleep(0.4)
         scan_theory(ch, "スマホ縦")
-        ch.eval("__app.theory.start('c1', 6)"); time.sleep(0.4)
+        ch.eval("__app.theory.start('c1', 7)"); time.sleep(0.4)
         press(ch, "#theory .th-text .gl-term", True); time.sleep(0.6)
         a = ch.eval("document.querySelectorAll('.gl-pop').length")
         ch.tap(200, 60); time.sleep(0.4)

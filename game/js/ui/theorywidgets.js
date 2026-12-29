@@ -8,14 +8,16 @@
 //          task(種類) → done 関数 / rich(文) → 用語に青い下線をつけた部品の列 / log(種類, 中身)（遊びの記録）/ table（駒の表。駒の絵）}
 import { h, clear } from './dom.js';
 import {
-  parseNote, midiOf, nameOf, namesOfKey, whiteNote, isBlack, interval, stepWord, stepChar, buildScale, PATTERNS,
+  parseNote, midiOf, nameOf, namesOfKey, whiteNote, isBlack, stepWord, stepChar, buildScale, PATTERNS,
   lowerDegrees, rotate, diatonicChord, describeChord, thirdWord, fifthWord, seventhWord, voiceForPlay, diatonicByName,
-  ROMAN, SOLFA, LETTERS, LETTER_PC, NAME_SYSTEMS, note, describeKeys, intervalTable, intervalLabel, isPerfectDegree, namesBySemis, noteAbove,
-  QUALITY_NAME, FUNCTION_OF,
+  ROMAN, SOLFA, LETTERS, DIATONIC_TRIADS, DIATONIC_SEVENTHS, LETTER_PC, NAME_SYSTEMS, note, describeKeys, intervalTable, intervalLabel, isPerfectDegree, namesBySemis, noteAbove,
+  QUALITY_NAME, FUNCTION_OF, readingOf,
 } from '../core/theory.js';
 import { pieceEl } from './piece.js';
+import { M, makeKeyboard } from './keyboard.js';
 
-const M = (s) => (typeof s === 'number' ? s : midiOf(parseNote(s)));
+export { makeKeyboard };
+
 const N = (s) => (typeof s === 'string' ? parseNote(s) : s);
 const solfa = (n) => nameOf(n, 'solfa');
 const nm = (n) => nameOf(n, 'letter');            // 音名（英語）
@@ -37,64 +39,15 @@ function keyNamesAll(m) {
   return NAME_SYSTEMS.map((s) => ns.map((x) => nameOf(x, s.id)).join(' ＝ ')).join(' ／ ');
 }
 
-// ================================================================ 鍵盤
-//   from・to: 両はしの白鍵（'C4' か MIDI）/ labels: 白鍵の下の文字（'letter' | 'solfa' | 'iroha' | 'none'）/ blackNames: 黒鍵に、2つの名前（C♯ / D♭）
-//   onKey(midi): 押したとき（音は、呼ぶ側で鳴らす）/ off(midi): true なら、押せない（うすく）
-export function makeKeyboard({ from, to, labels = 'letter', blackNames = false, onKey = null, off = null }) {
-  const lo = M(from), hi = M(to);
-  const whites = [];
-  for (let m = lo; m <= hi; m++) if (!isBlack(m)) whites.push(m);
-  const n = whites.length;
-  const pos = new Map();                          // MIDI → { c: まん中の位置（白鍵いくつぶん）, black }
-  const els = new Map();
-  const keys = h('div', { class: 'tk-keys' });
-  const top = h('div', { class: 'tk-top' });
-  const tags = h('div', { class: 'tk-tags' });
-  const brow = blackNames ? h('div', { class: 'tk-brow' }) : null;          // 黒鍵の2つの名前の段（かっこの段 top とは別。kb.clear で消さない）
-  const root = h('div', { class: 'tk', style: { '--n': n } }, brow, top, keys, tags);
-  let sys = labels;
-  const textOf = (m) => {
-    const ns = namesOfKey(m);
-    if (sys === 'none') return '';
-    if (ns.length === 1) return nameOf(ns[0], sys);
-    return '';                                    // 黒鍵の名前は、鍵盤の上の段に出す（blackNames。黒鍵の中は、せまくて、スマホで読めない）
-  };
-  const mk = (m, black, x) => {
-    const dis = off && off(m);
-    const el = h('button', { type: 'button', class: `tk-key${black ? ' black' : ''}${dis ? ' off' : ''}`, style: black ? { '--x': x } : null, dataset: { midi: String(m) },
-      'aria-label': namesOfKey(m).map(nm).join('・'), tabindex: dis ? '-1' : null,
-      onclick: () => { if (!el.classList.contains('off') && onKey) onKey(m); } },
-    h('em', { class: 'mk' }), h('span', { class: 'lb' }, textOf(m)));
-    els.set(m, el);
-    return el;
-  };
-  whites.forEach((m, i) => { pos.set(m, { c: i + 0.5, black: false }); keys.append(mk(m, false)); });
-  for (let m = lo + 1; m < hi; m++) {
-    if (!isBlack(m)) continue;
-    const i = whites.indexOf(m - 1);
-    if (i < 0 || i >= n - 1) continue;
-    pos.set(m, { c: i + 0.95, black: true });
-    keys.append(mk(m, true, i + 0.65));
-    if (brow) brow.append(h('span', { class: 'tk-bname', style: { '--c': i + 0.95 } }, namesOfKey(m).map((x) => nameOf(x, sys === 'none' ? 'letter' : sys)).join('\n')));
-  }
-  if (blackNames) root.classList.add('bnames');
-  const kb = {
-    el: root, lo, hi, n, has: (m) => els.has(m), keyEl: (m) => els.get(m),
-    center: (m) => (pos.get(m) || { c: 0 }).c,
-    mark(m, cls = 'on', badge = null) { const el = els.get(m); if (!el) return; el.classList.add(...String(cls).split(' ').filter(Boolean)); if (badge !== null) el.querySelector('.mk').textContent = badge; },          // badge: null なら、印の文字は、そのまま
-    unmark(m) { const el = els.get(m); if (!el) return; el.classList.remove('on', 'r1', 'r3', 'r5', 'r7', 'mid', 'sel', 'done', 'low', 'mel', 'short'); el.querySelector('.mk').textContent = ''; },
-    clear() { for (const m of els.keys()) kb.unmark(m); clear(tags); clear(top); },
-    flash(m, cls = 'hit', ms = 380) { const el = els.get(m); if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); },
-    setLabels(next) { sys = next; for (const [m, el] of els) el.querySelector('.lb').textContent = textOf(m); },
-    setLabel(m, text) { const el = els.get(m); if (el) el.querySelector('.lb').textContent = text; },
-    // 2つの鍵盤のあいだの札（全・半 など）。list: [{ a, b, text, cls }]
-    tags(list) { clear(tags); for (const t of list) tags.append(h('span', { class: `tk-tag ${t.cls || ''}`, style: { '--c': (kb.center(t.a) + kb.center(t.b)) / 2 } }, t.text)); },
-    // 鍵盤の上の、かっこ（音程など）
-    brace(a, b, text, cls = '') { clear(top); if (a === null || b === null) return; const ca = kb.center(a), cb = kb.center(b); top.append(h('span', { class: `tk-brace ${cls}${ca === cb ? ' same' : ''}`, style: { '--a': Math.min(ca, cb), '--w': Math.abs(cb - ca) } }, h('b', {}, text))); },
-  };
-  return kb;
+// ---- 押す場所の案内（2026-12-30。最初のパイロットのご指摘: 表のマスやボタンを押せることに、説明がないと気づかなかった）----
+//   pressLine: 図のいちばん上の1行「▼ ○○を押すと、△△」（鍵盤は、1枚のいちばん上に留まるので「▲」）。何を押すと何が起きるかを、いつも書く
+//   cue: 押してほしいものの、黄色い枠。'first' = 最初の1つだけ（どれか1つを押したら、消える）/ 'each' = 全部（押したものから、消える。3つ全部を押す図など）
+const pressLine = (text, up = false) => h('p', { class: 'th-press' }, h('i', { 'aria-hidden': 'true' }, up ? '▲' : '▼'), h('span', {}, text));
+function cue(els, mode = 'first') {
+  const list = [...els], marked = mode === 'each' ? list : list.slice(0, 1);
+  marked.forEach((e) => e.classList.add('th-cue'));
+  list.forEach((e) => e.addEventListener('click', () => { (mode === 'each' ? [e] : marked).forEach((x) => x.classList.remove('th-cue')); }));
 }
-
 const readout = () => h('div', { class: 'tk-read', 'aria-live': 'polite' });
 const setRead = (el, ctx, text, cls = '') => { el.className = `tk-read${cls ? ` ${cls}` : ''}`; clear(el).append(...ctx.rich(text)); };
 const btn = (label, onclick, cls = '') => h('button', { type: 'button', class: `chip th-btn ${cls}`, onclick }, label);
@@ -110,6 +63,8 @@ function counter(total, done) {
   const set = (n) => { el.textContent = `聴いた: ${n} / ${total}`; el.classList.toggle('ok', n >= total); };
   return { el: done && done.counted !== false && total > 1 ? el : null, set };
 }
+// 「3 / 7」の数。終わっても長さを変えない（文に替えると、となりの1行の折り返しが変わって、下の図が動いた。できたことは、下の欄に出る）
+const setCount = (el, n, total) => { el.textContent = `${Math.min(n, total)} / ${total}`; el.classList.toggle('ok', n >= total); };
 
 // スケールの音を、鍵盤に、番号つきで出して、となりどうしの距離（全・半）の札をつける
 function showScale(kb, notes, { numbers = true, cls = 'on' } = {}) {
@@ -177,8 +132,8 @@ function keys(spec, ctx) {
     }
   } });
   showPrompt();
-  if (spec.readout !== false) setRead(read, ctx, spec.caption || (spec.blackNames ? '黒鍵の名前は、鍵盤の上に書いてあります' : '鍵盤をタップすると、音が鳴ります'));
-  return h('div', { class: 'tw tw-keys' }, targets.length ? prompt : null, kb.el, read);
+  if (spec.readout !== false && targets.length) setRead(read, ctx, '黒鍵の名前は、鍵盤の上に書いてあります');
+  return h('div', { class: 'tw tw-keys' }, targets.length ? prompt : pressLine(spec.caption || '鍵盤を押すと、音が鳴ります', true), kb.el, read);
 }
 
 // ---- names: 音名の3つの言い方。言い方を切りかえ・表の列を押すと、その音 ----
@@ -197,7 +152,7 @@ function names(spec, ctx) {
       const el = h('button', { type: 'button', class: 'nc', onclick: () => pick(m) }, nameOf(whiteNote(m), s.id));
       if (!cols.has(m)) cols.set(m, []); cols.get(m).push(el); return el;
     })]).flat());
-  return h('div', { class: 'tw tw-names' }, toggles, kb.el, table);
+  return h('div', { class: 'tw tw-names' }, pressLine('ボタンを押すと、言い方が変わります。表のマスを押すと、音が鳴ります'), toggles, kb.el, table);
 }
 
 // ---- interval: 2つの鍵盤を押して、音程を見る（plain = 距離だけ / degree = 度と名前 / step = 全音・半音）----
@@ -291,8 +246,9 @@ function intervalWidget(spec, ctx) {
     ctx.log('interval', { mode, lo, hi });
   };
   if (spec.preset) { a = M(spec.preset[0]); b = M(spec.preset[1]); render(); }
-  else { if (panel) panel.set({ one: '鍵盤を2つ押してみよう（黒鍵も押せます）' }); else setRead(read, ctx, '鍵盤を2つ押してみよう'); replay.disabled = true; }
-  return h('div', { class: `tw tw-interval ${mode}` }, kb.el, panel ? panel.el : read, h('div', { class: 'th-row' }, replay, mode === 'degree' ? h('span', { class: 'th-lab' }, '黒鍵も押せます') : null));
+  else { if (panel) panel.set({ one: '' }); replay.disabled = true; }
+  const line = { plain: '鍵盤を2つ押すと、2つの音の音程が鳴ります', step: '鍵盤を2つ押すと、全音か半音かが出ます', degree: '鍵盤を2つ押すと、何度かが出ます（黒鍵も押せます）' }[mode];
+  return h('div', { class: `tw tw-interval ${mode}` }, pressLine(line, true), kb.el, panel ? panel.el : read, h('div', { class: 'th-row' }, replay));
 }
 
 // ---- quiz: やってみよう（選ぶ問題）。全部正解で ✓ ----
@@ -334,7 +290,7 @@ function quiz(spec, ctx) {
     clear(opts);
     it.options.forEach((o, k) => opts.append(h('button', { type: 'button', class: 'tq-opt', dataset: { k: String(k) }, onclick: (e) => choose(k, e.currentTarget) }, o)));
     fb.className = 'tq-fb idle';
-    clear(fb).append(h('p', { class: 'tq-hint' }, '答えを選んでみよう'));                       // 答えを選ぶ前も、同じ場所に文を出す
+    clear(fb).append(h('p', { class: 'tq-hint' }, '答えを押してください'));                       // 答えを選ぶ前も、同じ場所に文を出す
     if (kb) { kb.clear(); markMel(it); }
   };
   const choose = (k, el) => {
@@ -383,7 +339,8 @@ function scaleWidget(spec, ctx) {
     playScale(ctx, kb, s.notes);
   })), cnt.el);
   render();
-  return h('div', { class: 'tw tw-scale' }, bar, kb.el, info);
+  if (spec.listen) cue(bar.querySelectorAll('button'), 'each');
+  return h('div', { class: 'tw tw-scale' }, pressLine(list.length > 1 ? 'ボタンを押すと、スケールが鳴ります。2つを聴き比べよう' : 'ボタンを押すと、スケールが鳴ります'), bar, kb.el, info);
 }
 
 // ---- stairs: スケールを、階段の絵で（段の高さ = 半音の数）----
@@ -404,7 +361,8 @@ function stairs(spec, ctx) {
     ctx.seq(notes.map((x, i) => ({ notes: [midiOf(x)], dur: i === notes.length - 1 ? STEP_S * 2 : STEP_S, onStart: () => { steps.forEach((e, k) => e.classList.toggle('hit', k === i)); } })), { onEnd: () => { steps.forEach((e) => e.classList.remove('hit')); } });
     ctx.log('stairs', {});
   });
-  return h('div', { class: 'tw tw-stairs' }, h('div', { class: 'th-row' }, play), stair,
+  cue([play]);
+  return h('div', { class: 'tw tw-stairs' }, pressLine('ボタンを押すと、階段の下から順に音が鳴ります'), h('div', { class: 'th-row' }, play), stair,
     h('p', { class: 'th-cap' }, '全音の段は、半音の段の2倍の高さです'));
 }
 
@@ -472,7 +430,7 @@ function startnote(spec, ctx) {
     const info = h('div', { class: 'tw-scaleinfo' }, h('b', {}, `${nm(tonic)} メジャースケール`), namesRow(notes));
     return { kb, notes, nodes: [kb.el, info] };
   };
-  const ph = h('p', { class: 'th-cap tc-ph' }, '始める音を選ぶと、メジャースケールが鳴ります');
+  const ph = h('p', { class: 'th-cap tc-ph' }, `${need}つの音で試してみよう`);
   const ghost = h('div', { class: 'sn-ghost', 'aria-hidden': 'true' }, ...areaFor(spec.tonics[0]).nodes);        // 場所だけとっておく（押すまで、見えない）
   const area = h('div', { class: 'tw-sn-area stack' }, ph, ghost);
   const pick = (t) => {
@@ -482,12 +440,13 @@ function startnote(spec, ctx) {
     playScale(ctx, a.kb, a.notes);
     tried.add(t);
     pickers.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.t === t); if (tried.has(b.dataset.t)) b.classList.add('tried'); });
-    count.textContent = tried.size >= need ? '✓ できました' : `${tried.size} / ${need}`;
+    setCount(count, tried.size, need);
     if (tried.size >= need) { done(); doneMark(root); }
     ctx.log('startnote', { note: t });           // t は記録の時刻の欄なので使わない
   };
   for (const t of spec.tonics) pickers.append(h('button', { type: 'button', class: 'chip', dataset: { t }, onclick: () => pick(t) }, nm(N(t))));
-  const root = h('div', { class: 'tw tw-startnote' }, h('div', { class: 'th-row' }, h('b', { class: 'th-lab' }, '始める音:'), count), pickers, area);
+  cue(pickers.querySelectorAll('button'));
+  const root = h('div', { class: 'tw tw-startnote' }, h('div', { class: 'th-row' }, pressLine('始める音を押すと、そこからのメジャースケールが鳴ります'), count), pickers, area);
   return root;
 }
 
@@ -509,7 +468,8 @@ function movable(spec, ctx) {
       { onEnd: () => { cells.forEach((c) => c.forEach((e) => e.classList.remove('hit'))); } });
     ctx.log('movable', {});
   });
-  return h('div', { class: 'tw tw-movable' }, h('div', { class: 'th-row' }, play), kb.el, table);
+  cue([play]);
+  return h('div', { class: 'tw tw-movable' }, pressLine('ボタンを押すと、スケールが鳴って、下の表の呼び方が順に光ります'), h('div', { class: 'th-row' }, play), kb.el, table);
 }
 
 // ---- lower: メジャースケールの 3・6・7番目を半音下げる → ナチュラルマイナー（同主調）----
@@ -526,7 +486,7 @@ function lower(spec, ctx) {
     for (const d of down) kb.mark(midiOf(notes[d - 1]), 'low');                // 半音下げた音（印の番号は、そのまま）
     clear(info).append(namesRow(notes));
   };
-  const label = (d) => (down.has(d) ? `${d}番目（${nm(cur()[d - 1])}）を 元に戻す` : `${d}番目（${nm(major[d - 1])}）を 半音下げる`);
+  const label = (d) => (down.has(d) ? `${nm(cur()[d - 1])} を元に戻す` : `${nm(major[d - 1])} を半音下げる`);
   const toggles = h('div', { class: 'th-row wrap' }, ...[3, 6, 7].map((d) => h('button', { type: 'button', class: 'chip', dataset: { d: String(d) }, onclick: (e) => {
     if (down.has(d)) down.delete(d); else down.add(d);
     e.currentTarget.classList.toggle('on', down.has(d));
@@ -534,13 +494,14 @@ function lower(spec, ctx) {
     render(); ctx.log('lower', { d, on: down.has(d) ? 1 : 0 });
     const m = midiOf(cur()[d - 1]); ctx.play([m], { duration: 0.6 }); kb.flash(m);
     if (down.size === 3) { done(); doneMark(toggles); setRead(msg, ctx, `✓ ${nm(major[0])} マイナースケールになりました。「▶ 今のスケール」で聴いてみよう`, 'ok'); }
-    else setRead(msg, ctx, down.size ? `あと ${3 - down.size}つ` : '3つのボタンを押して、1つずつ下げてみよう');
+    else setRead(msg, ctx, down.size ? `${nm(major[d - 1])} が ${nm(cur()[d - 1])} になりました。あと${3 - down.size}つ` : '');
   } }, label(d))));
   const msg = readout();
   const play = playBtn('今のスケール', () => { playScale(ctx, kb, cur()); ctx.log('lower', { play: 1 }); });
   render();
-  setRead(msg, ctx, '3つのボタンを押して、1つずつ下げてみよう');
-  return h('div', { class: 'tw tw-lower' }, toggles, h('div', { class: 'th-row' }, play), kb.el, info, msg);
+  cue(toggles.querySelectorAll('button'), 'each');
+  const low3 = [3, 6, 7].map((d) => nm(major[d - 1])).join('・');
+  return h('div', { class: 'tw tw-lower' }, pressLine(`3つのボタンを押すと、${low3} が半音ずつ下がります`), toggles, h('div', { class: 'th-row' }, play), kb.el, info, msg);
 }
 
 // ---- relative: メジャースケールを 6番目から始める → 平行調のマイナー ----
@@ -567,7 +528,8 @@ function relative(spec, ctx) {
     playScale(ctx, kb, f.notes);
   })), cnt.el);
   render();
-  return h('div', { class: 'tw tw-relative' }, bar, kb.el, info);
+  cue(bar.querySelectorAll('button'), 'each');
+  return h('div', { class: 'tw tw-relative' }, pressLine('2つのボタンを押して、聴き比べよう'), bar, kb.el, info);
 }
 
 // ---- コードの表示（共通）: 鍵盤に、ルート・3度・5度・7度の印。下に、半音の数 ----
@@ -615,7 +577,15 @@ function chordWidget(spec, ctx) {
   const btns = list.map((c, k) => playBtn(c.label || describeChord(c.notes).symbol, () => hear(k)));
   const bar = h('div', { class: 'th-row wrap' }, ...btns, btn('ばらして聴く', () => hear(cur, true), 'subtle th-arp'), cnt.el);
   render();
-  return h('div', { class: 'tw tw-chord' }, bar, kb.el, info);
+  if (spec.listen) cue(btns, 'each');
+  return h('div', { class: 'tw tw-chord' }, pressLine(list.length > 1 ? 'ボタンを押すと、コードが鳴ります。聴き比べよう' : 'ボタンを押すと、3つの音が同時に鳴ります'), bar, kb.el, info);
+}
+
+// スケールの音を「1つ飛ばし」で重ねる様子（C・(D)・E・(F)・G）。とばす音は、うすく
+function skipRow(scale, deg, size) {
+  const n = size * 2 - 1;
+  return h('div', { class: 'tc-skip', role: 'img', 'aria-label': `${Array.from({ length: size }, (_, i) => nm(scale[(deg - 1 + i * 2) % 7])).join('・')}` },
+    ...Array.from({ length: n }, (_, i) => h('span', { class: i % 2 ? 'sk' : 'pk' }, nm(scale[(deg - 1 + i) % 7]))));
 }
 
 // ---- chords: ダイアトニックコード（Ⅰ〜Ⅶ のボタン）。size = 3 か 4。押すと、その駒も出る。全部押すと ✓ ----
@@ -629,15 +599,16 @@ function chords(spec, ctx) {
   let cur = null;
   const kb = makeKeyboard({ from: midiOf(tonic), to: size === 4 ? midiOf(tonic) + 21 : midiOf(tonic) + 17, labels: 'letter', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
   const body = h('div', { class: 'tc-body' });
-  const ph = h('p', { class: 'th-cap tc-ph' }, 'Ⅰ〜Ⅶ を押して、聴いてみましょう');
-  const info = h('div', { class: 'tc-info with-pz stack' }, ph, body);
-  const fill = (deg) => {
+  const tall = h('div', { class: 'tc-body tc-ghost', 'aria-hidden': 'true' });          // 場所とり: 読み方がいちばん長い Ⅶ の高さ（Ⅶ を押したとき、欄が伸びない）
+  const ph = h('p', { class: 'th-cap tc-ph' }, '');
+  const info = h('div', { class: 'tc-info with-pz stack' }, ph, body, tall);
+  const fill = (deg, into = body) => {
     const notes = diatonicChord(tonic, deg, size), d = describeChord(notes, deg);
-    clear(body).append(h('div', { class: 'tc-pzname' }, coursePiece(ctx, d.roman), h('b', { class: 'tc-name' }, `${d.roman}（${d.symbol}）`)),         // 駒は、コードの名前の真上（2026-12-05 のご指定）
-      h('span', { class: 'tc-notes' }, notesText(notes)));
+    clear(into).append(h('div', { class: 'tc-pzname' }, coursePiece(ctx, d.roman), h('b', { class: 'tc-name' }, `${d.roman}（${d.symbol}）`)),         // 駒は、コードの名前の真上（2026-12-05 のご指定）
+      h('span', { class: 'tc-say' }, `読み方: ${readingOf(d.roman)}（${readingOf(d.symbol)}）`), skipRow(scale, deg, size));
     return notes;
   };
-  fill(1);                                                     // 場所だけとっておく（押すまで、見えない）
+  fill(1); fill(7, tall);                                      // 場所だけとっておく（押すまで、見えない）
   const pick = (deg, arp = false) => {
     cur = deg;
     const notes = fill(deg);
@@ -646,7 +617,7 @@ function chords(spec, ctx) {
     hearChord(ctx, kb, notes, arp);
     seen.add(deg);
     pads.querySelectorAll('button').forEach((b) => { const k = Number(b.dataset.deg); b.classList.toggle('on', k === deg); b.classList.toggle('tried', seen.has(k)); });
-    count.textContent = seen.size >= 7 ? '✓ 7つとも聴きました' : `${seen.size} / 7`;
+    setCount(count, seen.size, 7);
     arpBtn.disabled = false;
     if (seen.size === 7) { done(); doneMark(pads); }
     ctx.log('chords', { size, deg, arp: arp ? 1 : 0 });
@@ -655,7 +626,8 @@ function chords(spec, ctx) {
   const count = h('span', { class: 'th-count' }, '0 / 7');
   const arpBtn = btn('ばらして聴く', () => { if (cur) pick(cur, true); }, 'subtle th-arp');
   arpBtn.disabled = true;
-  return h('div', { class: 'tw tw-chords' }, h('div', { class: 'th-row' }, h('b', { class: 'th-lab' }, `${size === 4 ? '4和音' : '3和音'}:`), count, arpBtn), pads, kb.el, info);
+  cue(pads.querySelectorAll('button'));
+  return h('div', { class: 'tw tw-chords' }, h('div', { class: 'th-row' }, pressLine(`Ⅰ〜Ⅶ を押すと、その音から重ねた${size === 4 ? '4和音' : 'コード'}が鳴ります`), count), pads, kb.el, info, h('div', { class: 'th-row' }, arpBtn));
 }
 
 // ---- keychords: ほかのキーのダイアトニックコード（2026-12-29）。上の段 = C メジャーキー（見本）・下の段 = 選んだキー。
@@ -688,7 +660,7 @@ function keychords(spec, ctx) {
     ctx.log('keychord', { tonic: nm(N(t)), deg: i + 1 });
   };
   const base = rowOf('C4');
-  const rowLabel = h('b', { class: 'kc-lab' }, 'キーを選んでみよう');
+  const rowLabel = h('b', { class: 'kc-lab' }, '選んだキー');
   const row = h('div', { class: 'kc-row', dataset: { key: '' } }, ...base.list.map(() => h('span', { class: 'chip kc-pad empty', 'aria-hidden': 'true' }, h('span', {}, '–'), h('small', {}, ''))));
   const count = h('span', { class: 'th-count' }, `0 / ${need}`);
   const pickers = h('div', { class: 'kc-keys' });
@@ -698,20 +670,22 @@ function keychords(spec, ctx) {
     row.dataset.key = t;
     clear(row).append(...r.pads);
     root.querySelectorAll('.kc-pad.sel').forEach((b) => b.classList.remove('sel'));
-    kb.clear(); setRead(read, ctx, '押すと音が鳴ります');
+    kb.clear(); setRead(read, ctx, 'コードの名前を押すと、音が鳴ります');
     ctx.seq([1, 4, 5, 1].map((deg, k) => ({ notes: voiceForPlay(r.list[deg - 1].notes), dur: k === 3 ? sec(1.5) : sec(0.7), next: sec(0.72), onStart: () => light(r.pads[deg - 1], sec(0.62) * 1000) })));
     tried.add(t);
     pickers.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.t === t); if (tried.has(b.dataset.t)) b.classList.add('tried'); });
-    count.textContent = tried.size >= need ? '✓ できました' : `${tried.size} / ${need}`;
+    setCount(count, tried.size, need);
     if (tried.size >= need) { done(); doneMark(root); }
+    seeBelow(read);          // スマホ: 出てきたコードの名前が、下にかくれないように
     ctx.log('keychords', { tonic: nm(N(t)) });
   };
   for (const t of spec.keys) pickers.append(h('button', { type: 'button', class: 'chip', dataset: { t }, onclick: () => pick(t) }, nm(N(t))));
-  const root = h('div', { class: 'tw tw-keychords' }, kb.el,
+  const root = h('div', { class: 'tw tw-keychords' }, h('div', { class: 'th-row kc-top' }, pressLine('G・D・F を押すと、そのキーのコードの名前が出ます'), pickers, count), kb.el,
     h('div', { class: 'kc-head', 'aria-hidden': 'true' }, ...base.list.map((c) => h('span', {}, ...label(c.roman)))),
     h('b', { class: 'kc-lab' }, 'C メジャーキー'), h('div', { class: 'kc-row base', dataset: { key: 'C4' } }, ...base.pads),
-    h('div', { class: 'th-row' }, rowLabel, pickers, count), row, read);
-  setRead(read, ctx, '押すと音が鳴ります');
+    rowLabel, row, read);
+  cue(pickers.querySelectorAll('button'));
+  setRead(read, ctx, 'コードの名前を押すと、音が鳴ります');
   return root;
 }
 
@@ -743,7 +717,8 @@ function third(spec, ctx) {
   const play = playBtn('今のコード', () => { hear(); ctx.log('third', { play: 1 }); });
   const wrap = h('div', { class: 'th-row wrap' }, play, tg, btn('ばらして聴く', () => { hear(true); ctx.log('third', { arp: 1 }); }, 'subtle th-arp'));
   render();
-  return h('div', { class: 'tw tw-third' }, wrap, kb.el, info);
+  cue([tg]);
+  return h('div', { class: 'tw tw-third' }, pressLine(`「3度（${nm(major[1])}）を 半音下げる」を押すと、メジャーがマイナーに変わります`), wrap, kb.el, info);
 }
 
 // ---- grid7: 3度（長・短）と 7度（長・短）の組み合わせ 4つ ----
@@ -753,7 +728,7 @@ function grid7(spec, ctx) {
   const r = midiOf(root);
   const kb = makeKeyboard({ from: r, to: r + 12, labels: 'letter', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
   const body = h('div', { class: 'tc-body' });
-  const ph = h('p', { class: 'th-cap tc-ph' }, '4つのマスを押して、聴き比べよう');
+  const ph = h('p', { class: 'th-cap tc-ph' }, '');
   const info = h('div', { class: 'tc-info stack' }, ph, body);
   const heard = new Set();
   let curNotes = null;
@@ -782,21 +757,106 @@ function grid7(spec, ctx) {
   const arpBtn = btn('ばらして聴く', () => { if (curNotes) { hearChord(ctx, kb, curNotes, true); ctx.log('grid7', { arp: 1 }); } }, 'subtle th-arp');
   arpBtn.disabled = true;
   const cnt = counter(4, done);
-  return h('div', { class: 'tw tw-grid7' }, grid, h('div', { class: 'th-row' }, arpBtn, cnt.el), kb.el, info);
+  cue(cells);
+  return h('div', { class: 'tw tw-grid7' }, pressLine('4つのマスを押して、聴き比べよう'), grid, h('div', { class: 'th-row' }, arpBtn, cnt.el), kb.el, info);
 }
+
+// メジャーコード・マイナーコード・そのどちらでもない（Ⅶm(♭5)。3度は短3度でも、5度が完全5度でない）
+const kindOf = (c) => (c.fifth !== 7 ? 'special' : c.quality);
 
 // ---- chordlist: ダイアトニックコードの一覧（駒の絵。押すと鳴る）----
 function chordlist(spec, ctx) {
-  const names = spec.size === 4 ? ['ⅠM7', 'Ⅱm7', 'Ⅲm7', 'ⅣM7', 'Ⅴ7', 'Ⅵm7', 'Ⅶm7(♭5)'] : ['Ⅰ', 'Ⅱm', 'Ⅲm', 'Ⅳ', 'Ⅴ', 'Ⅵm', 'Ⅶm(♭5)'];
-  return h('div', { class: 'tw tw-clist' }, ...names.map((n) => {
+  const names = spec.size === 4 ? DIATONIC_SEVENTHS : DIATONIC_TRIADS;
+  const say = h('p', { class: 'cl-say', 'aria-live': 'polite' }), tall = h('p', { class: 'cl-say cl-room', 'aria-hidden': 'true' });
+  const show = (n, into = say) => { const c = diatonicByName(n); clear(into).append(h('b', {}, `${n}（${c.symbol}）`), h('span', {}, `読み方: ${readingOf(n)}（${readingOf(c.symbol)}）`), h('small', {}, { major: 'メジャーコード', minor: 'マイナーコード' }[kindOf(c)] || '特別な形')); };
+  const chips = names.map((n) => {
     const c = diatonicByName(n);
     const el = h('button', { type: 'button', class: `tl-chip ${c.quality}`, dataset: { chord: n }, 'aria-label': `${n}（${c.symbol}）`, onclick: () => {
       hearChord(ctx, null, c.notes);
+      if (spec.size !== 4) { show(n); say.classList.add('live'); }
       el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 700);
       ctx.log('clist', { n });
-    } }, coursePiece(ctx, n, 'tl-pz'), h('span', {}, notesText(c.notes)));
+    } }, coursePiece(ctx, n, 'tl-pz'), spec.size !== 4 ? h('em', { class: kindOf(c) }, { major: 'メジャー', minor: 'マイナー' }[kindOf(c)] || '特別') : null, h('span', {}, notesText(c.notes)));
     return el;
-  }));
+  });
+  cue(chips);
+  if (spec.size !== 4) show('Ⅶm(♭5)', tall);                    // いちばん長い文の高さを、いつもとっておく（どの駒を押しても、枠が動かない）
+  return h('div', { class: 'tw tw-clistbox' }, pressLine('駒を押すと、コードが鳴って読み方が出ます'), h('div', { class: 'tw-clist' }, ...chips), spec.size !== 4 ? h('div', { class: 'cl-saybox' }, say, tall) : null);
+}
+
+// ---- majmin: 7つのうち、メジャーコードになる3つ → マイナーコードになる3つ、を押して覚える（2026-12-30 のご指摘: ダイアトニックコードを覚えるのに苦戦していた。「1・4・5 はメジャー」と率直に）----
+function majmin(spec, ctx) {
+  const done = ctx.task('do');
+  const list = DIATONIC_TRIADS.map((n) => { const c = diatonicByName(n); return { ...c, quality: kindOf(c) }; });
+  const groups = [{ q: 'major', name: 'メジャーコード', say: 'メジャー' }, { q: 'minor', name: 'マイナーコード', say: 'マイナー' }];
+  const found = new Set();
+  let step = 0;
+  const line = pressLine('');
+  const read = readout();
+  const pads = list.map((c, i) => h('button', { type: 'button', class: 'chip mm-pad', dataset: { deg: String(i + 1) }, 'aria-label': `${i + 1}番目 ${ROMAN[i]}`, onclick: () => press(i) },
+    h('small', {}, `${i + 1}番目`), h('b', {}, ROMAN[i]), h('em', {}, '')));
+  const left = () => list.filter((c, i) => c.quality === groups[step].q && !found.has(i)).length;
+  const sync = () => {
+    const g = groups[step];
+    line.lastChild.textContent = g ? `${g.name}になる3つを押そう（あと${left()}つ）` : '全部押せました';
+  };
+  const press = (i) => {
+    const c = list[i], g = groups[step];
+    hearChord(ctx, null, c.notes);
+    if (!g || found.has(i)) return;
+    const ok = c.quality === g.q;
+    ctx.log('majmin', { deg: i + 1, step, ok: ok ? 1 : 0 });
+    if (!ok) {
+      pads[i].classList.remove('ng'); void pads[i].offsetWidth; pads[i].classList.add('ng');
+      setRead(read, ctx, i === 6 ? 'Ⅶ だけは特別な形です（メジャーでもマイナーでもありません）' : `${ROMAN[i]} は${groups[1 - step].name}です`, 'ng');
+      return;
+    }
+    found.add(i); pads[i].classList.add(g.q); pads[i].querySelector('em').textContent = g.say;
+    setRead(read, ctx, `${ROMAN[i]} は${g.name}（${c.symbol}）`, 'ok');
+    if (left() === 0) {
+      step++;
+      if (step === 1) setRead(read, ctx, '「1・4・5 はメジャー」と覚えましょう', 'ok');
+      else { pads[6].classList.add('special'); pads[6].querySelector('em').textContent = 'm(♭5)'; setRead(read, ctx, '残りの 2・3・6 はマイナー。Ⅶ だけが特別です', 'ok'); root.classList.add('is-done'); done(); }
+    }
+    sync();
+  };
+  const root = h('div', { class: 'tw tw-majmin' }, line, h('div', { class: 'mm-pads' }, ...pads), read);
+  sync();
+  return root;
+}
+
+// ---- tryui: この画面の使い方（第1章の最初の1枚）。青い下線の言葉・鍵盤やマス・「◀ 戻る」を、実際に押してみる（2026-12-30 のご指摘: どれも、説明されるまで気づかなかった）----
+function tryui(spec, ctx) {
+  const done = ctx.task('do');
+  const state = [false, false, false];
+  const read = readout();
+  const cells = ['C4', 'E4', 'G4'].map((k) => h('button', { type: 'button', class: 'iv-cell', dataset: { key: k }, onclick: () => { ctx.play([M(k)], { duration: 0.9 }); mark(1); } }, h('b', {}, solfa(N(k)))));
+  const term = h('p', { class: 'tu-try' }, ...ctx.rich('『音名』'));
+  const rows = [
+    ['青い下線の言葉を押すと、説明が出ます', term],
+    ['鍵盤やマス、ボタンを押すと、音が鳴ります', h('div', { class: 'tu-try tu-cells' }, ...cells)],
+    ['「◀ 戻る」を押すと、前の1枚に戻れます', h('p', { class: 'tu-try tu-back' }, '左下の「◀ 戻る」を押してみよう')],
+  ].map(([text, el], i) => h('li', { class: 'tu-row', dataset: { i: String(i) } }, h('i', { class: 'tu-no', 'aria-hidden': 'true' }, String(i + 1)), h('div', { class: 'tu-main' }, h('p', { class: 'tu-text' }, text), el)));
+  const cur = () => state.indexOf(false);
+  const sync = () => {
+    const k = cur();
+    rows.forEach((r, i) => { r.classList.toggle('done', state[i]); r.classList.toggle('now', i === k); r.querySelector('.tu-no').textContent = state[i] ? '✓' : String(i + 1); });
+    cells[0].classList.toggle('th-cue', k === 1);
+    const t = term.querySelector('.gl-term'); if (t) t.classList.toggle('th-cue', k === 0);
+    if (ctx.cueBack) ctx.cueBack(k === 2);
+  };
+  const mark = (i) => {
+    if (state[i]) return;
+    state[i] = true; ctx.log('tryui', { i }); sync();
+    if (cur() < 0) { setRead(read, ctx, '✓ 準備ができました。「次へ」で始めましょう', 'ok'); root.classList.add('is-done'); done(); }
+  };
+  const root = h('div', { class: 'tw tw-tryui' }, h('ol', { class: 'tu-list' }, ...rows), read);
+  // 用語の説明は、画面全体の部品（glossarypop.js）が開く。開いたことは、body の印（gl-open）で分かる
+  const mo = new MutationObserver(() => { if (!root.isConnected) { mo.disconnect(); return; } if (document.body.classList.contains('gl-open')) { mark(0); mo.disconnect(); } });
+  mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  if (ctx.onBack) ctx.onBack(() => mark(2));
+  sync();
+  return root;
 }
 
 // ---- コード進行（prog・compose で共通）: 駒の絵（このゲームの駒と同じ）----
@@ -832,6 +892,7 @@ function prog(spec, ctx) {
     const row = h('div', { class: 'tp-row', dataset: { k: String(k) } }, h('div', { class: 'tp-head' }, play, it.note ? h('span', { class: 'tp-note' }, it.note) : null), h('div', { class: `tp-cells${spec.fn ? ' withfn' : ''}`, style: { '--cols': it.cells.length } }, ...cols));
     return row;
   });
+  cue(rows.map((r) => r.querySelector('button')));
   const wrap = h('div', { class: 'tw tw-prog' }, cnt.el ? h('div', { class: 'th-row' }, cnt.el) : null, ...rows);
   return wrap;
 }
@@ -1004,8 +1065,8 @@ function ivtableWidget(spec, ctx) {
     seeBelow(read);
     if (tried.size >= need) { done(); doneMark(root_el); }
   };
-  l1.textContent = 'マスを押すと、C からの音程が鳴ります';
-  const root_el = h('div', { class: `tw tw-ivtable${all ? ' all' : ''}` }, cnt.el ? h('div', { class: 'th-row' }, h('span', { class: 'th-lab' }, 'マスを押して、聴いてみよう'), cnt.el) : null, grid, spec.more ? h('p', { class: 'iv-more' }, spec.more) : null, kb.el, read);
+  cue(cells.map((x) => x.el));
+  const root_el = h('div', { class: `tw tw-ivtable${all ? ' all' : ''}` }, h('div', { class: 'th-row' }, pressLine(`マスを押すと、${nm(root)} からその音程が鳴ります`), cnt.el), grid, spec.more ? h('p', { class: 'iv-more' }, spec.more) : null, kb.el, read);
   return root_el;
 }
 
@@ -1032,7 +1093,8 @@ function fnintro(spec, ctx) {
     } }, h('b', { class: 'fn-name' }, info.name), coursePiece(ctx, name, 'fn-pz'), h('span', { class: 'fn-words' }, ...info.words.map((w) => h('i', {}, ...w.split('の').flatMap((part, k, a) => { const s = k < a.length - 1 ? `${part}の` : part; return k ? [document.createElement('wbr'), s] : [s]; })))), h('small', { class: 'fn-play' }, '▶ 聴く'));
     return el;
   });
-  const wrap = h('div', { class: 'tw tw-fnintro' }, h('div', { class: 'fn-cols' }, ...cols), cnt.el ? h('div', { class: 'th-row' }, cnt.el) : null);
+  cue(cols);
+  const wrap = h('div', { class: 'tw tw-fnintro' }, h('div', { class: 'th-row' }, pressLine('3つを押して、聴き比べよう'), cnt.el), h('div', { class: 'fn-cols' }, ...cols));
   return wrap;
 }
 
@@ -1057,8 +1119,9 @@ function resolveWidget(spec, ctx) {
     ctx.seq([{ notes: G7, dur: sec(1.5), next: sec(1.6), onStart: () => { showG7(); lines('G7: 不安定・緊張・トニックへの引力', 'B と F は、半音6つ離れた『三全音』。不安定さのもとです'); } },
       { notes: C, dur: 2.4, onStart: () => { showC(); lines('G7 → C: 安定・落ち着く・解決感', '不安定な B と F が、半音動いて C と E におさまります'); } }]);
   });
-  const wrap = h('div', { class: 'tw tw-resolve' }, h('div', { class: 'th-row wrap' }, only, both), kb.el, read);
-  lines('▶ を押して、聴いてみよう');
+  cue([only, both], 'each');
+  const wrap = h('div', { class: 'tw tw-resolve' }, pressLine('2つのボタンを順に押して、聴き比べよう'), h('div', { class: 'th-row wrap' }, only, both), kb.el, read);
+  lines('');
   return wrap;
 }
 
@@ -1082,11 +1145,19 @@ function fnmap(spec, ctx) {
       picks.push(el);
       return el;
     }))));
-  const wrap = h('div', { class: 'tw tw-fnmap' }, ...bands, cnt.el ? h('div', { class: 'th-row' }, cnt.el) : null);
+  cue(picks);
+  const wrap = h('div', { class: 'tw tw-fnmap' }, h('div', { class: 'th-row' }, pressLine('駒を押すと、コードが鳴ります'), cnt.el), ...bands);
   return wrap;
 }
 
-const BUILDERS = { keys, names, interval: intervalWidget, ivtable: ivtableWidget, quiz, scale: scaleWidget, stairs, build, startnote, movable, lower, relative, chord: chordWidget, chords, keychords, third, grid7, chordlist, prog, compose, fnintro, resolve: resolveWidget, fnmap };
+// 押した結果が出る欄。スマホで画面の下に隠れていたら、見える所まで少し動かす（2026-12-30: 「駒を押すと、コードが鳴って読み方が出ます」と書いてあるのに、読み方が下に隠れていた）
+const RESULT_OF = { 'tw-chords': '.tc-info', 'tw-clistbox': '.cl-saybox', 'tw-startnote': '.tw-sn-area', 'tw-scale': '.tw-scaleinfo', 'tw-relative': '.tw-scaleinfo', 'tw-lower': '.tk-read', 'tw-chord': '.tc-info', 'tw-third': '.tc-info', 'tw-grid7': '.tc-info', 'tw-resolve': '.iv-panel' };
+function showResult(root) {
+  const cls = [...root.classList].find((c) => RESULT_OF[c]);
+  if (cls) root.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button')) requestAnimationFrame(() => { if (root.isConnected) seeBelow(root.querySelector(RESULT_OF[cls])); }); });
+  return root;
+}
+const BUILDERS = { tryui, majmin, keys, names, interval: intervalWidget, ivtable: ivtableWidget, quiz, scale: scaleWidget, stairs, build, startnote, movable, lower, relative, chord: chordWidget, chords, keychords, third, grid7, chordlist, prog, compose, fnintro, resolve: resolveWidget, fnmap };
 export const WIDGET_KINDS = Object.keys(BUILDERS);
 
 // 図（1つか、配列）を作る
@@ -1095,7 +1166,7 @@ export function buildWidgets(spec, ctx) {
   const root = h('div', { class: 'th-art' });
   for (const s of list) {
     const f = BUILDERS[s && s.kind];
-    if (f) root.append(f(s, ctx));
+    if (f) root.append(showResult(f(s, ctx)));
   }
   return root;
 }

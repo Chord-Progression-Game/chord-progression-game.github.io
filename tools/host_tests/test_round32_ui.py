@@ -154,7 +154,7 @@ def scenario_title():
         ch.eval("__app.theory.close()"); time.sleep(0.6)
         check("② 目次を開いただけでは、強調は、まだ消えない", ch.eval("document.querySelector('#title .menu button[data-act=theory]').classList.contains('first')"), True)
         ch.eval("__app.theory.open()"); time.sleep(0.5)
-        ch.eval("__app.theory.start('c1', 0)"); time.sleep(0.7)
+        ch.eval("__app.theory.start('c1', 1)"); time.sleep(0.7)
         ch.eval("__app.theory.close()"); time.sleep(0.6)
         check("② 基礎の1枚目を開いた後、タイトルに戻ると、強調は消える", jeval(ch, "[document.querySelector('#title .menu button[data-act=theory]').classList.contains('first'), !!document.querySelector('.menu-hint')]"), [False, False])
         # 読み込み直しても、消えたまま
@@ -182,13 +182,13 @@ def scenario_title():
 
 # ---------------------------------------------------------------- ③ t00 の条件つき短縮
 def scenario_t00():
-    # 基礎を終えていない人: 6枚
+    # 基礎を終えていない人: 7枚
     with ChromeSession(width=1280, height=800) as ch:
         open_page(ch, "tour=0&slides=1&cloud=off")
         ch.eval("__app.startStage(__stages[0], 'tutorial')")
         ch.wait_for("__app.slides.isOpen", timeout=10)
-        check("③ 基礎を終えていない人: t00 は、6枚・「くわしい説明も見る」は、出ない", jeval(ch, "[__app.slides.count, !!document.querySelector('#sl-full'), document.querySelector('.sl-count').textContent]"), [6, False, "1 / 6"])
-    # 第4章まで終えた人: 4枚 + 「くわしい説明も見る」（本物のクリック・指）
+        check("③ 基礎を終えていない人: t00 は、7枚（セブンスの1枚を足した。2026-12-30）・「くわしい説明も見る」は、出ない", jeval(ch, "[__app.slides.count, !!document.querySelector('#sl-full'), document.querySelector('.sl-count').textContent]"), [7, False, "1 / 7"])
+    # 第4章まで終えた人: 5枚 + 「くわしい説明も見る」（本物のクリック・指）
     for label, kw, tap in (("PC", {}, False), ("スマホ縦", dict(width=390, height=844, mobile=True, dpr=3, touch=True, ua=UA), True)):
         kw2 = dict(kw)
         w, h = kw2.pop("width", 1280), kw2.pop("height", 800)
@@ -201,25 +201,25 @@ def scenario_t00():
             ch.wait_for("__app.state === 'title'", timeout=60); time.sleep(0.4)
             ch.eval("__app.startStage(__stages[0], 'tutorial')")
             ch.wait_for("__app.slides.isOpen", timeout=10)
-            check("③ %s: 第4章まで終えた人: t00 は、4枚（度数・コードの名前を省く）" % label, jeval(ch, "[__app.slides.count, document.querySelector('.sl-count').textContent]"), [4, "1 / 4"])
+            check("③ %s: 第4章まで終えた人: t00 は、5枚（度数・コードの名前を省く）" % label, jeval(ch, "[__app.slides.count, document.querySelector('.sl-count').textContent]"), [5, "1 / 5"])
             texts = []
-            for _ in range(4):
+            for _ in range(5):
                 texts.append(ch.eval("document.querySelector('.sl-text').textContent")[:12])
-                ch.eval("__app.slides.next()") if len(texts) < 4 else None
+                ch.eval("__app.slides.next()") if len(texts) < 5 else None
                 time.sleep(0.15)
-            ok("③ %s: 4枚の中に、度数（ディグリー）・コードの名前の説明は、ない。コードの種類の性格の説明は、ある" % label, not any("度数（ディグリー）" in x or "コードの名前" in x for x in texts) and any("コードの種類" in x for x in texts), json.dumps(texts, ensure_ascii=False))
+            ok("③ %s: 5枚の中に、度数（ディグリー）・コードの名前の説明は、ない。コードの種類の性格の説明は、ある" % label, not any("度数（ディグリー）" in x or "コードの名前" in x for x in texts) and any("コードの種類" in x for x in texts), json.dumps(texts, ensure_ascii=False))
             ch.eval("__app.slides.go(1)"); time.sleep(0.2)
             ok("③ %s: 省いた説明の手前（2枚目）に、省いたことの案内・「くわしい説明も見る」のボタンが、画面の中" % label,
                jeval(ch, "(() => { const n = document.querySelector('.sl-trimnote'), b = document.querySelector('#sl-full'); if (!n || !b) return false; const r = b.getBoundingClientRect(); return n.textContent.includes('第4章で習った') && r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && r.height >= 24; })()") is True)
             x, y = center(ch, "#sl-full")
             (ch.tap if tap else lambda a, b: click(ch, a, b))(x, y)
             time.sleep(0.4)
-            check("③ %s: 「くわしい説明も見る」を押すと、全部（6枚）・省いていた1枚目（度数）へ移る" % label,
-                  jeval(ch, "[__app.slides.count, __app.slides.index, document.querySelector('.sl-text').textContent.includes('度数（ディグリー）'), !!document.querySelector('#sl-full')]"), [6, 2, True, False])
+            check("③ %s: 「くわしい説明も見る」を押すと、全部（7枚）・省いていた1枚目（度数）へ移る" % label,
+                  jeval(ch, "[__app.slides.count, __app.slides.index, document.querySelector('.sl-text').textContent.includes('度数（ディグリー）'), !!document.querySelector('#sl-full')]"), [7, 2, True, False])
             ch.eval("__app.slides.close()"); time.sleep(0.3)
             ch.eval("document.querySelector('#btn-guide-toggle') && 0; __app.startStage(__stages[0], 'tutorial')")
             ch.wait_for("__app.slides.isOpen", timeout=10)
-            check("③ %s: 開き直すと、また 4枚" % label, ch.eval("__app.slides.count"), 4)
+            check("③ %s: 開き直すと、また 5枚" % label, ch.eval("__app.slides.count"), 5)
             check("JS のエラーなし（t00・%s）" % label, jeval(ch, "window.__errors || []"), [])
             # 基礎を終えた人でも、t01 以降は、そのまま
             ch.eval("__app.slides.close()")

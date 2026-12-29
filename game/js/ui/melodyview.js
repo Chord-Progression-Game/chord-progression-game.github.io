@@ -2,6 +2,8 @@
 //   ・1つ1つの音（棒）の色 = いまの和音に対しての聞こえ方（緑 = コードの音 / 水色 = テンション / 赤 = アヴォイド / 黄 = 不安定 / 灰 = 経過音）。和音がまだないステップは、白っぽい
 //   ・ステップごとに、置いてある和音・そのステップの点・評価の記号（◎ ○ △ ×）。いまの再生位置の線も動く
 //   ・ステップの列をクリックすると、その理由が出る（onPick）
+//   ・帯を押す・左右になぞると、演奏の位置がそこへ動く（シークバーと同じ。seek。2026-12-30 のご指摘: 1周待たずに、聴きたい所へ戻りたい）
+//   ・調査の課題では、残り時間を出す（setTime）
 //   画面の部品だけ。メロディの判定は core/melody.js、盤の状態は game.js。呼ばれた内容を描くだけ。
 import { h, clear } from './dom.js';
 import { stepSegments, VERDICT, KIND_TEXT, SLOTS_PER_STEP, NUM_STEPS } from '../core/melody.js';
@@ -13,9 +15,18 @@ export const legendEl = (h2) => h2('div', { class: 'mr-legend' }, ...['chord', '
 const LETTER = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const FN_VAR = { T: 'var(--T)', SD: 'var(--SD)', D: 'var(--D)', X: 'var(--X)', R: 'var(--R)' };
 const signed = (n) => (n < 0 ? `−${-n}` : `+${n}`);
+const MOVE_PX = 1.5, DRAG_PX = 6;            // これより小さい動きは、数えない（ui/seekbar.js と同じ）/ これより動かしたら、クリック（理由を出す）にしない
+
+// 残り時間の文字（調査の2つの課題の帯で使う。ui/buildview.js も）
+export function setTimeText(el, text, low) {
+  if (!el) return;
+  if (el.textContent !== text) el.textContent = text;
+  el.classList.toggle('low', !!low);
+}
 
 export class MelodyView {
-  constructor({ root, table, onPick = () => {}, onDone = () => {} }) {
+  // seek: { begin() → つかめたら true, move(pos), end(pos) }（pos は、周回の何マス目か）
+  constructor({ root, table, onPick = () => {}, onDone = () => {}, seek = null }) {
     this.root = root;
     this.table = table;
     this.onPick = onPick;
@@ -26,6 +37,7 @@ export class MelodyView {
     this.last = null;
     this.doneBtn = null;
     this.onDone = onDone;
+    this.seek = seek; this._scrub = null; this._moved = false; this.timeEl = null;
   }
 
   // メロディを、帯に並べる（ステージが始まるとき）
@@ -43,9 +55,22 @@ export class MelodyView {
     const head = h('div', { class: 'mr-head' },
       h('b', { class: 'mr-label' }, 'メロディ'), this.title,
       this.blind && stage.goalText ? h('span', { class: 'mr-goal' }, ...String(stage.goalText).split(/(\d+〜\d+番)/).map((x, i) => (i % 2 ? h('span', { class: 'nb' }, x) : x))) : null,             // 調査の課題: 目標の文（スマホの縦持ちだけ。ほかは、上のバーに出ている）
+      this.blind ? h('span', { class: 'mr-hint' }, '帯を押すとそこから聴けます') : null,
+      this.timeEl = this.blind ? h('span', { class: 'mr-time', id: 'mr-time' }) : null,
       h('span', { class: 'mr-stat' }, '相性 ', this.match, h('i', {}, '／ メロディの点 '), this.total),
       this.doneBtn);
-    this.grid = h('div', { class: 'mr-grid', style: { '--rows': rows } });
+    this.grid = h('div', { class: 'mr-grid', title: '押した所から聴けます。左右に動かすと、巻き戻し・早送りができます', style: { '--rows': rows } });
+    this.grid.addEventListener('pointerdown', (e) => this._down(e));
+    this.grid.addEventListener('pointermove', (e) => this._move(e));
+    this.grid.addEventListener('pointerup', (e) => { if (this._scrub && e.pointerId === this._scrub.id) this._release(this._pos(e)); });
+    this.grid.addEventListener('pointercancel', () => this.cancelSeek());
+    this.grid.addEventListener('lostpointercapture', () => this.cancelSeek());
+    this.grid.addEventListener('contextmenu', (e) => e.preventDefault());
+    this.grid.addEventListener('click', (e) => {                              // つかんだ指を離すと、click は帯ぜんたいに届くので、場所から列を決める
+      if (this._moved) { this._moved = false; return; }
+      const col = e.target.closest && e.target.closest('.mr-col');
+      this.onPick(col ? Number(col.dataset.step) : Math.min(NUM_STEPS - 1, Math.floor(this._pos(e) / SLOTS_PER_STEP)));
+    });
     this.cols = [];
     this.segs = [];
     const all = stepSegments(mel);
@@ -63,7 +88,7 @@ export class MelodyView {
       const pts = h('div', { class: 'mr-pts' }, '');
       const mark = h('div', { class: 'mr-mark' }, '');
       notes.append(h('span', { class: 'mr-no' }, String(k + 1)));
-      const col = h('div', { class: 'mr-col v-missing', dataset: { step: String(k) }, onclick: () => this.onPick(k) },
+      const col = h('div', { class: 'mr-col v-missing', dataset: { step: String(k) } },
         notes, names, chord, h('div', { class: 'mr-foot' }, mark, pts));
       this.cols.push({ col, notes, chord, pts, mark });
       this.grid.append(col);
@@ -75,7 +100,42 @@ export class MelodyView {
     root.classList.remove('hidden');
   }
 
-  hide() { this.root.classList.add('hidden'); this.stage = null; }
+  hide() { this.cancelSeek(); this.root.classList.add('hidden'); this.stage = null; this.timeEl = null; }
+
+  // ---- 帯を押す・なぞる = 演奏の位置を動かす
+  get scrubbing() { return !!this._scrub; }
+  _pos(e) {
+    const r = this.grid.getBoundingClientRect();
+    return Math.max(0, Math.min(1, r.width > 0 ? (e.clientX - r.left) / r.width : 0)) * NUM_STEPS * SLOTS_PER_STEP;
+  }
+  _down(e) {
+    this._moved = false;
+    if (!this.seek || this._scrub || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (!this.seek.begin()) return;                                            // 音が、まだ始まっていない など
+    this._scrub = { id: e.pointerId, x: e.clientX, x0: e.clientX, pos: this._pos(e) };
+    try { this.grid.setPointerCapture(e.pointerId); } catch (err) { /* 何もしない */ }
+    this.grid.classList.add('is-scrubbing');
+    this.seek.move(this._scrub.pos);
+  }
+  _move(e) {
+    const s = this._scrub;
+    if (!s || e.pointerId !== s.id || Math.abs(e.clientX - s.x) < MOVE_PX) return;
+    if (Math.abs(e.clientX - s.x0) > DRAG_PX) this._moved = true;
+    s.x = e.clientX; s.pos = this._pos(e);
+    this.seek.move(s.pos);
+  }
+  _release(pos) {
+    const s = this._scrub; if (!s) return;
+    this._scrub = null;
+    this.grid.classList.remove('is-scrubbing');
+    try { if (this.grid.hasPointerCapture(s.id)) this.grid.releasePointerCapture(s.id); } catch (err) { /* 何もしない */ }
+    this.seek.end(pos);
+  }
+  // 画面が切りかわるときなど: つかんでいたら、その場所ではなす
+  cancelSeek() { if (this._scrub) this._release(this._scrub.pos); }
+
+  // 調査の課題の残り時間（text = 「残り 4:32」/ low = 残りわずか）
+  setTime(text, low = false) { setTimeText(this.timeEl, text, low); }
   get visible() { return !this.root.classList.contains('hidden'); }
 
   // 盤が変わったとき: result = analysis.melody（core/melody.js の judgeMelody の結果）

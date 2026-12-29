@@ -110,7 +110,7 @@ async function main() {
   if (scene.figuresOn) setTimeout(() => { const icons = renderPoseIcons(); injectPoseIconCss(icons); scene.setPoseIcons(icons); app.poseIcons = icons; }, 30);       // 小さな絵（下のカード・「→」の駒のうすい影・ヒントの札）は、別の小さな WebGL で、一度だけ作る（最初の表示を待たせない）
   const screens = new Screens();
   const buildView = new BuildView({ root: $('#melody-roll'), onDone: () => finishBuild(true), onGiveUp: () => finishBuild(false) });
-  const melodyView = new MelodyView({ root: $('#melody-roll'), table, onPick: (k) => { if (game.analysis && game.analysis.melody) hud.showMelodyStep(game.analysis.melody.steps[k]); }, onDone: () => finishMelody() });
+  const melodyView = new MelodyView({ root: $('#melody-roll'), table, onPick: (k) => { if (game.analysis && game.analysis.melody) hud.showMelodyStep(game.analysis.melody.steps[k]); }, onDone: () => finishMelody(), seek: { begin: () => seekOps.begin(null), move: (p) => seekOps.move(p), end: (p) => seekOps.end(p) } });          // 帯を押す・なぞると、演奏の位置が動く（シークバーと同じ）
   const hintsParam = new URLSearchParams(location.search).get('hints');            // ?hints=0 / ?hints=1 で、はじめの状態を決める（テスト・動作確認用）。なければ、保存してある好み（はじめは ON）
   const hintsDefault = hintsParam === '0' ? false : hintsParam === '1' ? true : save.hints !== false;
   const app = { clearDelayOverride: null, table, presets, save, scene, game, hud, screens, engine: null, sfx: null, muted: false, hintsPref: hintsDefault, state: 'splash', paused: false, playing: true, demoToken: 0, challengeDone: false, formedAt: new Map(), device: null, marks: { primary: [], advanced: [], guide: null }, melodyView, melodyDoc, chordStore, editPick: false, study: null };
@@ -450,6 +450,7 @@ async function main() {
     if (coach.isOpen) coach.end('closed');                      // 機能の案内（見たことにする）
     clearTimeout(app.tourTimer);
     if (app.glossary) app.glossary.hide();
+    melodyView.cancelSeek();
     if (app.seekbar) app.seekbar.cancel();                      // シークバーをつかんでいたら、そこではなす（演奏が、止まったままにならないように）
     scorefx.clear(); hud.clearToasts();
     if (app.example) stopExample(false);
@@ -541,6 +542,7 @@ async function main() {
     const build = mode === 'build';                                                                    // 調査モードの課題「コード進行をつくる」: メロディの帯と同じ場所に、4つの条件を出す
     document.body.classList.toggle('melody-mode', !!melody || build);
     document.body.classList.toggle('build-mode', build);
+    document.body.classList.toggle('task-seek', build && !!stage && !stage.ops);          // 調査の課題「コード進行を作る」では、シークバーを出す（操作の練習では、出さない）
     melodyView.hide(); buildView.hide();
     if (melody) melodyView.show(stage); else if (build) buildView.show(stage);
     scene.setView(melody ? (isPortraitPhone() ? {} : { zoom: 1.14, down: stage && stage.blind ? 0.045 : 0.075 }) : {});                 // コード進行を作る課題・操作の練習の帯は、低いので、盤は、ふだんの大きさ・位置のまま（以前は、下に寄って、上が大きく空いていた）
@@ -964,16 +966,18 @@ async function main() {
     app.scrubStep = step;
     scene.setPlayhead(step); scene.glowPiece(step, 0.7);
   }
-  const seekbar = new SeekBar({
-    root: $('#seekbar'),
-    onBegin: (shown) => !!app.engine && app.state === 'play' && app.engine.scrubBegin(shown),
-    onMove: (pos) => { if (app.engine) { app.engine.scrubTo(pos); followScrub(pos); } },
-    onEnd: (pos) => {
+  const seekOps = {                                                                    // つかむ・動かす・はなす（シークバーと、メロディの帯で、同じ）
+    begin: (shown) => !!app.engine && app.engine.ctx.state === 'running' && app.state === 'play' && app.engine.scrubBegin(shown),
+    move: (pos) => { if (app.engine) { app.engine.scrubTo(pos); followScrub(pos); } },
+    end: (pos) => {
       app.scrubStep = -1;
       if (!app.engine) return;
       const slot = app.engine.scrubEnd(pos);
       if (slot !== null && !app.engine.playing) scene.setPlayhead(Math.floor(slot / 8));          // 止まっているとき: 演奏を始める位置の印を、盤に残す（演奏が始まると、ふつうの印にかわる）
     },
+  };
+  const seekbar = new SeekBar({
+    root: $('#seekbar'), onBegin: seekOps.begin, onMove: seekOps.move, onEnd: seekOps.end,
     onKey: ({ delta, to }) => {                                                       // キーボード: ← → で 1ステップ・Home・End
       const en = app.engine;
       if (!en || app.state !== 'play') return;
@@ -1017,6 +1021,7 @@ async function main() {
   function togglePlay() {
     if (!app.engine) return;
     if (app.example) stopExample(false);                                              // お手本を聴いている途中で、演奏ボタン・スペース: お手本を止めて、いつもどおり
+    melodyView.cancelSeek();
     if (app.seekbar && app.seekbar.dragging) app.seekbar.cancel();                 // シークバーをつかんだまま、スペース・演奏ボタン: つかんだところで、はなしたことにしてから（止まっていたなら、そこから始まる）
     app.playing = !app.engine.playing;
     if (app.playing) app.engine.start(); else app.engine.stop();
@@ -1332,7 +1337,7 @@ async function main() {
   // ============================================================ 入力・実機
   const input = new Input({ scene, game, hud, table, canvas, audition: (id) => { if (app.engine && !app.muted) app.engine.audition(id); }, sfx: () => (app.muted ? null : app.sfx), enabled: () => app.state === 'play' && !(app.device && app.device.live),
     onLabel: (ins) => hud.openDetail(ins), canInspect: () => app.state === 'play',
-    onContext: openChordMenu, isEditPick: () => app.editPick && app.state === 'play', onEditPick: startEdit, onEditPickCancel: () => setEditPick(false), onEditDrop: (id) => { if (game.mode === 'free') startEdit(id); } });
+    onContext: openChordMenu, canContext: () => game.mode === 'free', isEditPick: () => app.editPick && app.state === 'play', onEditPick: startEdit, onEditPickCancel: () => setEditPick(false), onEditDrop: (id) => { if (game.mode === 'free') startEdit(id); } });
   input.attach();
   if (iosLayer) { input.addSurface(iosLayer.attachBoard(canvas)); input.onArmedChange = (on) => iosLayer.setBoardActive(on); }          // iPhone: 駒を選んだあと、盤をさわって置くとき、スイッチをさわる（振動）
   input.onPlacing = () => scorefx.makeWay();                                        // 次の駒を選んだら、盤にかかっている点の理由の札は、引っこめる（札の上では、駒が置けないため）
@@ -1361,6 +1366,7 @@ async function main() {
   function showStudyBase() {                                                          // 調査の画面だけを出す（盤・ステージ・演奏は、止める）
     closeOverlays(); stopDemo();
     app.clearPending = null; hideClearBar();
+    if (app.input) app.input.cancel();                                                // 駒をつかんだまま、課題の時間が来たとき
     app.state = 'study'; app.paused = false; app.demoToken++;
     table.setMode('base'); setEditPick(false); chordMenu.close();
     enterMode(null, 'free');
@@ -1376,14 +1382,16 @@ async function main() {
     const q = new URLSearchParams(location.search), skipms = Number(q.get('skipms'));
     app.study = new StudyController({
       mode: studyMode, app, ui: new StudyScreens({ root: $('#study'), mode: studyMode }), dev: q.get('dev') === '1', urlPid: q.get('pid') || '', openers: q.get('opener') !== '0', skipAfterMs: skipms > 0 ? skipms : undefined,
-      composeMs: Number(q.get('composems')) > 0 ? Number(q.get('composems')) : undefined, composeMinMs: q.get('composemin') !== null && q.get('composemin') !== '' && Number(q.get('composemin')) >= 0 ? Number(q.get('composemin')) : undefined,
+      composeMs: Number(q.get('composems')) > 0 ? Number(q.get('composems')) : undefined, taskMs: Number(q.get('taskms')) > 0 ? Number(q.get('taskms')) : undefined, composeMinMs: q.get('composemin') !== null && q.get('composemin') !== '' && Number(q.get('composemin')) >= 0 ? Number(q.get('composemin')) : undefined,
       host: {
         showBase: showStudyBase,
         startStage: (st, m) => startStage(st, m),
+        taskTime: (text, low) => { melodyView.setTime(text, low); buildView.setTime(text, low); },          // 課題の残り時間
         opsProgress: (snap) => buildView.setOps(snap),          // 操作の練習: 3つの手順の進み具合を、上の帯に出す
         caption: (label, sub = '') => { const el = $('#stage-no'); if (el && label) el.replaceChildren(kindLabel(label), ...(sub ? [h('i', { class: 'sk-sub' }, sub)] : [])); },          // 左上の見出し（「ステージ 2」の場所）を、調査の「いま何の時間か」の札（事後テスト 1/3・学習 2/3 + ステージ 1/8）にする
         openTheory: (o) => theory.openGuided(o),
         art: (spec) => buildArt(spec, { table, icons: app.poseIcons || {}, poseFor: poseForChord, play: (notes) => { if (app.engine && !app.muted) app.engine.auditionNotes(notes, { duration: 0.9 }); } }),          // 説明のページの図（ゲームの駒と同じ見た目の盤・駒・鍵盤）
+        playKey: (m) => { if (!app.muted && theoryAudio.ok()) app.engine.auditionNotes([m], { duration: 1 }); },          // 知識テストの鍵盤（音が鳴るだけ）
         recStatus: () => ({ sink: app.recorder ? app.recorder.sink : 'file' }),          // 記録の送り先（cloud = 自動で届く / bridge = このパソコンに保存 / file = 最後にファイルを保存）
         setKey: (k) => (app.recorder ? app.recorder.setKey(k) : Promise.resolve('file')),          // 合言葉を、あとから入れる（合言葉のないリンクのとき）
         resetSave: () => { for (const k of Object.keys(save)) delete save[k]; Object.assign(save, resetSave()); writeSave(save); applyVolume(); applyHelp(); },
@@ -1437,7 +1445,7 @@ async function main() {
     if (!app.paused) game.tick(dt);
     if (melodyView.visible) {                                                          // メロディの帯の、再生位置の線
       const en = app.engine;
-      if (en && en.playing && en.ctx.state === 'running' && game.mode === 'melody') melodyView.setPlayhead(en.loopSlotAt(en.ctx.currentTime - (en.ctx.outputLatency || 0)) / 64);
+      if (en && en.ctx.state === 'running' && game.mode === 'melody') { const p = en.loopPosAt(en.ctx.currentTime - (en.ctx.outputLatency || 0)); melodyView.setPlayhead(Math.min(1, p.pos / p.len)); }          // 止めているあいだは、演奏を始める位置
       else melodyView.setPlayhead(null);
     }
     if (studio.isOpen) {                                                               // メロディの画面の、再生位置の線

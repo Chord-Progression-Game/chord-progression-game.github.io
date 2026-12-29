@@ -152,7 +152,7 @@ def run_phone(port, w, h, label, portrait=True):
     with ChromeSession(width=w, height=h, mobile=True, dpr=3, touch=True, ua=UA) as ch:
         open_game(ch, port, audio=True)
         time.sleep(0.8)
-        ch.eval("__app.theory.open({ chapter: 'c1', index: 3 })"); time.sleep(0.7)
+        ch.eval("__app.theory.open({ chapter: 'c1', index: 4 })"); time.sleep(0.7)
         ch.eval(SPY)
         if portrait:
             # ---- ② 下の点と「次へ」----
@@ -166,7 +166,7 @@ def run_phone(port, w, h, label, portrait=True):
             check("② %s: 「次へ」の上の縁を押すと、「次へ」に当たる" % label, band["top"], "th-next")
             ok("② %s: 「次へ」は、指で押しやすい高さ（40px 以上）" % label, band["h"] >= 40, band)
             # 「次へ」の上の縁を、指で押すと、押せない合図（理由）が出る。点には、当たらない（1枚目の課題が残っているカード）
-            ch.eval("__app.theory.start('c1', 3)"); time.sleep(0.5)
+            ch.eval("__app.theory.start('c1', 4)"); time.sleep(0.5)
             idx0 = jeval(ch, "__app.theory.index")
             nb = jeval(ch, "(() => { const b = document.querySelector('#th-next').getBoundingClientRect(); return [b.left + b.width / 2, b.top + 3]; })()")
             ch.tap(nb[0], nb[1]); time.sleep(0.5)
@@ -208,7 +208,7 @@ def run_phone(port, w, h, label, portrait=True):
           const wt = (e) => Number(getComputedStyle(e).fontWeight); return { n: s.length, lead: s[0] && s[0].classList.contains('lead'), joined: s.map((e) => e.textContent).join('') === p.textContent, blocks: s.every((e) => getComputedStyle(e).display === 'block'), w0: wt(s[0]), w1: wt(s[1]) }; })()""")
         ok("③ %s: 本文は、1文ずつ分かれて（%d文）・先頭だけ「要点」・文字は、足りない・増えない" % (label, t3["n"]), t3["n"] >= 2 and t3["lead"] and t3["joined"] and t3["blocks"], t3)
         ok("③ %s: 先頭の1文は太く（%d）・あとの文は、それより細い（%d）" % (label, t3["w0"], t3["w1"]), t3["w0"] >= 700 and t3["w1"] < t3["w0"], t3)
-        ch.eval("__app.theory.start('c1', 8)"); time.sleep(0.4)       # 第1章のまとめ（9枚目）
+        ch.eval("__app.theory.start('c1', 9)"); time.sleep(0.4)       # 第1章のまとめ（9枚目）
         t4 = jeval(ch, "(() => { const li = [...document.querySelectorAll('#theory .th-summary li')]; return { n: li.length, split: li.every((e) => e.querySelector(':scope > .s.lead')), joined: li.every((e) => [...e.querySelectorAll(':scope > .s')].map((x) => x.textContent).join('') === e.textContent) }; })()")
         ok("③ %s: まとめの1行も、1文ずつ（先頭が要点）・文字は、増えない" % label, t4["n"] >= 3 and t4["split"] and t4["joined"], t4)
         # 横にはみ出さない
@@ -259,7 +259,7 @@ def run_rotate(port):
     with ChromeSession(width=390, height=844, mobile=True, dpr=3, touch=True, ua=UA) as ch:
         open_game(ch, port, audio=False)
         time.sleep(0.6)
-        ch.eval("__app.theory.open({ chapter: 'c1', index: 3 })"); time.sleep(0.6)
+        ch.eval("__app.theory.open({ chapter: 'c1', index: 4 })"); time.sleep(0.6)
         where = "(() => { const d = document.querySelector('#theory .th-dots'); return d.parentElement.classList.contains('th-card') ? 'top' : d.parentElement.classList.contains('th-foot') ? 'foot' : '?'; })()"
         check("向きを変える: はじめ（縦）は、上の欄の下", jeval(ch, where), "top")
         ch.cdp.call("Emulation.setDeviceMetricsOverride", {"width": 844, "height": 390, "deviceScaleFactor": 3, "mobile": True, "screenOrientation": {"type": "landscapePrimary", "angle": 90}})
@@ -268,7 +268,7 @@ def run_rotate(port):
         ch.cdp.call("Emulation.setDeviceMetricsOverride", {"width": 390, "height": 844, "deviceScaleFactor": 3, "mobile": True, "screenOrientation": {"type": "portraitPrimary", "angle": 0}})
         time.sleep(0.8)
         check("向きを変える: 縦に戻すと、また上の欄の下", jeval(ch, where), "top")
-        ok("向きを変えた後も、点は1つだけ（ふえない）・押せる", jeval(ch, "document.querySelectorAll('#theory .th-dot').length") == 9)
+        ok("向きを変えた後も、点は1つだけ（ふえない）・押せる", jeval(ch, "document.querySelectorAll('#theory .th-dot').length") == 10)
         check("JS のエラーなし（向きを変える）", jeval(ch, "window.__errors"), [])
 
 

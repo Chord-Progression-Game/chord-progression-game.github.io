@@ -11,7 +11,7 @@ import { RANGE, DONT_KNOW, LEVELS, STOP_MISSES, setItems, midItems, itemById, pr
 import { MT_ITEMS, CHORD_ITEMS, BG_PAGES, SELF_ITEMS, POST_ITEMS, FREE_ITEMS, POST_PAGES, LIKERT_JP, GMSI_CREDIT, musicalTraining, experienceAxis, theoryAxis, groupOf, missingAnswers, PRE_THRESHOLD } from '../js/game/study/survey.js';
 import * as SURVEY from '../js/game/study/survey.js';
 import { scoreResponses, skillMap, normalizedGain, levelOf, LEVEL_TABLE, GRADE_TEXT, GRADE_BEST, practicalSummary, fitOf, summarize } from '../js/game/study/scoring.js';
-import { PHASES, assign, newPid, cleanPid, modeOf, newState, nextPhase, enterPhase, closePhase, StudyStore, stepOf, STEP_LABELS, TUTORIAL_IDS, THEORY_CHAPTERS, PRACTICAL_MELODIES, COMPOSE_MS, COMPOSE_MIN_MS, FLOW_VERSION, kindOf, SEAT_FROM, SEAT_TO, seatPid } from '../js/game/study/flow.js';
+import { PHASES, assign, newPid, cleanPid, modeOf, newState, nextPhase, enterPhase, closePhase, StudyStore, stepOf, STEP_LABELS, TUTORIAL_IDS, THEORY_CHAPTERS, PRACTICAL_MELODIES, COMPOSE_MS, COMPOSE_MIN_MS, TASK_MS, TASK_WARN_MS, STUDY_REV, FLOW_VERSION, kindOf, SEAT_FROM, SEAT_TO, seatPid } from '../js/game/study/flow.js';
 import * as TEXTS from '../js/game/study/texts.js';
 import { STAGES } from '../js/game/stages.js';
 import { CHAPTERS } from '../js/game/theory_course.js';
@@ -272,7 +272,17 @@ export async function run(t) {
   // ============ 流れ ============
   t.eq('段階は 18（intro〜end）・最初は intro・最後は end', [PHASES.length, PHASES[0], PHASES[PHASES.length - 1]], [18, 'intro', 'end']);
   t.eq('段階の順番（2026-12-23 の 2回目: 事前は メロディ → 知識テスト・基礎と途中のテストの後に コード進行を作る・事後は、いちばん最後に コード進行を作る。5回目: 事前テストの前に 操作の練習）', PHASES.join(' > '), 'intro > bg > pre_ops > pre_prac > pre_test > learn_theory > mid > pre_build > learn_tutorial > free_compose > selfpost > post_prac > post_test > post_build > post_survey > result > free > end');
-  t.eq('流れの版は 6（選択肢と、メロディの課題の数え方を直した。前の版の保存は、読まない）', FLOW_VERSION, 6);
+  t.eq('流れの版は 7（2026-12-30。課題の時間の上限・テストの鍵盤・学習の説明。前の版の保存は、読まない）', FLOW_VERSION, 7);
+  {
+    // 時間が来たとき（空きがあっても、そこまでの駒で数える。空きは「合った場所」に数えない）
+    const table = new ChordTable(await (await fetch('../data/chords.json')).json());
+    const st = practicalStage('m01'), I = table.byName('Ⅰ').id, V = table.byName('Ⅴ').id, part = [I, V, null, null, null, null, null, null];
+    const full = judgePractical([I, V, I, I, I, I, I, I], st, table), p = judgePractical(part, st, table, { partial: true }), none = judgePractical(Array(8).fill(null), st, table, { partial: true });
+    t.eq('課題（メロディ）: 8つ置いていなければ、時間が来るまでは受けとらない', judgePractical(part, st, table), null);
+    t.ok('課題（メロディ）: 時間が来たら、2つだけでも数える（空きは「missing」・合った場所は、置いた所だけ）', p.placed === 2 && p.board.slice(0, 3).join() === 'Ⅰ,Ⅴ,' && p.fit <= 2 && p.verdicts.slice(2).every((v) => v === 'missing') && p.held <= 2 && p.verdicts.slice(0, 2).join() === full.verdicts.slice(0, 2).join());
+    t.eq('課題（メロディ）: 1つも置いていなければ、0・0点', [none.placed, none.fit, none.held, none.score], [0, 0, 0, 0]);
+  }
+  t.eq('2つの課題の時間の上限は 5分（事前と事後で同じ）・残り1分で知らせる・この版の名前（記録に残す）', [TASK_MS, TASK_WARN_MS, /^r\d+-\d{4}-\d{2}-\d{2}$/.test(STUDY_REV)], [300000, 60000, true]);
   t.eq('自由に作る: 4分・残り3分（始めてから 1分）になったら終われる（2026-12-29 のご指定）', [COMPOSE_MS, COMPOSE_MIN_MS, COMPOSE_MS - COMPOSE_MIN_MS], [240000, 60000, 180000]);
   t.eq('自由に作る時間は、チュートリアルと同じ「学習」の区切り（4 番）。学んだ後の自信も、まだ学習の終わり（4 番）', [stepOf('free_compose'), stepOf('learn_tutorial'), stepOf('selfpost')], [4, 4, 4]);
   t.eq('操作の練習は「はじめに」（0 番）・事前テストは 1 番と、理論の後の 3 番・事後テストは 5 番', [stepOf('pre_ops'), stepOf('pre_prac'), stepOf('pre_test'), stepOf('learn_theory'), stepOf('pre_build'), stepOf('post_prac'), stepOf('post_test'), stepOf('post_build')], [0, 1, 1, 2, 3, 5, 5, 5]);
@@ -611,12 +621,12 @@ export async function run(t) {
     t.log(`参加者に見せる文: 読点が 2つの文 ${two.length} 個（1つの文に 2つまで）。1つの文 ${sentences.filter((x) => (x.match(/、/g) || []).length === 1).length} 個・読点なし ${sentences.filter((x) => !/、/.test(x)).length} 個`);
     t.ok('参加者に見せる文: 読点が 2つの文は、全体の 1割以下', two.length / sentences.length <= 0.1, `${two.length}/${sentences.length}`);
     t.eq('参加者に見せる文: 短い文（22文字より短い）に、読点を付けた文は、ない', sentences.filter((x) => /、/.test(x) && x.length < 22), []);
-    t.ok('同意の文の版が、c6- で始まる（2026-12-29 の 2回目: 流れの表の 1つ目を「はじめに」に・「質問」を「アンケート」に）', /^c6-\d{4}-\d{2}-\d{2}$/.test(TEXTS.CONSENT_VERSION));
+    t.ok('同意の文の版が、c7- で始まる（2026-12-30: 時間の目安を、最初の参加者の実測から直した）', /^c7-\d{4}-\d{2}-\d{2}$/.test(TEXTS.CONSENT_VERSION));
     t.ok('同意の文: 18歳以上と同意の 2つのチェック・「協力する」「協力しない」（やめる、ではなく、何が起きるか分かる言い方）', TEXTS.CONSENT.checks.length === 2 && /18歳/.test(TEXTS.CONSENT.checks[0]) && TEXTS.CONSENT.agree === '協力する' && TEXTS.CONSENT.decline === '協力しない');
     t.ok('同意の文: 記録しないもの（名前・顔・声・映像）・やめられること・参加者番号', TEXTS.CONSENT.notRecorded.join('').includes('名前・顔・声・映像') && /いつでもやめられて/.test(TEXTS.CONSENT.summary.join('')) && /不利なことはありません/.test(TEXTS.CONSENT.summary.join('')) && /参加者番号/.test(TEXTS.CONSENT.summary.join('')) && /個人が分からない形/.test(TEXTS.CONSENT.summary.join('')) && TEXTS.CONSENT.free === undefined);
     t.ok('同意の文: 「記録するもの」に、記録の先頭の行に入るもの（日時・端末とブラウザの種類・画面の大きさ）と、操作・答えが書いてある', ['日時', '端末', 'ブラウザの種類', '画面の大きさ', '画面の操作', '答え'].every((w) => TEXTS.CONSENT.recorded.join('').includes(w)));
     t.eq('同意の文: 流れの表は 7段で、上の進み具合（STEP_LABELS）と同じ名前・同じ順番・それぞれ、時間の目安', [TEXTS.CONSENT.flow.map((s) => s.t), TEXTS.CONSENT.flow.every((s) => s.t && s.d && /^約\d+分$/.test(s.m))], [STEP_LABELS, true]);
-    t.ok('流れの帯の時間の合計は、およそ 1時間 25分（80〜90分。同意のページより前の説明は、のぞく。見積りの表と同じ）・文の見出しも「全部で約1時間25分」', (() => { const m = TEXTS.CONSENT.flow.reduce((a, s) => a + Number(s.m.match(/\d+/)[0]), 0); return m >= 80 && m <= 90 && /約1時間25分/.test(TEXTS.CONSENT.flowTitle); })());
+    t.ok('流れの帯の時間の合計は、約2時間（115〜130分。最初の参加者の実測から、課題の時間の上限と、テストの鍵盤のぶんを引いた見積り）・文の見出しも「全部で約2時間」', (() => { const m = TEXTS.CONSENT.flow.reduce((a, s) => a + Number(s.m.match(/\d+/)[0]), 0); return m >= 115 && m <= 130 && /約2時間/.test(TEXTS.CONSENT.flowTitle); })());
     // 扉と案内（2026-12-29 のご指摘「新しい段階に進んだとき、それを分かりやすく伝える工夫を強めて」）
     const PT = TEXTS.PHASE_TEXT, withPage = Object.keys(PT).filter((k) => PT[k].button);
     t.eq('扉は、説明・結果・自由に遊ぶ・終わり のほかの、全部の段階（14）・案内のページは 11（アンケートの 3つは、扉だけ）', [Object.keys(PT).sort().join(), withPage.length], [PHASES.filter((p) => !['intro', 'result', 'free', 'end'].includes(p)).sort().join(), 11]);
@@ -633,12 +643,12 @@ export async function run(t) {
     t.ok('自由に作る時間は、テスト「コード進行を作る」と、題・ひとこと・目標・ボタンが違う', PT.free_compose.title !== PT.post_build.title && PT.free_compose.button !== PT.post_build.button && !/得点の高い/.test(PT.free_compose.paras.join('') + TEXTS.COMPOSE_TEXT.note) && !/次へ/.test(TEXTS.COMPOSE_TEXT.next));
     t.eq('見出しの札は「事後テスト 1/3」の形（扉と同じ言葉）', [TEXTS.PHASE_WHERE.post_prac, TEXTS.PHASE_WHERE.free_compose, TEXTS.PHASE_WHERE.selfpost, TEXTS.PHASE_WHERE.pre_build], ['事後テスト 1/3', '学習 3/3', 'アンケート', '事前テスト 3/3']);
     t.eq('番号のページの、画面の色の説明: 色の名前を、文字でも書く（2026-12-29 のご指定）', TEXTS.NUMBER_PAGE.kinds, [['test', '知識・実技テスト', '（白色）'], ['learn', '学習・練習・アンケートなど', '（黒色）']]);
-    t.ok('実技（メロディ）の案内: 分からなければ勘でよい・見る 2つの数（メロディに合うか・コード進行の得点）・文は事前と事後でまったく同じ・手順は3つで、違うのは1つ目だけ（事後は「事前テストとは別のメロディ」）・結果は終わってから出る', ['pre_prac', 'post_prac'].every((k) => /勘で大丈夫/.test(PT[k].paras.join('')) && /「メロディに合うか」と「コード進行の得点」の2つを見ます。/.test(PT[k].paras.join('')) && PT[k].steps.length === 3 && /結果が出る/.test(PT[k].steps[2])) && PT.pre_prac.paras.join() === PT.post_prac.paras.join() && PT.pre_prac.steps.slice(1).join() === PT.post_prac.steps.slice(1).join() && /別のメロディ/.test(PT.post_prac.steps[0]) && !/別のメロディ/.test(PT.pre_prac.steps[0]));
-    t.ok('実技（コード進行を作る）の案内: 課題の文は、事前と事後で同じ・得点は終わってから・事前は「思いつくまま」・事後は「チュートリアルの前にやった課題と同じ」・「条件」は出さない', ['pre_build', 'post_build'].every((k) => /駒を並べて、なるべく得点の高いコード進行を作ってください。得点は終わってから出ます。/.test(PT[k].paras.join(''))) && /思いつくまま/.test(PT.pre_build.paras.join('')) && /チュートリアルの前にやった課題と同じ/.test(PT.post_build.paras.join('')) && !/条件/.test(PT.pre_build.paras.join('') + PT.post_build.paras.join('')));
+    t.ok('実技（メロディ）の案内: 分からなければ勘でよい・見る 2つの数（メロディに合うか・コード進行の得点）・時間は5分まで・手順は事前と事後で同じ3つ（1つ目に「帯を押すとそこから」）・事後は「事前テストとは別のメロディ」', /勘で大丈夫/.test(PT.pre_prac.paras.join('')) && ['pre_prac', 'post_prac'].every((k) => /5分たったら、そこまでに置いた駒で数えます/.test(PT[k].paras.join('')) && PT[k].time === '最大5分' && /帯を押すとそこから/.test(PT[k].steps[0]) && /「メロディに合うか」と「コード進行の得点」の2つを見ます。/.test(PT[k].paras.join('')) && PT[k].steps.length === 3 && /できた！ 次へ/.test(PT[k].steps[2])) && PT.pre_prac.steps.join() === PT.post_prac.steps.join() && /別のメロディ/.test(PT.post_prac.paras[0]) && !/別のメロディ/.test(PT.pre_prac.paras.join('')));
+    t.ok('実技（コード進行を作る）の案内: 課題の文は、事前と事後で同じ・得点は終わってから・事前は「思いつくまま」・事後は「チュートリアルの前にやった課題と同じ」・時間は5分まで・「条件」は出さない', ['pre_build', 'post_build'].every((k) => /時間は5分までです/.test(PT[k].paras.join('')) && PT[k].time === '最大5分' && /駒を並べて、なるべく得点の高いコード進行を作ってください。得点は終わってから出ます。/.test(PT[k].paras.join(''))) && /思いつくまま/.test(PT.pre_build.paras.join('')) && /チュートリアルの前にやった課題と同じ/.test(PT.post_build.paras.join('')) && !/条件/.test(PT.pre_build.paras.join('') + PT.post_build.paras.join('')));
     t.ok('テストの案内: 結果と答え合わせが出ること・続けて4問のきまり（事前・事後とも、文に1回だけ）・「分からない」を選んでよいこと（見本の図）', ['pre_test', 'post_test'].every((k) => { const x = TEXTS.PHASE_TEXT[k].paras.join(''); return /結果と答え合わせ/.test(x) && (x.match(/続けて4問/g) || []).length === 1; }) && /分からないとき/.test(TEXTS.TEST_TEXT.sample.dkNote) && TEXTS.TEST_TEXT.points === undefined);
     t.ok('「ここで終わる」だけの言い方は、もう使わない（押すと何が起きるか分かる言い方: 「難しいので ここでテストを終わる」「難しいので この課題を終わる」「ここで調査を終わる」）', TEXTS.TEST_TEXT.stopBtn === '難しいので ここでテストを終わる' && TEXTS.RESULT_TEXT.endBtn === 'ここで調査を終わる' && !JSON.stringify(TEXTS).match(/"ここで終わる"/));
     t.ok('テストの画面に、終わり方の説明の文がある（「難しくて分からなくなったら…その後の問題は出ません」）', /難しくて分からなくなったら/.test(TEXTS.TEST_TEXT.stopNote) && /出ません/.test(TEXTS.TEST_TEXT.stopNote));
-    t.ok('案内のページに、図の名前（art）と、時間の目安がある（文だけにしない）', withPage.every((k) => typeof PT[k].art === 'string' && PT[k].art && /約\d+分/.test(PT[k].time)));
+    t.ok('案内のページに、図の名前（art）と、時間の目安がある（文だけにしない）', withPage.every((k) => typeof PT[k].art === 'string' && PT[k].art && /(約|最大)\d+分/.test(PT[k].time)));
     t.ok('チュートリアルの案内は、8ステージ', /8ステージ/.test(PT.learn_tutorial.time));
     t.ok('自由に作る: 約 4分・習った技を試す・好きなように・この後に最後のテスト（事後テスト）があること・終われる時刻の文', /4分/.test(PT.free_compose.time) && /習った技/.test(PT.free_compose.line) && /好きなように/.test(PT.free_compose.paras.join('')) && /事後テスト/.test(PT.free_compose.paras.join('')) && TEXTS.COMPOSE_TEXT.wait('3:00').includes('3:00'));
     t.ok('途中でやめる仕方: 3つの手順（閉じる・同じリンクを開く・自分の番号の続きから始める）・同じ端末で', TEXTS.PAUSE_NOTICE.steps.length === 3 && /続きから始める/.test(TEXTS.PAUSE_NOTICE.steps[2]) && /番号/.test(TEXTS.PAUSE_NOTICE.steps[2]) && /同じ端末/.test(TEXTS.PAUSE_NOTICE.notes[0]));

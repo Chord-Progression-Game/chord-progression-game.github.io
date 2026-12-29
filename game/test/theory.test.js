@@ -8,6 +8,7 @@ import {
   lowerDegrees, rotate, diatonicChord, chordSuffix, describeChord, voiceForPlay, diatonicByName, DIATONIC_TRIADS, DIATONIC_SEVENTHS, note, pcOf,
   intervalQuality, intervalName, namesBySemis, noteAbove, describeInterval, describeKeys, intervalTable, FUNCTION_OF, FUNCTION_NAME,
 } from '../js/core/theory.js';
+import { readingOf } from '../js/core/theory.js';
 import { ChordTable } from '../js/core/chords.js';
 import { CHAPTERS, CARD_COUNT, taskCount, hasDoTask } from '../js/game/theory_course.js';
 import { WIDGET_KINDS, buildWidgets, progSteps, TEMPO, FN_INFO } from '../js/ui/theorywidgets.js';
@@ -98,10 +99,10 @@ export async function run(t) {
   t.ok('1枚の id は、全部違う・全部で 30枚以上', new Set(CHAPTERS.flatMap((c) => c.cards.map((x) => x.id))).size === CARD_COUNT && CARD_COUNT >= 30);
   t.ok('どの章も、最後の1枚が「まとめ」（箇条書き 3〜5。「（発展）」の行は、とばせる1枚のまとめなので数えない）', CHAPTERS.every((c) => { const l = c.cards[c.cards.length - 1], n = l.summary ? l.summary.filter((x) => !x.startsWith('（発展）')).length : 0; return n >= 3 && n <= 5 && c.cards.slice(0, -1).every((x) => !x.summary); }));
   const sum = (id) => CHAPTERS.find((c) => c.id === id).cards.slice(-1)[0].summary.join(' ');
-  t.ok('まとめ ①: 3つの言い方・音程・1度・離れている数 + 1・全音と半音', /ドレミ・CDE・ハニホ/.test(sum('c1')) && /音程/.test(sum('c1')) && /1度/.test(sum('c1')) && /離れている数 \+ 1/.test(sum('c1')) && /半音/.test(sum('c1')) && /全音/.test(sum('c1')));
+  t.ok('まとめ ①: 3つの言い方・音程・度の数え方（始めの音を 1 として）・全音と半音', /ドレミ・CDE・ハニホ/.test(sum('c1')) && /音程/.test(sum('c1')) && /始めの音を 1 として/.test(sum('c1')) && /C → E は 3度/.test(sum('c1')) && /半音/.test(sum('c1')) && /全音/.test(sum('c1')));
   t.ok('まとめ ②: インターバル・スケール・全全半全全全半・固定ドと移動ド', /インターバル/.test(sum('c2')) && /全・全・半・全・全・全・半/.test(sum('c2')) && /固定ド/.test(sum('c2')) && /移動ド/.test(sum('c2')));
   t.ok('まとめ ③: 全半全全半全全・3・6・7番目・同主調・6番目・平行調', /全・半・全・全・半・全・全/.test(sum('c3')) && /3・6・7番目/.test(sum('c3')) && /同主調/.test(sum('c3')) && /6番目/.test(sum('c3')) && /平行調/.test(sum('c3')));
-  t.ok('まとめ ④: 3度ずつ・半音4つか3つか・3度を下げる・減5度', /3度ずつ/.test(sum('c4')) && /半音4つか3つか/.test(sum('c4')) && /半音下げる/.test(sum('c4')) && /減5度/.test(sum('c4')));
+  t.ok('まとめ ④: 1つ飛ばしで3つ・1・4・5番目はメジャー、2・3・6番目はマイナー、7番目は特別・半音4つか3つか（2026-12-30 のご指摘: 率直で分かりやすく）', /1つ飛ばしで3つ重ねる/.test(sum('c4')) && /1・4・5番目（Ⅰ・Ⅳ・Ⅴ）はメジャーコード/.test(sum('c4')) && /2・3・6番目（Ⅱm・Ⅲm・Ⅵm）はマイナーコード/.test(sum('c4')) && /7番目だけは特別/.test(sum('c4')) && /半音4つか3つか/.test(sum('c4')));
   t.ok('まとめ ⑤: 3度ずつ3つ・半音10か11か・4種類', /3度ずつ3つ/.test(sum('c5')) && /半音10か11か/.test(sum('c5')) && /M7・7・m7・mM7/.test(sum('c5')));
   t.ok('まとめ ⑦（コード進行とは）: 組み合わせや順番・よく出てくる形・タイミング', /順番/.test(sum('c6')) && /よく出てくる形/.test(sum('c6')) && /タイミング/.test(sum('c6')));
   t.ok('最後の章の最後の1枚から、チュートリアルへ（finale）', CHAPTERS[CHAPTERS.length - 1].cards.slice(-1)[0].finale === true && CHAPTERS.slice(0, -1).every((c) => !c.cards.slice(-1)[0].finale));
@@ -112,7 +113,7 @@ export async function run(t) {
   const arts = (card) => (card.art ? (Array.isArray(card.art) ? card.art : [card.art]) : []);
   t.ok('図の種類は、どれも、作れるもの', allCards.every((c) => arts(c).every((a) => WIDGET_KINDS.includes(a.kind))));
   t.ok('まとめのほかは、どの1枚にも、図がある', allCards.every((c) => c.summary || arts(c).length >= 1));
-  t.ok('まとめのほかの1枚は、どれも、やってみる課題か、さわれる鍵盤がある', allCards.every((c) => c.summary || taskCount(c) > 0 || arts(c).some((a) => a.kind === 'keys' || a.kind === 'interval')));
+  t.ok('まとめのほかの1枚は、どれも、やってみる課題か、さわれる鍵盤がある', allCards.every((c) => c.summary || taskCount(c) > 0 || arts(c).some((a) => ['keys', 'interval', 'chordlist'].includes(a.kind))));
   // 文の長さ・読点（読みやすく。読点が多いと、読みにくい）
   for (const c of allCards) {
     if (c.text) t.ok(`${c.id}: 文は 220字まで・読点は 6つまで`, c.text.length <= 220 && (c.text.match(/、/g) || []).length <= 6);
@@ -142,7 +143,7 @@ export async function run(t) {
     t.eq('クイズの答え ①: ド → ソ・レ → ファ・ミ → ミ の度', [ans('c1-4', 0), ans('c1-4', 1), ans('c1-4', 2)], [`${iv('C4', 'G4').deg}度`, `${iv('D4', 'F4').deg}度`, `${iv('E4', 'E4').deg}度`]);
     t.eq('クイズの答え ①: ミ → ファ・ファ → ソ・シ → ド', [ans('c1-5', 0), ans('c1-5', 1), ans('c1-5', 2)], [stepWord(iv('E4', 'F4').semis), stepWord(iv('F4', 'G4').semis), stepWord(iv('B4', 'C5').semis)]);
     t.eq('クイズの答え ④: Em の 3度・F の種類・Bm(♭5) の 5度', [ans('c4-3', 0), ans('c4-3', 1), ans('c4-5', 0)], [`${diatonicByName('Ⅲm').third}つ`, diatonicByName('Ⅳ').quality === 'major' ? 'メジャーコード' : 'マイナーコード', `${diatonicByName('Ⅶm(♭5)').fifth}つ`]);
-    t.eq('クイズの答え ④: Ⅴ と Ⅱ のコード', [ans('c4-6', 0), ans('c4-6', 1)], [diatonicByName('Ⅴ').symbol, diatonicByName('Ⅱm').symbol]);
+    t.eq('クイズの答え ④: Ⅴ と Ⅱ のコード', [ans('c4-11', 0), ans('c4-11', 1)], [diatonicByName('Ⅴ').symbol, diatonicByName('Ⅱm').symbol]);
     t.eq('クイズの答え ⑤: FM7 の 7度・Am7 の 7度・Ⅱ Ⅴ Ⅳ の4和音', [ans('c5-2', 0), ans('c5-2', 1).startsWith(diatonicByName('Ⅵm7').seventh === 10 ? '7（' : 'M7（'), ans('c5-4', 0), ans('c5-4', 1), ans('c5-4', 2)], [String(diatonicByName('ⅣM7').seventh), true, 'Ⅱm7', 'Ⅴ7', 'ⅣM7']);
   }
   // 図: 使う音が、鍵盤の中におさまる（組み立て・コード）
@@ -165,6 +166,7 @@ export async function run(t) {
   t.eq('順番の聴き比べ（⑥）: 2つ目は、ご指定の Ⅳ → Ⅴ → Ⅵm → Ⅲm（シリアスな響きでループする）', arts(allCards.find((c) => c.id === 'c6-2'))[0].items.map((it) => [it.cells.join(' '), it.note]), [['Ⅰ Ⅴ Ⅵm Ⅳ', '明るさと切なさが、交互に来る'], ['Ⅳ Ⅴ Ⅵm Ⅲm', 'シリアスな響きでループする'], ['Ⅵm Ⅳ Ⅴ Ⅰ', '切なく始まって、明るく着く']]);
   await round24(t, { P, allCards, arts });
   await round26(t, { P, allCards, arts });
+  round47(t, { allCards, arts });
 }
 
 // ============ 2026-12-04 の2回目のご指摘（英語の音名・始まりの音から組み立てる・押した音を消さない・ばらして聴く音・「→」・課題の数え方）============
@@ -178,7 +180,7 @@ async function round24(t, { P, allCards, arts }) {
   t.eq('「音名の3つの言い方」から先の文は、英語の音名（ドレミは、移動ド・固定ドの1枚だけ）', bad, []);
   const c12 = allCards.find((c) => c.id === 'c1-2');
   t.ok('「音名の3つの言い方」に、ここから先は英語の音名で書く、のことわり書き', !!c12.notice && /英語/.test(c12.notice) && /C・D・E・F・G・A・B/.test(c12.notice));
-  t.ok('問題の文は、それだけで意味が通る（「Ⅴ のコードは？」に「C メジャーキーのダイアトニックコードで」がつく）', ['c4-6', 'c5-4'].every((id) => arts(allCards.find((c) => c.id === id)).find((a) => a.kind === 'quiz').items.every((it) => /C メジャーキーのダイアトニックコードで/.test(it.q))));
+  t.ok('問題の文は、それだけで意味が通る（「Ⅴ のコードは？」に「C メジャーキーのダイアトニックコードで」がつく）', ['c4-11', 'c5-4'].every((id) => arts(allCards.find((c) => c.id === id)).find((a) => a.kind === 'quiz').items.every((it) => /C メジャーキーのダイアトニックコードで/.test(it.q))));
   // 課題の数え方: やってみる課題（クイズなど）がある1枚は、それだけを数える（聴く図は、数えない）
   const tc = (id) => taskCount(allCards.find((c) => c.id === id));
   t.eq('課題の数: クイズのある1枚は 1（聴く図は数えない）・聴くだけの1枚は 1・何もない1枚は 0', [tc('c2-6'), tc('c3-5'), tc('c4-3'), tc('c4-5'), tc('c5-2'), tc('c2-1'), tc('c6-2'), tc('c1-3'), tc('c1-7')], [1, 1, 1, 1, 1, 1, 1, 0, 0]);
@@ -296,7 +298,7 @@ async function round26(t, { P, allCards, arts }) {
   }
   // ---- 中身: 新しい1枚・並びかえ・A メジャー ----
   const ids = (id) => CHAPTERS.find((c) => c.id === id).cards.map((c) => c.id);
-  t.eq('第1章の並び: 音程 → 全音と半音 → 黒鍵の名前 → 度 → 長・短・完全 → 増・減 → まとめ（半音と ♯♭ を、度と名前の前に）', ids('c1'), ['c1-1', 'c1-2', 'c1-3', 'c1-5', 'c1-6', 'c1-4', 'c1-8', 'c1-9', 'c1-7']);
+  t.eq('第1章の並び: 使い方の練習 → 音程 → 全音と半音 → 黒鍵の名前 → 度 → 長・短・完全 → 増・減 → まとめ（半音と ♯♭ を、度と名前の前に）', ids('c1'), ['c1-0', 'c1-1', 'c1-2', 'c1-3', 'c1-5', 'c1-6', 'c1-4', 'c1-8', 'c1-9', 'c1-7']);
   t.eq('「コードの働き」の章: 6枚（まとめを入れて）・第5章と「コード進行とは」の間', [ids('cfn'), CHAPTERS.map((c) => c.id).indexOf('cfn')], [['cfn-1', 'cfn-2', 'cfn-3', 'cfn-4', 'cfn-5', 'cfn-6'], 5]);
   const c24 = allCards.find((c) => c.id === 'c2-4'), a24 = arts(c24)[0];
   t.eq('第2章 4枚目: G ではなく A メジャー（C♯・F♯・G♯ の黒鍵が3つ）', [c24.title, names(buildScale(P(a24.tonic), MAJOR), 'letter')], ['A から始めてみる', 'A B C♯ D E F♯ G♯ A']);
@@ -497,10 +499,10 @@ async function round26(t, { P, allCards, arts }) {
     const firstDimAug = CHAPTERS.flatMap((ch) => ch.cards.map((c) => [ch.no, c.id, pieces(c).some((x) => /(^|[^a-z])(dim|aug)(?![a-z])|ディミニッシュ|オーギュメント/.test(x))])).find((x) => x[2]);
     t.eq('dim と aug は、第4章の「発展」の1枚（c4-8）で、はじめて出る', [firstDimAug[0], firstDimAug[1]], [4, 'c4-8']);
     const adv = CHAPTERS.flatMap((ch) => ch.cards.filter((c) => c.advanced).map((c) => c.id));
-    t.eq('「発展」の1枚は、第4章の dim・aug だけ（まとめの前）', [adv, CHAPTERS[3].cards.map((c) => c.id)], [['c4-8'], ['c4-1', 'c4-2', 'c4-3', 'c4-4', 'c4-5', 'c4-6', 'c4-9', 'c4-10', 'c4-8', 'c4-7']]);
+    t.eq('「発展」の1枚は、第4章の dim・aug だけ（まとめの前）', [adv, CHAPTERS[3].cards.map((c) => c.id)], [['c4-8'], ['c4-1', 'c4-2', 'c4-3', 'c4-4', 'c4-5', 'c4-6', 'c4-11', 'c4-9', 'c4-10', 'c4-8', 'c4-7']]);
     // 2026-12-29 に足した 2枚（調査のテストと課題に出るのに、学習で扱っていなかったこと）
     const c49 = CHAPTERS[3].cards.find((c) => c.id === 'c4-9'), c410 = CHAPTERS[3].cards.find((c) => c.id === 'c4-10');
-    t.ok('「ほかのキーのコード」: C 以外の 3つのキーで、7つのコードを聴ける・Ⅰ Ⅳ Ⅴ はメジャー・Ⅱ Ⅲ Ⅵ はマイナー・変わるのは名前だけ', arts2(c49)[0].kind === 'keychords' && arts2(c49)[0].keys.length === 3 && !arts2(c49)[0].keys.includes('C4') && /Ⅰ・Ⅳ・Ⅴ はメジャーコード、Ⅱ・Ⅲ・Ⅵ はマイナーコード/.test(c49.text) && /変わるのはコードの名前だけ/.test(c49.text));
+    t.ok('「ほかのキーのコード」: C 以外の 3つのキーで、7つのコードを聴ける・Ⅰ Ⅳ Ⅴ はメジャー・Ⅱ Ⅲ Ⅵ はマイナー・変わるのは名前だけ', arts2(c49)[0].kind === 'keychords' && arts2(c49)[0].keys.length === 3 && !arts2(c49)[0].keys.includes('C4') && /1・4・5 はメジャー、2・3・6 はマイナー/.test(c49.text) && /変わるのはコードの名前だけ/.test(c49.text));
     t.ok('「メロディに合うコード」: メロディの音を構成音（コードトーン）に含むコードで進行を作ると耳に馴染みやすい（2026-12-29 のご指定。事後の課題の前に、学習で伝える）・長くのばす音を見る・問題 3つ（E → C・B と D → G・長い A と短い B → F）', /構成音（コードトーン）/.test(c410.text) && /耳に馴染みやすく/.test(c410.text) && /長くのばす音/.test(c410.text) && arts2(c410)[0].items.length === 3 && arts2(c410)[0].items.every((q) => q.mel && q.chords && q.chords.length === q.options.length) && c410.id === 'c4-10' && CHAPTERS[3].cards.some((c) => c.summary && c.summary.some((x) => /構成音に含む/.test(x))));
     // 「入っている・入っていない」の説明が、本当の構成音と合っているか
     const TRI = { 'Ⅰ': [0, 4, 7], 'Ⅳ': [5, 9, 0], 'Ⅴ': [7, 11, 2] };
@@ -514,12 +516,12 @@ async function round26(t, { P, allCards, arts }) {
     t.ok('用語集: オーギュメント（aug）・ディミニッシュ（dim）の、かっこつきの書き方も、用語になる', splitRich('『オーギュメント（aug）』').some((s) => s.type === 'term' && s.id === 'aug') && splitRich('『ディミニッシュ（dim）』').some((s) => s.type === 'term' && s.id === 'dim'));
     // 異名同音（第1章の黒鍵の名前）
     const c16 = CHAPTERS[0].cards.find((c) => c.id === 'c1-6');
-    t.ok('異名同音: 第1章の「黒鍵の名前」で、はじめて出る（C♯ と D♭ が同じ高さ）・用語集にある', /『異名同音』/.test(c16.text) && /C♯ とも D♭/.test(c16.text) && !!GLOSSARY.enharmonic && /C♯ と D♭/.test(GLOSSARY.enharmonic.short));
+    t.ok('異名同音: 第1章の「黒鍵の名前」で、はじめて出る（C♯ と D♭ が同じ高さ）・用語集にある', /『異名同音』/.test(c16.text) && /C の半音上なので C♯、D の半音下なので D♭/.test(c16.text) && !!GLOSSARY.enharmonic && /C♯ と D♭/.test(GLOSSARY.enharmonic.short));
     const firstEnh = CHAPTERS.flatMap((ch) => ch.cards.map((c) => [c.id, /異名同音/.test([c.title, c.text, ...(c.summary || [])].join(''))])).find((x) => x[1]);
     t.eq('異名同音は、c1-6 より前の1枚には出ない', firstEnh[0], 'c1-6');
     // 主音・キー（第2章）
     const c24 = CHAPTERS[1].cards.find((c) => c.id === 'c2-4'), c25 = CHAPTERS[1].cards.find((c) => c.id === 'c2-5'), c26 = CHAPTERS[1].cards.find((c) => c.id === 'c2-6');
-    t.ok('主音: 第2章 4枚目（A から始めてみる）ではじめて出て、移動ドの1枚でも「主音」と呼ぶ', /『主音』/.test(c24.text) && /スケールの主音を「ド」/.test(c26.text) && !!GLOSSARY.tonicnote && !/コード|度数|Ⅰ|Ⅱ/.test(GLOSSARY.tonicnote.short));
+    t.ok('主音: 第2章 4枚目（A から始めてみる）ではじめて出て、移動ドの1枚でも「主音」と呼ぶ', /『主音』/.test(c24.text) && /スケールの始まりの音（主音）が「ド」/.test(c26.text) && !!GLOSSARY.tonicnote && !/コード|度数|Ⅰ|Ⅱ/.test(GLOSSARY.tonicnote.short));
     t.ok('キー（調）: 第2章 5枚目（始める音を変えてみる）ではじめて出る・用語の説明は、度やゲームの話をしない（理論コースの中）', /『キー（調）』/.test(c25.text) && !!GLOSSARY.key.course && !/このゲーム|Ⅰ/.test(GLOSSARY.key.course));
     const noKeyEarly = CHAPTERS[0].cards.concat(CHAPTERS[1].cards.slice(0, 4)).every((c) => !/キー|調(?!べ)/.test([c.title, c.text, ...(c.notes || []).filter((n) => !GLOSSARY[n])].join('')));
     t.ok('キー（調）は、第2章 5枚目より前には出ない', noKeyEarly);
@@ -544,5 +546,56 @@ async function round26(t, { P, allCards, arts }) {
     const sumMax = Math.max(...all.filter((c) => c.summary).map((c) => c.summary.join('').length));
     t.ok('まとめの1つの章ぶんは、330字以内: 一番長い ' + sumMax + '字', sumMax <= 330);
     t.ok('まとめの1行は、110字以内', all.every((c) => !c.summary || c.summary.every((x) => x.length <= 110)));
+  }
+}
+
+
+// ============ 2026-12-30（最初の参加者 P102 のご指摘）: 押せるもの・押すと何が起きるかを、いつも書く / コードの読み方 / メジャー・マイナーの覚え方 / この画面の使い方 ============
+function round47(t, { allCards, arts }) {
+  const log = { play: [], seq: [], done: 0, back: null, cue: null };
+  const ctx = { table: null, rich: (s) => [s], log: () => {}, play: (n) => { log.play.push([...n]); return true; }, seq: (steps) => { log.seq.push(steps.map((x) => x.notes)); return 1; }, stopSeq: () => {}, seqActive: () => false, task: () => () => { log.done++; }, onBack: (fn) => { log.back = fn; }, cueBack: (on) => { log.cue = on; } };
+  // 全部の1枚: 押せる図には、「▼ …を押すと…」の1行が、必ずある。はじめに押すものに、黄色い枠（th-cue）がある
+  const noLine = [], noCue = [], study = allCards.filter((c) => /^c[1-4]-/.test(c.id));
+  for (const c of study) for (const a of arts(c)) {
+    const el = buildWidgets(a, ctx); document.body.append(el);
+    if (el.querySelector('button') && a.kind !== 'quiz') {
+      if (!/押/.test([...el.querySelectorAll('.th-press, .th-prompt, .tk-read, .tu-text')].map((x) => x.textContent).join(''))) noLine.push(`${c.id} ${a.kind}`);
+      if (!el.querySelector('.th-cue') && !el.querySelector('.tk-key') && !['tryui', 'majmin'].includes(a.kind)) noCue.push(`${c.id} ${a.kind}`);
+    }
+    el.remove();
+  }
+  t.eq('調査で通る第1〜4章: 押せる図には「○○を押すと…」の1行がある', noLine, []);
+  t.eq('調査で通る第1〜4章: 押せる図には、はじめに押すものの印（黄色い枠）か、鍵盤がある', noCue, []);
+  t.eq('コードの読み方', ['Ⅰ', 'Ⅱm', 'Ⅶm(♭5)', 'Dm', 'B♭m', 'Bm(♭5)', 'ⅣM7', 'Ⅴ7', 'Ⅵm7'].map(readingOf), ['いち', 'に マイナー', 'なな マイナー フラットフィフス', 'ディー マイナー', 'ビーフラット マイナー', 'ビー マイナー フラットフィフス', 'よん メジャーセブンス', 'ご セブンス', 'ろく マイナーセブンス']);
+  {
+    const card = allCards.find((c) => c.id === 'c4-6'), el = buildWidgets(arts(card)[0], ctx); document.body.append(el);
+    t.ok('一覧の1枚: 「1・4・5番目はメジャーコード」と言い切る・駒の下に メジャー / マイナー / 特別 の札', /1・4・5番目（Ⅰ・Ⅳ・Ⅴ）のコードは『?メジャーコード』?になります/.test(card.text) && [...el.querySelectorAll('.tl-chip em')].map((x) => x.textContent).join() === 'メジャー,マイナー,マイナー,メジャー,メジャー,マイナー,特別');
+    el.querySelectorAll('.tl-chip')[6].click();
+    t.ok('一覧の1枚: Ⅶm(♭5) を押すと、読み方が出る', el.querySelector('.cl-say').classList.contains('live') && /なな マイナー フラットフィフス/.test(el.querySelector('.cl-say').textContent));
+    el.remove();
+  }
+  {
+    const d0 = log.done, el = buildWidgets(arts(allCards.find((c) => c.id === 'c4-11'))[0], ctx); document.body.append(el);
+    const pads = [...el.querySelectorAll('.mm-pad')];
+    pads[1].click();
+    t.ok('覚え方の1枚: マイナーになる番号（2）を押しても、当たりにしない', !pads[1].classList.contains('major') && log.done === d0);
+    [0, 3, 4].forEach((i) => pads[i].click());
+    t.ok('覚え方の1枚: 1・4・5 を押すと、次はマイナーの3つ（まだ、できたにはならない）', log.done === d0 && /マイナーコードになる3つを押そう（あと3つ）/.test(el.querySelector('.th-press').textContent));
+    [1, 2, 5].forEach((i) => pads[i].click());
+    t.ok('覚え方の1枚: 2・3・6 も押すと、7 が特別になって、できた', log.done === d0 + 1 && pads.map((p) => ['major', 'minor', 'special'].find((k) => p.classList.contains(k))).join() === 'major,minor,minor,major,major,minor,special');
+    el.remove();
+  }
+  {
+    const d0 = log.done, el = buildWidgets(arts(allCards.find((c) => c.id === 'c1-0'))[0], ctx); document.body.append(el);
+    const rows = [...el.querySelectorAll('.tu-row')], now = () => rows.findIndex((r) => r.classList.contains('now'));
+    t.ok('この画面の使い方: 3つ（青い下線の言葉・音の鳴るマス・戻る）。はじめは1つ目', rows.length === 3 && now() === 0 && /青い下線/.test(rows[0].textContent) && /音が鳴ります/.test(rows[1].textContent) && /◀ 戻る/.test(rows[2].textContent));
+    el.querySelector('.tu-try .gl-term, .tu-try button, .tu-try [role=button]')?.click();
+    if (now() === 0) document.body.classList.add('gl-open');                              // にせの ctx では、青い言葉のポップアップは開かない
+    const cells = [...el.querySelectorAll('.tu-cells .iv-cell')], p0 = log.play.length;
+    cells[0].click();
+    t.ok('この画面の使い方: マス（ド・ミ・ソ）を押すと、その音が鳴る', cells.map((x) => x.textContent).join('') === 'ドミソ' && log.play.length === p0 + 1 && log.play[p0].join() === '60');
+    document.body.classList.remove('gl-open');
+    t.ok('この画面の使い方: 「◀ 戻る」の練習は、前の1枚に戻らずに、受けとる（onBack）', typeof log.back === 'function' && log.done >= d0);
+    el.remove();
   }
 }

@@ -145,6 +145,12 @@ window.__solve = async () => {
       w.querySelectorAll('.g7-cell').forEach((b) => b.click());
     } else if (a.kind === 'ivtable') {
       [...w.querySelectorAll('button.iv-cell')].slice(0, a.need || 6).forEach((b) => b.click());
+    } else if (a.kind === 'majmin') {
+      for (const i of [0, 3, 4, 1, 2, 5]) w.querySelectorAll('.mm-pad')[i].click();
+    } else if (a.kind === 'tryui') {
+      w.querySelector('.gl-term').click(); await new Promise((r) => setTimeout(r, 400));
+      document.querySelector('#gl-layer').click(); await new Promise((r) => setTimeout(r, 150));
+      w.querySelector('.iv-cell').click(); document.querySelector('#th-prev').click();
     } else if (a.kind === 'fnintro') {
       w.querySelectorAll('.fn-col').forEach((b) => b.click());
     } else if (a.kind === 'fnmap') {
@@ -178,20 +184,20 @@ def run_pc(port):
         ch.eval("__app.theory.open()"); time.sleep(0.6)
         ch.eval(SPY)
         # ---- ① 英語の音名 ----
-        go(ch, "c1", 1)
+        go(ch, "c1", 2)
         ok("① 「音名の3つの言い方」に、ことわり書き（ここから先は、英語の音名）", "英語" in ch.eval("(document.querySelector('#theory .th-notice') || {}).textContent || ''"))
         check("① 鍵盤の文字は、はじめから英語（C）", ch.eval("document.querySelector('#theory .tk-key[data-midi=\"60\"] .lb').textContent"), "C")
-        go(ch, "c1", 4)
+        go(ch, "c1", 5)
         check("① 黒鍵の名前も英語（C♯ / D♭）", ch.eval("document.querySelector('#theory .tk-bname').textContent"), "C♯\nD♭")
         # ---- ② 押した鍵盤は、そのまま鳴る ----
-        go(ch, "c1", 2)
+        go(ch, "c1", 3)
         mclick(ch, "#theory .th-btn.play.subtle")      # いまの2つ（C・E）を聴く
         time.sleep(0.2)
         s1 = ch.eval("__app.engine.__silence")
         mclick(ch, KEY % 72, 0.2)
         ok("② 流れている音（2つの音を聴く）の途中で鍵盤を押すと、流れている音は止まって、押した音が鳴る", ch.eval("__app.engine.__silence") - s1 == 1 and calls(ch)[-1] == [72])
         time.sleep(1.2)
-        go(ch, "c1", 2)                                   # 描きなおして、はじめの2つ（C・E）の状態にもどす
+        go(ch, "c1", 3)                                   # 描きなおして、はじめの2つ（C・E）の状態にもどす
         time.sleep(0.3)
         n0, s0 = len(calls(ch)), ch.eval("__app.engine.__silence")
         mclick(ch, KEY % 60); mclick(ch, KEY % 67, 0.5)

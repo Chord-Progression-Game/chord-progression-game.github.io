@@ -438,7 +438,7 @@ def scenario_consent_flow(mock):
         rows = jeval(ch, "[...document.querySelectorAll('.st-flow li')].map((l) => l.textContent)")
         check("⑧ 同意の画面の流れの表: 7段・1つ目は「はじめに」= アンケートと駒の操作の練習（約5分。上の進み具合と同じ名前）", [len(rows), "はじめに" in rows[0] and "約5分" in rows[0] and "アンケート" in rows[0] and "操作の練習" in rows[0]], [7, True])
         mins = [int(r.split("約")[1].split("分")[0]) for r in rows]
-        ok("⑧ 流れの帯の時間の合計は、80〜90分（見出しは「約1時間25分」）", 80 <= sum(mins) <= 90 and "約1時間25分" in ch.eval("document.querySelector('.st-h3').textContent"), "%s %s" % (mins, ch.eval("document.querySelector('.st-h3').textContent")))
+        ok("⑧ 流れの帯の時間の合計は、2時間前後（見出しは「約2時間」）", 115 <= sum(mins) <= 130 and "約2時間" in ch.eval("document.querySelector('.st-h3').textContent"), "%s %s" % (mins, ch.eval("document.querySelector('.st-h3').textContent")))
     with ChromeSession(width=1280, height=800) as ch:
         ch.open("http://127.0.0.1:%d/index.html?%s" % (PORT, study_url(mock, "T3921", mode="main", dev=True)), auto_query=False)
         ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)

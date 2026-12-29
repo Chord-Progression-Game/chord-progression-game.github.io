@@ -185,6 +185,12 @@ window.__solve = async () => {
       w.querySelectorAll('.g7-cell').forEach((b) => b.click());
     } else if (a.kind === 'ivtable') {
       [...w.querySelectorAll('button.iv-cell')].slice(0, a.need || 6).forEach((b) => b.click());
+    } else if (a.kind === 'majmin') {
+      for (const i of [0, 3, 4, 1, 2, 5]) w.querySelectorAll('.mm-pad')[i].click();
+    } else if (a.kind === 'tryui') {
+      w.querySelector('.gl-term').click(); await new Promise((r) => setTimeout(r, 400));
+      document.querySelector('#gl-layer').click(); await new Promise((r) => setTimeout(r, 150));
+      w.querySelector('.iv-cell').click(); document.querySelector('#th-prev').click();
     } else if (a.kind === 'fnintro') {
       w.querySelectorAll('.fn-col').forEach((b) => b.click());
     } else if (a.kind === 'fnmap') {
@@ -267,9 +273,9 @@ def run_pc(port):
               ["第1章 音名と音程", "第2章 スケールとインターバル", "第3章 色々なスケール", "第4章 ダイアトニックコード（トライアド）", "第5章 ダイアトニックコード（4和音）", "第6章 コードの働き", "第7章 コード進行とは"])
         check("⑧ 進み具合の表示: 0 / 7 章 完了", ch.eval("document.querySelector('#theory .th-prog').textContent"), "0 / 7 章 完了")
         check("① 第1章の1枚ずつ（半音・黒鍵を、度の前に。長・短・完全 / 増・減を足した）", json.loads(ch.eval("import('./js/game/theory_course.js').then((m) => JSON.stringify(m.CHAPTERS[0].cards.map((c) => c.title)))")),
-              ["音には名前がある", "音名の3つの言い方", "音程 = 2つの音の距離", "全音と半音", "黒鍵の名前（♯ と ♭）", "音程は「度」で数える", "長・短・完全", "増・減", "まとめ"])
+              ["この画面の使い方", "音には名前がある", "音名の3つの言い方", "音程 = 2つの音の距離", "全音と半音", "黒鍵の名前（♯ と ♭）", "音程は「度」で数える", "長・短・完全", "増・減", "まとめ"])
         # ---- ① 度の1枚: 黒鍵も押せる ----
-        go(ch, "c1", 5)
+        go(ch, "c1", 6)
         ok("① 度の1枚: 黒鍵が、うすくならない（押せる）", ch.eval("document.querySelectorAll('#theory .tk-key.black.off').length") == 0)
         n0 = len(calls(ch))
         mclick(ch, KEY % 60, 0.15); mclick(ch, KEY % 63, 0.5)
@@ -279,12 +285,12 @@ def run_pc(port):
         mclick(ch, KEY % 60, 0.1); mclick(ch, KEY % 66, 0.3)
         ok("① 度の1枚: C → F♯（G♭）は 増4度 ／ 減5度（三全音）", "増4度 ／ 減5度" in ch.eval("document.querySelector('#theory .iv-l1').textContent") and "三全音" in ch.eval("document.querySelector('#theory .iv-l2').textContent"))
         # ---- ① 音程の表 ----
-        go(ch, "c1", 6)
+        go(ch, "c1", 7)
         check("① 長・短・完全の1枚: 表のマスは 12（短・完全・長だけ）", ch.eval("document.querySelectorAll('#theory .iv-cell').length"), 12)
         n0 = len(calls(ch))
         mclick(ch, '#theory .iv-cell[data-name="短3度"]', 1.8)
         check("① 長・短・完全: 「短3度」を押すと、C と E♭（C4・E♭4）が、低い → 高い → 同時", calls(ch)[n0:], [[60], [63], [60, 63]])
-        go(ch, "c1", 7)
+        go(ch, "c1", 8)
         check("① 増・減の1枚（2026-12-07 の2回目・12-08 に増5度を追加）: 押せるマスは 5つ・薄いマスは 1つ（減5度・増4度・増5度だけ、くわしく。減4度は薄い名前だけ）", [ch.eval("document.querySelectorAll('#theory button.iv-cell').length"), ch.eval("document.querySelectorAll('#theory .iv-cell.faint').length")], [5, 1])
         mclick(ch, '#theory button.iv-cell[data-name="減5度"]', 0.3)
         check("① 増・減: 「減5度」を押すと、同じ高さの「増4度」に点線", jeval(ch, "[...document.querySelectorAll('#theory .iv-cell.twin')].map((c) => c.dataset.name)"), ["増4度"])
@@ -312,7 +318,7 @@ def run_pc(port):
         rects = []
         for d in (1, 2, 3, 5, 7, 4):
             mclick(ch, '#theory .tc-pad[data-deg="%d"]' % d, 0.45)
-            rects.append(jeval(ch, "(() => { const c = (e) => { const r = document.querySelector(e).getBoundingClientRect(); return [r.left + r.width / 2, r.top, r.bottom]; }; const w = document.querySelector('#theory .tw-chords').getBoundingClientRect(); return { pz: c('#theory .tc-body .pz'), name: c('#theory .tc-body .tc-name'), notes: c('#theory .tc-body .tc-notes'), mid: w.left + w.width / 2, h: w.height }; })()"))
+            rects.append(jeval(ch, "(() => { const c = (e) => { const r = document.querySelector(e).getBoundingClientRect(); return [r.left + r.width / 2, r.top, r.bottom]; }; const w = document.querySelector('#theory .tw-chords').getBoundingClientRect(); return { pz: c('#theory .tc-body .pz'), name: c('#theory .tc-body .tc-name'), notes: c('#theory .tc-body .tc-skip'), mid: w.left + w.width / 2, h: w.height }; })()"))
         ok("⑤ Ⅰ〜Ⅶ: 駒・名前・音が、左右の中央（±2px）", all(abs(r[k][0] - r["mid"]) <= 2 for r in rects for k in ("pz", "name", "notes")), rects[0])
         check("⑤ Ⅰ〜Ⅶ: 半音の数の行は、出さない（ここで習うのは、番号と駒。2026-12-29: 情報量を減らした）", ch.eval("document.querySelectorAll('#theory .tc-count').length"), 0)
         ok("⑤ Ⅰ〜Ⅶ: 押すたびに、名前・音の高さが動かない（±1px）・枠の高さも同じ", all(abs(r[k][1] - rects[0][k][1]) <= 1 for r in rects for k in ("name", "notes")) and all(abs(r["h"] - rects[0]["h"]) <= 1 for r in rects), [[round(r["name"][1], 1), round(r["notes"][1], 1), round(r["h"], 1)] for r in rects])
@@ -351,7 +357,7 @@ def run_pc(port):
         ok("⑥ ドラッグの途中で、ほかの1枚へ行っても、影が残らない", True)
         # ---- ⑦ 「次へ」: 課題が終わるまで ----
         ch.eval("(() => { const s = __app.theory.store; for (const k of Object.keys(s.tasks)) delete s.tasks[k]; return 1; })()")
-        go(ch, "c1", 1)
+        go(ch, "c1", 2)
         check("⑦ 課題のある1枚: 「次へ」は、薄い色で押せない（aria-disabled）", jeval(ch, "(() => { const b = document.querySelector('#th-next'); return [b.classList.contains('locked'), b.getAttribute('aria-disabled')]; })()"), [True, "true"])
         mclick(ch, "#th-next", 0.4)
         check("⑦ 押しても、進まない", card(ch), "c1-2")
@@ -360,12 +366,12 @@ def run_pc(port):
         ch.eval("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))"); time.sleep(0.2)
         ch.eval("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))"); time.sleep(0.2)
         check("⑦ → キー・Enter・next() でも、進まない", card(ch), "c1-2")
-        mclick(ch, '#theory .th-dot:nth-child(5)', 0.4)
+        mclick(ch, '#theory .th-dot:nth-child(6)', 0.4)
         check("⑦ 先の点も、課題が終わるまで押せない（2026-12-07 の2回目のご指定）", card(ch), "c1-2")
-        go(ch, "c1", 3)
+        go(ch, "c1", 4)
         mclick(ch, "#th-prev", 0.3)
         check("⑦ ◀（戻る）は、動ける", card(ch), "c1-3")
-        go(ch, "c1", 0)
+        go(ch, "c1", 1)
         check("⑦ 課題のない1枚（音には名前がある）: 「次へ」は押せる", ch.eval("document.querySelector('#th-next').classList.contains('locked')"), False)
         mclick(ch, "#th-next", 0.4)
         check("⑦ 課題のない1枚は、進む", card(ch), "c1-2")
@@ -375,10 +381,10 @@ def run_pc(port):
         mclick(ch, "#th-next", 0.4)
         check("⑦ 課題が終わると、進む", card(ch), "c1-3")
         # 課題が終わっている1枚（前にできた）は、はじめから押せる
-        go(ch, "c1", 1)
+        go(ch, "c1", 2)
         check("⑦ 前にできた1枚は、はじめから押せる（✓ 前にできました）", [ch.eval("document.querySelector('#th-next').classList.contains('locked')"), task_text(ch)], [False, "✓ 前にできました"])
         # まとめ: 課題なし → 次の章へ
-        go(ch, "c1", 8)
+        go(ch, "c1", 9)
         check("⑦ まとめ: 押せる・ラベルは「第2章へ ▶」", [ch.eval("document.querySelector('#th-next').classList.contains('locked')"), ch.eval("document.querySelector('#th-next').textContent")], [False, "第2章へ ▶"])
         # ---- ⑧ 「コードの働き」の章 ----
         ids = listing(ch)
@@ -478,17 +484,17 @@ def run_phone(port, w, h, label):
     with ChromeSession(width=w, height=h, mobile=True, dpr=3, touch=True, ua=UA) as ch:
         open_game(ch, port, audio=True)
         time.sleep(0.8)
-        ch.eval("__app.theory.open({ chapter: 'c1', index: 5 })"); time.sleep(0.6)
+        ch.eval("__app.theory.open({ chapter: 'c1', index: 6 })"); time.sleep(0.6)
         ch.eval(SPY)
         n0 = len(calls(ch))
         ch.tap(*pos(ch, KEY % 60)); time.sleep(0.15); ch.tap(*pos(ch, KEY % 63)); time.sleep(0.5)
         check("① %s: 指で C → E♭（黒鍵）を押すと、「短3度」" % label, ch.eval("document.querySelector('#theory .iv-l1').textContent"), "C → E♭ ＝ 短3度")
         ok("① %s: 黒鍵が、指で押せる大きさ（幅 16px 以上・高さ 40px 以上）" % label, jeval(ch, "(() => { const r = document.querySelector('#theory .tk-key.black').getBoundingClientRect(); return r.width >= 16 && r.height >= 40; })()") is True)
-        ch.eval("__app.theory.start('c1', 6)"); time.sleep(0.5)
+        ch.eval("__app.theory.start('c1', 7)"); time.sleep(0.5)
         sizes = jeval(ch, "[...document.querySelectorAll('#theory .iv-cell')].map((c) => { const r = c.getBoundingClientRect(); return [c.dataset.name, Math.round(r.width), Math.round(r.height), c.scrollWidth - c.clientWidth]; })")
         small = [s for s in sizes if s[1] < 40 or s[2] < 32 or s[3] > 1]
         check("① %s: 音程の表のマス（12個）が、指で押せる大きさ（幅 40px・高さ 32px 以上）で、文字が切れない" % label, small, [])
-        ch.eval("__app.theory.start('c1', 7)"); time.sleep(0.5)
+        ch.eval("__app.theory.start('c1', 8)"); time.sleep(0.5)
         ch.tap(*pos(ch, '#theory button.iv-cell[data-name="減5度"]')); time.sleep(0.4)
         ok("① %s: 指で「減5度」を押すと、同じ高さの「増4度」に点線" % label, jeval(ch, "[...document.querySelectorAll('#theory .iv-cell.twin')].map((c) => c.dataset.name)") == ["増4度"])
         ch.eval("__app.theory.start('c2', 2)"); time.sleep(0.5)
@@ -523,7 +529,7 @@ def run_phone(port, w, h, label):
         check("⑥ %s: ドラッグで、4番目のマスに入る（本文が動かないで、置けた）" % label, jeval(ch, "[...document.querySelectorAll('#theory .tp-slot')].map((s) => s.querySelector('.pz') ? s.querySelector('.pz').dataset.chord : null)"), ["Ⅳ", "Ⅴ", None, "Ⅵm"])
         # ⑦ 指で「次へ」
         ch.eval("(() => { const s = __app.theory.store; for (const k of Object.keys(s.tasks)) delete s.tasks[k]; return 1; })()")
-        ch.eval("__app.theory.start('c1', 1)"); time.sleep(0.5)
+        ch.eval("__app.theory.start('c1', 2)"); time.sleep(0.5)
         ch.tap(*pos(ch, "#th-next")); time.sleep(0.5)
         check("⑦ %s: 課題が残る間、指で「次へ」を押しても、進まない" % label, card(ch), "c1-2")
         ok("⑦ %s: 理由の文が、カードの中に出る（画面の外に出ない）" % label, jeval(ch, "(() => { const m = document.querySelector('#theory .th-lockmsg'); const c = document.querySelector('#theory .th-card').getBoundingClientRect(); const r = m.getBoundingClientRect(); return m.classList.contains('show') && r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom; })()") is True)

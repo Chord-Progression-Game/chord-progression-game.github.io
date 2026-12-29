@@ -238,11 +238,12 @@ export async function run(t) {
   {
     const t00 = slidesFor('t00');
     t.eq('t00: 省く印（skipAfter: c4）がついているのは、度数・コードの名前の2枚だけ', t00.map((sl, i) => (sl.skipAfter ? i + 1 : 0)).filter(Boolean), [3, 4]);
-    t.ok('t00: 省く2枚は、度数・コードの名前の説明（コードの種類の性格の枚は、省かない）', /度数（ディグリー）/.test(t00[2].text) && /コードの名前/.test(t00[3].text) && !t00[4].skipAfter && /性格/.test(t00[4].text));
-    t.eq('trimSlides: 第4章を終えていなければ、全部（6枚）', trimSlides(t00, {}).length, 6);
-    t.eq('trimSlides: 第3章までなら、全部（6枚）', trimSlides(t00, { c1: true, c2: true, c3: true }).length, 6);
-    t.eq('trimSlides: 第4章を終えると、4枚（度数・コードの名前を省く）', trimSlides(t00, { c4: true }).map((sl) => sl.text.slice(0, 8)), [t00[0], t00[1], t00[4], t00[5]].map((sl) => sl.text.slice(0, 8)));
-    t.eq('trimSlides: done が変な形でも、全部（落ちない）', [trimSlides(t00, null).length, trimSlides(t00, undefined).length, trimSlides(t00, 5).length], [6, 6, 6]);
+    t.ok('t00: 5枚目はセブンスの説明（4つの音のコード・7番目の音・読み方。最初の参加者の感想「セブンスの意味がわからなかった」。2026-12-30）', /『セブンス』/.test(t00[4].text) && /7番目の音/.test(t00[4].text) && /4つの音のコード/.test(t00[4].text) && /「メジャーセブンス」/.test(t00[4].text) && /「マイナーセブンス」/.test(t00[4].text) && t00[4].art.cols[1].hi.join() === 'F');
+    t.ok('t00: 省く2枚は、度数・コードの名前の説明（コードの種類の性格の枚は、省かない）', /度数（ディグリー）/.test(t00[2].text) && /コードの名前/.test(t00[3].text) && !t00[4].skipAfter && !t00[5].skipAfter && /性格/.test(t00[5].text));
+    t.eq('trimSlides: 第4章を終えていなければ、全部（7枚）', trimSlides(t00, {}).length, 7);
+    t.eq('trimSlides: 第3章までなら、全部（7枚）', trimSlides(t00, { c1: true, c2: true, c3: true }).length, 7);
+    t.eq('trimSlides: 第4章を終えると、5枚（度数・コードの名前を省く）', trimSlides(t00, { c4: true }).map((sl) => sl.text.slice(0, 8)), [t00[0], t00[1], t00[4], t00[5], t00[6]].map((sl) => sl.text.slice(0, 8)));
+    t.eq('trimSlides: done が変な形でも、全部（落ちない）', [trimSlides(t00, null).length, trimSlides(t00, undefined).length, trimSlides(t00, 5).length], [7, 7, 7]);
     t.eq('trimSlides: 空の配列・なし', [trimSlides([], { c4: true }).length, trimSlides(null, { c4: true }).length], [0, 0]);
 
     const root = document.createElement('div'); root.className = 'hidden'; document.body.appendChild(root);
@@ -250,23 +251,23 @@ export async function run(t) {
     const stage = { id: 't00', no: 0, title: 'はじめに', solution: [] };
     const ts = new TutorialSlides({ root, getContext: () => ({ table, icons: {}, poseFor: poseForChord }), trim: (st, deck) => (st && st.id === 't00' ? trimSlides(deck, done) : deck) });
     ts.open(stage);
-    t.ok('第4章を終えた人: 4枚（「1 / 4」）・「くわしい説明も見る」がある', ts.count === 4 && root.querySelector('.sl-count').textContent === '1 / 4' && !!root.querySelector('#sl-full'));
+    t.ok('第4章を終えた人: 5枚（「1 / 5」）・「くわしい説明も見る」がある', ts.count === 5 && root.querySelector('.sl-count').textContent === '1 / 5' && !!root.querySelector('#sl-full'));
     t.ok('省いた説明の手前の1枚（2枚目）に、省いたことの案内の文がある。ほかの枚には、ない', (() => { ts.go(1); const on = !!root.querySelector('.sl-trimnote') && root.querySelector('.sl-trimnote').textContent === SLIDES_TRIM_NOTE; ts.go(0); const off = !root.querySelector('.sl-trimnote'); ts.go(2); const off2 = !root.querySelector('.sl-trimnote'); ts.go(0); return on && off && off2; })());
     ts.go(1);
     root.querySelector('#sl-full').click();
-    t.ok('「くわしい説明も見る」: 全部（6枚）になり、省いていた1枚目（度数・3枚目）へ移る。ボタンは、消える', ts.count === 6 && ts.index === 2 && /度数（ディグリー）/.test(root.querySelector('.sl-text').textContent) && !root.querySelector('#sl-full') && root.querySelector('.sl-count').textContent === '3 / 6');
+    t.ok('「くわしい説明も見る」: 全部（7枚）になり、省いていた1枚目（度数・3枚目）へ移る。ボタンは、消える', ts.count === 7 && ts.index === 2 && /度数（ディグリー）/.test(root.querySelector('.sl-text').textContent) && !root.querySelector('#sl-full') && root.querySelector('.sl-count').textContent === '3 / 7');
     t.ok('全部の間は、省いた案内の文は、出ない', (() => { ts.go(1); const r = !root.querySelector('.sl-trimnote'); ts.go(2); return r; })());
     ts.close();
     ts.open(stage);
-    t.ok('閉じて、開き直すと、また 4枚（全部を見るのは、そのときだけ）', ts.count === 4 && !!root.querySelector('#sl-full'));
+    t.ok('閉じて、開き直すと、また 5枚（全部を見るのは、そのときだけ）', ts.count === 5 && !!root.querySelector('#sl-full'));
     ts.close();
     done = {};
     ts.open(stage);
-    t.ok('第4章を終えていない人: 6枚・「くわしい説明も見る」は、出ない・案内の文も、出ない', ts.count === 6 && !root.querySelector('#sl-full') && (() => { ts.go(1); return !root.querySelector('.sl-trimnote'); })());
+    t.ok('第4章を終えていない人: 7枚・「くわしい説明も見る」は、出ない・案内の文も、出ない', ts.count === 7 && !root.querySelector('#sl-full') && (() => { ts.go(1); return !root.querySelector('.sl-trimnote'); })());
     ts.close();
     const tsNo = new TutorialSlides({ root, getContext: () => ({ table, icons: {}, poseFor: poseForChord }) });
     tsNo.open(stage);
-    t.ok('trim を渡さなければ、全部（これまでどおり）', tsNo.count === 6 && !root.querySelector('#sl-full'));
+    t.ok('trim を渡さなければ、全部（これまでどおり）', tsNo.count === 7 && !root.querySelector('#sl-full'));
     tsNo.close(); root.remove();
   }
 

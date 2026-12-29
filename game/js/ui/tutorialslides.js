@@ -142,7 +142,7 @@ export class TutorialSlides {
         gapAfter ? h('p', { class: 'sl-trimnote' }, SLIDES_TRIM_NOTE) : null,
         last && LAST_NOTE_STAGES.includes(stage.id) ? h('p', { class: 'sl-lastnote' }, ...richNodes(SLIDES_LAST_NOTE, seen)) : null),
       h('div', { class: 'sl-foot' },
-        h('button', { class: 'chip', id: 'sl-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), 'aria-label': 'まえの説明' }, '◀'),
+        h('button', { class: 'chip', id: 'sl-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), title: '前の説明' }, '◀ 戻る'),
         h('div', { class: 'sl-dots' }, ...deck.map((q, k) => h('button', { class: `sl-dot${k === this.index ? ' on' : ''}${k < this.index ? ' past' : ''}`, 'aria-label': `${k + 1}枚目`, onclick: () => this.go(k) }))),
         hidden > 0 ? h('button', { class: 'chip', id: 'sl-full', title: '省いた説明（度数・コードの名前）も、見る', onclick: () => this.showFull() }, 'くわしい説明も見る') : null,
         this.onListen && stage.solution && stage.solution.length ? h('button', { class: 'chip listen', id: 'sl-listen', title: 'このステージのお手本を、先に聴いてみよう', onclick: () => this.onListen(stage) }, h('b', {}, '▶'), ' お手本を聴く') : null,

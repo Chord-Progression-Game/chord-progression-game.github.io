@@ -467,6 +467,7 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
   .st-ill.practical { gap: 0.7rem; } .st-ill.practical .sl-art { padding-top: 0.5rem; padding-bottom: 0.6rem; } .st-ill.practical .st-points { gap: 0.1rem; }
   .st-ill.practical .sl-boardwrap { display: none; } .st-ill.practical .sl-tray { border-top: 0; padding-top: 0.2rem; }                                     /* メロディの帯に 1〜8 の番号があるので、空きの盤は出さない（1画面に収める。2026-12-29） */
   .st-points { gap: 0.25rem; }
+  .st-mock .opts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st-mock .opt.dk { grid-column: 1 / -1; }          /* 試しに押す問題: 4つの答えは2列。鍵盤を足しても、iPhone の1画面に収める（2026-12-30） */
   .st-steps3 .ico svg { width: 2.7rem; height: 2.3rem; }
   .st-skill.cmp .st-skillhead, .st-skill.cmp .st-skillrow { grid-template-columns: minmax(0, 1fr) 4.4rem 4.4rem; }
   .st-pyr-tiers li .tag { font-size: max(0.8rem, 11px); }
@@ -662,9 +663,9 @@ body.study-compose #guide, body.study-compose #btn-guide-toggle { display: none 
   #btn-build-stop { font-size: 0.8rem; }
 }
 
-/* 課題のあいだ（コード進行をつくる・メロディにコードをつける）は、上のシークバーを出さない（課題と関係がない。場所を、盤にゆずる） */
-body.study-blind #seekbar { display: none !important; }
-body.study-blind { --seek-h: 0px; }
+/* 上のシークバー: 「コード進行を作る」では出す（フリープレイと同じ）。「メロディにコードをつける」は、帯そのものを押す・なぞると、演奏の位置が動く（同じ1〜8番の帯を2つ重ねない）。操作の練習と、低い横画面では出さない */
+body.study-blind:not(.task-seek) #seekbar { display: none !important; }
+body.study-blind:not(.task-seek) { --seek-h: 0px; }
 @media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
   .mr-names { height: 1rem; margin-top: 0.05rem; }
   .mr-nm { font-size: 0.72rem; line-height: 1rem; }
@@ -672,4 +673,70 @@ body.study-blind { --seek-h: 0px; }
 @media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
   .mr-names { height: 1.05rem; }
   .mr-nm { font-size: 0.76rem; line-height: 1.05rem; }
+}
+
+/* ================================================================ 2026-12-30（最初の参加者 P102 のご指摘） */
+/* 音が鳴るだけの鍵盤（知識テストの問題と、見本に添える）。音の名前は出さない */
+.st-keys { display: grid; gap: 0.3rem; }
+.st-keys .tk { max-width: none; }
+.st-keys .tk-top, .st-keys .tk-tags { display: none; }
+.st-keys .tk-keys { height: 6.2rem; }
+.st-keys .tk-key:not(.black) { background: #fff; box-shadow: inset 0 0 0 1px #bdb6a5; }
+.st-keys .tk-key.hit { background: var(--accent); filter: none; }
+.st-keys .st-note { margin: 0; }
+/* 見本の問題は、実際に押せる */
+.st-mock { pointer-events: auto; }
+.st-mock .st-keys { margin-bottom: 0.7rem; }
+.st-mock button.opt { width: 100%; border: 0; border-radius: 0; color: inherit; font: inherit; font-weight: 600; font-size: 0.98rem; text-align: left; cursor: pointer; }
+/* 残り時間・帯の使い方のひとこと */
+.mr-time { margin-left: auto; font-family: var(--num); font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mr-time.low { color: var(--danger); }
+.mr-hint { color: var(--dim); font-size: max(0.82rem, 11.5px); white-space: nowrap; }
+body.study-blind #btn-melody-done { margin-left: 0; }
+#melody-roll.bv .bv-count { margin-right: 0; }
+/* 「コード進行を作る」のシークバー: 帯の一番上に入れる（帯をそのぶん高くする）*/
+body.task-seek #melody-roll.bv { padding-top: calc(var(--seek-h) + 0.7rem); }
+body.task-seek #seekbar { z-index: 6; }
+@media (min-width: 901px) { body.task-seek #seekbar { top: calc(var(--topbar-h, 3.4rem) + 0.6rem); width: min(62rem, calc(100vw - 2.4rem)); } }
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
+  body.study-blind #melody-roll:not(.bv) .mr-head { flex-wrap: wrap; gap: 0.35rem 0.6rem; }
+  body.study-blind .mr-goal { flex: 1 1 100%; }
+  body.study-blind .mr-hint { flex: 1 1 0; min-width: 0; white-space: normal; line-height: 1.35; }
+  #melody-roll.bv .bv-count { flex: 1 1 auto; }
+  #melody-roll.bv .mr-time { order: 1; }
+  .st-keys .tk-keys { height: 4.6rem; }
+  .st-mock .st-keys .tk-keys { height: 3.8rem; }
+}
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
+  body.study-blind #seekbar { display: none !important; }
+  body.study-blind { --seek-h: 0px; }
+  body.study-blind #melody-roll.bv { padding-top: 0.5rem; }
+  #melody-roll.bv .mr-time { order: 1; margin-left: 0; }
+  .st-keys .tk-keys { height: 3.4rem; }
+  /* 問題のページ: 左 = 問題の文と鍵盤・右 = 答え。鍵盤を足したので、縦に並べると答えが2つしか見えなかった */
+  .st-card.quiz .st-body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1.1rem; }
+  .st-card.quiz .st-keys { grid-column: 1; align-self: start; }
+  .st-card.quiz .st-opts { grid-column: 2; grid-row: 1 / span 2; align-content: start; }
+  .st-card.quiz .st-opt { padding: 0.35rem 0.8rem; font-size: 1.04rem; line-height: 1.4; }
+  .st-card.quiz .st-opt.dk { margin-top: 0.5rem; }
+  .st-card.quiz .st-stopnote { grid-column: 1 / -1; }
+  .st-mock .opts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .st-mock .opt.dk { grid-column: 1 / -1; }
+}
+/* iPhone の縦持ち（Safari の上下の帯が出ているとき。高さ 654）: 鍵盤を足したぶん、間を詰めて、案内のページと問題を1画面に入れる */
+@media (max-height: 700px) and (max-width: 640px) and (orientation: portrait) {
+  .st-wrap.is-intro .st-main { padding-top: 0.65rem; padding-bottom: 0.35rem; }
+  .st-wrap.is-intro .st-card { gap: 0.8rem; }
+  .st-wrap.is-intro .st-side { gap: 0.6rem; }
+  .st-ill.practical .st-band .lane { height: 1.6rem; }
+  .st-card.quiz .st-stem { min-height: 3.3em; }
+  .st-card.quiz .st-keys .tk-keys { height: 4rem; }
+  .st-card.quiz .st-keys .st-note { display: none; }
+  .st-card.quiz .st-opt { min-height: 2.9rem; padding-top: 0.35rem; padding-bottom: 0.35rem; }
+}
+/* 背の低いスマホの縦持ち: 「分からない」まで1画面に入れる */
+@media (max-height: 640px) and (max-width: 900px) and (orientation: portrait) {
+  .st-card.quiz .st-stem { min-height: 3.3em; }
+  .st-card.quiz .st-keys .tk-keys { height: 3.5rem; }
+  .st-card.quiz .st-keys .st-note { display: none; }
+  .st-card.quiz .st-opt { min-height: 2.65rem; padding-top: 0.3rem; padding-bottom: 0.3rem; }
 }
