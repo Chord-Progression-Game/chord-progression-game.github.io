@@ -5,6 +5,7 @@
 import { h, clear } from './dom.js';
 import { GLOSSARY } from '../game/glossary.js';
 import { plainNodes } from './richtext.js';
+import { settleText } from './phrases.js';
 
 const GHOST_MS = 250;          // 開いてから、これより早い click は、閉じる押しとして数えない（2026-12-28: スマホの理論の基礎で、用語を押すと、開いた瞬間に閉じていた）
 
@@ -68,6 +69,7 @@ export class GlossaryPop {
   // 押した用語の、すぐ下に（入りきらなければ、上に・まん中に）。画面の外には、はみ出さない
   _place(pop, anchor) {
     const W = this.win.innerWidth, H = this.win.innerHeight, M = 8;
+    settleText();
     const r = pop.getBoundingClientRect();
     let left = (W - r.width) / 2, top = (H - r.height) / 2;
     if (anchor && anchor.getBoundingClientRect) {

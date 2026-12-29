@@ -92,7 +92,7 @@ def scenario_pc():
         no = [s for s in songs if not s.get("yt")]
         ok("動画のない曲（夜に駆ける・B'z・KEYTALK など）: 探すリンクは、YouTube の検索（曲名 + アーティスト名）", len(no) >= 1 and all(s["find"].startswith("https://www.youtube.com/results?search_query=") for s in no), str(no))
         check("探すリンク: 別のタブ・noopener（ゲームのページを、動かさない）", ch.eval("(() => { const a = document.querySelector('#td-songs a.yt-find'); return [a.target, a.rel]; })()"), ["_blank", "noopener noreferrer"])
-        ok("説明の文: 「▶ 動画」を押すと、YouTube の公式の動画を、ここで再生します", "公式の動画を、ここで再生します" in ch.eval("document.querySelector('.td-body').textContent"))
+        ok("説明の文: 「▶ 動画」を押すと、YouTube の公式の動画をここで再生します", "公式の動画をここで再生します" in ch.eval("document.querySelector('.td-body').textContent"))
         # ④ 押すまでは、iframe がない
         check("④ 押すまでは、YouTube の再生画面（iframe）は、ない", ch.eval("document.querySelectorAll('#trickdetail iframe').length"), 0)
         # ③ 演奏は、ふつうは、動いている

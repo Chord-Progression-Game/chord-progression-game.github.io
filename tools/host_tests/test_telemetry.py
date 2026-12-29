@@ -46,7 +46,10 @@ def req(port, method, path, body=None, headers=None, host=None, raw=None):
     if data is not None:
         h.setdefault("Content-Type", "application/json")
         h["Content-Length"] = str(len(data))
-    c.request(method, path, body=data, headers=h)
+    try:
+        c.request(method, path, body=data, headers=h)
+    except (BrokenPipeError, ConnectionResetError):      # 大きすぎる中身を、サーバーが読まずに断った（送り終わる前に閉じられた）。返事は届いているので、そのまま読む
+        pass
     r = c.getresponse()
     txt = r.read().decode("utf-8")
     c.close()

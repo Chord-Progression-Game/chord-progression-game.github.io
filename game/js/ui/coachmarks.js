@@ -6,6 +6,7 @@
 //   ・どの案内を見たかは、呼ぶ側（app.js）が覚える（save.tours）
 //   step: { target: CSS セレクタ | 要素を返す関数 | { left, top, width, height } を返す関数, title, text, pad（明るく残す、まわりの余白 px）}
 import { h, clear } from './dom.js';
+import { settleText } from './phrases.js';
 
 const MARGIN = 10;             // 吹き出しと、画面のはしの間
 const GAP = 14;                // 明るい所と、吹き出しの間（矢印のぶん）
@@ -123,11 +124,12 @@ export class CoachMarks {
         h('button', { type: 'button', class: 'chip subtle', dataset: { cm: 'skip' } }, last ? '' : 'スキップ'),
         k > 1 ? h('button', { type: 'button', class: 'chip', dataset: { cm: 'prev' }, 'aria-label': 'まえへ' }, '◀') : null,
         h('button', { type: 'button', class: 'chip primary', dataset: { cm: 'next' } }, last ? '終わり ✓' : '次へ ▶')),
-      h('small', { class: 'cm-hint' }, 'どこを押しても次へ進みます'));
+      k === 1 && !last ? h('small', { class: 'cm-hint' }, 'どこを押しても次へ進みます') : null);          // 進め方は、最初の1枚だけに書く（2026-12-29）
     if (last) { const sk = bubble.querySelector('[data-cm="skip"]'); if (sk) sk.remove(); }
     const spotEl = h('div', { class: 'cm-spot', style: { left: `${spot.left}px`, top: `${spot.top}px`, width: `${spot.width}px`, height: `${spot.height}px` } });
     clear(this.root).append(spotEl, bubble);
     // 吹き出しの位置: 下 → 上 → 右 → 左 の順に、入るところ
+    settleText();
     const bw = Math.min(bubble.offsetWidth || 300, innerWidth - MARGIN * 2), bh = bubble.offsetHeight || 140;
     const below = spot.top + spot.height + GAP, above = spot.top - GAP - bh;
     let place, x, y;

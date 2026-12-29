@@ -9,8 +9,9 @@ import { isPhone } from './layout.js';
 import { poseForChord } from '../core/figuremap.js';
 import { listExtras, shortTitle, shortSub } from '../core/scorediff.js';
 import { slidesFor } from '../game/tutorial_slides.js';
-import { richNodes, richInto, plainNodes } from './richtext.js';
+import { richNodes, richInto, plainNodes, seenSet, nameParts } from './richtext.js';
 import { pieceEl } from './piece.js';
+import { splitSentences, gist } from './sentences.js';
 // ガイドの手順の、置く駒の絵（文に駒の名前があるので、読み上げでは飛ばす）
 const stepPiece = (chord) => { const el = pieceEl(chord, { cls: 'step-pz' }); el.setAttribute('aria-hidden', 'true'); return el; };
 
@@ -22,6 +23,15 @@ export const STAMP_CLICK_GUARD_MS = 450;
 // 技の表示名: 「王道進行」のように、よく知られた名前があれば、それを大きく。「？」（小節の頭の Ⅴ）は、「？ 小節頭のⅤ」
 export function trickTitle(ins) { return ins.warn ? `？ ${ins.title}` : (ins.sub && !ins.variant ? ins.sub : ins.name); }
 export function trickSub(ins) { return ins.warn ? '' : (ins.variant || (ins.sub ? ins.name : '')); }
+// 右の「理由」の欄・結果の一覧に出す、技の説明の要点（全文は「くわしく」= 技の詳細）。ジャッジの講評・メロディには詳細の画面がないので、全文を出す（2026-12-29: 1画面の文を減らす）
+export function whyShort(ins) {
+  const k = TRICKS[ins.kind];
+  if (ins.warn) return ins.short || ins.reason;
+  if (!k) return ins.reason;
+  const all = splitSentences(ins.reason), seam = ins.seam ? all.pop().trim() : '';                    // ループのつなぎ目の技: 最後の「ループして、…決まりました」も残す
+  const text = k.short && !(ins.variant && k.variants && k.variants[ins.variant]) ? k.short : gist(all.join(''));
+  return seam ? `${text} ${seam}` : text;
+}
 const signed = (n) => (n < 0 ? `−${-n}` : `+${n}`);
 
 // メロディの、1つのステップの結果を、「理由」の欄（setWhy）に出せる形にする
@@ -74,6 +84,7 @@ export class HUD {
     this.shownScore = 0; this.targetScore = 0; this._scoreAnim = 0;
     this.stage = null; this.mode = 'free';
     this.cards = new Map();
+    if (window.ResizeObserver) new ResizeObserver(() => this.syncTrayPan()).observe(this.el.tray);          // 画面の幅が変わったとき（向き・遊ぶ画面が出たとき）
   }
 
   // ---------- ステージの見出し・目標 ----------
@@ -84,7 +95,7 @@ export class HUD {
     e.stageTitle.textContent = stage.title;
     e.goalChip.style.setProperty('--c', stage.color || '#66ffcc');
     e.goalChip.classList.remove('done');
-    richInto(e.goalText, stage.goalText || '');                                   // 用語（『…』・用語集の言葉）は、青い下線（タップで説明。2026-12-02: 全モード・全画面）
+    richInto(e.goalText, stage.goalText || '');                                   // 用語（『…』・用語集の言葉）は、青い下線（タップで説明。全モード・全画面）
     e.goalChip.classList.toggle('hidden', !stage.goalText);
     e.guideTitle.textContent = stage.title;
     this.setTimerVisible(mode === 'challenge');
@@ -98,7 +109,7 @@ export class HUD {
 
   _buildGuideBody() {
     const s = this.stage, body = clear(this.el.guideBody);
-    const R = (t) => richNodes(t);                                                  // 文の中の用語は、青い下線（全部の出現。タップで説明）
+    const seen = seenSet(), R = (t) => richNodes(t, seen);                          // 文の中の用語は、青い下線（タップで説明。この欄で、最初の1回だけ）
     if (this.mode === 'tutorial') {
       const hasSlides = slidesFor(s.id).length > 0;
       const btns = h('div', { class: 'guide-btns' }); body.append(btns);
@@ -116,21 +127,20 @@ export class HUD {
       this.trialBox = h('div', { class: 'steps trial-rules' });
       this.trialBtn = h('button', { class: 'chip primary', id: 'btn-trial-done', disabled: true, onclick: () => { if (this.onTrialDone) this.onTrialDone(); } }, 'できた！ 提出する');
       body.append(this.trialNorm, this.trialBox, this.trialBtn,
-        h('div', { class: 'note' }, ...R('条件が全部そろって、得点がノルマ以上になったら、「提出する」を押そう。得点が高いほど、星が増えます（ノルマの1.4倍で ★★・1.8倍で ★★★）。')));
+        h('div', { class: 'note' }, ...R('得点が高いほど、星が増えます（ノルマの1.4倍で ★★、1.8倍で ★★★）。')));
     } else if (this.mode === 'challenge') {
-      body.append(h('p', {}, ...R('制限時間の間に技を決めて、得点をのばそう。')), h('p', {}, ...R('得点は「いま盤の上で決まっている技」の合計です。駒をはずしても点がなくなるだけ。何度でも組み替えられます。')),
-        h('p', {}, ...R('ドラッグした駒を盤の外に出すと、取りやめになります。')));
+      body.append(h('p', {}, ...R('制限時間の間に技を決めて、得点をのばそう。')), h('p', {}, ...R('得点は、いま盤の上で決まっている技の合計です。何度でも組み替えられます。')));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
     } else if (this.mode === 'melody') {
       for (const p of s.intro) body.append(h('p', {}, ...R(p)));
       body.append(legendEl(h));
       for (const t of s.tips || []) body.append(h('div', { class: 'note tip' }, ...R(`ポイント: ${t}`)));
-      body.append(h('div', { class: 'note' }, ...R('得点 = コード進行の点（技・ジャッジ）+ メロディとの相性の点。和音を置くたびに帯の音の色と点が変わります。置き終わったら、帯の「できた！ 採点する」を押そう。')));
+      body.append(h('div', { class: 'note' }, ...R('得点 = コード進行の点 + メロディとの相性の点。置き終わったら、帯の「できた！ 採点する」を押そう。')));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
     } else {
-      const ht = (t) => h('p', { class: 'ht' }, ...R(t));                                  // ht: 理論の助けを OFF にすると、かくす文（操作・機能の説明）
-      body.append(ht('駒をドラッグして盤に置こう。1〜8の順番にループして演奏されます。'), ht(`技が決まると、その部分が光って名前が出ます。駒を置く・外すと、その駒の上に、点が動いた理由が出ます。${Object.keys(TRICKS).length}種類の技を全部見つけてみよう。`),
-        ht('置いた駒はドラッグで動かせます。ダブルクリックではずせます。'), ht('上の帯（シークバー）をつかんで動かすと、演奏を巻き戻したり、先へ進めたりできます。止めているときも動かせます。'), ht('置いた駒の左がわ・右がわに、別の駒を重ねると、1つのマスを2つ（1拍ずつ）に分けられます。分けたマスの駒は、指した側だけ、はずせます。'), ht('気に入った進行は上の「☆ プリセット」で保存できます。'), ht('できた進行には上の「♪ メロディ」でメロディをつけられます。自動でつけることも自分で書くこともできます。プリセットにはメロディも一緒に保存できます。'));
+      const ht = (t) => h('p', { class: 'ht' }, ...R(t));                                  // ht: 理論の助けを OFF にすると、かくす文（操作・機能の説明）。細かい操作は「使い方」にある（ここに全部は並べない。2026-12-29）
+      body.append(ht('駒をドラッグして盤に置こう。1番から順に、ループして演奏されます。'), ht(`つながりが技になると、名前と点が出ます。技は${Object.keys(TRICKS).length}種類。`),
+        ht('置いた駒は、ドラッグで動かせます。ダブルクリックで外せます。'), ht('ほかの操作（マスを分ける・メロディ・保存など）は、上の「？」で見られます。'));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
     }
   }
@@ -167,7 +177,7 @@ export class HUD {
     if (!on) return;
     const next = guide.next;
     bar.classList.toggle('done', !next);
-    clear(bar).append(h('span', { class: 'n' }, next ? String(guide.steps.indexOf(next) + 1) : '✓'), h('span', {}, next ? next.text : '全部置けました！'));
+    clear(bar).append(...(next ? [] : [h('span', { class: 'n' }, '✓')]), h('span', { class: 'sb-text' }, next ? next.text : '全部置けました！'));          // 手順の番号は、出さない（「1 1番に…」と、場所の番号と並んで、読みまちがえる。2026-12-29）
   }
 
   // チャレンジステージ: 条件・ノルマの、いまの様子を出す（案内の欄・上のバー・スマホの細い帯・「提出する」ボタン）
@@ -240,6 +250,18 @@ export class HUD {
       this.cards.set(id, card);
     }
     if (addButton) addCard();
+    this.syncTrayPan(); requestAnimationFrame(() => this.syncTrayPan());          // 駒を並べた時点では、遊ぶ画面がまだ出ていないことがある（幅 0）。出てから、もう一度
+  }
+
+  // 下の駒が、全部見えているか（なぞって動かす列がないか）。全部見えているときは、指でどの向きに引いても、駒が持ち上がる（css の #tray.fits。横になぞる動きを、ブラウザに渡さない）
+  //   2026-12-29: スマホで、駒を斜め（ほぼ横）に引くと、動かす列がないのに「横になぞった」と受け取られて、駒が持ち上がらなかった
+  //   少しだけはみ出すとき（6〜7個。1つを 48px より狭くしないで入るとき）は、幅を少し詰めて、全部見えるようにする（css の #tray.snug。スマホの縦持ちだけ）。以前は、右端の駒が、半分かくれていた
+  syncTrayPan() {
+    const t = this.el.tray, w = t.clientWidth, n = this.cards.size;
+    t.classList.remove('fits', 'snug');
+    if (!w) return;                                                               // 画面に出ていない: なぞって動かせるままにしておく
+    if (t.scrollWidth > w + 1 && n <= 8 && (w - 6 - 4 * (n - 1)) / n >= 48) t.classList.add('snug');
+    t.classList.toggle('fits', t.scrollWidth <= w + 1);
   }
 
   // 駒のカード1枚（トレイにも、ドラッグ中の影にも使う）
@@ -345,7 +367,7 @@ export class HUD {
     // ジャッジの講評: 名前のついた技にならなくても、耳に馴染む並びは加点・進行感のない並びは減点（理由は、行にマウスを置くか、「理由」の欄に出る）
     for (const c of critiques) {
       list.append(h('li', { class: `sense ${c.kind}${c.group ? ` ${c.group}` : ''}`, dataset: { key: c.id }, style: { '--c': c.color }, title: c.reason, onclick: () => { this.setWhy(c); this.revealWhy(); } },
-        h('div', { class: 'nm' }, c.name, h('small', { style: { color: 'var(--faint)' } }, c.chords.join(' → '))),
+        h('div', { class: 'nm' }, ...nameParts(c.name), h('small', { style: { color: 'var(--faint)' } }, c.chords.join(' → '))),
         h('div', { class: 'pt' }, c.points === 0 ? '—' : signed(c.points))));
     }
     // 足し算の、足りない行（2026-12-01 夜）: 種類ボーナス・高度なコード・ジャッジの上限。以前は、一覧の合計と、得点が合わなかった（例: 一覧 661・得点 742）
@@ -368,6 +390,7 @@ export class HUD {
     const box = clear(this.el.collection);
     for (const it of items) box.append(h('div', { class: `col-dot${it.found ? ' found' : ''}`, style: { '--c': it.color }, title: `${it.sub && it.kind !== 'oudou' ? it.sub : it.name}${it.found ? '' : '（まだ）'}` }, String(it.no)));
     this.el.collectionCount.textContent = `${items.filter((i) => i.found).length} / ${items.length}`;
+    $('#side').classList.toggle('no-found', !items.some((i) => i.found));                                // 図鑑は、1つ見つけてから出す（空の四角を27個並べない。2026-12-29）
   }
 
   // ---------- スタンプ・通知 ----------
@@ -419,7 +442,7 @@ export class HUD {
     const sub = trickSub(ins);
     e.why.style.setProperty('--c', ins.color);
     clear(e.whyName).append(trickTitle(ins), sub ? h('span', { class: 'nb' }, `（${sub}）`) : '');
-    richInto(e.whyText, ins.reason);                                              // 理由・メロディの聞こえ方の説明にも、用語の青い下線
+    richInto(e.whyText, whyShort(ins));                                              // 理由・メロディの聞こえ方の説明にも、用語の青い下線
     e.why.style.animation = 'none'; void e.why.offsetWidth; e.why.style.animation = '';     // 新しい技のたびに、すべり込ませる
   }
 
@@ -437,6 +460,8 @@ export class HUD {
     setTimeout(() => el.remove(), 3100);
     return el;                                                   // 用がすんだら、呼んだ側が、先に消せる
   }
+
+  clearToasts() { this.el.toasts.replaceChildren(); }                // 画面を切りかえるとき: 前の画面の知らせを残さない
 
   setBpm(bpm) { this.el.bpm.textContent = String(bpm); }
   setTimerVisible(on) { this.el.timer.classList.toggle('hidden', !on); }

@@ -4,7 +4,7 @@
 //   画面の部品だけ。開く・閉じるときの状態は、呼ぶ側（app.js）が決める（取り込みの画面と同じやり方）。
 import { h, clear } from './dom.js';
 import { buildArt, chip, pieceCard } from './slideart.js';
-import { richNodes } from './richtext.js';
+import { richNodes, seenSet } from './richtext.js';
 import { FIGURE_INFO } from '../core/figuremap.js';
 import { pieceEl } from './piece.js';
 
@@ -61,27 +61,25 @@ export const HOWTO_PAGES = [
       board({ 1: ['Ⅱm7', 'SD'], 2: ['Ⅴ7', 'D'], 3: ['ⅠM7', 'T'], 4: ['Ⅵm7', 'T'] }, { extra: [h('div', { class: 'ht-brace', style: { '--from': 1, '--span': 3 } }, tag('ツーファイブワン +460', 'trick')), h('div', { class: 'ht-brace', style: { '--from': 3, '--span': 2 } }, tag('偽終止 +173', 'trick'))] }),
       row(tag('得点 750', 'num'), tag('コンボ ×1.15', 'num'), tag('種類 2', 'num')),                      // 数字は、実際の判定の結果（Ⅱm7 Ⅴ7 ⅠM7 Ⅵm7）。2026-12-01 夜に、実際の判定とそろえた
       tray([['Ⅰ', 'T'], ['Ⅳ', 'SD'], ['Ⅴ7', 'D'], ['Ⅵm', 'T'], ['Ⅱm7', 'SD'], ['ⅠM7', 'T']])),
-    notes: ['並べた駒は1番から8番までくり返し演奏されます。', '技が決まるたびに得点とコンボが増えます。', '決まった技は右の「図鑑」に集まります。'],
+    notes: ['並べた駒は、1番から8番までくり返し演奏されます。', '決まった技は、右の「図鑑」に集まります。'],
   },
   {
     id: 'names', title: 'コードの名前の読み方',
-    lead: '駒の名前は2つあります。上のローマ数字は「度数」・下のアルファベットは「コードの名前」です。',
+    lead: '駒の名前は2つあります。上のローマ数字が「度数」、下のアルファベットが「コードの名前」です。',
     art: () => art(
       buildArt({ kind: 'scale', hi: [1, 4, 5, 6] }),
-      row(...[['Ⅰ', 'C', 'T'], ['Ⅳ', 'F', 'SD'], ['Ⅴ', 'G', 'D'], ['Ⅵm', 'Am', 'T']].map(([a, b, fn]) => pc2(a, b, fn))),
-      row(tag('上のローマ数字 = 度数'), tag('下のアルファベット = コードの名前（Key = C）'))),
-    notes: ['上のローマ数字（度数）: キーのスケールの何番目の音をコードの土台（ルート）にするか。キーが C なら Ⅰ = C・Ⅱ = D・Ⅲ = E・Ⅳ = F・Ⅴ = G・Ⅵ = A・Ⅶ = B。♭がつくと半音下です（♭Ⅵ = A♭）。',
-      '下のアルファベット（コードの名前）: 今のキー（C）での名前です。キーが変わると、アルファベットだけが変わってローマ数字は変わりません。曲の「形」はローマ数字で見ます。',
-      'コードの種類と性格: Ⅰ = 安定・すっきり（ⅠM7 も同じ仲間）・m = 暗い（マイナー）・7 = 緊張する（セブンス）・M7 = おしゃれで浮遊感のある（メジャーセブンス。Ⅰ の人型の「安定・すっきり」とは別の色づけ）・sus4 = 宙ぶらりん・dim = 不安定・aug = ふわふわ・♭5 = 5度の音が半音下。',
-      '青い下線の言葉をタップすると、用語の説明が出ます（どこかをタップすると消えます）。'],
+      row(...[['Ⅰ', 'C', 'T'], ['Ⅳ', 'F', 'SD'], ['Ⅴ', 'G', 'D'], ['Ⅵm', 'Am', 'T']].map(([a, b, fn]) => pc2(a, b, fn)))),
+    notes: ['度数は、スケールの何番目の音を土台（ルート）にしたコードかを表します。♭ がつくと半音下です（♭Ⅵ = A♭）。',
+      'キーが変わると、アルファベットだけが変わります。曲の「形」は、変わらないローマ数字で見ます。',
+      '後ろの記号で、性格が変わります。m（マイナー）= 暗い・7（セブンス）= 緊張する・M7（メジャーセブンス）= おしゃれで浮遊感がある・sus4 = 宙ぶらりん・dim = 不安定・aug = ふわふわ。',
+      '青い下線の言葉をタップすると、用語の説明が出ます。'],
   },
   {
     id: 'poses', title: '駒の人型（ポーズ）の意味',
     lead: '駒の上の白い人型は、そのコードの「性格」をポーズで表しています。色は「働き」です（黄 = 安定・青 = 広がり・赤 = 緊張・紫 = 色づけ）。',
     art: (ctx) => art(poseGrid(ctx)),
-    notes: ['ポーズの言葉は聴いたときの感じの目安です。同じコードでも、前後のつながりで聞こえ方は変わります。',
-      'Ⅵm 系は「考える人」。Ⅴ7 の後に置くと、Ⅰ に行くと思わせて外す『偽終止』になります。',
-      'ゲームの中の人型も同じポーズです。迷ったらこのページで確かめてください。'],
+    notes: ['ポーズの言葉は、聴いたときの感じの目安です。前後のつながりで、聞こえ方は変わります。',
+      'Ⅵm 系は「考える人」。Ⅴ7 の後に置くと、Ⅰ に行くと思わせて外す『偽終止』になります。'],
   },
   {
     id: 'place', title: '駒を置く',
@@ -91,9 +89,8 @@ export const HOWTO_PAGES = [
         board({ 1: ['Ⅰ', 'T'], 2: 'target' }),
         h('div', { class: 'ht-gap' }),
         tray([['Ⅰ', 'T'], ['Ⅳ', 'SD'], ['Ⅴ7', 'D'], ['Ⅵm', 'T'], ['Ⅱm7', 'SD']]),
-        h('div', { class: 'ht-fly' }, card('Ⅴ7', 'D'))),
-      row(tag('① ドラッグ'), tag('② 押す → 押す'), tag('③ ダブルクリック'))),
-    notes: ['① 駒をつかんで、置きたい場所までドラッグします。', '② 駒を押して、置きたい場所を押します（スマホはこちらが楽です）。', '③ 下の駒をダブルクリック（2回タップ）すると、盤の一番右の駒の次の場所に置かれます。', '置いた駒はドラッグで動かせます。盤の外に出すと外れます。'],
+        h('div', { class: 'ht-fly' }, card('Ⅴ7', 'D')))),
+    notes: ['ドラッグ: 駒をつかんで、置きたい場所まで動かします。', '押して選ぶ: 駒を押してから、置きたい場所を押します（スマホはこちらが楽です）。', 'ダブルクリック（2回タップ）: 盤の一番右の駒の、次の場所に置かれます。', '置いた駒は、ドラッグで動かせます。盤の外に出すと外れます。'],
   },
   {
     id: 'rest', title: '「→」と休み',
@@ -101,17 +98,17 @@ export const HOWTO_PAGES = [
     art: () => art(
       board({ 1: ['Ⅰ', 'T'], 2: ['→', 'R'], 3: 'rest', 4: ['Ⅳ', 'SD'] }, { cols: 4 }),
       h('div', { class: 'ht-wave' }, h('span', { class: 'long' }, 'Ⅰ を2回（2マス）'), h('span', { class: 'gap' }, '休み'), h('span', { class: 'one' }, 'Ⅳ'))),
-    notes: ['「→」の駒は、すぐ左と同じ和音を次のマスでもう一度鳴らします（同じ和音が続きます）。', '空きの場所は、和音が鳴らない休みです。ドラムはそのまま鳴ります。空きのすぐ後の「→」も休みです。', '同じ駒を2つ続けたときも「→」と同じ扱いで、点は変わりません。'],
+    notes: ['休みの間も、ドラムは鳴ります。空きのすぐ後の「→」も休みです。', '同じ駒を2つ続けたときも「→」と同じ扱いで、点は変わりません。'],
   },
   {
     id: 'play', title: '演奏とループ',
-    lead: 'スペースキーで演奏のオン・オフ。1番から8番まで進んで、また1番に戻ります。',
+    lead: '「演奏」ボタン（スペースキー）でオン・オフ。1番から8番まで進んで、また1番に戻ります。',
     art: () => art(
       board({ 1: ['Ⅰ', 'T'], 2: ['Ⅵm', 'T'], 3: ['Ⅳ', 'SD'], 4: ['Ⅴ7', 'D'], 5: ['Ⅰ', 'T'], 6: ['Ⅵm', 'T'], 7: ['Ⅳ', 'SD'], 8: ['Ⅴ7', 'D'] }, { run: true }),
       h('div', { class: 'ht-loop' }, h('span', {}, '8番の後は1番へ（ループ）')),
       row(tag('スペース = 演奏', 'num'), tag('BPM 120', 'num'), tag('1マス = 2拍', 'num')),
       seekArt()),
-    notes: ['上のバーの下の「シークバー」は、演奏と一緒に動きます。つかんで左へ動かすと巻き戻し・右へ動かすと早送りです。はなすとそこから続きます。演奏を止めているときも動かせます。演奏ボタンを押すと、その位置から始まります。', '上の「− ＋」で速さ（BPM）を変えられます。8番から1番へのつながり（ループのつなぎ目）も技になります。', 'チュートリアルは、駒が4つ以内なら4マスでループします。'],
+    notes: ['上のバーの下の「シークバー」をつかんで動かすと、演奏の位置を変えられます。止めているときも動かせます。', '上の「− ＋」で、速さ（BPM）を変えられます。', '8番から1番へのつながり（ループのつなぎ目）も、技になります。'],
   },
   {
     id: 'trick', title: '技と得点',
@@ -122,7 +119,7 @@ export const HOWTO_PAGES = [
         h('div', { class: 'ht-brace', style: { '--from': 3, '--span': 2 } }, tag('Ⅴ-Ⅰ終止 +115', 'trick')),
         h('div', { class: 'ht-brace', style: { '--from': 3, '--span': 2 } }, tag('強進行 +115', 'trick'))] }),            // 数字は、実際の判定の結果（Ⅵm Ⅳ Ⅴ7 Ⅰ。どれも ×1.15。Ⅴ-Ⅰ終止の中の強進行も、重ねて数える。2026-12-02）。2026-12-01 夜に直した（以前は、Ⅳ → Ⅴ7 を、ドミナントモーションとしていた = 誤り。Ⅳ → Ⅴ7 は、全音上がるので、強進行ではない）
       row(tag('技がつながる = コンボ ×1.15', 'num'), tag('種類が増える = ボーナス', 'num'))),
-    notes: ['盤の上の技の名前か右の「技」の一覧を押すと、くわしい説明とその進行が使われている曲が出ます。', '同じ技のくり返しは点が下がります。違う技をつなぐと、コンボと種類で点が増えます。', '名前のつかないつながりも、耳に馴染むものは加点・進行感のないものは減点になります（ジャッジ）。'],
+    notes: ['盤の上の技の名前か、右の「技」の一覧を押すと、くわしい説明と、使われている曲が出ます。', '同じ技をくり返すと点が下がります。違う技をつなぐと、コンボと種類で点が増えます。', '名前のつかないつながりにも、加点と減点があります（ジャッジ）。'],
   },
   {
     id: 'hint', title: 'ヒント',
@@ -133,7 +130,7 @@ export const HOWTO_PAGES = [
         h('div', { class: 'ht-ghosts' },
           h('div', { class: 'g2' }, h('span', { class: 'ht-ghost' }, 'Ⅱm7'), h('span', { class: 'ht-ghost' }, 'Ⅳm7'), h('em', {}, '発展')),
           h('div', { class: 'g1' }, h('span', { class: 'ht-ghost on' }, 'Ⅰ'), h('span', { class: 'ht-ghost on' }, 'Ⅴ7'), h('em', {}, 'おすすめ'))))),
-    notes: ['「ヒント」ボタン（H キー）でオン・オフ。', '濃い札は「おすすめ」（技が決まる・いつもの流れ）。薄い札は「発展」（変わった続き・新しい発見）。', '下の駒にも「おすすめ」「発展」の印が出ます。駒にマウスを乗せると理由が見られます。'],
+    notes: ['「ヒント」ボタン（H キー）でオン・オフ。', '濃い札は「おすすめ」、薄い札は「発展」（変わった続き）です。', '下の駒にも、同じ印が出ます（パソコンでは、マウスを乗せると理由が見られます）。'],
   },
   {
     id: 'split', title: '1つの場所を前半と後半に',
@@ -145,14 +142,14 @@ export const HOWTO_PAGES = [
           h('div', { class: 'z l' }, h('b', {}, '左側'), h('span', {}, '前半に')),
           h('div', { class: 'z m' }, h('b', {}, '真ん中'), h('span', {}, '置きかえ')),
           h('div', { class: 'z r' }, h('b', {}, '右側'), h('span', {}, '後半に'))))),
-    notes: ['外すときは、外したい側の駒を持ち上げて盤の外へ出します。', 'フリープレイ・タイムアタック・チャレンジステージで使えます（実機の盤では使えません）。', '分けたこと自体は採点されません。技の判定は、前半と後半をそれぞれ1つのコードとして見ます。'],
+    notes: ['外すときは、外したい側の駒を盤の外へ出します。', 'フリープレイ・タイムアタック・チャレンジステージで使えます。', '技の判定は、前半と後半をそれぞれ1つのコードとして見ます。'],
   },
   {
     id: 'tray', title: '下の駒と自作コード',
     lead: '駒は難しさ（Lv.）の順に並んでいます。自分のコードも作れます。',
     art: () => art(
       h('div', { class: 'ht-lv' },
-        ...[['Lv.1', [['Ⅰ', 'T'], ['Ⅳ', 'SD'], ['Ⅴ', 'D'], ['Ⅵm', 'T']]], ['Lv.2', [['ⅠM7', 'T'], ['Ⅱm', 'SD'], ['Ⅴ7', 'D']]], ['Lv.3', [['Ⅱm7', 'SD'], ['Ⅲ7', 'D']]], ['…', []]].map(([lv, ps]) => h('div', { class: 'col' }, h('b', {}, lv), ...ps.map(([n, fn]) => card(n, fn)))),
+        ...[['Lv.1', [['Ⅰ', 'T'], ['Ⅳ', 'SD'], ['Ⅴ', 'D']]], ['Lv.2', [['ⅠM7', 'T'], ['Ⅱm', 'SD'], ['Ⅴ7', 'D']]], ['Lv.3', [['Ⅱm7', 'SD'], ['Ⅲ7', 'D']]], ['…', []]].map(([lv, ps]) => h('div', { class: 'col' }, h('b', {}, lv), ...ps.map(([n, fn]) => card(n, fn)))),
         h('div', { class: 'col mine' }, h('b', {}, '自作'), h('span', { class: 'ht-plus' }, '＋'))),
       h('div', { class: 'ht-roll' }, ...[[4, 4, 1], [4, 3, 0], [4, 2, 0], [4, 1, 0], [37, 3, 1], [37, 2, 0], [37, 1, 0], [37, 0, 0]].map(([x, r, root]) => h('i', { class: root ? 'root' : '', style: { '--x': x, '--r': r } })), h('span', {}, '音を置いてコードを作る'))),
     notes: ['「＋」を押すか、駒を右クリック（スマホは長押し）すると、コードの編集画面が開きます（フリープレイ）。', '自作したコードも技・ジャッジ・ヒントの対象になります。', 'コードの難しさの加点は、技に使った駒にだけつきます。'],
@@ -164,7 +161,7 @@ export const HOWTO_PAGES = [
       h('div', { class: 'ht-bar' }, tag('ヒント ON', 'on'), tag('☆ プリセット'), tag('♪ メロディ'), tag('♪ ピアノ ▾', 'on'), tag('音 50%')),
       h('div', { class: 'ht-menu' },
         ...[['音色', 'ピアノ'], ['ビート', '8ビート'], ['バッキング', 'ロング'], ['和音のつなぎ方', 'スムーズ（中）']].map(([k, v]) => h('div', { class: 'r' }, h('em', {}, k), h('b', {}, '◀  ', v, '  ▶'))))),
-    notes: ['♪（音色）: 音色・ビート・バッキング・和音のつなぎ方を選びます。スムーズにすると、前の和音からの音の動きが小さくなるようにつなぎます。', '音: 全体・ドラム・バッキングの音量とミュート（M キー）。☆ プリセット: 気に入った進行の保存と呼び出し。', '♪ メロディ: メロディを自動でつけたり自分で書いたりできます（フリープレイ）。'],
+    notes: ['♪（音色）: 音色・ビート・バッキング・和音のつなぎ方を選びます。', '音: 全体・ドラム・バッキングの音量とミュート（M キー）。', '☆ プリセット: 気に入った進行の保存と呼び出し（フリープレイ）。', '♪ メロディ: メロディを自動でつけたり、自分で書いたりできます（フリープレイ）。'],
   },
   {
     id: 'modes', title: '遊び方',
@@ -172,9 +169,19 @@ export const HOWTO_PAGES = [
     art: () => art(
       h('div', { class: 'ht-modes' },
         ...[['知る', '音楽理論の基礎', '音の名前からコード進行まで'], ['学ぶ', 'チュートリアル', '技を1つずつ'], ['選ぶ', 'チュートリアルを選ぶ', '好きな技から練習'], ['合わせる', 'メロディーにコードをつける', 'メロディに和音を'], ['挑む', 'チャレンジステージ', '条件を守ってノルマへ'], ['遊ぶ', 'フリープレイ', '全部の駒で自由に'], ['競う', 'タイムアタック', '90秒で高得点']].map(([a, b, c]) => h('div', { class: 'm' }, h('b', {}, a), h('span', {}, b, h('em', {}, c)))))),
-    notes: ['初めてなら「知る」（音楽理論の基礎）で基礎を学んでから「学ぶ」（チュートリアル）へ。技の見つけ方を1つずつ覚えられます。', '実機（駒を読み取る盤）をつなぐと、本物の駒を置いて遊べます（パソコンでブリッジを動かしているとき）。', 'この説明は、タイトルの「使い方」か上のバーの「？」からいつでも見られます。'],
+    notes: ['初めてなら、「知る」で基礎を学んでから「学ぶ」へ。', 'この説明は、タイトルの「使い方」か、上のバーの「？」から、いつでも見られます。'],
   },
 ];
+
+// 「駒を置く」の図の、飛んでいく駒: 下の Ⅴ7 の札（3枚目）に重なる所から始めて、2番のマスの真ん中で終える。場所は画面の大きさで変わるので、測って、図の中の割合で入れる
+function aimFly(root) {
+  const fly = root.querySelector('.ht-fly'), stage = fly && fly.closest('.ht-stage'); if (!stage) return;
+  const s = stage.getBoundingClientRect(), from = stage.querySelector('.ht-tray').children[2].getBoundingClientRect(), to = stage.querySelectorAll('.ht-cell')[1].getBoundingClientRect();
+  if (!s.width || !s.height) return;
+  const set = (k, v) => fly.style.setProperty(k, `${(v * 100).toFixed(2)}%`);
+  set('--x0', (from.left - s.left) / s.width); set('--y0', (from.top - s.top) / s.height);
+  set('--x1', ((to.left + to.right) / 2 - fly.offsetWidth / 2 - s.left) / s.width); set('--y1', ((to.top + to.bottom) / 2 - fly.offsetHeight / 2 - s.top) / s.height);
+}
 
 export class HowTo {
   constructor({ root, onOpen = () => {}, onClose = () => {}, canOpen = () => true, pages = HOWTO_PAGES, getContext = () => ({}) }) {
@@ -182,6 +189,7 @@ export class HowTo {
     this.isOpen = false;
     this.index = 0;
     root.addEventListener('click', (e) => { if (e.target === root) this.close(); });          // 外側（暗いところ）をクリックしても、閉じる
+    window.addEventListener('resize', () => { if (this.isOpen) aimFly(this.root); });
     window.addEventListener('keydown', (e) => {
       if (!this.isOpen) return;
       if (e.key === 'Escape') { this.close(); e.preventDefault(); }
@@ -219,18 +227,20 @@ export class HowTo {
     const p = this.pages[this.index], last = this.index === this.pages.length - 1;
     const ctx = this.getContext() || {};
     TABLE = ctx.table || null; CTX = ctx;
+    const seen = seenSet();                                      // このページで、もう青くした用語（同じ用語は、最初の1回だけ青くする）
     const card = h('div', { class: 'card ht-card', role: 'dialog', 'aria-label': '使い方', dataset: { page: p.id } },
       h('div', { class: 'ht-head' }, h('b', {}, '使い方'), h('h3', {}, p.title), h('span', { class: 'ht-count' }, `${this.index + 1} / ${this.pages.length}`),
         h('button', { class: 'chip', id: 'ht-close', onclick: () => this.close() }, '閉じる')),
       h('div', { class: 'ht-body' },
-        h('p', { class: 'ht-lead' }, ...richNodes(p.lead)),                          // 用語は、青い下線（タップで説明）。全部の出現（richtext.js の LINK_ALL）
+        h('p', { class: 'ht-lead' }, ...richNodes(p.lead, seen)),                    // 用語は、青い下線（タップで説明）
         p.art(ctx),
-        h('ul', { class: 'ht-notes' }, ...p.notes.map((n) => h('li', {}, ...richNodes(n))))),
+        h('ul', { class: 'ht-notes' }, ...p.notes.map((n) => h('li', {}, ...richNodes(n, seen))))),
       h('div', { class: 'ht-foot' },
         h('button', { class: 'chip', id: 'ht-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1) }, '◀ 前へ'),
         h('div', { class: 'ht-dots' }, ...this.pages.map((q, k) => h('button', { class: `ht-dot${k === this.index ? ' on' : ''}`, 'aria-label': `${k + 1}ページ: ${q.title}`, onclick: () => this.go(k) }))),
         h('button', { class: 'chip primary', id: 'ht-next', onclick: () => (last ? this.close() : this.go(this.index + 1)) }, last ? '閉じる' : '次へ ▶')));
     clear(this.root).append(card);
     const body = card.querySelector('.ht-body'); if (body) body.scrollTop = 0;
+    aimFly(card);
   }
 }

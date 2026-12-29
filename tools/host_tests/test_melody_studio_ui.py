@@ -84,7 +84,7 @@ def main():
             check("メロディの画面: 上に、盤の和音（8つ）が並ぶ。「→」は前の和音", ch.eval("JSON.stringify([...document.querySelectorAll('#studio .ms-chord b')].map(e => e.textContent))"),
                   '["Ⅱm7","Ⅴ7","ⅠM7","Ⅵm7","Ⅱm7","Ⅴ7","ⅠM7","→ ⅠM7"]')
             check("メロディの画面: 鍵盤は 49 つ（C3〜C7）・色のついた行（和音の構成音）がある", ch.eval("JSON.stringify([document.querySelectorAll('#studio .ms-key').length, document.querySelectorAll('#studio .ms-band.chord').length > 40, document.querySelectorAll('#studio .ms-band.nine').length > 5])"), "[49,true,true]")
-            check("メロディの画面: はじめは音がない。説明が出る・自動ボタンは使える・「戻す」は使えない", ch.eval("JSON.stringify([document.querySelectorAll('#studio .ms-note').length, document.querySelector('#studio .ms-summary').textContent.includes('まだありません'), !document.querySelector('#ms-auto').disabled, document.querySelector('#ms-undo').disabled])"), "[0,true,true,true]")
+            check("メロディの画面: はじめは音がない。説明が出る・自動ボタンは使える・「戻す」は使えない", ch.eval("JSON.stringify([document.querySelectorAll('#studio .ms-note').length, document.querySelector('#studio .ms-summary').textContent.includes('まだ音がありません'), !document.querySelector('#ms-auto').disabled, document.querySelector('#ms-undo').disabled])"), "[0,true,true,true]")
             check("メロディの画面: 8分音符が選ばれている（音の長さ）", ch.eval("[...document.querySelectorAll('#studio .chip.seg.on')].map(b => b.textContent).join()"), "8分")
 
             # ============ 音を置く・動かす・伸ばす ============

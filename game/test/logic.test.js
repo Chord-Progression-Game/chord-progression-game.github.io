@@ -1222,7 +1222,7 @@ export async function run(t) {
     t.eq('詳細: 王道進行 = 固有進行・1番か5番から・基本 280（重ねた強進行 100 を、別の行で数える）・曲 8つ', [d.name, d.groupLabel, d.condition, d.points.base, d.points.total, d.songs.list.length], ['王道進行', '固有進行', '1番か5番から並べると決まります。', 280, 280, 8]);
     ins = inst('Ⅱm7 Ⅴ7 ⅠM7', 'dominant_motion', 'ツーファイブワン');
     d = trickDetail(ins);
-    t.eq('詳細: ツーファイブワン = つながり・どの位置でも・曲はなし・形の違いの一覧に3つ', [d.groupLabel, d.condition, d.songs, d.variants.length, d.variants.filter((v) => v.here).map((v) => v.name)], ['つながり', '盤の、どの位置でも決まります。', null, 3, ['ツーファイブワン']]);
+    t.eq('詳細: ツーファイブワン = つながり・どの位置でも・曲はなし・形の違いの一覧に3つ', [d.groupLabel, d.condition, d.songs, d.variants.length, d.variants.filter((v) => v.here).map((v) => v.name)], ['つながり', '盤のどの位置でも決まります。', null, 3, ['ツーファイブワン']]);
     d = trickDetail(inst('Ⅳ Ⅴ7 Ⅰ', 'authentic_cadence'));
     t.eq('詳細: Ⅴ-Ⅰ終止 = 終止・フレーズの終わり', [d.groupLabel, /フレーズの終わり/.test(d.condition)], ['終止', true]);
     d = trickDetail(inst('Ⅲ7 Ⅵ7 Ⅱ7 Ⅴ7 Ⅰ Ⅰ - -', 'ragtime'));

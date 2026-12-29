@@ -180,8 +180,8 @@ def scenario_study_phone():
             ok("② 「第1〜4章」が、2行に割れる幅がない（150〜340px）", not split, str(split[:5]))
             # ② の続き: 手順の一覧（.st-points li は display:flex）に、数の範囲の部品を直接入れると、文が 3つの flex 項目に割れて、すき間があく（2026-12-23 に、Notion 用の画像で見つけた）
             ch.eval("__app.study.devJump('pre_build')")
-            until(lambda: ch.eval("document.querySelectorAll('.st-points li').length") >= 3)
-            check("② 課題の案内の手順: どの項目も、中身は 1つのかたまり（すき間があかない）", jeval(ch, "[...document.querySelectorAll('.st-points li')].map((li) => li.childNodes.length)"), [1, 1, 1])
+            until(lambda: ch.eval("document.querySelectorAll('.st-points li').length") >= 2)
+            check("② 課題の案内の手順: どの項目も、中身は 1つのかたまり（すき間があかない）", jeval(ch, "[...document.querySelectorAll('.st-points li')].map((li) => li.childNodes.length)"), [1, 1])
             gap = jeval(ch, "(() => { const li = [...document.querySelectorAll('.st-points li')][0]; const sp = li.querySelector('span'); const r = document.createRange(); r.selectNodeContents(sp); const rc = [...r.getClientRects()]; return rc.length ? Math.round(rc[0].left - li.getBoundingClientRect().left) : -1; })()")
             ok("② 手順の 1つ目: 文は、数字の丸のすぐ右から始まる（左のすき間 %spx）" % gap, 0 < gap < 60, str(gap))
             ch.eval("__app.study.devJump('pre_prac')")

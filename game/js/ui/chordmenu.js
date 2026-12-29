@@ -2,6 +2,7 @@
 //   items: [{ label, onClick, danger?: true（2回押すと実行。まちがって消さないように）, hint? }]
 //   touch: true（長押しで開いたとき）: 指の上にメニューが出るので、指を離したときの「押したこと」を、0.5秒のあいだ、無視する。メニューは、指のすぐ上に出す
 import { h, clear } from './dom.js';
+import { settleText } from './phrases.js';
 
 export class ChordMenu {
   constructor({ root }) {
@@ -35,6 +36,7 @@ export class ChordMenu {
     }
     this.root.classList.remove('hidden');
     this.isOpen = true;
+    settleText();
     const w = this.root.offsetWidth, hh = this.root.offsetHeight;
     this.root.style.left = `${Math.max(6, Math.min(x, window.innerWidth - w - 6))}px`;
     const above = touch && y - hh - 24 >= 6;                                       // 指で開いたときは、指のすぐ上に（指でかくれないように）

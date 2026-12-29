@@ -44,7 +44,7 @@ window.__breaks = (sel) => { const seg = new Intl.Segmenter('ja', { granularity:
     if (![...el.childNodes].some((n) => (n.nodeType === 3 && n.data.trim()) || (n.nodeType === 1 && isInline(n) && n.textContent.trim()))) continue;
     if (cs.display.includes('flex') || cs.display.includes('grid')) continue;
     let s = ''; const pos = []; const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => { let p = n.parentElement; while (p && p !== el) { if (!isInline(p)) return NodeFilter.FILTER_REJECT; p = p.parentElement; } return NodeFilter.FILTER_ACCEPT; } });
-    const r = document.createRange(); let n; while ((n = tw.nextNode())) { for (let i = 0; i < n.data.length; i++) { r.setStart(n, i); r.setEnd(n, i + 1); const b = r.getClientRects(); const q = b[b.length - 1]; s += n.data[i]; pos.push(q && q.width > 0 ? q.bottom : null); } }
+    const r = document.createRange(); let n; while ((n = tw.nextNode())) { for (let i = 0; i < n.data.length; i++) { if (/[\u200b\u2060]/.test(n.data[i])) continue; r.setStart(n, i); r.setEnd(n, i + 1); const b = r.getClientRects(); const q = b[b.length - 1]; s += n.data[i]; pos.push(q && q.width > 0 ? q.bottom : null); } }
     if (!s.trim()) continue; const segs = [...seg.segment(s)]; let last = null, lastI = -1; const brk = [];
     for (let i = 0; i < pos.length; i++) { if (pos[i] === null) continue; if (last !== null && pos[i] - last > 6) brk.push(i); last = pos[i]; lastI = i; }
     for (const b of brk) { const g = segs.find((x) => x.index < b && x.index + x.segment.length > b); const tail = s.slice(b).trim();

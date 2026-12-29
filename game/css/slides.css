@@ -8,7 +8,7 @@
 .sl-head > b { font-size: 0.86rem; color: var(--dim); font-weight: 600; }
 .modal .sl-head h3 { margin: 0; padding: 0; border: 0; font-size: 1.2rem; line-height: 1.3; letter-spacing: 0.02em; flex: 1; }
 .sl-count { font-family: var(--num); font-variant-numeric: tabular-nums; color: var(--dim); font-size: 0.85rem; }
-.sl-body { flex: 1 1 auto; overflow: auto; padding: 0 1.4rem 1rem; display: flex; flex-direction: column; gap: 1.1rem; min-height: 0; }
+.sl-body { flex: 1 1 auto; overflow: hidden auto; padding: 0 1.4rem 1rem; display: flex; flex-direction: column; gap: 1.1rem; min-height: 0; }
 .sl-body > * { flex-shrink: 0; }
 .sl-text { margin: 0; font-size: 1.18rem; font-weight: 700; line-height: 1.75; letter-spacing: 0.01em; white-space: pre-line; }
 .sl-lastnote { margin: 0; font-size: 0.92rem; color: var(--dim); line-height: 1.7; }
@@ -180,6 +180,7 @@ body.has-slides .panel-head > b#guide-label::after { content: " ▶"; }
   .sl-art { margin: 0 -0.9rem; padding: 0.9rem 0.7rem; }
   .sl-board { gap: 0.2rem; }
   .sl-cell { min-height: 2.8rem; align-items: flex-end; padding-bottom: 0.15rem; }
+  .sl-cell > i { left: 0.18rem; top: 0.04rem; }
   .sl-cell .sl-chip.on-board { width: 94%; height: 62%; }
   .sl-cell .sl-chip.on-board > b { font-size: 0.66rem; }
   .sl-cell .sl-chip.on-board.long > b { font-size: 0.54rem; letter-spacing: -0.03em; }
@@ -228,6 +229,16 @@ body.has-slides .panel-head > b#guide-label::after { content: " ▶"; }
   .sl-keys { padding-top: 0.6rem; }          /* 鍵盤の上の番号が、絵の場所の外に出ない */
   .sl-actor { min-width: 3.2rem; }
   .sl-arrow { min-width: 2.6rem; }
+}
+
+@media (max-height: 340px) and (max-width: 1000px) and (orientation: landscape) {                  /* さらに低い横画面（Safari のバーが出ているとき など）: すきまを詰めて、1枚に収める（2026-12-29） */
+  .sl-head { padding-top: 0.25rem; padding-bottom: 0.2rem; }
+  .sl-foot { padding-top: 0.25rem; padding-bottom: 0.3rem; }
+  .sl-body { padding: 0.4rem 0.9rem 0.3rem; gap: 0.3rem 1.1rem; }
+  .sl-art { padding: 0.35rem 0.6rem; gap: 0.4rem; }
+  .sl-board { padding-top: 1.15rem; }
+  .sl-text { line-height: 1.5; }
+  .sl-text .l + .l, .sl-text .l ~ .l { margin-top: 0.15rem; }
 }
 
 /* ---- うしろの操作画面を、もっと暗く（2026-12-02 のご指定:「今のままだと情報量が多い」。ふつうのモーダルは 0.72 → スライドだけ 0.9）---- */

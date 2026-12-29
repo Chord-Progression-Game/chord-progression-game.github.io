@@ -118,6 +118,10 @@ echo "== 第39弾（2026-12-23 の 5回目）: 調査モードの「操作の練
 python3 tools/host_tests/test_round39_ui.py
 echo "== 第43弾（2026-12-28）: 1人目の前の総点検で直したこと（盤が隠れない・札が重ならない・「次へ」の位置・折り返し・終わりの画面・指の押し・英語や絵文字の見出しがない）=="
 python3 tools/host_tests/test_round43_ui.py
+echo "== 第44弾（2026-12-29）: 改行（iPhone の Safari と同じ文節の改行）・青い下線は最初の1回・駒の列をなぞる・技の札が候補の札に重ならない・調査の画面・記録用の印・QR コード =="
+python3 tools/host_tests/test_round44_ui.py
+echo "== Safari と同じエンジン（WebKit）で全画面を見る: 言葉の途中で折れない・横にずれない・文字が切れない（iPhone の縦 2通り・横・Mac。Chrome では見つからない崩れ）=="
+python3 tools/host_tests/test_safari_ui.py
 echo "== 公開ページ（https。ブリッジなし）: リズム・コード編集の内容の取り込み =="
 python3 tools/host_tests/test_pages_ui.py
 echo "== 全端末への共有（にせの Firebase）: ブリッジが書く側・ゲームが読む側 =="

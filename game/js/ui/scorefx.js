@@ -9,10 +9,10 @@
 //   ・クリックして理由を読むのは、右の「技」の欄の行（これまでどおり）。ここは、「いま、何で動いたか」を、その場で見せる
 import { h } from './dom.js';
 import { pickLines, changeText, shortTitle } from '../core/scorediff.js';
+import { settleText } from './phrases.js';
+import { nameParts } from './richtext.js';
 
 const signed = (n) => (n < 0 ? `−${-n}` : n > 0 ? `+${n}` : '±0');
-// 技の名前「ドミナントモーション（ツーファイブワン）」は、長いので、折り返すとき、かっこの途中で切らず、「（…）」を、ひとかたまりで、次の行へ送る（文字は、そのまま）
-const nameParts = (label) => { const m = /^(.*?)(（[^（）]+）)$/.exec(label || ''); return m && m[1] ? [m[1], h('span', { class: 'nm-var' }, m[2])] : [label || '']; };
 const ANCHOR_Y = 1.85;        // 札を置く高さ（駒の板からの高さ。人型の頭より上）
 const HEAD_Y = 1.55;          // 盤の絵の、いちばん上（人型の頭）の高さ
 const TOUCH = 2;               // 札どうしが、この px より近いとき（重なっている・ふれそう）は、重なっているとみなす（offsetWidth の丸めと、ふちの線のぶん）
@@ -136,6 +136,7 @@ export class ScoreFx {
   }
   _placeWide(card, slot) {
     const vw = window.innerWidth, vh = window.innerHeight;
+    settleText();
     card.dataset.tag = `${slot + 1}番`; card.classList.add('dock');
     const hDock = card.offsetHeight; card.classList.remove('dock');
     const w = card.offsetWidth, h0 = card.offsetHeight;
@@ -174,6 +175,7 @@ export class ScoreFx {
   //     盤から離れた場所に出たときは、札の左上に、どの駒の札か（「3番」）を、つける（class dock）
   _place(card, slot) {
     const vw = window.innerWidth, vh = window.innerHeight;
+    settleText();
     card.dataset.tag = `${slot + 1}番`; card.classList.add('dock'); const hDock = card.offsetHeight; card.classList.remove('dock');      // 「N番」の行が付いたときの高さ
     const w = card.offsetWidth, h0 = card.offsetHeight;
     const top0 = this.minTop(), bottom0 = Math.min(vh - 8, this.maxBottom() - 4);

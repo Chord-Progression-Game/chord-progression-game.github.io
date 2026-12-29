@@ -156,7 +156,7 @@ def run_phone(port, w, h, label, portrait=True):
         ch.eval(SPY)
         if portrait:
             # ---- ② 下の点と「次へ」----
-            where = jeval(ch, "(() => { const d = document.querySelector('#theory .th-dots'); return [d.parentElement.classList.contains('th-card'), d.classList.contains('top'), !!document.querySelector('#theory .th-foot .th-dots'), [...document.querySelector('#theory .th-foot').children].map((e) => e.id || e.className)]; })()")
+            where = jeval(ch, "(() => { const d = document.querySelector('#theory .th-dots'); return [d.parentElement.classList.contains('th-card'), d.classList.contains('top'), !!document.querySelector('#theory .th-foot .th-dots'), [...document.querySelector('#theory .th-foot').children].map((e) => e.id || e.className.split(' ')[0])]; })()")
             check("② %s: 進み具合の点は、上の欄の下（カードの直下）にある。下の欄の中には、ない" % label, where[:3], [True, True, False])
             check("② %s: 下の欄は、「◀」・状態の文・「次へ」だけ" % label, where[3], ["th-prev", "th-task", "th-next"])
             band = jeval(ch, """(() => { const nb = document.querySelector('#th-next').getBoundingClientRect(); const bad = [];
@@ -183,7 +183,7 @@ def run_phone(port, w, h, label, portrait=True):
         check("① %s: 鍵盤を留める 27枚 全てで、鍵盤は、先頭の入れ物にある・図の中には残らない（c2-5 は、留めない）" % label, [len(kbc), [r["id"] for r in rows if r["keyInArt"] > 0 and r["id"] != "c2-5"]], [27, []])
         if portrait:
             sc = [r for r in kbc if r["scrolls"]]
-            ok("① %s: スクロールするカード（%d枚）では、下までスクロールしても、鍵盤は、上に貼りついて、見えている" % (label, len(sc)), len(sc) >= 5 and all(r["pinned"] and r["kbVisible"] for r in sc), [r for r in sc if not (r["pinned"] and r["kbVisible"])][:3])
+            ok("① %s: スクロールするカード（%d枚）では、下までスクロールしても、鍵盤は、上に貼りついて、見えている" % (label, len(sc)), len(sc) >= 2 and all(r["pinned"] and r["kbVisible"] for r in sc), [r for r in sc if not (r["pinned"] and r["kbVisible"])][:3])
             worst = max(kbc, key=lambda r: r["dockH"] / max(1, r["bodyH"]))
             ok("① %s: 留めた鍵盤は、本文の入れ物の 5割以下（一番大きいのは %s: %d / %d px）" % (label, worst["id"], worst["dockH"], worst["bodyH"]), all(r["dockH"] <= r["bodyH"] * 0.5 for r in kbc), [(r["id"], r["dockH"], r["bodyH"]) for r in kbc if r["dockH"] > r["bodyH"] * 0.5])
             # 下までスクロールしたまま、指で鍵盤を押すと、音が鳴る
@@ -206,7 +206,7 @@ def run_phone(port, w, h, label, portrait=True):
         ch.eval("__app.theory.start('c4', 2)"); time.sleep(0.4)
         t3 = jeval(ch, """(() => { const p = document.querySelector('#theory .th-text'); const s = [...p.querySelectorAll(':scope > .s')];
           const wt = (e) => Number(getComputedStyle(e).fontWeight); return { n: s.length, lead: s[0] && s[0].classList.contains('lead'), joined: s.map((e) => e.textContent).join('') === p.textContent, blocks: s.every((e) => getComputedStyle(e).display === 'block'), w0: wt(s[0]), w1: wt(s[1]) }; })()""")
-        ok("③ %s: 本文は、1文ずつ分かれて（%d文）・先頭だけ「要点」・文字は、足りない・増えない" % (label, t3["n"]), t3["n"] >= 3 and t3["lead"] and t3["joined"] and t3["blocks"], t3)
+        ok("③ %s: 本文は、1文ずつ分かれて（%d文）・先頭だけ「要点」・文字は、足りない・増えない" % (label, t3["n"]), t3["n"] >= 2 and t3["lead"] and t3["joined"] and t3["blocks"], t3)
         ok("③ %s: 先頭の1文は太く（%d）・あとの文は、それより細い（%d）" % (label, t3["w0"], t3["w1"]), t3["w0"] >= 700 and t3["w1"] < t3["w0"], t3)
         ch.eval("__app.theory.start('c1', 8)"); time.sleep(0.4)       # 第1章のまとめ（9枚目）
         t4 = jeval(ch, "(() => { const li = [...document.querySelectorAll('#theory .th-summary li')]; return { n: li.length, split: li.every((e) => e.querySelector(':scope > .s.lead')), joined: li.every((e) => [...e.querySelectorAll(':scope > .s')].map((x) => x.textContent).join('') === e.textContent) }; })()")

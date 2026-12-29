@@ -12,7 +12,7 @@ import { practicalSummary } from './scoring.js';
 export const PRACTICAL_PIECES = ['Ⅰ', 'Ⅱm', 'Ⅲm', 'Ⅳ', 'Ⅴ', 'Ⅵm', 'Ⅴ7', '→'];
 export const PRACTICAL_BPM = 92;
 export const PRACTICAL_TITLE = '課題のメロディ';
-export const PRACTICAL_GOAL = '音の名前を見て、メロディに合う駒を1〜8番に置こう（分からなければ勘で大丈夫）';
+export const PRACTICAL_GOAL = 'メロディに合う駒を1〜8番に置こう（分からなければ勘で大丈夫）';
 export const METRIC_VERSION = 'judge-v1';          // 数えかたの版（記録に残す）。ゲームの採点（core/melody.js の judgeMelody）で、◎・○・△・× を数える
 
 // 既存のメロディのステージ（id か、ステージそのもの）→ 調査用のステージ

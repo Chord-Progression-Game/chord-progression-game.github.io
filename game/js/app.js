@@ -52,6 +52,7 @@ import { TheoryCourse } from './ui/theorycourse.js';
 import { CoachMarks } from './ui/coachmarks.js';
 import { StudyController } from './game/study/controller.js';          // 調査モード（?study=pilot / main）。ふだんの遊びには、何も影響しない
 import { modeOf as studyModeOf } from './game/study/flow.js';
+import { startPhrases, plainText } from './ui/phrases.js';          // 日本語の文を、言葉の途中で折らない（Safari 用。Chrome は css だけでできる）
 import { StudyScreens } from './ui/studyscreens.js';
 
 // 固有進行は 1番から始める。Ⅴ・Ⅲ7・Ⅰ7 などを 1番（冒頭）に置くと「？」になるので、デモでは避ける
@@ -64,7 +65,7 @@ const DEMO_SEQUENCES = [
 ];
 
 async function main() {
-  const [chordsJson, presets] = await Promise.all([fetch('./data/chords.json').then((r) => r.json()), fetch('./data/presets.json').then((r) => r.json())]);
+  const [chordsJson, presets] = await Promise.all([fetch('./data/chords.json').then((r) => r.json()), fetch('./data/presets.json').then((r) => r.json()), startPhrases().catch(() => false)]);
   const table = new ChordTable(chordsJson);
   const save = loadSave();
   const melodyDoc = new MelodyDoc((save.userMelody || {}).notes || []);                  // フリープレイの、自分でつくった（自動でつけた）メロディ
@@ -372,7 +373,8 @@ async function main() {
   game.on('hints', (s) => {
     if (!s) { scene.setGhosts(null, []); app.marks.primary = []; app.marks.advanced = []; applyMarks(); return; }
     const items = [...s.primary, ...s.advanced];
-    scene.setGhosts(s.cursor, items.map((c) => ({ ...c, chord: app.table.byId(c.id) })));            // 札の人型の姿勢は、その和音（種類・ルート・働き）から決める。ヒントの項目そのものには、種類もルートもないので、駒の表から引いて渡す（以前は、すべて「カッコつける」になっていた。2026-12-01 夜）
+    const onBoard = isPhone() && s.primary.length ? s.primary : items;          // スマホの盤は小さいので、「おすすめ」があるときは「発展」の札を盤に出さない（下の駒の列には、これまでどおり両方の印が出る。2026-12-29）
+    scene.setGhosts(s.cursor, onBoard.map((c) => ({ ...c, chord: app.table.byId(c.id) })));            // 札の人型の姿勢は、その和音（種類・ルート・働き）から決める。ヒントの項目そのものには、種類もルートもないので、駒の表から引いて渡す（以前は、すべて「カッコつける」になっていた。2026-12-01 夜）
     app.marks.primary = s.primary.map((c) => c.id); app.marks.advanced = s.advanced.map((c) => c.id);
     app.marks.reasons = new Map(items.map((c) => [c.id, c.reason]));
     applyMarks();
@@ -448,7 +450,7 @@ async function main() {
     clearTimeout(app.tourTimer);
     if (app.glossary) app.glossary.hide();
     if (app.seekbar) app.seekbar.cancel();                      // シークバーをつかんでいたら、そこではなす（演奏が、止まったままにならないように）
-    scorefx.clear();
+    scorefx.clear(); hud.clearToasts();
     if (app.example) stopExample(false);
     closeSheets();
   }
@@ -559,6 +561,7 @@ async function main() {
     const items = game.collection();
     for (const it of items) col.append(h('div', { class: `col-dot${it.found ? ' found' : ''}`, style: { '--c': it.color }, title: it.name }, String(it.no)));
     $('#coll-title-count').textContent = `${items.filter((i) => i.found).length} / ${items.length}`;
+    $('#collection-title-wrap').classList.toggle('no-found', !items.some((i) => i.found));                 // 1つ見つけてから出す
   }
 
   function showTitle() {
@@ -655,9 +658,11 @@ async function main() {
     const study = app.study && app.study.active && app.study.phase === 'learn_tutorial';           // 調査の学習中: 「次へ」は、調査の流れ（4ステージのあと、事後の課題へ）
     const next = nextStageAfter(stage);
     const studyNext = study ? app.study.stageNextLabel(stage) : '';
+    const upTo = STAGES.slice(0, STAGES.indexOf(stage) + 1).map((s) => s.goal || {});
+    const taught = new Set(upTo.flatMap((g) => [g.kind, ...(g.kinds || [])]).filter(Boolean));          // このステージまでに学んだ技: 一覧では、名前と点だけにする（このステージの技の説明は、上の文と同じ。前のステージの技は、もう読んでいる。2026-12-29）
     screens.showResult({
-      kicker: 'ステージクリア', title: `${stage.title}`, score: game.analysis.score.total, scoreNote: '盤の得点',
-      paragraphs: stage.outro, tricks: game.analysis.instances,
+      kicker: 'ステージクリア', title: `${stage.title}`, score: stage.noTricks ? null : game.analysis.score.total, scoreNote: '盤の得点',          // 判定のない最初のステージは、「0 盤の得点」と出ていたので、得点を出さない（2026-12-29）
+      paragraphs: stage.outro, tricks: game.analysis.instances, taught,
       buttons: study ? [
         { label: studyNext, primary: true, onClick: () => app.study.stageNext(stage) },
         { label: '盤面を見る・編集する', accent: true, onClick: () => { screens.hide('result'); app.state = 'play'; showClearBar(stage, null, { nextLabel: studyNext }); } },
@@ -813,7 +818,7 @@ async function main() {
     $('#btn-unlock').addEventListener('click', () => { save.unlockAll = !save.unlockAll; writeSave(save); hud.toast(save.unlockAll ? '全ステージを開きました（デモ用）' : '元に戻しました'); });
     // 進み具合のリセット: クリア・図鑑・ベスト・メロディの記録・音楽理論の基礎の進み具合・機能の案内（はじめての人への吹き出し）を、はじめにもどす（展示で、次の人に、はじめからの案内が出る。2026-12-04 のご指定）
     //   保存の中の、残すもの（keep）以外は、全部消す（以前は Object.assign で上書きしただけで、はじめの形にないキー〈tours・theory〉が残っていた）
-    $('#btn-reset').addEventListener('click', () => { if (confirm('進み具合（クリア・図鑑・ベスト・メロディの記録・音楽理論の基礎・機能の案内の表示）を全てリセットしますか？\n（保存したプリセットと、作ったメロディ・自作コード・取り込んだリズムは残ります）')) { const keep = { presets: save.presets, library: save.library, chordbook: save.chordbook, userMelody: save.userMelody, userMelodyOn: save.userMelodyOn, volume: save.volume, volumeSet: save.volumeSet, mix: save.mix, help: save.help, haptics: save.haptics, hints: save.hints }; for (const k of Object.keys(save)) delete save[k]; Object.assign(save, resetSave(), keep); writeSave(save); hud.toast('リセットしました（機能の案内も、もう一度出ます。プリセット・メロディ・自作コード・取り込んだリズムは残してあります）'); showTitle(); } });
+    $('#btn-reset').addEventListener('click', () => { if (confirm('進み具合（クリア・図鑑・ベスト・メロディの記録・音楽理論の基礎・機能の案内の表示）を全てリセットしますか？\n（保存したプリセットと、作ったメロディ・自作コード・取り込んだリズムは残ります）')) { const keep = { presets: save.presets, library: save.library, chordbook: save.chordbook, userMelody: save.userMelody, userMelodyOn: save.userMelodyOn, volume: save.volume, volumeSet: save.volumeSet, mix: save.mix, help: save.help, haptics: save.haptics, hints: save.hints }; for (const k of Object.keys(save)) delete save[k]; Object.assign(save, resetSave(), keep); writeSave(save); showTitle(); hud.toast('リセットしました（機能の案内も、もう一度出ます。プリセット・メロディ・自作コード・取り込んだリズムは残してあります）'); } });
     $('#btn-menu').addEventListener('click', openPause);
     $$('#pause [data-act]').forEach((b) => b.addEventListener('click', () => {
       if (app.state !== 'pause') return;                         // メニューが開いているときだけ（見えていないボタンが、押されても、何も起きない）
@@ -1233,12 +1238,18 @@ async function main() {
     ],
     // 遊ぶ画面の案内は、使う順の6つ（置く → 聴く → 点 → ヒント → MENU）。シークバー・音色・音量は、「便利な機能」（tips）へ分けた（2026-12-12。ご承認: 後で決めること 2。初回に覚えることを減らす）
     play: [
-      { target: boardRect, title: '盤', text: 'ここに、下の駒（コード）を並べます。1番から8番まで、くり返し演奏されます。', pad: 4 },
+      { target: boardRect, title: '盤', text: 'ここに、下の駒（コード）を並べます。1番から順に、くり返し演奏されます。', pad: 4 },
       { target: '#tray', title: '駒', text: '駒を押してから、盤の場所を押すと置けます（ドラッグでも置けます）。駒をすばやく2回押すと、次の場所に置かれます。' },
       { target: '#btn-play', title: '演奏', text: '演奏を止める・始める（スペースキーでも）。' },
-      { target: '#side .score-card', title: '得点', text: '技が決まると、点が入ります。点が動いた理由は、駒の上の札と「技」の一覧に出ます。' },
+      { target: '#side .score-card', title: '得点', text: '技が決まると、点が入ります。点が動いた理由は、駒の近くの札と「技」の一覧に出ます。' },
       { target: '#btn-hint', title: 'ヒント', text: '次に置くとよい駒が、盤の上にうっすら出ます。' },
       { target: '#btn-menu', title: 'MENU', text: '使い方を見る・やり直す・タイトルへ戻る・この案内をもう一度見る、はここから。' },
+    ],
+    // 調査の学習の中: 操作の練習のあとなので、初めて出てくるものだけ
+    study: [
+      { target: '#side .score-card', title: '得点', text: '技が決まると、点が入ります。点が動いた理由は、駒の近くの札と「技」の一覧に出ます。' },
+      { target: '#btn-hint', title: 'ヒント', text: '押して ON にすると、次に置くとよい駒が、盤の上にうっすら出ます。' },
+      { target: '#btn-menu', title: 'MENU', text: '使い方を見る・やり直す・途中でやめる、はここから。' },
     ],
     // 便利な機能: 最初のクリアのあと（次のステージの始まり）と、フリープレイの、2回目以降の始まりに、はじめてだけ出す
     tips: [
@@ -1258,7 +1269,7 @@ async function main() {
   // ステージの始まりに出す案内の一覧。基本の案内（遊ぶ画面・フリープレイ）を見たあと、「便利な機能」を足す: チュートリアルは、1つ以上クリアしたあと / フリープレイは、2回目から
   function tourIdsFor(mode) {
     const base = mode === 'free' ? ['play', 'free'] : ['play'];
-    if (app.study) return base;                                              // 調査中は、「便利な機能」（シークバー・音色・音量）は、出さない（学習と関係のない案内を、増やさない）
+    if (app.study) return mode === 'free' ? ['study', 'free'] : ['study'];                                         // 調査中は、初めて出てくるもの（得点・ヒント・MENU）だけ。盤と駒は、操作の練習と課題で、もう使っている。「便利な機能」（シークバー・音色・音量）も、出さない（学習と関係のない案内を、増やさない。2026-12-29）
     const cleared = Object.keys(save.cleared || {}).length > 0;
     return base.every(tourSeen) && (mode === 'free' || cleared) ? base.concat('tips') : base;
   }
@@ -1373,7 +1384,7 @@ async function main() {
         // 自由につくる時間の、下のバー（ステージクリアのあとのバーを使う）。のこり時間の文・「つぎへ」が押せるか
         composeBar: {
           show: (o) => showClearBar(game.stage, null, { kind: o.kind || 'compose', title: o.title, note: o.note, nextLabel: o.nextLabel }),          // kind: compose = 自由に作る（学習の3つ目）/ study-free = 調査の後の自由な時間
-          note: (t) => { const el = $('#clear-bar-note'); if (el && el.textContent !== t) el.textContent = t; },
+          note: (t) => { const el = $('#clear-bar-note'); if (el && plainText(el) !== t) el.textContent = t; },
           next: (on) => { const b = $('#btn-clear-next'); if (b) b.disabled = !on; },
           hide: () => { if (app.clearBarKind === 'compose' || app.clearBarKind === 'study-free') hideClearBar(); },
         },

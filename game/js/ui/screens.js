@@ -1,7 +1,7 @@
 // 画面の切り替え（起動・タイトル・ステージ選択・メニュー・結果）。
 import { $, $$, h, clear } from './dom.js';
-import { trickTitle, trickSub } from './hud.js';
-import { richNodes } from './richtext.js';
+import { trickTitle, trickSub, whyShort } from './hud.js';
+import { richNodes, seenSet } from './richtext.js';
 
 const NAMES = ['splash', 'title', 'stages', 'hud', 'pause', 'presets', 'studio', 'chordlab', 'trickdetail', 'libimport', 'howto', 'slides', 'theory', 'result', 'study'];
 
@@ -101,7 +101,8 @@ export class Screens {
   }
 
   // 結果
-  showResult({ kicker, title, stars = null, score = null, scoreNote = '', paragraphs = [], extras = [], tricks = [], buttons = [] }) {
+  // taught: そのステージで学んだ技（種類の集まり）。一覧では、名前と点だけ（説明は、上の文にある）
+  showResult({ kicker, title, stars = null, score = null, scoreNote = '', paragraphs = [], extras = [], tricks = [], taught = null, buttons = [] }) {
     $('#result-kicker').textContent = kicker;
     $('#result-title').textContent = title;
     const st = $('#result-stars');
@@ -110,12 +111,13 @@ export class Screens {
     const sc = $('#result-score');
     if (score === null) sc.classList.add('hidden'); else { sc.classList.remove('hidden'); sc.innerHTML = `${score}<small>${scoreNote}</small>`; }
     const body = clear($('#result-body'));
-    for (const p of paragraphs) body.append(h('p', {}, ...richNodes(p)));         // 用語は、青い下線（タップで説明。全部の出現。richtext.js の LINK_ALL）
+    const seen = seenSet();
+    for (const p of paragraphs) body.append(h('p', {}, ...richNodes(p, seen)));         // 用語は、青い下線（タップで説明。この画面で、最初の1回だけ）
     for (const x of extras) body.append(x);                     // 追加の部品（メロディの、ステップごとの結果の表など）
     const box = clear($('#result-tricks'));
     for (const ins of tricks) {
       const sub = trickSub(ins);
-      box.append(h('div', { class: 'rt', style: { '--c': ins.color } }, h('b', {}, `${trickTitle(ins)}`, sub ? h('small', {}, sub) : null, h('small', { class: 'pt' }, `+${ins.total}`)), h('span', { class: 'ch' }, ins.chords.join(' → ')), h('span', {}, ...richNodes(ins.reason))));
+      box.append(h('div', { class: 'rt', style: { '--c': ins.color } }, h('b', {}, `${trickTitle(ins)}`, sub ? h('small', {}, sub) : null, h('small', { class: 'pt' }, `+${ins.total}`)), h('span', { class: 'ch' }, ins.chords.join(' → ')), taught && taught.has(ins.kind) ? null : h('span', {}, ...richNodes(whyShort(ins), seen))));
     }
     const btns = clear($('#result-btns'));
     for (const b of buttons) btns.append(h('button', { class: b.primary ? 'primary' : b.accent ? 'accent' : '', onclick: () => { if (this.overlay === 'result') b.onClick(); } }, b.label));         // 結果の画面が見えているときだけ、効く（閉じたあとの、古いボタンで、状態がこわれないように）

@@ -262,7 +262,7 @@ def run_one(label, w, h, mobile, n_actions, seed, port, audio=False, slides=Fals
     if mobile:
         kw.update(mobile=True, dpr=2, touch=True, ua=UA)
     with ChromeSession(**kw) as ch:
-        open_game(ch, port, audio=audio, query="?slides=1" if slides else "")             # slides: チュートリアルの説明を、ステージの始まりに、自動で開く（ふつうの遊びと同じ）。ほかの操作と、入り混じらせる
+        open_game(ch, port, audio=audio, query="?slides=1&phrases=1" if slides else "")   # slides: チュートリアルの説明を、ステージの始まりに、自動で開く（ふつうの遊びと同じ）。ほかの操作と、入り混じらせる。phrases: iPhone の Safari と同じ、文節の改行（ui/phrases.js）も動かす
         ch.eval("__app.clearDelayOverride = 600; true")
         if audio:
             time.sleep(1.5)                                   # タイトルのデモが動いて、技のスタンプが出るまで

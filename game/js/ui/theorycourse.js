@@ -7,10 +7,10 @@
 //   ・音は audio（app.js が渡す）: { ok(), muted(), now(), play(MIDI の列, opts) → 鳴らせたか, at(MIDI の列, 時刻, 長さ), stop(), toggleMute() → ミュートか }
 import { installTouchTaps } from './touchtap.js';
 import { h, clear } from './dom.js';
-import { richNodes } from './richtext.js';
+import { richNodes, seenSet } from './richtext.js';
 import { buildWidgets } from './theorywidgets.js';
 import { CHAPTERS, COURSE_TITLE, chapterById, taskCount, hasDoTask } from '../game/theory_course.js';
-import { GLOSSARY, noteOf } from '../game/glossary.js';
+import { GLOSSARY, noteOf, glossaryIds, splitRich } from '../game/glossary.js';
 import { isPortraitPhone } from './layout.js';
 import { splitSentences } from './sentences.js';
 
@@ -18,6 +18,16 @@ const noteText = (n) => `※ ${GLOSSARY[n] ? noteOf(n) : n}`;
 // 鍵盤の上のかっこ（kb.brace）・下の札（kb.tags / showScale）を使う図（ui/theorywidgets.js）。新しい図で使うようになったら、ここにも足す（test_round33_ui.py が、使っているのに、ここにない図を見つける）
 const DOCK_USES_BRACE = ['tw-interval', 'tw-ivtable', 'tw-resolve'];
 const DOCK_USES_TAGS = ['tw-lower', 'tw-movable', 'tw-relative', 'tw-resolve', 'tw-scale', 'tw-startnote'];
+// その章で、はじめて出てくる用語（『…』で言葉の意味を決めているものと、前の章の文には出ていないもの）
+const introMemo = new Map();
+function introduced(c) {
+  if (!introMemo.has(c.id)) {
+    const terms = (x) => x.cards.flatMap((k) => [k.text || '', ...(k.summary || [])]).flatMap((s) => splitRich(s)).filter((t) => t.type === 'term');
+    const before = new Set(CHAPTERS.slice(0, CHAPTERS.indexOf(c)).flatMap((x) => terms(x).map((t) => t.id)));
+    introMemo.set(c.id, new Set(terms(c).filter((t) => t.bracket || !before.has(t.id)).map((t) => t.id)));
+  }
+  return introMemo.get(c.id);
+}
 const NOOP = Object.assign(() => {}, { counted: false });          // 数えない課題（クイズのある1枚の「聴く」）。図は、「聴いた: 1 / 3」の数を出さない
 // 課題の残っている図（光らせる目印）: やってみる課題の図を先に。なければ、終わっていない図の先頭
 const DO_WIDGETS = '.th-art > .tq:not(.is-done), .th-art > .tw-build:not(.is-done), .th-art > .tw-startnote:not(.is-done), .th-art > .tw-lower:not(.is-done), .th-art > .tw-compose:not(.is-done), .th-art > .tw-keys:not(.is-done)';
@@ -127,7 +137,7 @@ export class TheoryCourse {
     const card = h('div', { class: 'card th-card th-home', role: 'dialog', 'aria-modal': 'true', 'aria-label': COURSE_TITLE },
       h('div', { class: 'th-head' }, h('h3', {}, COURSE_TITLE), this._soundBtn(), h('button', { class: 'chip', id: 'th-close', onclick: () => this.close() }, '✕ 閉じる')),
       h('div', { class: 'th-body' },
-        h('p', { class: 'th-lead' }, ...richNodes(`音の名前から、コード進行のしくみまでを、${CHAPTERS.length}つの章で学びます。鍵盤をさわって音を聴きながら、1枚ずつ進みましょう。課題を終えると、次へ進めます。終わったら、チュートリアルで駒を並べてみましょう。`)),
+        h('p', { class: 'th-lead' }, ...richNodes(`音の名前からコード進行のしくみまでを、${CHAPTERS.length}つの章で学びます。鍵盤をさわって音を聴きながら、1枚ずつ進みましょう。`)),
         h('p', { class: 'th-soundhint' }, '音が出ないときは、端末の音量と消音（マナー）モードを確かめてください。'),          // 音を聴いて学ぶので、いちばん最初に（2026-12-08 の点検: 消音スイッチ・音量で音が出ないとき、気づけない）
         chapters),
       h('div', { class: 'th-foot' },
@@ -226,9 +236,11 @@ export class TheoryCourse {
     const hasDo = hasDoTask(card);                         // やってみる課題（クイズ・組み立てなど）がある1枚では、「聴いてみる」は課題に数えない（theory_course.js の taskCount と同じ決まり）
     this.pending = 0;
     const token = ++this.cardToken;
+    const seen = seenSet();                                // この1枚で、もう青くした用語（同じ用語は、最初の1回だけ青くする）
+    if (seen && card.summary) for (const id of glossaryIds()) if (!introduced(c).has(id)) seen.add(id);          // まとめで青くするのは、この章で習った用語だけ（前の章の「半音」「ルート」などまで青いと、要点より目立つ）
     const ctx = {
       table: this.getTable(),
-      rich: (text) => richNodes(text),
+      rich: (text) => richNodes(text, seen ? new Set(seen) : null),          // 図・問題の中: 本文で青くした用語は、青くしない（押すたびに書きかわる文なので、集合は写して使う）
       log: (type, data) => this.onEvent(`th_${type}`, { card: card.id, ...data }),
       play: (notes, opts) => this.play(notes, opts),
       seq: (steps, opts) => this.seq(steps, opts),
@@ -250,11 +262,11 @@ export class TheoryCourse {
     const nextLabel = last ? (k + 1 < this.chapters.length ? `第${this.chapters[k + 1].no}章へ ▶` : this.guided ? '短いテストへ ▶' : 'チュートリアルへ ▶') : '次へ ▶';
     const body = h('div', { class: 'th-body' });
     const left = h('div', { class: 'th-left' });                // 文・ことわり・※をまとめる入れ物。ふだんは、ないのと同じ（display: contents）。横持ちのスマホでは、左の段になる（右の段 = 図）
-    if (card.summary) left.append(h('div', { class: 'th-summary' }, h('b', { class: 'th-sumhead' }, `第${c.no}章のまとめ`), h('ul', {}, ...card.summary.map((s) => h('li', {}, ...splitSentences(s).map((sn, n) => h('span', { class: n === 0 ? 's lead' : 's' }, ...richNodes(sn))))))));
+    if (card.summary) left.append(h('div', { class: 'th-summary' }, h('b', { class: 'th-sumhead' }, `第${c.no}章のまとめ`), h('ul', {}, ...card.summary.map((s) => h('li', {}, ...splitSentences(s).map((sn, n) => h('span', { class: n === 0 ? 's lead' : 's' }, ...richNodes(sn, seen))))))));
     // 本文は、1文ずつ行を分ける。先頭の1文は太く（要点）・あとは、ふつうの太さ（2026-12-17 のゼミのご指摘: 字の塊は、重く見える）。つなげると、もとの文と同じ
-    if (card.text) left.append(h('p', { class: card.summary ? 'th-text after' : 'th-text' }, ...splitSentences(card.text).map((sn, n) => h('span', { class: n === 0 ? 's lead' : 's' }, ...richNodes(sn)))));
-    if (card.notice) left.append(h('div', { class: 'th-notice', role: 'note' }, ...richNodes(card.notice)));          // ことわり書き（「ここから先は、英語の音名で書きます」など）
-    if (card.notes && card.notes.length) left.append(h('ul', { class: 'th-notes' }, ...card.notes.map((n) => h('li', {}, ...richNodes(noteText(n))))));
+    if (card.text) left.append(h('p', { class: card.summary ? 'th-text after' : 'th-text' }, ...splitSentences(card.text).map((sn, n) => h('span', { class: n === 0 ? 's lead' : 's' }, ...richNodes(sn, seen)))));
+    if (card.notice) left.append(h('div', { class: 'th-notice', role: 'note' }, ...richNodes(card.notice, seen)));          // ことわり書き（「ここから先は、英語の音名で書きます」など）
+    if (card.notes && card.notes.length) left.append(h('ul', { class: 'th-notes' }, ...card.notes.map((n) => h('li', {}, ...richNodes(noteText(n), seen)))));
     if (left.childNodes.length) body.append(left);
     if (card.art) {
       const art = buildWidgets(card.art, ctx);
@@ -273,7 +285,7 @@ export class TheoryCourse {
     if (card.finale) body.append(h('div', { class: 'th-finale' }, h('button', { class: 'chip', id: 'th-back-home', onclick: () => this.home() }, '☰ 目次に戻る')));          // 「チュートリアルへ ▶」は、下の欄の右（同じボタンを2つ出さない）
     const el = h('div', { class: 'card th-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${COURSE_TITLE} 第${c.no}章`, dataset: { chapter: c.id, card: card.id, i: String(this.index + 1) }, style: { '--c': c.color } },
       h('div', { class: 'th-head' },
-        h('b', {}, `第${c.no}章 ${c.title}`), h('h3', {}, card.advanced ? h('span', { class: 'th-adv', title: '読まなくても、先へ進めます' }, '発展') : null, card.title), h('span', { class: 'th-count' }, `${this.index + 1} / ${c.cards.length}`),
+        h('b', { 'data-short': `第${c.no}章 ${c.short || c.title}` }, `第${c.no}章 ${c.title}`), h('h3', {}, card.advanced ? h('span', { class: 'th-adv', title: '読まなくても、先へ進めます' }, '発展') : null, card.title), h('span', { class: 'th-count' }, `${this.index + 1} / ${c.cards.length}`),
         this._soundBtn(), this.guided ? null : h('button', { class: 'chip', id: 'th-home', onclick: () => this.home(), title: '章の一覧' }, '☰ 目次'), this.guided ? null : h('button', { class: 'chip', id: 'th-close', onclick: () => this.close(), 'aria-label': '閉じる' }, '✕'),
         this.guided && this.guided.onPause ? h('button', { class: 'chip', id: 'th-pause', onclick: () => this.guided.onPause(), title: '途中でやめて、後で続ける仕方' }, '中断の仕方') : null,
         this.guided && this.guided.onDev ? h('button', { class: 'chip', id: 'th-dev', onclick: () => this.guided.onDev(), title: '開発用（?dev=1）' }, '開発') : null),
@@ -281,7 +293,7 @@ export class TheoryCourse {
       h('div', { class: 'th-foot' },
         h('button', { class: 'chip', id: 'th-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), 'aria-label': 'まえの1枚' }, '◀'),
         h('div', { class: 'th-dots' }, ...c.cards.map((q, j) => h('button', { class: `th-dot${j === this.index ? ' on' : ''}${t.tasks[q.id] ? ' ok' : ''}${q.advanced ? ' adv' : ''}`, 'aria-label': `${j + 1}枚目: ${q.advanced ? '発展 ' : ''}${q.title}`, onclick: () => this.dotGo(j) }))),          // 縦持ちのスマホでは、_placeDots() が、上の欄の下へ移す
-        h('span', { class: 'th-task', 'aria-live': 'polite' }),
+        h('button', { type: 'button', class: 'th-task', 'aria-live': 'polite', onclick: () => this._toTask() }),
         h('button', { class: 'chip primary', id: 'th-next', onclick: () => this.next(), title: '', 'aria-disabled': 'false' }, nextLabel)));
     this.wasDone = wasDone;
     clear(this.root).append(el);
@@ -289,6 +301,8 @@ export class TheoryCourse {
     this._watchDock();
     this._syncFoot();
     el.querySelector('.th-body').scrollTop = 0;
+    el.querySelector('.th-body').addEventListener('scroll', () => this._syncMore(), { passive: true });
+    this._syncMore();
     this._focus(el.querySelector('#th-next'));
   }
 
@@ -328,7 +342,9 @@ export class TheoryCourse {
     const total = taskCount(card);
     const ok = this.canAdvance();
     box.className = `th-task${total ? (this.pending === 0 ? ' ok' : '') : ' none'}`;
-    box.textContent = !total ? '' : this.pending === 0 ? '✓ できました' : this.wasDone ? '✓ 前にできました' : card.advanced ? '聴いてみよう（とばせます）' : hasDoTask(card) ? 'やってみよう' : '聴いてみよう';          // 聴くだけの1枚（▶ を押す）は、「聴いてみよう」
+    this.taskText = !total ? '' : this.pending === 0 ? '✓ できました' : this.wasDone ? '✓ 前にできました' : card.advanced ? '聴いてみよう（とばせます）' : hasDoTask(card) ? 'やってみよう' : '聴いてみよう';          // 聴くだけの1枚（▶ を押す）は、「聴いてみよう」
+    box.textContent = this.taskText;
+    this._syncMore();
     if (nx) {
       const was = nx.classList.contains('locked');
       nx.classList.toggle('locked', !ok);
@@ -339,6 +355,23 @@ export class TheoryCourse {
     const dot = this.root.querySelector(`.th-dot:nth-child(${this.index + 1})`); if (dot && this.pending === 0 && total) dot.classList.add('ok');
     this._syncDots();
   }
+
+  // 課題（クイズ・押してみよう など）が、見えている所より下にあるとき: 下の欄の言葉を「▼ 下に続きます」に。押すと、そこまで動く
+  //   （図の途中で画面が切れると、続きがあることに気づきにくい。2026-12-29）
+  _taskBox() {
+    const card = this.root.querySelector('.th-card');
+    return card ? card.querySelector(DO_WIDGETS) || card.querySelector('.th-art > .tw:not(.is-done)') : null;
+  }
+  _syncMore() {
+    const box = this.root.querySelector('.th-task'), body = this.root.querySelector('.th-body');
+    if (!box || !body) return;
+    const w = !box.classList.contains('none') && !box.classList.contains('ok') && this.pending > 0 ? this._taskBox() : null;
+    const more = !!w && w.getBoundingClientRect().top > body.getBoundingClientRect().bottom - 56;
+    if (more === box.classList.contains('more')) return;
+    box.classList.toggle('more', more);
+    box.textContent = more ? '▼ 下に続きます' : this.taskText;
+  }
+  _toTask() { const w = this._taskBox(); if (w && this.pending > 0) { try { w.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { /* 何もしない */ } } }
 
   _soundBtn() {
     const muted = this.audio.muted();

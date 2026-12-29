@@ -273,11 +273,16 @@ function boundaryOk(text, start, end, s) {
   if (KATA.test(l) && end < text.length && KATA.test(text[end])) return false;
   if (ASCII.test(f) && start > 0 && ASCII_PREV.test(text[start - 1])) return false;
   if (ASCII.test(l) && end < text.length && ASCII.test(text[end])) return false;
+  if (s === '解決' && text[end] === '感') return false;                                              // 「解決感」は、ひとつの言葉（途中まで青くしない）
   if (s === 'キー' && /(?:[A-Za-z?] ?|矢印)$/.test(text.slice(0, start))) return false;          // キーボードの「H キー」は、音楽のキー（調）ではない
   return true;
 }
 
-// 文を、「ふつうの文字」と「用語」に分ける。seen: すでに青くした用語の id の集合（同じ文・同じスライドの中では、最初の1回だけ青くする）。
+// すでに青くした用語か（seen = 1つの画面の中で使う Set）。同じ用語でも、書き方が違う言葉（長3度 と 短3度・♯（シャープ）と ♭（フラット））は、それぞれ1回ずつ青くする（片方だけ青いと、印のつけ忘れに見える）
+const known = (seen, id, word) => { if (!seen.has(id)) return false; const words = [...seen].filter((k) => k.startsWith(id + '|')).map((k) => k.slice(id.length + 1)); return !words.length || words.some((w) => w.includes(word) || word.includes(w)); };
+const learn = (seen, id, word) => { seen.add(id); seen.add(`${id}|${word}`); };
+
+// 文を、「ふつうの文字」と「用語」に分ける。seen: すでに青くした用語の集合（同じ文・同じスライドの中では、最初の1回だけ青くする）。
 //   戻り値: [{ type: 'text', text } | { type: 'term', id, text, bracket: boolean }]
 //   bracket: 『…』の中の用語のとき true（画面は、『』も、そのまま出す）
 export function splitRich(text, seen = null) {
@@ -292,7 +297,7 @@ export function splitRich(text, seen = null) {
       if (close > i) {
         const inner = src.slice(i + 1, close).trim();
         const hit = MATCHES.find((m) => m.s === inner);
-        if (hit && !(first && seen.has(hit.id))) { flush(); out.push({ type: 'term', id: hit.id, text: src.slice(i + 1, close), bracket: true }); if (first) seen.add(hit.id); i = close + 1; continue; }
+        if (hit && !(first && known(seen, hit.id, hit.s))) { flush(); out.push({ type: 'term', id: hit.id, text: src.slice(i + 1, close), bracket: true }); if (first) learn(seen, hit.id, hit.s); i = close + 1; continue; }
         buf += src.slice(i, close + 1); i = close + 1; continue;              // 用語でない『…』は、そのまま
       }
     }
@@ -300,7 +305,7 @@ export function splitRich(text, seen = null) {
     for (const m of MATCHES) {
       if (src.startsWith(m.s, i) && boundaryOk(src, i, i + m.s.length, m.s)) { matched = m; break; }
     }
-    if (matched && !(first && seen.has(matched.id))) { flush(); out.push({ type: 'term', id: matched.id, text: matched.s, bracket: false }); if (first) seen.add(matched.id); i += matched.s.length; continue; }
+    if (matched && !(first && known(seen, matched.id, matched.s))) { flush(); out.push({ type: 'term', id: matched.id, text: matched.s, bracket: false }); if (first) learn(seen, matched.id, matched.s); i += matched.s.length; continue; }
     if (matched) { buf += matched.s; i += matched.s.length; continue; }      // すでに青くした用語は、ふつうの文字で
     buf += src[i]; i++;
   }

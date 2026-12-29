@@ -17,6 +17,11 @@
 - **three.js** r168（MIT License。`vendor/three/LICENSE`）。`RoundedBoxGeometry`・`RoomEnvironment`・ポストプロセス（`EffectComposer` など）も、three.js の一部（MIT）
 - ネットにつながらなくても動くように、ファイルをそのまま置いてある（読み込み元の変更・更新はしていない）
 
+## 日本語の改行（`vendor/budoux/`）
+- **BudouX**（Google LLC。Apache License 2.0。`vendor/budoux/LICENSE`）。文の、文節のさかい目を見つける小さな部品と、日本語のモデル
+- 使い方: 文節で折る機能がないブラウザ（iPhone の Safari など）でだけ読み込んで、言葉の途中で行が変わらないようにする（`js/ui/phrases.js`）。文は、端末の中だけで調べる（外には送らない）
+- 日本語に要る分だけを、1つのファイルにまとめた（計算の中身は変えていない）
+
 ## フォント
 - 画面の文字は、Mac に入っているフォント（日本語はヒラギノ角ゴ、英字の見出しは Helvetica Neue / Avenir Next など）を使う。フォントのファイルは同梱していない
 - ネットから読み込むものは、何もない（オフラインでも動く）

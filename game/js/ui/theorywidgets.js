@@ -8,7 +8,7 @@
 //          task(種類) → done 関数 / rich(文) → 用語に青い下線をつけた部品の列 / log(種類, 中身)（遊びの記録）/ table（駒の表。駒の絵）}
 import { h, clear } from './dom.js';
 import {
-  parseNote, midiOf, nameOf, namesOfKey, whiteNote, isBlack, interval, stepWord, stepChar, buildScale, stepsOf, PATTERNS,
+  parseNote, midiOf, nameOf, namesOfKey, whiteNote, isBlack, interval, stepWord, stepChar, buildScale, PATTERNS,
   lowerDegrees, rotate, diatonicChord, describeChord, thirdWord, fifthWord, seventhWord, voiceForPlay, diatonicByName,
   ROMAN, SOLFA, LETTERS, LETTER_PC, NAME_SYSTEMS, note, describeKeys, intervalTable, intervalLabel, isPerfectDegree, namesBySemis, noteAbove,
   QUALITY_NAME, FUNCTION_OF,
@@ -104,12 +104,10 @@ const show = (el, on) => { el.style.display = on ? '' : 'none'; };
 // 結果の欄が、見えるところの外（下）に出たら、少しだけ動かして見せる（スマホで、答えのあとの文・「つぎの問題」が、画面の外に隠れないように）
 const seeBelow = (el) => { try { if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* 何もしない */ } };
 // 「聴いた: 1 / 3」の数（いくつかを聴きくらべる図。どこまでで「できた」かを見せる）。done が null（数えない1枚）なら、出さない
-//   2つの文（途中・全部）を、同じ場所に重ねて、長いほうの幅をとる。切りかわっても、折り返しが変わらない（枠が縦に伸びない。2026-12-07 のご指摘）
-function counter(total, done, word = '聴いた') {
-  const fin = `✓ ${total}つとも${word === '聴いた' ? '聴きました' : word}`;
-  const prog = h('span', { class: 'ct-prog' }, `${word}: 0 / ${total}`), end = h('span', { class: 'ct-done', 'aria-hidden': 'true' }, fin);
-  const el = h('span', { class: 'th-count th-heard' }, prog, end);
-  const set = (n) => { prog.textContent = `${word}: ${n} / ${total}`; el.classList.toggle('ok', n >= total); end.setAttribute('aria-hidden', n >= total ? 'false' : 'true'); };
+//   全部聴くと、緑になる。文の長さは変わらないので、折り返しも、となりの文との間も変わらない（枠が縦に伸びない。2026-12-07 のご指摘）
+function counter(total, done) {
+  const el = h('span', { class: 'th-count th-heard' }, `聴いた: 0 / ${total}`);
+  const set = (n) => { el.textContent = `聴いた: ${n} / ${total}`; el.classList.toggle('ok', n >= total); };
   return { el: done && done.counted !== false && total > 1 ? el : null, set };
 }
 
@@ -123,7 +121,7 @@ function showScale(kb, notes, { numbers = true, cls = 'on' } = {}) {
 function playScale(ctx, kb, notes, onEnd = null) {
   return ctx.seq(notes.map((x, i) => ({ notes: [midiOf(x)], dur: i === notes.length - 1 ? STEP_S * 2 : STEP_S, onStart: () => kb.flash(midiOf(x), 'hit', STEP_S * 1000) })), { onEnd });
 }
-const namesRow = (notes, cls = '') => h('div', { class: `tk-names ${cls}` }, ...notes.map((x) => h('span', {}, nm(x))));
+const namesRow = (notes, cls = '') => h('div', { class: `tk-names ${cls}` }, ...notes.map((x) => h('span', x.a ? { class: 'acc' } : {}, nm(x))));          // ♯・♭ のつく音は、色を変える
 
 // コードを鳴らす。鍵盤に出している音と、同じ高さ・同じ音だけ（2026-12-04 のご指摘: 以前は、1オクターブ下のベースを足していた）。
 //   arp: ばらして（下の音から1つずつ）→ 最後に、全部を同時に（2026-12-05 のご指定）/ kb: 鳴らす音の鍵盤を光らせる（なければ null）
@@ -255,13 +253,13 @@ function intervalWidget(spec, ctx) {
       kb.brace(lo, hi, c.name);
       const o = d.others[0];
       panel.set({ one: `${nm(c.an)} → ${nm(c.bn)} ＝ ${c.name}`, two: qualityHint(c.deg, c.quality),
-        three: c.deg === 1 ? `度: 1度（離れている数 0 + 1）／ 半音: 0` : `度: ${c.deg}度（${letters.join('・')} の${c.deg}つめ）／ 半音: ${d.semis}つ`,
+        three: c.deg === 1 ? '離れている数 0 + 1 ／ 半音0' : `${letters.join('・')} の${c.deg}つめ ／ 半音${d.semis}つ`,
         four: o ? `同じ高さでも、${nm(o.an)} → ${nm(o.bn)} と書くと ${o.name} になります` : '', cls: 'has' });
     } else {                                       // 半音6つ（三全音）: 増4度とも 減5度とも読める
       kb.mark(lo, 'on', ''); kb.mark(hi, 'on', '');
       kb.brace(lo, hi, d.main.map((x) => x.name).join('／'));
       panel.set({ one: `${keyName(lo)} → ${keyName(hi)} ＝ ${d.main.map((x) => x.name).join(' ／ ')}`, two: '半音6つ（全音3つぶん）。『三全音』といいます',
-        three: `度: ${d.main[0].deg}度とも ${d.main[1].deg}度とも読めます／ 半音: 6つ`, four: `${d.main[0].name}は ♯ で書いたとき・${d.main[1].name}は ♭ で書いたとき。同じ高さです`, cls: 'has' });
+        three: '', four: `${d.main[0].name}は ♯ で書いたとき・${d.main[1].name}は ♭ で書いたとき。同じ高さです`, cls: 'has' });
     }
   };
   const render = () => {
@@ -294,7 +292,7 @@ function intervalWidget(spec, ctx) {
   };
   if (spec.preset) { a = M(spec.preset[0]); b = M(spec.preset[1]); render(); }
   else { if (panel) panel.set({ one: '鍵盤を2つ押してみよう（黒鍵も押せます）' }); else setRead(read, ctx, '鍵盤を2つ押してみよう'); replay.disabled = true; }
-  return h('div', { class: `tw tw-interval ${mode}` }, kb.el, panel ? panel.el : read, h('div', { class: 'th-row' }, replay));
+  return h('div', { class: `tw tw-interval ${mode}` }, kb.el, panel ? panel.el : read, h('div', { class: 'th-row' }, replay, mode === 'degree' ? h('span', { class: 'th-lab' }, '黒鍵も押せます') : null));
 }
 
 // ---- quiz: やってみよう（選ぶ問題）。全部正解で ✓ ----
@@ -359,7 +357,7 @@ function scaleWidget(spec, ctx) {
   const render = () => {
     const s = list[cur];
     showScale(kb, s.notes);
-    clear(info).append(h('b', {}, s.label), h('span', { class: 'pat' }, `インターバル: ${stepsOf(s.notes).map(stepChar).join('・')}`), namesRow(s.notes));
+    clear(info).append(namesRow(s.notes));                                  // どのスケールか = 光っているボタン・全音と半音の並び = 鍵盤の下の札。ここには、音の名前だけ（2026-12-29: 同じことを何度も書かない）
     bar.querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k === cur));
   };
   const cnt = counter(list.length, done);
@@ -391,8 +389,8 @@ function stairs(spec, ctx) {
     ctx.seq(notes.map((x, i) => ({ notes: [midiOf(x)], dur: i === notes.length - 1 ? STEP_S * 2 : STEP_S, onStart: () => { steps.forEach((e, k) => e.classList.toggle('hit', k === i)); } })), { onEnd: () => { steps.forEach((e) => e.classList.remove('hit')); } });
     ctx.log('stairs', {});
   });
-  return h('div', { class: 'tw tw-stairs' }, h('div', { class: 'th-row' }, play, h('span', { class: 'th-pat' }, stepsOf(notes).map(stepChar).join('・'))), stair,
-    h('p', { class: 'th-cap' }, '段の高さ = 半音の数（目もり1つ = 半音1つ）。全音の段は、半音の段の2倍の高さです'));
+  return h('div', { class: 'tw tw-stairs' }, h('div', { class: 'th-row' }, play), stair,
+    h('p', { class: 'th-cap' }, '全音の段は、半音の段の2倍の高さです'));
 }
 
 // ---- build: スケールを、1音ずつ組み立てる。始まりの音から押して、全音・半音の順に、次の鍵盤を押す ----
@@ -456,9 +454,7 @@ function startnote(spec, ctx) {
     let to = hi; while (isBlack(to)) to++; to += 1; while (isBlack(to)) to++;
     const kb = makeKeyboard({ from, to, labels: 'letter', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
     showScale(kb, notes);
-    const acc = notes.slice(0, 7).filter((x) => x.a !== 0);
-    const info = h('div', { class: 'tw-scaleinfo' }, h('b', {}, `${nm(tonic)} メジャースケール`), namesRow(notes),
-      h('span', { class: 'pat' }, acc.length ? `♯・♭ のつく音: ${acc.map(nm).join('・')}` : '♯・♭ のつく音: なし（白鍵だけ）'));
+    const info = h('div', { class: 'tw-scaleinfo' }, h('b', {}, `${nm(tonic)} メジャースケール`), namesRow(notes));
     return { kb, notes, nodes: [kb.el, info] };
   };
   const ph = h('p', { class: 'th-cap tc-ph' }, '始める音を選ぶと、メジャースケールが鳴ります');
@@ -513,9 +509,7 @@ function lower(spec, ctx) {
     const notes = cur();
     showScale(kb, notes);
     for (const d of down) kb.mark(midiOf(notes[d - 1]), 'low');                // 半音下げた音（印の番号は、そのまま）
-    const all = down.size === 3;
-    clear(info).append(h('b', {}, all ? `${nm(major[0])} マイナースケール（ナチュラルマイナー）` : down.size ? `${nm(major[0])} メジャースケール（${[...down].sort().join('・')}番目を半音下げた）` : `${nm(major[0])} メジャースケール`),
-      h('span', { class: 'pat' }, `インターバル: ${stepsOf(notes).map(stepChar).join('・')}`), namesRow(notes));
+    clear(info).append(namesRow(notes));
   };
   const label = (d) => (down.has(d) ? `${d}番目（${nm(cur()[d - 1])}）を 元に戻す` : `${d}番目（${nm(major[d - 1])}）を 半音下げる`);
   const toggles = h('div', { class: 'th-row wrap' }, ...[3, 6, 7].map((d) => h('button', { type: 'button', class: 'chip', dataset: { d: String(d) }, onclick: (e) => {
@@ -524,13 +518,13 @@ function lower(spec, ctx) {
     e.currentTarget.textContent = label(d);
     render(); ctx.log('lower', { d, on: down.has(d) ? 1 : 0 });
     const m = midiOf(cur()[d - 1]); ctx.play([m], { duration: 0.6 }); kb.flash(m);
-    if (down.size === 3) { done(); doneMark(toggles); setRead(msg, ctx, `✓ 3つとも下げました。「▶ 今のスケール」で、${nm(major[0])} マイナースケールを聴いてみよう`, 'ok'); }
-    else setRead(msg, ctx, down.size ? `あと ${3 - down.size}つ。ボタンを押して、半音下げてみよう` : '3つのボタンを押して、1つずつ半音下げてみよう');
+    if (down.size === 3) { done(); doneMark(toggles); setRead(msg, ctx, `✓ ${nm(major[0])} マイナースケールになりました。「▶ 今のスケール」で聴いてみよう`, 'ok'); }
+    else setRead(msg, ctx, down.size ? `あと ${3 - down.size}つ` : '3つのボタンを押して、1つずつ下げてみよう');
   } }, label(d))));
   const msg = readout();
   const play = playBtn('今のスケール', () => { playScale(ctx, kb, cur()); ctx.log('lower', { play: 1 }); });
   render();
-  setRead(msg, ctx, '3つのボタンを押して、1つずつ半音下げてみよう');
+  setRead(msg, ctx, '3つのボタンを押して、1つずつ下げてみよう');
   return h('div', { class: 'tw tw-lower' }, toggles, h('div', { class: 'th-row' }, play), kb.el, info, msg);
 }
 
@@ -547,7 +541,7 @@ function relative(spec, ctx) {
   const render = () => {
     const f = forms[cur];
     showScale(kb, f.notes);
-    clear(info).append(h('b', {}, f.label), h('span', { class: 'pat' }, `インターバル: ${stepsOf(f.notes).map(stepChar).join('・')}`), namesRow(f.notes));
+    clear(info).append(namesRow(f.notes));
     bar.querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k === cur));
   };
   const cnt = counter(2, done);
@@ -567,15 +561,19 @@ function markChord(kb, notes) {
   kb.clear();
   notes.forEach((x, i) => kb.mark(midiOf(x), `on ${ROLE_CLS[i]}`, ROLE[i]));
 }
-function countLines(notes, focus = null) {
+//   show: 出す行（'third'・'fifth'・'seventh' の配列）。2026-12-29: その1枚で習う行だけを出す（まだ習っていない 5度・7度の数まで、いつも並んでいた）
+function countLines(notes, focus = null, show = null) {
   const d = describeChord(notes);
   const r = nm(notes[0]);
   const rows = [['third', `${r} → ${nm(notes[1])}: 半音${d.third}つ（${thirdWord(d.third)}）`, d.third === 4 ? 'メジャー' : d.third === 3 ? 'マイナー' : ''],
     ['fifth', `${r} → ${nm(notes[2])}: 半音${d.fifth}つ（${fifthWord(d.fifth)}）`, '']];
   if (notes.length >= 4) rows.push(['seventh', `${r} → ${nm(notes[3])}: 半音${d.seventh}（${seventhWord(d.seventh)}）`, d.seventh === 11 ? 'M7' : d.seventh === 10 ? '7' : '']);
-  return h('ul', { class: 'tc-count', style: { '--lines': rows.length } }, ...rows.map(([k, t, tag]) => h('li', { class: `${k}${focus === k ? ' focus' : ''}` }, h('i', { class: `dot ${k}` }), t, tag ? h('em', {}, tag) : null)));
+  const list = show ? rows.filter((x) => show.includes(x[0])) : rows;
+  return h('ul', { class: 'tc-count', style: { '--lines': list.length } }, ...list.map(([k, t, tag]) => h('li', { class: `${k}${focus === k ? ' focus' : ''}` }, h('i', { class: `dot ${k}` }), t, tag ? h('em', {}, tag) : null)));
 }
 const notesText = (notes) => notes.map(nm).join('・');
+// コードの名前と、音の名前を、1行で（「Dm　D・F・A」）
+const chordLine = (name, notes) => h('div', { class: 'tc-line' }, h('b', { class: 'tc-name' }, name), h('span', { class: 'tc-notes' }, notesText(notes)));
 
 // ---- chord: 1つ・いくつかのコードを、聴きくらべる（ルート・3度・5度・7度の印と、半音の数）----
 function chordWidget(spec, ctx) {
@@ -583,12 +581,13 @@ function chordWidget(spec, ctx) {
   const done = spec.listen ? ctx.task('listen') : null;
   const heard = new Set();
   let cur = 0;
+  const show = spec.count ? (Array.isArray(spec.show) ? spec.show : [spec.count]) : null;          // 半音の数の行（count の行だけ。show で、ほかの行も）
   const kb = makeKeyboard({ from: spec.from, to: spec.to, labels: 'letter', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
   const info = h('div', { class: 'tc-info' });
   const render = () => {
     const c = list[cur], d = describeChord(c.notes);
     markChord(kb, c.notes);
-    clear(info).append(h('b', { class: 'tc-name' }, c.label || d.symbol), h('span', { class: 'tc-notes' }, notesText(c.notes)), countLines(c.notes, spec.count));
+    clear(info).append(chordLine(c.label || d.symbol, c.notes), ...(show ? [countLines(c.notes, show.length > 1 ? spec.count : null, show)] : []));
     btns.forEach((b, k) => b.classList.toggle('on', k === cur));
   };
   const hear = (k, arp = false) => {
@@ -615,12 +614,12 @@ function chords(spec, ctx) {
   let cur = null;
   const kb = makeKeyboard({ from: midiOf(tonic), to: size === 4 ? midiOf(tonic) + 21 : midiOf(tonic) + 17, labels: 'letter', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
   const body = h('div', { class: 'tc-body' });
-  const ph = h('p', { class: 'th-cap tc-ph' }, 'Ⅰ〜Ⅶ を押すと、その音の上に重ねたコードが鳴ります。このゲームの駒も出ます');
-  const info = h('div', { class: 'tc-info with-pz stack', style: { '--lines': size === 4 ? 3 : 2 } }, ph, body);
+  const ph = h('p', { class: 'th-cap tc-ph' }, 'Ⅰ〜Ⅶ を押して、聴いてみましょう');
+  const info = h('div', { class: 'tc-info with-pz stack' }, ph, body);
   const fill = (deg) => {
     const notes = diatonicChord(tonic, deg, size), d = describeChord(notes, deg);
     clear(body).append(h('div', { class: 'tc-pzname' }, coursePiece(ctx, d.roman), h('b', { class: 'tc-name' }, `${d.roman}（${d.symbol}）`)),         // 駒は、コードの名前の真上（2026-12-05 のご指定）
-      h('span', { class: 'tc-notes' }, notesText(notes)), countLines(notes));
+      h('span', { class: 'tc-notes' }, notesText(notes)));
     return notes;
   };
   fill(1);                                                     // 場所だけとっておく（押すまで、見えない）
@@ -658,7 +657,7 @@ function third(spec, ctx) {
   const render = () => {
     const notes = cur(), d = describeChord(notes);
     markChord(kb, notes);
-    clear(info).append(h('b', { class: 'tc-name' }, `${d.symbol}（${d.quality === 'minor' ? 'マイナーコード' : 'メジャーコード'}）`), h('span', { class: 'tc-notes' }, notesText(notes)), countLines(notes, 'third'));
+    clear(info).append(chordLine(d.symbol, notes), countLines(notes, null, ['third']));
     tg.classList.toggle('low', low);
   };
   const hear = (arp = false) => {
@@ -668,7 +667,7 @@ function third(spec, ctx) {
     if (heard.has('m')) { done(); doneMark(wrap); }                  // 3度を下げて、マイナーコードを聴いたら、できた（もとの C とくらべるのは、「▶ いまのコード」で）
   };
   const tg = h('button', { type: 'button', class: 'chip primary-ish swap', onclick: () => { low = !low; render(); hear(); ctx.log('third', { low: low ? 1 : 0 }); } },         // 2つの文を重ねる（長いほうの幅をとる。切りかえても、折り返しが変わらない）
-    h('span', { class: 'sw sw-a' }, `3度（${nm(major[1])}）を 半音下げる`), h('span', { class: 'sw sw-b' }, `3度（${nm(minor[1])}）を 元に戻す（半音上げる）`));
+    h('span', { class: 'sw sw-a' }, `3度（${nm(major[1])}）を 半音下げる`), h('span', { class: 'sw sw-b' }, `3度（${nm(minor[1])}）を 半音上げる`));
   const play = playBtn('今のコード', () => { hear(); ctx.log('third', { play: 1 }); });
   const wrap = h('div', { class: 'th-row wrap' }, play, tg, btn('ばらして聴く', () => { hear(true); ctx.log('third', { arp: 1 }); }, 'subtle th-arp'));
   render();
@@ -683,13 +682,13 @@ function grid7(spec, ctx) {
   const kb = makeKeyboard({ from: r, to: r + 12, labels: 'letter', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
   const body = h('div', { class: 'tc-body' });
   const ph = h('p', { class: 'th-cap tc-ph' }, '4つのマスを押して、聴き比べよう');
-  const info = h('div', { class: 'tc-info stack', style: { '--lines': 3 } }, ph, body);
+  const info = h('div', { class: 'tc-info stack' }, ph, body);
   const heard = new Set();
   let curNotes = null;
   // ルートから、音名を steps 個すすめた音で、半音 semis 上になるもの（♯・♭ は、ここで決まる）
   const above = (steps, semis) => { const L = root.l + steps, l = L % 7, o = root.o + Math.floor(L / 7); return note(l, r + semis - (12 * (o + 1) + LETTER_PC[l]), o); };
   const make = (t3, t7) => [root, above(2, t3), above(4, 7), above(6, t7)];
-  const fillInfo = (notes, d) => clear(body).append(h('b', { class: 'tc-name' }, d.symbol), h('span', { class: 'tc-notes' }, notesText(notes)), countLines(notes));
+  const fillInfo = (notes, d) => clear(body).append(chordLine(d.symbol, notes));
   { const n0 = make(4, 11); fillInfo(n0, describeChord(n0)); }              // 場所だけとっておく（押すまで、見えない）
   const cells = [];
   const grid = h('div', { class: 'g7' },
@@ -705,7 +704,7 @@ function grid7(spec, ctx) {
         arpBtn.disabled = false;
         heard.add(d.symbol); cnt.set(heard.size); ctx.log('grid7', { name: d.symbol });
         if (heard.size === 4) { done(); doneMark(grid); }
-      } }, h('b', {}, d.symbol), h('small', {}, notesText(notes)));
+      } }, h('b', {}, d.symbol));
       cells.push(el); return el;
     })]).flat());
   const arpBtn = btn('ばらして聴く', () => { if (curNotes) { hearChord(ctx, kb, curNotes, true); ctx.log('grid7', { arp: 1 }); } }, 'subtle th-arp');
@@ -781,7 +780,7 @@ function compose(spec, ctx) {
   const chordOf = (i) => (cells[i] === '→' ? diatonicByName([...cells.slice(0, i)].reverse().find((x) => x && x !== '→')) : diatonicByName(cells[i]));
   const hear = (i) => { const c = cells[i] ? chordOf(i) : null; if (c) { ctx.stopSeq(); ctx.play(voiceForPlay(c.notes), { duration: 1.0 }); } };
   const afterPut = () => setRead(msg, ctx, cells.includes(null) ? '続けて、駒を選ぼう' : '4つそろいました。「▶ 聴く」で聴いてみよう');
-  const bad0 = () => setRead(msg, ctx, '「→」は、前と同じコードをもう一度鳴らす駒です。1番目には、ほかのコードを入れましょう', 'ng');
+  const bad0 = () => setRead(msg, ctx, '「→」は前と同じコードを鳴らす駒です。1番目には、ほかのコードを入れましょう', 'ng');
   // 下の駒を、i 番目のマスに入れる（先の駒は、おきかわる）
   const putAt = (i, n, how) => {
     if (n === '→' && i === 0) { bad0(); return false; }
@@ -890,18 +889,26 @@ function ivtableWidget(spec, ctx) {
   const kb = makeKeyboard({ from: r, to: r + 12, labels: 'letter', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
   kb.el.classList.add('tk-compact');                       // 低い鍵盤（音程の表の下）。.mini は、ほかの場所の別の部品の名前なので、使わない
   const l1 = h('div', { class: 'iv-l1' }), l2 = h('div', { class: 'iv-l2' }), l3 = h('div', { class: 'iv-l3' });
-  const read = h('div', { class: 'iv-panel ivt', 'aria-live': 'polite' }, l1, l2, l3);
+  const read = h('div', { class: `iv-panel ivt${all ? '' : ' two'}`, 'aria-live': 'polite' }, l1, l2, l3);          // two: 結果は2行（同じ高さの別の名前の行がない）
   const cnt = counter(need, done);
   const cells = [];
-  const grid = h('div', { class: `iv-grid${all ? ' all' : ''}`, style: { '--cols': qs.length } },
+  const cellOf = (c) => {
+    const el = h('button', { type: 'button', class: `iv-cell ${c.quality}`, dataset: { name: c.name, semis: String(c.semis) }, onclick: () => pick(c) }, h('b', {}, c.name), h('small', {}, `半音${c.semis}`));
+    cells.push({ c, el });
+    return el;
+  };
+  const pairs = spec.cols === 'basic' && !spec.rows;
+  const cellAt = (deg, q) => cellOf(rowsData.find((x) => x.deg === deg).cells.find((x) => x.quality === q));
+  const grid = pairs ? h('div', { class: 'iv-grid pairs', style: { '--cols': 3 } },
+    ...['perf', 'min', 'maj'].map((q) => h('b', { class: `iv-h ${q}` }, QUALITY_NAME[q])),
+    ...[[1, 2], [4, 3], [5, 6], [8, 7]].flatMap(([p, d]) => [cellAt(p, 'perf'), cellAt(d, 'min'), cellAt(d, 'maj')]))
+  : h('div', { class: `iv-grid${all ? ' all' : ''}`, style: { '--cols': qs.length } },
     h('span', { class: 'iv-h' }), ...qs.map((q) => h('b', { class: `iv-h ${q}` }, QUALITY_NAME[q])),
     ...rowsData.flatMap((row) => [h('b', { class: 'iv-deg' }, `${row.deg}度`), ...qs.map((q) => {
       const c = row.cells.find((x) => x.quality === q);
       if (!c || (row.deg === 8 && q !== 'perf')) return h('span', { class: 'iv-empty' });
       if (focus && !focus.has(c.name)) return h('span', { class: `iv-cell faint ${q}`, dataset: { name: c.name } }, h('b', {}, c.name));          // うすい名前だけ（あることを見せる。押せない）
-      const el = h('button', { type: 'button', class: `iv-cell ${q}`, dataset: { name: c.name, semis: String(c.semis) }, onclick: () => pick(c) }, h('b', {}, c.name), h('small', {}, `半音${c.semis}`));
-      cells.push({ c, el });
-      return el;
+      return cellOf(c);
     })]));
   const pick = (c) => {
     const hi = r + c.semis;
@@ -918,7 +925,7 @@ function ivtableWidget(spec, ctx) {
     l1.textContent = `${nm(root)} → ${nm(c.upper)} ＝ ${c.name}（半音${c.semis}つ）`;
     l2.textContent = qualityHint(c.deg, c.quality);
     const same = [...twins.map((x) => ({ name: x.c.name, upper: x.c.upper })), ...outside];
-    l3.textContent = all && same.length ? `同じ高さの別の名前: ${same.map((x) => `${nm(root)} → ${nm(x.upper)} ＝ ${x.name}`).join(' ／ ')}` : (all ? '' : `半音${c.semis}つ。${nm(root)} から ${nm(c.upper)} までの距離です`);
+    l3.textContent = all && same.length ? `同じ高さの別の名前: ${same.map((x) => `${nm(root)} → ${nm(x.upper)} ＝ ${x.name}`).join(' ／ ')}` : '';
     ctx.seq([{ notes: [r], dur: sec(0.6), onStart: () => kb.flash(r, 'hit', 520) }, { notes: [hi], dur: sec(0.6), onStart: () => kb.flash(hi, 'hit', 520) },
       { notes: [r, hi], dur: 1.2, onStart: () => { kb.flash(r, 'hit', 900); kb.flash(hi, 'hit', 900); } }]);
     ctx.log('ivtable', { name: c.name });
@@ -963,20 +970,20 @@ function resolveWidget(spec, ctx) {
   const G7 = ['G4', 'B4', 'D5', 'F5'].map((x) => midiOf(N(x))), C = [60, 67, 72, 76];          // G7 と、C（C4・G4・C5・E5: G はそのまま・B → C・F → E）
   const heard = new Set();
   const kb = makeKeyboard({ from: 'C4', to: 'F5', labels: 'letter', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
-  const l1 = h('div', { class: 'iv-l1' }), l2 = h('div', { class: 'iv-l2' }), l3 = h('div', { class: 'iv-l3' });
-  const read = h('div', { class: 'iv-panel ivt', 'aria-live': 'polite' }, l1, l2, l3);
-  const lines = (a, b = '', c = '') => { l1.textContent = a; l2.textContent = b; l3.textContent = c; };
+  const l1 = h('div', { class: 'iv-l1' }), l2 = h('div', { class: 'iv-l2' });
+  const read = h('div', { class: 'iv-panel ivt two', 'aria-live': 'polite' }, l1, l2);
+  const lines = (a, b = '') => { l1.textContent = a; l2.textContent = b; };
   const showG7 = () => { kb.clear(); G7.forEach((m, i) => kb.mark(m, `on ${ROLE_CLS[i]}`, ROLE[i])); kb.brace(G7[1], G7[3], '三全音（半音6つ）'); };
   const showC = () => { kb.clear(); kb.mark(C[0], 'on r1', 'R'); kb.mark(C[1], 'on r5', '5'); kb.mark(C[2], 'on r1', 'R'); kb.mark(C[3], 'on r3', '3'); kb.tags([{ a: 71, b: 72, text: '半↑', cls: 'half' }, { a: 77, b: 76, text: '半↓', cls: 'half' }]); };
   const mark = (k, btn) => { heard.add(k); btn.classList.add('tried'); if (heard.size === 2) { done(); doneMark(wrap); } };
   const only = playBtn('G7 だけ', (e) => {
     showG7(); ctx.play(G7, { duration: 2.6 }); mark('g7', e.currentTarget); ctx.log('resolve', { k: 'g7' });
-    lines('G7（G・B・D・F）: 不安定・緊張・トニックへの引力', 'B と F は、半音6つ離れた『三全音』。不安定です', 'このまま止めても、落ち着きません（C へ進みたくなります）');
+    lines('G7: 不安定・緊張・トニックへの引力', 'B と F は、半音6つ離れた『三全音』。不安定さのもとです');
   });
   const both = playBtn('G7 → C（解決）', (e) => {
     mark('c', e.currentTarget); ctx.log('resolve', { k: 'c' });
-    ctx.seq([{ notes: G7, dur: sec(1.5), next: sec(1.6), onStart: () => { showG7(); lines('G7（G・B・D・F）: ドミナント（不安定・緊張）', 'B と F は、半音6つ離れた『三全音』。不安定です', 'この後、トニックの C に進みます'); } },
-      { notes: C, dur: 2.4, onStart: () => { showC(); lines('G7 → C: 安定・落ち着く・解決感', 'B → C（半音上）・F → E（半音下）・G はそのまま', '不安定な B と F が、C と E におさまる。これが『解決』'); } }]);
+    ctx.seq([{ notes: G7, dur: sec(1.5), next: sec(1.6), onStart: () => { showG7(); lines('G7: 不安定・緊張・トニックへの引力', 'B と F は、半音6つ離れた『三全音』。不安定さのもとです'); } },
+      { notes: C, dur: 2.4, onStart: () => { showC(); lines('G7 → C: 安定・落ち着く・解決感', '不安定な B と F が、半音動いて C と E におさまります'); } }]);
   });
   const wrap = h('div', { class: 'tw tw-resolve' }, h('div', { class: 'th-row wrap' }, only, both), kb.el, read);
   lines('▶ を押して、聴いてみよう');
@@ -999,7 +1006,7 @@ function fnmap(spec, ctx) {
         ctx.play(voiceForPlay(diatonicByName(name).notes), { duration: 1.6 });
         heard.add(name); el.classList.add('tried'); cnt.set(heard.size); ctx.log('fnmap', { name });
         if (heard.size === total) { done(); doneMark(wrap); }
-      } }, coursePiece(ctx, name, 'fm-pz'), h('span', { class: 'fm-sym' }, diatonicByName(name).symbol));
+      } }, coursePiece(ctx, name, 'fm-pz'));
       picks.push(el);
       return el;
     }))));

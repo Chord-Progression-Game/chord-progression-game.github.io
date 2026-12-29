@@ -739,9 +739,11 @@ export class SceneManager {
       const lane = { x: midX, w, level }; group.push(lane);
       const step = level * (h + 0.07) / LABEL_UP;                                              // 1段ぶん、画面の上で、札の高さ + すきま
       e.target = top ? new THREE.Vector3(midX, 0.42 + (this.figuresOn ? 0.32 + LABEL_LIFT : 0) + (h - LABEL_H) / 2 / LABEL_UP + step, -2.4) : new THREE.Vector3(midX, 0.12 - (h - LABEL_H) / 2 / LABEL_UP - step, 2.0);
-      if (top && hints.length) {                                                                // 「おすすめ」の札にかかるときは、左へよける（囲みの左はしまで。同じ段の左の札には、ぶつけない）
+      if (top && hints.length) {                                                                // 「おすすめ」の札にかかるときは、左へよける（囲みの左はしまで。同じ段の左の札には、ぶつけない）。左へよけきれないとき（スマホの長い名前・前のマスを空けて置いたとき）は、候補の上へ上げる
         const left = Math.max(Math.min(...xs) - 0.67 + w / 2, ...group.filter((l) => l !== lane && l.level === level && l.x < midX).map((l) => l.x + (l.w + w) / 2 + 0.12));
-        lane.x = Math.max(Math.min(midX, left), midX - this._overHints(e.target, w, h, hints)); e.target.x = lane.x;
+        const o = this._overHints(e.target, w, h, hints, Math.max(0, midX - left));
+        lane.x = midX - o.left; e.target.x = lane.x;
+        lane.up = Math.max(o.up, ...group.filter((l) => l !== lane && l.level === level - 1 && Math.abs(l.x - lane.x) < (l.w + w) / 2 + 0.12).map((l) => l.up || 0)); e.target.y += lane.up;       // 下の段の札が上がったら、その上の段の札も上げる
       }
       const cut = top && this.labelTop ? this._keepBelow(e.target, h, this.labelTop, level > 0) : false;             // 2段めの札で、上のバー・得点の欄にかかるものは、出さない（下げると、1段めの札に重なる）
       const cutLow = !top && this.labelBottom ? this._keepAbove(e.target, h, this.labelBottom, level > 0) : false;       // 手前の段の札が、下のトレイに隠れないように（1段めは上げる・2段めは出さない）
@@ -749,16 +751,22 @@ export class SceneManager {
       if (!e.placed || e.age === 0) { e.label.position.copy(e.target); e.placed = true; }         // age 0: まだ1度も描いていない（置いた瞬間は、判定とヒントで、2回並べる）
     }
   }
-  // 札（中心 pos・大きさ w × h）が、ヒントの札（画面の px の四角の一覧）にかからないために、左へ動かす量（盤の単位。かからなければ 0）
-  _overHints(pos, w, h, hints) {
+  // 札（中心 pos・大きさ w × h）が、ヒントの札（画面の px の四角の一覧）にかからないために、左へ動かす量・上へ動かす量（盤の単位。かからなければ 0）。room = 左へ動かせる幅
+  _overHints(pos, w, h, hints, room) {
     const rect = this.canvas.getBoundingClientRect(), v = new THREE.Vector3(), m = this.camera.matrixWorld;
     this.camera.updateMatrixWorld(true);
     const right = new THREE.Vector3().setFromMatrixColumn(m, 0), up = new THREE.Vector3().setFromMatrixColumn(m, 1);
     const at = (sx, sy) => { v.copy(pos).addScaledVector(right, sx * w / 2).addScaledVector(up, sy * h / 2).project(this.camera); return [rect.left + (v.x * 0.5 + 0.5) * rect.width, rect.top + (-v.y * 0.5 + 0.5) * rect.height]; };
     const [l, t] = at(-1, 1), [r, b] = at(1, -1);
     const over = hints.filter((q) => Math.min(r, q[2]) - Math.max(l, q[0]) > 0 && Math.min(b, q[3]) - Math.max(t, q[1]) > 2);
-    if (!over.length || over.some((q) => q[0] + q[2] < l + r)) return 0;                      // ヒントの札が左にあるとき（前のマスを空けて置いたとき）は、左へ動かすと、もっと隠すので、そのまま
-    return (r - Math.min(...over.map((q) => q[0])) + 6) * w / Math.max(1, r - l);
+    if (!over.length) return { left: 0, up: 0 };
+    const left = (r - Math.min(...over.map((q) => q[0])) + 6) * w / Math.max(1, r - l);
+    if (left > room + 0.02 || over.some((q) => q[0] + q[2] < l + r)) {                        // 左へよけきれない・ヒントの札が左にある（前のマスを空けて置いたとき。左へ動かすと、もっと隠す）: 候補の列の上へ
+      v.copy(pos).setY(pos.y + 0.1).addScaledVector(up, h / 2).project(this.camera);
+      const per = t - (rect.top + (-v.y * 0.5 + 0.5) * rect.height);                          // 0.1 上げると、何 px 動くか
+      return { left: 0, up: per > 0.01 ? 0.1 * (b - Math.min(...hints.map((q) => q[1])) + 5) / per : 0 };
+    }
+    return { left, up: 0 };
   }
 
   // 札の上のふちが、画面の y（px。シークバーの下）より上へ出ないように、下げる。only = true: 下げずに、出てしまうかだけを返す
@@ -847,7 +855,7 @@ export class SceneManager {
       sprites.forEach((sp, i) => {
         // 奥の段（1〜4番）の候補は、上に。手前の段（5〜8番）の候補は、空いている（置く）場所の上に重ねる（下は、操作の欄に隠れるため）
         if (slot >= 4) sp.position.set(x + sp.scale.x / 2, (r === 0 ? 0.62 : 0.28), p.z + (r === 0 ? -0.1 : 0.5));
-        else sp.position.set(x + sp.scale.x / 2, (r === 0 ? 2.0 : 1.36) + (this.figuresOn ? FIGURE_LIFT : 0), p.z + 0.2);          // 候補が増えて、横に広がる（4+5）ので、置いてある駒の頭より上に出す（人型が大きいぶん、さらに上）
+        else sp.position.set(x + sp.scale.x / 2, (r === 0 ? (rows[1].length ? 2.17 : 2.0) : 1.36) + (this.figuresOn ? FIGURE_LIFT : 0), p.z + 0.2);          // 候補が増えて、横に広がる（4+5）ので、置いてある駒の頭より上に出す（人型が大きいぶん、さらに上）。2段のときは、上の段を少し上げる（ななめから見るので、間がつまって、下の段の上のふちが 8px 隠れていた。2026-12-29）
         x += sp.scale.x + gap * k;
         this.board.add(sp);
         this.ghosts.push({ sprite: sp, base: sp.position.clone(), phase: i * 1.3 + r, tier: row[i].tier, id: row[i].id, pose: sp.userData.pose });
@@ -956,6 +964,18 @@ export class SceneManager {
       const a = at(-1, 1), b = at(1, -1);
       return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
     });
+  }
+  // 案内の矢印をよけて上げる候補の札が、シークバーに隠れない所までにする（横持ちのスマホは、盤の上がせまい。上げないときの高さより下へは、下げない。2026-12-29）
+  _fitGhostLift(lift) {
+    const rect = this.canvas.getBoundingClientRect(), up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1), v = new THREE.Vector3();
+    const topOf = (g, y) => { v.copy(g.base).addScaledVector(up, g.sprite.scale.y / 2); v.y += y; v.project(this.camera); return rect.top + (-v.y * 0.5 + 0.5) * rect.height; };
+    let k = 1;
+    for (const g of this.ghosts) {
+      const high = topOf(g, lift); if (high >= this.labelTop) continue;
+      const low = topOf(g, 0);
+      k = Math.min(k, low > high ? Math.max(0, (low - this.labelTop) / (low - high)) : 0);
+    }
+    return lift * k;
   }
   // 指している候補を、はっきり見せる（index = -1 で、もとにもどす）
   setGhostHover(index) { this.ghosts.forEach((g, i) => { g.sprite.material.opacity = i === index ? 1 : (g.tier === 1 ? 0.7 : 0.4); }); }
@@ -1112,7 +1132,8 @@ export class SceneManager {
       }
     }
     if (relayout) this._layoutLabels();
-    const lift = this.guide !== null && this.ghostSlot === this.guide && this.ghostSlot < 4 ? 0.6 : 0;           // 案内の矢印と同じ場所なら、候補を上へ
+    let lift = this.guide !== null && this.ghostSlot === this.guide && this.ghostSlot < 4 ? 0.6 : 0;             // 案内の矢印と同じ場所なら、候補を上へ
+    if (lift && this.labelTop && this.ghosts.length) lift = this._fitGhostLift(lift);
     for (const g of this.ghosts) g.sprite.position.y = g.base.y + lift;
 
     // 漂う光の粒（やめたので、動かさない）

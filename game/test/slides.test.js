@@ -4,7 +4,7 @@
 //   ・表示の部品（TutorialSlides）: 開く・閉じる・次へ・まえへ・最後の「次へ」は閉じる・開けないときは開かない
 import { ChordTable } from '../js/core/chords.js';
 import { STAGES } from '../js/game/stages.js';
-import { TUTORIAL_SLIDES, SLIDES_LAST_NOTE, slidesFor, trimSlides } from '../js/game/tutorial_slides.js';
+import { TUTORIAL_SLIDES, SLIDES_LAST_NOTE, LAST_NOTE_STAGES, slidesFor, trimSlides } from '../js/game/tutorial_slides.js';
 import { buildArt, chordNamesIn, ART_KINDS } from '../js/ui/slideart.js';
 import { TutorialSlides, SLIDES_TRIM_NOTE } from '../js/ui/tutorialslides.js';
 import { HOWTO_PAGES } from '../js/ui/howto.js';
@@ -55,7 +55,7 @@ export async function run(t) {
   t.ok('t00: 度数の図は、ドレミと、ローマ数字（Ⅰ〜Ⅶ）の対応', t00.some((s) => (Array.isArray(s.art) ? s.art : [s.art]).some((a) => a.kind === 'scale')));
   const names = HOWTO_PAGES.find((p) => p.id === 'names');
   t.ok('使い方に、「コードの名前の読み方」のページがある（2ページ目）', !!names && HOWTO_PAGES.indexOf(names) === 1 && /度数/.test(names.lead));
-  t.ok('その説明は、4つ（度数・コードの名前・コードの種類と性格・青い下線の用語）。M7 = おしゃれで浮遊感（Ⅰ = 安定・すっきり とは、別の色づけ）', names.notes.length === 4 && /度数/.test(names.notes[0]) && /コードの名前/.test(names.notes[1]) && /m = /.test(names.notes[2]) && /Ⅰ = 安定・すっきり/.test(names.notes[2]) && /M7 = おしゃれで浮遊感/.test(names.notes[2]) && /青い下線/.test(names.notes[3]));
+  t.ok('その説明は、4つ（度数・キー・後ろの記号と性格・青い下線の用語）。M7 = おしゃれで浮遊感', names.notes.length === 4 && /度数/.test(names.notes[0]) && /キーが変わると/.test(names.notes[1]) && /m（マイナー）= 暗い/.test(names.notes[2]) && /M7（メジャーセブンス）= おしゃれで浮遊感/.test(names.notes[2]) && !/Ⅰ[^・]*おしゃれ/.test(names.notes[2]) && /青い下線/.test(names.notes[3]));
 
   // ============ 言い方の統一（2026-12-01 夜のご指摘）: 強進行 = 完全5度下がる（＝完全4度上がる）/ 弱進行 = 完全4度下がる（＝完全5度上がる）============
   {
@@ -87,8 +87,8 @@ export async function run(t) {
     const tk = (txt, seen) => splitRich(txt, seen).filter((x) => x.type === 'term').map((x) => x.id + (x.bracket ? '[]' : ''));
     t.eq('文の中の用語: ルート・完全4度・完全5度が、青くなる', tk('ルートが完全4度下がる（＝完全5度上がる）動きが『弱進行』です。'), ['root', 'p4', 'p5', 'weak[]']);
     t.eq('文の中の用語: 『』の中の用語は、『』つき。用語でない『』は、そのまま', [tk('これが『Ⅴ-Ⅰ終止』。'), splitRich('これが『ほっ』です', new Set()).every((x) => x.type === 'text')], [['authentic[]'], true]);
-    t.eq('文の中の用語: 同じ用語は、全部の出現が、青くなる（2026-12-02 のご回答。最初の1回だけ、ではない）', tk('ドミナントは、ドミナントです。'), ['dominant', 'dominant']);
-    t.eq('文の中の用語: Set を渡すと、最初の1回だけ（richtext.js の LINK_ALL を false にしたときの動き）', tk('ドミナントは、ドミナントです。', new Set()), ['dominant']);
+    t.eq('文の中の用語: Set を渡さなければ、全部の出現が用語になる（説明の文から用語を数えるときの動き）', tk('ドミナントは、ドミナントです。'), ['dominant', 'dominant']);
+    t.eq('文の中の用語: Set を渡すと、最初の1回だけ（画面はこちら。richtext.js の LINK_ALL = false。2026-12-29）', tk('ドミナントは、ドミナントです。', new Set()), ['dominant']);
     t.eq('文の中の用語: メロディ・内声の言葉（テンション・アヴォイド・経過音・ガイドトーン・クリシェ・サブドミナントマイナー・同主短調）', [tk('9th はテンション'), tk('アヴォイドノートと経過音'), tk('ガイドトーンのクリシェ'), tk('サブドミナントマイナー'), tk('同主短調から'), tk('短調の曲')], [['tension', 'tension'], ['avoid', 'passingtone'], ['guidetone', 'cliche'], ['sdm'], ['borrowed'], ['minorkey']]);
     t.eq('文の中の用語: 長い言葉が先（ドミナントモーション・セカンダリードミナント・ドミナント終止は、ドミナントではなく、その言葉）', [tk('ドミナントモーション'), tk('セカンダリードミナント'), tk('ドミナント終止')], [['dommotion'], ['secdom'], ['domending']]);
     t.eq('文の中の用語: コードの名前の中（ⅣM7・Ⅴsus47）の M7・sus4 は、用語にしない。単独の sus4 は、用語', [tk('ⅣM7 → Ⅴ7 → Ⅰ'), tk('Ⅴsus47 と Ⅵsus4'), tk('sus4 = 宙ぶらりん')], [[], [], ['sus4']]);
@@ -183,7 +183,7 @@ export async function run(t) {
     t.ok('次へ: 2枚目・図も変わる（Ⅳ）', ts.index === 1 && root.querySelector('.sl-text').textContent === 'に。' && !!root.querySelector('[data-chord="Ⅳ"]') && !root.querySelector('#sl-prev').disabled);
     ts.go(-5); t.ok('まえへ（範囲の外）は、1枚目でとまる', ts.index === 0);
     ts.go(99); t.ok('さきへ（範囲の外）は、最後の1枚でとまる', ts.index === 2);
-    t.ok('最後の1枚: ボタンは「▶ 始める」・案内の文（ヒント・ガイド）が出る', root.querySelector('#sl-next').textContent === '▶ 始める' && !!root.querySelector('.sl-lastnote'));
+    t.ok('最後の1枚: ボタンは「▶ 始める」・案内の文（ヒント・ガイド）は、最初の2ステージ（t00・t01）だけ（同じ文を14回は出さない。2026-12-29）', root.querySelector('#sl-next').textContent === '▶ 始める' && !root.querySelector('.sl-lastnote') && LAST_NOTE_STAGES.join() === 't00,t01');
     ts.go(0); t.ok('1枚目に、最後の案内は、出ない', !root.querySelector('.sl-lastnote'));
     ts.go(2); ts.next();
     t.ok('最後の1枚で「次へ」: 閉じる（onClose が1回・中身は空・隠れる）', !ts.isOpen && root.classList.contains('hidden') && root.childNodes.length === 0 && log.filter((x) => x[0] === 'close').length === 1);

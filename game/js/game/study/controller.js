@@ -474,6 +474,10 @@ export class StudyController {
     try { if (r) how = await r.finishStudy(); } catch (e) { how = { sink: 'error', left: 1 }; }
     note.dataset.state = how.left === 0 && (how.sink === 'cloud' || how.sink === 'bridge') ? 'sent' : 'unsent';
     note.textContent = how.left === 0 && how.sink === 'cloud' ? END_TEXT.sent : how.left === 0 && how.sink === 'bridge' ? END_TEXT.saved : END_TEXT.file;
+    if (note.dataset.state === 'unsent' && r) {                    // 自動の保存を断った・出なかったときも、もう一度保存できるように（文は「保存してください」なのに、押すものがなかった。2026-12-29）
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'st-btn'; b.id = 'st-save'; b.textContent = END_TEXT.saveBtn;
+      b.addEventListener('click', () => r.save()); note.after(b);
+    }
   }
 
   // ---------------------------------------------------------------- 中断のしかた（画面の上の「中断のしかた」・MENU・理論の画面から）。進み具合は、そのつど、保存している。この画面は、説明だけ

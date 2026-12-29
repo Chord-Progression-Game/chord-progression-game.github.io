@@ -13,6 +13,7 @@ import { bridgeAvailable } from './device.js';
 import { loadCloudConfig } from './cloud.js';
 import { modeOf } from '../game/study/flow.js';
 import { $, h } from '../ui/dom.js';
+import { strip } from '../ui/phrases.js';
 
 export const RECORDER_VERSION = 1;
 export const REC_CLOUD_PATH = 'chordlines/rec';
@@ -73,7 +74,7 @@ export function describe(el) {
 const labelOf = (el) => {
   if (!el || !el.closest || el.closest('input, textarea, select, [contenteditable]')) return '';
   const b = el.closest('button, a, .pc, [role=button], label, .trick-row, .stage-card');
-  return b ? (b.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 18) : '';
+  return b ? strip(b.textContent).replace(/\s+/g, ' ').trim().slice(0, 18) : '';
 };
 
 // 遊び終わるときに「終わる」を押す、という案内（始める前の画面の、いちばん上に出す。2026-12-09 のご依頼）。
@@ -437,6 +438,7 @@ export class Recorder {
       h('button', { type: 'button', dataset: { rec: 'save' }, onclick: () => this.save() }, '保存'),
       endBtn);
     document.body.appendChild(this.badge);
+    if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--rec-w', `${this.badge.offsetWidth}px`)).observe(this.badge);          // 遊ぶ画面の下の駒の列は、この印の右から始める（css の --rec-w）
     document.title = '● ' + document.title;
     this._badgeState();
   }
@@ -453,6 +455,7 @@ export class Recorder {
     else { warn = true; text = `メモリ ${this.all.length} 行（「保存」でファイルに）`; }
     sv.textContent = text;
     this.badge.classList.toggle('mem', !this.ended && warn);
+    this.badge.classList.toggle('tell', this.ended || this.closing || (this.sink === 'cloud' && warn));          // 遊ぶ画面でも、文字を出すとき（ふだんは、点とボタンだけ）
     // 「保存」（ファイルに書き出す）は、送り先がないとき（file）だけ。Firebase・ブリッジへ自動で送っているときは出さない
     //   （2026-12-03: 被験者が、自動で送っているのに「保存」を押して、LINE のブラウザでダウンロードの確認が出ていた）
     const sb = this.badge.querySelector('[data-rec="save"]');

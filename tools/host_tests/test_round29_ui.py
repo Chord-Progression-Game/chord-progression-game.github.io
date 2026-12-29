@@ -161,8 +161,8 @@ def run_content(port):
         ok("② 『キー（調）』を押すと、説明が開く（理論コースの中: ゲームの話をしない）", "C メジャーキー" in t and "このゲーム" not in t, t)
         close_pop(ch)
         go(ch, "c1", 7)
-        ok("② 増・減の1枚: クイズに、コード（Bm(♭5)・Caug）がない・※は 三全音 の1つ", "Bm(♭5)" not in ch.eval("document.querySelector('#theory .th-card').innerText") and "Caug" not in ch.eval("document.querySelector('#theory .th-card').innerText")
-           and ch.eval("document.querySelectorAll('#theory .th-notes li').length") == 1)
+        ok("② 増・減の1枚: クイズに、コード（Bm(♭5)・Caug）がない・※は出さない（本文とクイズの答えに書いてある。2026-12-29）", "Bm(♭5)" not in ch.eval("document.querySelector('#theory .th-card').innerText") and "Caug" not in ch.eval("document.querySelector('#theory .th-card').innerText")
+           and ch.eval("document.querySelectorAll('#theory .th-notes li').length") == 0)
         # ---- ③ 発展の1枚 ----
         go(ch, "c4", 6)
         ok("③ 第4章 7枚目（c4-8）: 題の横に「発展」の印・下の点に破線の点が 1つ", ch.eval("!!document.querySelector('#theory .th-head h3 .th-adv')") and ch.eval("document.querySelectorAll('#theory .th-dot.adv').length") == 1,

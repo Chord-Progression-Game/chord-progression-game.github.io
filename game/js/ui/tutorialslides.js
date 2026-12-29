@@ -5,8 +5,8 @@
 //   ・画面の部品だけ。開く・閉じるときの状態は、呼ぶ側（app.js）が決める（使い方の画面と同じやり方）
 import { h, clear } from './dom.js';
 import { buildArt } from './slideart.js';
-import { richNodes, plainNodes } from './richtext.js';
-import { slidesFor, SLIDES_LAST_NOTE } from '../game/tutorial_slides.js';
+import { richNodes, plainNodes, seenSet } from './richtext.js';
+import { slidesFor, SLIDES_LAST_NOTE, LAST_NOTE_STAGES } from '../game/tutorial_slides.js';
 import { GLOSSARY, noteOf } from '../game/glossary.js';
 import { isPortraitPhone } from './layout.js';
 import { splitSentences } from './sentences.js';
@@ -19,11 +19,12 @@ export const noteText = (n) => `※ ${GLOSSARY[n] ? noteOf(n) : n}`;
 
 // 1枚の文を、1文ずつ行を分ける。先頭の1文は太く（要点）・あとは、ふつうの太さ（2026-12-17 のゼミのご指摘: 活字が苦手な人が、スライドを見ると、圧倒される）。
 //   もとの改行（\n）は、文字として残す（つなげると、もとの文と同じ。見た目では、行の区切りは、1文ごとの行が受けもつ）
-export function textUnits(text) {
+//   seen: この1枚で、もう青くした用語（同じ用語は、最初の1回だけ青くする）
+export function textUnits(text, seen = seenSet()) {
   const out = [];
   String(text == null ? '' : text).split('\n').forEach((ln, n) => {
     if (n > 0) out.push(document.createTextNode('\n'));
-    splitSentences(ln).forEach((sn) => out.push(h('span', { class: 'l' }, ...richNodes(sn))));
+    splitSentences(ln).forEach((sn) => out.push(h('span', { class: 'l' }, ...richNodes(sn, seen))));
   });
   const first = out.find((e) => e.nodeType === 1);
   if (first) first.classList.add('lead');
@@ -127,6 +128,7 @@ export class TutorialSlides {
     const stage = this.stage, deck = this.slidesOf(stage), s = deck[this.index], last = this.index === deck.length - 1;
     const all = this.fullDeckOf(stage), hidden = this.full ? 0 : all.length - deck.length;             // 省いた枚数（0 = 全部出している）
     const at = all.indexOf(s), gapAfter = hidden > 0 && at >= 0 && all[at + 1] && !deck.includes(all[at + 1]);       // この1枚のすぐあとに、省いた説明がある
+    const seen = seenSet();
     const kicker = stage.no === null || stage.no === undefined ? 'ガイド' : `ステージ ${stage.no}`;
     const card = h('div', { class: 'card sl-card', role: 'dialog', 'aria-label': 'チュートリアルの説明', dataset: { stage: stage.id, slide: String(this.index + 1) }, style: { '--c': stage.color || '' } },
       h('div', { class: 'sl-head' },
@@ -134,10 +136,10 @@ export class TutorialSlides {
         h('button', { class: 'chip', id: 'sl-close', onclick: () => this.close() }, '✕ 閉じる')),
       h('div', { class: 'sl-body' },
         buildArt(s.art, this.getContext()),
-        h('p', { class: 'sl-text' }, ...textUnits(s.text)),                                   // 用語は、青い下線（タップで説明）。全部の出現（richtext.js の LINK_ALL。2026-12-02 のご回答）
+        h('p', { class: 'sl-text' }, ...textUnits(s.text, seen)),                             // 用語は、青い下線（タップで説明）
         s.notes && s.notes.length ? h('ul', { class: 'sl-notes-ref' }, ...s.notes.map((n) => h('li', {}, ...plainNodes(noteText(n))))) : null,       // ※ 新しい用語の、ひとこと説明
         gapAfter ? h('p', { class: 'sl-trimnote' }, SLIDES_TRIM_NOTE) : null,
-        last ? h('p', { class: 'sl-lastnote' }, ...richNodes(SLIDES_LAST_NOTE)) : null),
+        last && LAST_NOTE_STAGES.includes(stage.id) ? h('p', { class: 'sl-lastnote' }, ...richNodes(SLIDES_LAST_NOTE, seen)) : null),
       h('div', { class: 'sl-foot' },
         h('button', { class: 'chip', id: 'sl-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), 'aria-label': 'まえの説明' }, '◀'),
         h('div', { class: 'sl-dots' }, ...deck.map((q, k) => h('button', { class: `sl-dot${k === this.index ? ' on' : ''}${k < this.index ? ' past' : ''}`, 'aria-label': `${k + 1}枚目`, onclick: () => this.go(k) }))),

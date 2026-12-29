@@ -278,7 +278,7 @@ def scenario_pilot_full(mock):
         pages = set(jeval(ch, "__app.recorder.lines().filter(l => l.e === 'study_survey').map(l => l.page)"))
         ok("study_survey の行が、ページごとに残る（bg の 2ページ）", pages == {"bg1", "bg2"}, str(pages))
         # --- 操作の練習（2026-12-23 の 5回目。事前テストの前。技・点・ヒントは出さない）
-        check("操作の練習の案内: 題・見出し「はじめに 3/3」・約2分・盤と駒の図・手順 4つ・「始める ▶」", jeval(ch, "[document.querySelector('.st-h').textContent, document.querySelector('.st-tag').textContent, !!document.querySelector('.st-ill.ops .sl-board'), document.querySelectorAll('.st-ill.ops .st-points li').length, document.querySelector('#st-go').textContent]"), ["操作の練習", "はじめに 3/3 ・ 約2分", True, 4, "始める ▶"])
+        check("操作の練習の案内: 題・見出し「はじめに 3/3」・約2分・盤と駒の図・「始める ▶」・手順の一覧は出さない（練習の画面で、1つずつ出る。2026-12-29）", jeval(ch, "[document.querySelector('.st-h').textContent, document.querySelector('.st-tag').textContent, !!document.querySelector('.st-ill.ops .sl-board'), document.querySelectorAll('.st-ill.ops .st-points li').length, document.querySelector('#st-go').textContent]"), ["操作の練習", "はじめに 3/3 ・ 約2分", True, 0, "始める ▶"])
         mclick(ch, "#st-go")
         until(lambda: ch.eval("__app.state") == "play")
         time.sleep(0.6)
@@ -312,7 +312,7 @@ def scenario_pilot_full(mock):
         ok("study_ops_start・study_ops の行が、残る", jeval(ch, "(() => { const L = __app.recorder.lines(); return L.some(l => l.e === 'study_ops_start') && L.some(l => l.e === 'study_ops' && l.complete === 1 && l.place === 3 && l.move === 1 && l.remove === 1); })()"))
         check("練習のあと: 調査の画面にもどる・練習の印（study-blind）は、外れている・練習の道具は、片づいている", jeval(ch, "[__app.state, document.body.classList.contains('study-blind'), __app.study.ops, document.querySelector('#melody-roll').classList.contains('bv-ops')]"), ["study", False, None, False])
         # --- 事前の課題 2: メロディにコードをつける
-        check("事前の実技の案内: メロディの帯（音の名前つき）・盤と駒の図・「置いてみましょう」（分からなければ勘で）・盤は空き（答えの手がかりを見せない）", jeval(ch, "[!!document.querySelector('.st-band .nm'), !!document.querySelector('.sl-board'), document.querySelector('.st-card').textContent.includes('置いてみましょう'), document.querySelectorAll('.sl-cell.has').length]"), [True, True, True, 0])
+        check("事前の実技の案内: メロディの帯（音の名前つき）・盤と駒の図・「分からなければ勘で大丈夫です」・盤は空き（答えの手がかりを見せない）", jeval(ch, "[!!document.querySelector('.st-band .nm'), !!document.querySelector('.sl-board'), document.querySelector('.st-card').textContent.includes('分からなければ勘で大丈夫です'), document.querySelectorAll('.sl-cell.has').length]"), [True, True, True, 0])
         mclick(ch, "#st-go")
         until(lambda: ch.eval("__app.state") == "play")
         time.sleep(0.8)
@@ -348,12 +348,12 @@ def scenario_pilot_full(mock):
         # 2026-12-23: 凡例が、4つの記号（◎ ○ △ ×）とも、1行ずつ出る。説明の文は、「合っている」とは何か（コードの音の例）・「◎ と ○ の数 = 合った場所」（古い数え方の言い方は、ない）
         card = ch.eval("document.querySelector('.st-card').textContent")
         legend = jeval(ch, "[...document.querySelectorAll('.st-legend.rows > span')].map((e) => e.textContent)")
-        check("実技の結果: 凡例が 4行（◎ ○ △ ×。1行ずつ）・「合っている」の説明（ド・ミ・ソ）・「◎ と ○ の数 = 合った場所」・古い言い方（構成音・和音の中）は、ない", [len(legend), [x[0] for x in legend], "ド・ミ・ソ" in card, "◎ と ○ の場所の数" in card, "構成音" in card or "和音の中" in card], [4, ["◎", "○", "△", "×"], True, True, False])
+        check("実技の結果: 凡例が 4行（◎ ○ △ ×。1行ずつ）・「合っている」の説明（ド・ミ・ソ）・「◎ と ○ の数 = 合った場所」・古い言い方（構成音・和音の中）は、ない", [len(legend), [x[0] for x in legend], "ド・ミ・ソ" in card, "◎ と ○ の数" in card, "構成音" in card or "和音の中" in card], [4, ["◎", "○", "△", "×"], True, True, False])
         ok("study_practical の行（kind = pre・fit つき・metric = judge-v1）", jeval(ch, "__app.recorder.lines().some(l => l.e === 'study_practical' && l.kind === 'pre' && l.board.length === 8 && typeof l.fit === 'number' && l.metric === 'judge-v1')"))
         mclick(ch, "#st-next")
         wait_phase(ch, "pre_test")
         # --- 事前テスト（階段: やさしい → むずかしい。つづけて 4問、正解できなかったら終わり）。答え合わせは、これで出す（課題のあと）
-        check("事前テストの案内: 「最大12問」・見本の画面（図）・手順 4つ（続けて4問のきまり・「難しいので ここでテストを終わる」）", jeval(ch, "[document.querySelector('.st-tag').textContent, !!document.querySelector('.st-mock'), document.querySelectorAll('.st-points li').length, document.querySelector('.st-card').textContent.includes('続けて4問'), document.querySelector('.st-card').textContent.includes('難しいので ここでテストを終わる')]"), ["事前テスト 2/3 ・ 最大12問 ・ 約3分", True, 4, True, True])
+        check("事前テストの案内: 「最大12問」・見本の画面（図）・「続けて4問」のきまり・手順の一覧は出さない（終わり方のボタンの説明は、問題の画面に出る。2026-12-29）", jeval(ch, "[document.querySelector('.st-tag').textContent, !!document.querySelector('.st-mock'), document.querySelectorAll('.st-points li').length, document.querySelector('.st-card').textContent.includes('続けて4問'), document.querySelector('.st-card').textContent.includes('難しいので ここでテストを終わる')]"), ["事前テスト 2/3 ・ 最大12問 ・ 約3分", True, 0, True, False])
         mclick(ch, "#st-go")
         until(lambda: ch.eval("!!document.querySelector('#st-stem')"))
         check("1問目: 選択肢は 4つ + 「分からない」", ch.eval("document.querySelectorAll('.st-opt').length"), 5)
@@ -412,7 +412,7 @@ def scenario_pilot_full(mock):
         mclick(ch, "#st-next")
         wait_phase(ch, "pre_build")
         # --- 事前テスト 3/3: コード進行を作る（基礎と途中のテストのあと。自由に並べて、得点を出す。置いている最中は、点・技・ヒント・説明を出さない）
-        check("事前の課題の案内: 「事前テスト 3/3 ・ 約3分」・盤と駒の図・手順 3つ・条件の見本は、ない", jeval(ch, "[document.querySelector('.st-tag').textContent, !!document.querySelector('.sl-board'), document.querySelectorAll('.st-points li').length, !!document.querySelector('.st-condmock')]"), ["事前テスト 3/3 ・ 約3分", True, 3, False])
+        check("事前の課題の案内: 「事前テスト 3/3 ・ 約3分」・盤と駒の図・手順 2つ・条件の見本は、ない", jeval(ch, "[document.querySelector('.st-tag').textContent, !!document.querySelector('.sl-board'), document.querySelectorAll('.st-points li').length, !!document.querySelector('.st-condmock')]"), ["事前テスト 3/3 ・ 約3分", True, 2, False])
         mclick(ch, "#st-go")
         until(lambda: ch.eval("__app.state") == "play")
         time.sleep(0.8)
@@ -475,7 +475,7 @@ def scenario_pilot_full(mock):
         ch.eval("__app.study.stageNext(__app.game.stage)")
         wait_phase(ch, "free_compose")
         # --- 学習の3つめ: 自由につくる（4分。このテストでは 6秒・「次へ」は 1.5秒から）
-        check("自由に作るの案内: 約4分・図（盤と下のバーの見本）・題「自由に作る」", jeval(ch, "[document.querySelector('.st-tag').textContent, !!document.querySelector('.sl-board'), !!document.querySelector('.st-composemock'), document.querySelector('.st-h').textContent]"), ["学習 3/3 ・ 約4分", True, True, "自由に作る"])
+        check("自由に作るの案内: 約4分・図（盤の見本だけ。下のバーの見本は出さない。2026-12-29）・題「自由に作る」", jeval(ch, "[document.querySelector('.st-tag').textContent, !!document.querySelector('.sl-board'), !!document.querySelector('.st-composemock'), document.querySelector('.st-h').textContent]"), ["学習 3/3 ・ 約4分", True, False, "自由に作る"])
         mclick(ch, "#st-go")
         until(lambda: ch.eval("__app.state") == "play")
         time.sleep(0.6)
@@ -565,7 +565,7 @@ def scenario_pilot_full(mock):
         ok("パイロットの結果に、観察する人向けの情報がある（出した問題・級の基準は仮）", ch.eval("!!document.querySelector('.st-obs')") and "仮" in ch.eval("document.querySelector('.st-obs').textContent"))
         ok("結果に、成長の曲線（学ぶ前・途中・学んだ後）と、レベルごとの棒（6本）", ch.eval("document.querySelectorAll('.st-curve .pt').length") == 3 and ch.eval("document.querySelectorAll('.st-ch').length") == 6)
         ok("結果に、メロディの合った場所・コード進行を作る課題・自由に作った進行の最高得点・時間の内訳（自由に作る）がある", all(w in ch.eval("document.querySelector('.st-card').textContent") for w in ["合った場所", "コード進行を作る", "自由に作った進行の最高得点", "自由に作る"]))
-        ok("結果の注意書き: コード進行を作る課題は「ゲームと同じ採点の得点」（古い「4つの条件のうち満たした数」は、出ない）", "ゲームと同じ採点の得点" in ch.eval("document.querySelector('.st-card').textContent") and "条件" not in ch.eval("document.querySelector('.st-card').textContent"))
+        ok("結果: 注意書きは1つだけ（途中の短いテストは4問なので目安）・古い「4つの条件のうち満たした数」は、出ない", "4問なので目安" in ch.eval("document.querySelector('.st-card').textContent") and "条件" not in ch.eval("document.querySelector('.st-card').textContent"))
         ok("study_result の行", jeval(ch, "__app.recorder.lines().some(l => l.e === 'study_result' && l.pre === 6 && l.post === 9 && l.mid === 2 && l.preReached === 10 && l.postReached === 12)"))
         until(lambda: ch.eval("document.querySelector('#st-send').dataset.state") == "sent", timeout=20)
         check("結果: 記録は、送れている（にせの Firebase へ）", ch.eval("document.querySelector('#st-send').dataset.state"), "sent")

@@ -114,7 +114,7 @@ def run_pc(port):
         p = jeval(ch, "(() => { const f = document.querySelector('#theory .iv-cell.faint'); f.scrollIntoView({ block: 'center' }); const b = f.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()")
         click(ch, p[0], p[1]); time.sleep(0.4)
         ok("① 薄いマスを押しても、結果の欄・音は、かわらない", ch.eval("document.querySelector('#theory .iv-l1').textContent") == before and len(calls(ch)) == n0)
-        ok("① 「ほかの度（2度・7度など）にも、増・減があります（増2度・減7度 など）。ここでは、くわしく扱いません」の薄い字", "ほかの度（2度・7度など）にも" in ch.eval("document.querySelector('#theory .iv-more').textContent") and "くわしく扱いません" in ch.eval("document.querySelector('#theory .iv-more').textContent"))
+        ok("① 「ほかの度（2度・7度など）にも増・減はありますが、ここでは扱いません」の薄い字（1行）", "ほかの度（2度・7度など）にも" in ch.eval("document.querySelector('#theory .iv-more').textContent") and "ここでは扱いません" in ch.eval("document.querySelector('#theory .iv-more').textContent"))
         txt = ch.eval("document.querySelector('#theory .th-text').textContent")
         ok("① 文: 減5度・増4度・増5度が中心。増2度・減7度・減3度・減4度などの、ほかの例は出さない", "減5度" in txt and "増4度" in txt and "増5度" in txt and not any(x in txt for x in ("増2度", "減7度", "減3度", "減4度")), txt)
         n0 = len(calls(ch))
@@ -152,7 +152,7 @@ def run_pc(port):
         check("② 仲間わけの1枚: 3つの段の説明も、ご指定の言葉", jeval(ch, "[...document.querySelectorAll('#theory .fm-lab small')].map((e) => e.textContent)"), WORDS)
         go(ch, "cfn", 5)
         sm = ch.eval("document.querySelector('#theory .th-summary').textContent")
-        ok("② まとめにも、ご指定の3つの言葉", all(("トニック（%s）" % WORDS[0]) in sm or True for _ in [0]) and "トニック（安定・落ち着く・解決感）" in sm and "サブドミナント（半安定・浮遊感・次への広がり）" in sm and "ドミナント（不安定・緊張・トニックへの引力）" in sm, sm[:100])
+        ok("② まとめにも、ご指定の3つの言葉", all(x in sm for x in ("トニックは 安定・落ち着く・解決感。", "サブドミナントは 半安定・浮遊感・次への広がり。", "。ドミナントは 不安定・緊張・トニックへの引力。")), sm[:100])
         # ---- ③ 下の点も、止める ----
         ch.eval("(() => { const s = __app.theory.store; for (const k of Object.keys(s.tasks)) delete s.tasks[k]; return 1; })()")
         go(ch, "c1", 1)

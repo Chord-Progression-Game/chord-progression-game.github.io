@@ -137,7 +137,7 @@ def run_pc(port):
         ch.eval("__app.theory.start('c1', 5)"); time.sleep(0.4)
         check("③ 度の1枚（半音・黒鍵の後の 6枚目）", card(ch), "c1-4")
         mclick(ch, KEY % 60); mclick(ch, KEY % 67, 0.4)
-        ok("③ C → G を押すと「完全5度」・「5度（C・D・E・F・G の5つめ）」", "完全5度" in ch.eval("document.querySelector('#theory .iv-l1').textContent") and "5度（C・D・E・F・G の5つめ）" in ch.eval("document.querySelector('#theory .iv-l3').textContent"), ch.eval("document.querySelector('#theory .iv-panel').textContent"))
+        ok("③ C → G を押すと「完全5度」・「C・D・E・F・G の5つめ ／ 半音7つ」", "完全5度" in ch.eval("document.querySelector('#theory .iv-l1').textContent") and "C・D・E・F・G の5つめ" in ch.eval("document.querySelector('#theory .iv-panel').textContent") and "半音7つ" in ch.eval("document.querySelector('#theory .iv-panel').textContent"), ch.eval("document.querySelector('#theory .iv-panel').textContent"))
         check("③ 鍵盤の上のかっこにも「完全5度」", ch.eval("(document.querySelector('#theory .tk-brace b') || {}).textContent"), "完全5度")
         mclick(ch, KEY % 61)
         ok("③ 度の1枚でも、黒鍵が押せる（2026-12-07。C♯ を選んだ表示）", "選びました" in ch.eval("document.querySelector('#theory .iv-l1').textContent"), ch.eval("document.querySelector('#theory .iv-l1').textContent"))
@@ -163,13 +163,14 @@ def run_pc(port):
         for i in range(3):
             mclick(ch, "#theory .tw-lower .th-row.wrap button:nth-child(%d)" % (i + 1), 0.35)
         info = ch.eval("document.querySelector('#theory .tw-scaleinfo').textContent")
-        ok("③ 同主調: 3・6・7番目を下げると、C マイナースケール（全・半・全・全・半・全・全）", "C マイナースケール" in info and "全・半・全・全・半・全・全" in info, info)
+        tags = ch.eval("[...document.querySelectorAll('#theory .tk-tag')].map((e) => e.textContent).filter((x) => /[全半]/.test(x)).join('')")
+        ok("③ 同主調: 3・6・7番目を下げると、C マイナースケール（音の名前・鍵盤の札が 全半全全半全全・下の文に名前）", info == "CDE♭FGA♭B♭C" and tags == "全半全全半全全" and "C マイナースケール" in read_text(ch), [info, tags, read_text(ch)])
         check("③ 同主調: できた", task_text(ch), "✓ できました")
         ch.eval("__app.theory.start('c4', 1)"); time.sleep(0.4)
         for d in range(1, 8):
             mclick(ch, '#theory .tc-pad[data-deg="%d"]' % d, 0.2)
         check("③ Ⅶ のコードは Ⅶm(♭5)（Bm(♭5)）", ch.eval("document.querySelector('#theory .tc-name').textContent"), "Ⅶm(♭5)（Bm(♭5)）")
-        ok("③ Ⅶ の 5度は、半音6つ（減5度）", "半音6つ（減5度）" in ch.eval("document.querySelector('#theory .tc-count').textContent"))
+        check("③ Ⅶ のコードの音は B・D・F", ch.eval("document.querySelector('#theory .tc-body .tc-notes').textContent"), "B・D・F")
         check("③ Ⅰ〜Ⅶ を全部押すと、できた", task_text(ch), "✓ できました")
         ch.eval("__app.theory.start('c5', 2)"); time.sleep(0.4)
         names = []
@@ -180,7 +181,8 @@ def run_pc(port):
         for nm in names:
             mclick(ch, '#theory .g7-cell[data-name="%s"]' % nm, 0.2)
         check("③ 4つとも押すと、できた", task_text(ch), "✓ できました")
-        ok("③ Cm7 = C・E♭・G・B♭（英語の音名）", ch.eval("document.querySelector('#theory .g7-cell[data-name=\"Cm7\"] small').textContent") == "C・E♭・G・B♭")
+        mclick(ch, '#theory .g7-cell[data-name="Cm7"]', 0.2)
+        check("③ Cm7 を押すと、鍵盤に C・E♭・G・B♭ の印・下に音の名前（英語）", jeval(ch, "[[...document.querySelectorAll('#theory .tk-key.on')].map((e) => Number(e.dataset.midi)).sort((a, b) => a - b), document.querySelector('#theory .tc-body').textContent.includes('C・E♭・G・B♭')]"), [[60, 63, 67, 70], True])
         ch.eval("__app.theory.start('c6', 0)"); time.sleep(0.4)
         mclick(ch, "#theory .tw-prog .th-btn.play", 0.6)
         ok("③ コード進行を聴く: 1つ目のマスが光る", ch.eval("document.querySelector('#theory .tp-chip').classList.contains('hit')") is True)

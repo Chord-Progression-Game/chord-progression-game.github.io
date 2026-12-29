@@ -11,7 +11,8 @@
 .th-sound.muted { color: var(--danger); border-color: var(--danger); }
 .th-sound.blink { animation: th-blink 0.45s 3; }
 @keyframes th-blink { 50% { background: var(--danger); color: #fff; } }
-.th-body { flex: 1 1 auto; overflow: auto; padding: 0.95rem 1.2rem 0.9rem; display: flex; flex-direction: column; gap: 0.85rem; min-height: 0; overscroll-behavior: contain; }
+.th-body { flex: 1 1 auto; overflow: hidden auto; padding: 0.95rem 1.2rem 0.9rem; display: flex; flex-direction: column; gap: 0.85rem; min-height: 0; overscroll-behavior: contain; }
+/* 本文は縦にだけ動く（hidden auto）。auto だけだと、Safari では、左右の端まで広げた部品（鍵盤の帯・図）の外側にも余白が足されて、本文が横に 13〜42px ずれて動いた（2026-12-29 に確認。Chrome では起きない）*/
 .th-body > * { flex-shrink: 0; }
 .th-text { margin: 0; font-size: 1.08rem; font-weight: 700; line-height: 1.78; }
 .th-text.after { font-size: 0.95rem; color: var(--dim); }
@@ -36,7 +37,8 @@
 .th-dot.ok { background: #857339; }
 .th-dot.on { background: var(--accent); }
 .th-dot.locked { opacity: 0.55; cursor: not-allowed; }                      /* 先の点（課題が終わるまで、進めない。2026-12-07）*/
-.th-task { font-size: max(0.85rem, 11px); font-weight: 800; color: var(--accent); white-space: nowrap; }
+.th-task { margin: 0; padding: 0.4rem 0; border: 0; background: none; font: inherit; font-size: max(0.85rem, 11px); font-weight: 700; color: var(--dim); white-space: nowrap; text-align: left; cursor: default; }
+.th-task.more { color: var(--accent); cursor: pointer; }                 /* 「▼ 下に続きます」: 課題が、見えている所より下にある（押すと、そこまで動く）*/
 .th-task.ok { color: var(--ok); }
 .th-task.none { display: none; }
 .th-prog { margin-right: auto; color: var(--dim); font-size: 0.85rem; font-weight: 700; }
@@ -70,14 +72,13 @@
 .th-lab { font-size: max(0.82rem, 11px); color: var(--dim); }
 .th-count { margin-left: auto; }
 .th-cap { margin: 0; color: var(--dim); font-size: max(0.84rem, 11px); font-weight: 700; text-align: center; }
-.th-pat { color: var(--dim); font-size: max(0.85rem, 11px); font-weight: 800; letter-spacing: 0.04em; }
 .tw .chip { background: var(--key-2); }
 @media (hover: hover) { .tw .chip:hover:not(:disabled) { background: #474236; } }
 .th-btn.play { font-weight: 800; }
 .th-btn.play b { color: var(--accent); }
 .th-btn.play.on { box-shadow: inset 0 0 0 1px var(--accent); }
 .chip.tried { box-shadow: inset 0 -2px 0 var(--ok); }
-.th-prompt { margin: 0; font-size: 1rem; font-weight: 800; color: var(--accent); }
+.th-prompt { margin: 0; font-size: 1rem; font-weight: 800; color: var(--accent); text-align: center; }
 .th-prompt.ok { color: var(--ok); }
 
 /* ---- 鍵盤 ---- 白鍵の幅 = (幅 + すきま2px) / 白鍵の数（--n）。黒鍵・札・かっこは、その単位で置く */
@@ -123,10 +124,10 @@
 .tk-read { min-height: 1.55rem; font-weight: 800; font-size: max(0.98rem, 11px); line-height: 1.55; text-align: center; }
 .tk-read.ng { color: var(--danger); }
 .tk-read.ok { color: var(--ok); }
-.tk-names { display: flex; gap: 0.25rem 0.55rem; justify-content: center; flex-wrap: wrap; font-weight: 800; }
+.tk-names { display: flex; gap: 0.25rem 0.7rem; justify-content: center; flex-wrap: wrap; font-weight: 700; }
+.tk-names .acc { color: var(--accent); }                                /* ♯・♭ のつく音 */
 .tw-scaleinfo { display: flex; flex-direction: column; gap: 0.25rem; align-items: center; text-align: center; }
 .tw-scaleinfo > b { font-size: 1rem; }
-.tw-scaleinfo .pat { color: var(--dim); font-size: 0.85rem; font-weight: 700; }
 
 /* ---- 音名の3つの言い方 ---- */
 .th-seg { display: flex; gap: 0.4rem; justify-content: center; }
@@ -159,9 +160,9 @@
 .tq-next.primary, .th-btn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 800; }
 
 /* ---- 階段（スケール）---- 段の高さ = 半音の数。目もり 1つ（--u）= 半音1つ。全音の段は 2目もり・半音の段は 1目もり（2026-12-07 のご指摘: 段差が小さく、全音と半音が同じに見えた）*/
-.st-stairs { --u: clamp(0.7rem, calc((100dvh - 24rem) / 15), 1.3rem); display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); align-items: end; gap: 0.25rem; height: calc(15 * var(--u) + 1.9rem); padding-top: 1.7rem;
+.st-stairs { --u: clamp(0.7rem, calc((100dvh - 24rem) / 15), 1.3rem); display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); align-items: end; gap: 0.25rem; height: calc((var(--b, 3) + 12) * var(--u) + 1.9rem); padding-top: 1.7rem;
   background-image: repeating-linear-gradient(to top, transparent 0, transparent calc(var(--u) - 1px), rgba(244, 239, 226, 0.1) calc(var(--u) - 1px), rgba(244, 239, 226, 0.1) var(--u)); }
-.st-step { position: relative; height: calc((3 + var(--h)) * var(--u)); background: linear-gradient(to bottom, var(--rc, transparent) 0, var(--rc, transparent) calc(var(--d, 0) * var(--u)), var(--panel) calc(var(--d, 0) * var(--u))); border: 1px solid var(--line-2); border-radius: 3px 3px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 0.25rem; line-height: 1.15; }
+.st-step { position: relative; height: calc((var(--b, 3) + var(--h)) * var(--u)); background: linear-gradient(to bottom, var(--rc, transparent) 0, var(--rc, transparent) calc(var(--d, 0) * var(--u)), var(--panel) calc(var(--d, 0) * var(--u))); border: 1px solid var(--line-2); border-radius: 3px 3px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 0.25rem; line-height: 1.15; }
 .st-step.whole { --rc: rgba(126, 154, 220, 0.6); }
 .st-step.half { --rc: var(--accent); }
 .st-step b { font-size: 0.92rem; }
@@ -189,7 +190,8 @@
 /* ---- コード（ルート・3度・5度・7度）---- */
 .tc-info { display: flex; flex-direction: column; gap: 0.3rem; align-items: center; text-align: center; }
 .tc-name { font-size: 1.15rem; }
-.tc-notes { color: var(--dim); font-weight: 800; }
+.tc-notes { color: var(--dim); font-weight: 700; }
+.tc-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 0.8rem; }          /* 「Dm　D・F・A」: 名前と音を1行で */
 .tc-count { list-style: none; margin: 0.1rem 0 0; padding: 0; display: grid; gap: 0.2rem; justify-items: start; }
 .tc-count li { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; font-weight: 700; }
 .tc-count li.focus { color: var(--accent); }
@@ -322,6 +324,7 @@ body.coach-on #toasts { visibility: hidden; }
 /* 「聴いた: 1 / 3」の数（2026-12-04 の2回目。どこまでで「できた」かを見せる）*/
 .th-heard.ok { color: var(--ok); font-weight: 800; }
 .tw-prog > .th-row + .tp-row { border-top: 0; padding-top: 0.1rem; }
+@media (min-width: 380px) { .tw-prog > .th-row { height: 2.4rem; align-items: center; margin-bottom: -3rem; pointer-events: none; } .tw-prog > .th-row + .tp-row { padding-top: 0; } .tw-prog > .th-row + .tp-row > .tp-head { min-height: 2.4rem; } }          /* 数は、1つ目の進行の「▶」と同じ行の右に（数だけの行で、図を下げない）*/
 /* 目次の下の欄（スマホ縦）: 進み具合を1段目に、ボタン2つを2段目に（「第1章から ▶」が2行に折れないように）*/
 @media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
   .th-home .th-foot .th-prog { flex-basis: 100%; order: -1; text-align: center; }
@@ -336,12 +339,7 @@ body.coach-on #toasts { visibility: hidden; }
 /* 図の部品は、縮めない（2026-12-07: 高い1枚で、本文が長くなると、鍵盤などが縮められて、下の文に重なっていた）。長いときは、本文をスクロールする */
 .th-art > .tw, .tw > * { flex-shrink: 0; }
 
-/* 「聴いた: 1 / 3」→「✓ 2つとも聴きました」: 同じ場所に重ねる（折り返しが、変わらない）*/
-.th-heard { display: inline-grid; }
-.th-heard > span { grid-area: 1 / 1; text-align: right; white-space: nowrap; }
-.th-heard .ct-done { visibility: hidden; }
-.th-heard.ok .ct-done { visibility: visible; }
-.th-heard.ok .ct-prog { visibility: hidden; }
+.th-heard { white-space: nowrap; }
 
 /* 切りかえボタン（3度を半音下げる ↔ もとにもどす）: 2つの文を重ねる */
 .chip.swap { display: inline-grid; }
@@ -385,6 +383,8 @@ body.coach-on #toasts { visibility: hidden; }
 /* ---- 音程の結果の欄（度・音程の表・解決）: いつも同じ行数 ---- */
 .iv-panel { display: grid; gap: 0.1rem; justify-items: center; text-align: center; align-content: start; min-height: 7.3rem; }
 .iv-panel.ivt { min-height: 5.6rem; }
+.iv-panel.ivt.two { min-height: 3.1rem; }
+.iv-panel.ivt.two .iv-l3 { display: none; }
 .iv-l1 { font-size: 1.08rem; font-weight: 800; line-height: 1.5; min-height: 1.6rem; }
 .iv-l2 { color: var(--dim); font-size: max(0.88rem, 11px); font-weight: 700; line-height: 1.5; min-height: 1.3rem; }
 .iv-l3 { font-size: max(0.9rem, 11px); font-weight: 700; line-height: 1.5; min-height: 1.4rem; }
@@ -395,14 +395,16 @@ body.coach-on #toasts { visibility: hidden; }
 /* ---- 音程の表 ---- */
 .tw-ivtable { gap: 0.55rem; }
 .iv-grid { display: grid; grid-template-columns: 2.4rem repeat(var(--cols), minmax(0, 1fr)); gap: 3px; align-items: stretch; }
-.iv-h { text-align: center; padding: 0.1rem 0 0.2rem; font-size: max(0.82rem, 11px); font-weight: 800; color: var(--qc, var(--dim)); border-bottom: 3px solid var(--qc, transparent); }
-.iv-h.dim, .iv-cell.dim { --qc: #9b72d4; } .iv-h.min, .iv-cell.min { --qc: #66a0dc; } .iv-h.perf, .iv-cell.perf { --qc: #86c79a; } .iv-h.maj, .iv-cell.maj { --qc: #e9b93f; } .iv-h.aug, .iv-cell.aug { --qc: #e2573c; }
+.iv-h { text-align: center; padding: 0.1rem 0 0.3rem; font-size: max(0.86rem, 11px); font-weight: 700; color: var(--dim); }          /* 種類ごとの色分け（5色）は、やめた。色は、押したマスの黄色だけ（2026-12-29）*/
+.iv-grid.pairs { grid-template-columns: repeat(3, minmax(0, 1fr)); }          /* 長・短・完全: 左の列 = 1・4・5・8度（完全）・右の2列 = 2・3・6・7度（短と長）*/
+.iv-grid.pairs .iv-cell.min { margin-left: 0.5rem; }
+.iv-grid.pairs .iv-h.min { padding-left: 0.5rem; }
 .iv-deg { display: flex; align-items: center; font: 800 0.8rem var(--num); color: var(--dim); }
 .iv-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 2.5rem; padding: 0.2rem 0.05rem; border: 1px solid transparent; border-radius: 3px; background: var(--key-2); color: var(--text); font: inherit; line-height: 1.15; cursor: pointer; }
 .iv-cell b { font-size: 0.86rem; white-space: nowrap; }
 .iv-cell small { color: var(--dim); font-size: max(0.66rem, 10.5px); font-weight: 700; white-space: nowrap; }
 .iv-cell.tried { box-shadow: inset 0 -2px 0 var(--ok); }
-.iv-cell.on { background: var(--qc); color: #15130f; border-color: var(--qc); }
+.iv-cell.on { background: var(--accent); color: #15130f; border-color: var(--accent); }
 .iv-cell.on small { color: #15130f; }
 .iv-cell.twin { outline: 2px dashed var(--accent); outline-offset: -2px; }
 .iv-empty { min-height: 2.5rem; }
@@ -433,7 +435,6 @@ body.coach-on #toasts { visibility: hidden; }
 .fm-pieces { display: flex; gap: 0.35rem; align-items: flex-end; flex-wrap: wrap; min-height: calc(3.6rem / 0.6 + 1.2rem); }
 .fm-pick { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.15rem 0.25rem; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; font: inherit; color: var(--text); }
 .fm-pick .pz { --pz-w: 3.6rem; }
-.fm-sym { font-size: max(0.72rem, 10.5px); color: var(--dim); font-weight: 700; }
 .fm-pick.on { border-color: var(--fc); background: #2f2b22; }
 .fm-pick.tried { border-bottom-color: var(--ok); }
 .tp-cells.withfn { align-items: end; }
@@ -454,15 +455,19 @@ body.tp-dragging, body.tp-dragging * { cursor: grabbing !important; }
 @media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait), (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
   .tw .tk-read { min-height: 3.1rem; }
   .tq-oo { min-height: 2.8rem; flex: 1 1 auto; }                         /* 場所とりの選び: 本物の選び（.tq-opt）と同じ高さ・同じ折り返し */
-  .st-stairs { --u: clamp(0.58rem, calc((100dvh - 38rem) / 15), 1.35rem); }                 /* 階段: 縦に空きがあるだけ、段を高く（全音の段が、半音の段の 2倍に、はっきり見える）*/
+  .st-stairs { --b: 4; --u: clamp(0.58rem, calc((100dvh - 38rem) / 16), 1.35rem); }                 /* 階段: 縦に空きがあるだけ、段を高く（全音の段が、半音の段の 2倍に、はっきり見える）*/
   .iv-l1 { font-size: 1rem; min-height: 3rem; display: flex; align-items: center; justify-content: center; }
   .iv-l2 { min-height: 2.6rem; }
   .iv-l4 { min-height: 2.6rem; }
   .iv-panel { min-height: 9.6rem; }
   .iv-panel.ivt { min-height: 6.6rem; }
+  .iv-panel.ivt.two { min-height: 3.4rem; }
+  .iv-panel.ivt .iv-l1 { min-height: 1.7rem; }
+  .iv-panel.ivt .iv-l2 { min-height: 1.5rem; }
+  .iv-panel.ivt .iv-l3 { min-height: 1.5rem; }
   .iv-cell b { font-size: 0.8rem; }
   .iv-cell small { font-size: max(0.62rem, 10.5px); }
-  .iv-grid { grid-template-columns: 2rem repeat(var(--cols), minmax(0, 1fr)); gap: 2px; }
+  .iv-grid:not(.pairs) { grid-template-columns: 2rem repeat(var(--cols), minmax(0, 1fr)); gap: 2px; }
   .iv-h { font-size: max(0.78rem, 10.5px); }
   .fn-cols { gap: 0.3rem; }
   .fn-col .fn-pz { --pz-w: 3.6rem; }
@@ -499,9 +504,11 @@ body.tp-dragging, body.tp-dragging * { cursor: grabbing !important; }
   .th-head .chip { min-height: 2.4rem; }                 /* 上のボタン（音・目次・✕）: 指で押せる高さ（33px 以上）*/
 }
 
-/* ⑤ 章の名前（上の欄の左）: 「…」で切らず、折り返す（「第4章 ダイアトニックコー…」と「第5章 ダイアトニックコー…」が、見分けられなかった）。長い章の名前は、2〜3行になる */
+/* ⑤ 章の名前（上の欄の左）: スマホでは、短い名前（data-short。「第4章 トライアド」「第5章 4和音」）を1行で（2026-12-29。長い名前が3行になり、上の欄が画面の6分の1を占めていた）。枚数の数字は出さない（すぐ下の四角が、同じことを表している）*/
 @media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait), (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
-  .th-head > b { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }          /* 言葉の途中では折らない（「ダイアトニックコード」「（トライアド）」の区切りで折れる）*/
+  .th-head > b[data-short] { font-size: 0; line-height: 1.3; }
+  .th-head > b[data-short]::before { content: attr(data-short); font-size: max(0.86rem, 11px); }
+  .th-head > .th-count { display: none; }
   .th-head { align-items: center; }
 }
 @media (max-width: 340px) {                              /* 幅 340px 以下（iPhone SE など）: 章の名前の場所が 80〜100px しかなく、折り返すと 4行になる。1行で、「…」で切る（章の番号は、いつも見える。題は、下の行）*/
@@ -631,3 +638,31 @@ body.tp-dragging, body.tp-dragging * { cursor: grabbing !important; }
 .th-summary li .s { display: block; }
 .th-summary li .s + .s { margin-top: 0.12rem; }
 .th-summary li .s:not(.lead) { font-weight: 500; }
+
+
+/* ================================================================ 2026-12-29: 文字の大きさ（第44弾）
+   本文は、スマホの縦持ちで 15.4px（それまで 14px。文を短くしたぶん、大きくした）・小さい窓のパソコンやタブレットの横でも 14.5px を下回らない */
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
+  .th-text { font-size: 1.1rem; line-height: 1.62; }
+  .th-text.after { font-size: 1rem; }
+  .th-summary li { font-size: 1.1rem; line-height: 1.6; }
+  .tq-q, .tq-qg { font-size: 1.1rem; line-height: 1.55; }
+  .tq-fb p, .tq-fg p { font-size: 1rem; }
+  .th-notes li { font-size: 0.92rem; }
+}
+@media (min-width: 901px) and (min-height: 521px) {
+  .th-text { font-size: max(1.12rem, 14.5px); }
+  .th-summary li, .tq-q, .tq-qg { font-size: max(1.08rem, 14px); }
+  .tq-opt, .tq-oo { font-size: max(1rem, 13px); }
+  .tq-fb p, .tq-fg p { font-size: max(0.98rem, 12.5px); }
+  .th-notes li { font-size: max(0.94rem, 12px); }
+}
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
+  .th-text { font-size: 1.04rem; }
+  .tw-clist { grid-template-columns: repeat(4, minmax(0, 1fr)); }          /* 一覧の7つを 4 + 3 に（6 + 1 だと、1つだけ下に残る）*/
+  .tl-chip .pz { --pz-w: 3.8rem; }
+}
+/* 緊張と解決（G7 → C）の説明: 幅のせまいスマホでは2行になるので、はじめから2行分の場所をとる（押すと、図が下へのびないように）*/
+@media (max-width: 480px) { .tw-resolve .iv-panel.ivt .iv-l2 { min-height: 2.7rem; } }
+/* 横持ちのスマホ: 1つ目の進行の説明が、右の「聴いた: 0 / 3」に重ならないように */
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) { .tw-prog > .th-row + .tp-row > .tp-head { padding-right: 5.6rem; } }

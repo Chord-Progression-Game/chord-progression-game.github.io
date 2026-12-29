@@ -69,7 +69,7 @@ def main():
             # ---- チュートリアル: ガイドのシート・手順の帯 ----
             ch.eval("__app.startStage(__stages.find(s => s.id === 't01'), 'tutorial')"); time.sleep(0.9)
             check("縦持ち・チュートリアル: 始まりに、ガイドのシートは開かない（説明は、絵つきのスライド。?slides=0 では、何も開かない。2026-12-01 夜）・「ガイド」は黄色（has-slides）", ch.eval("[document.body.classList.contains('guide-open'), getComputedStyle(document.querySelector('#guide')).display, document.body.classList.contains('has-slides')]"), [False, "none", True])
-            check("縦持ち・チュートリアル: 手順の帯に「2番に ⅣM7 を置こう」", ch.eval("[document.querySelector('#step-bar').classList.contains('show'), document.querySelector('#step-bar').textContent]"), [True, "12番に「ⅣM7」を置こう"])
+            check("縦持ち・チュートリアル: 手順の帯に「2番に ⅣM7 を置こう」", ch.eval("[document.querySelector('#step-bar').classList.contains('show'), document.querySelector('#step-bar').textContent]"), [True, "2番に「ⅣM7」を置こう"])
             ch.eval("document.body.classList.add('guide-open')"); time.sleep(0.3)             # ガイドの欄（シート）を、開く（チャレンジステージの始まりでは、開く。チュートリアルでは、スライドに置きかえた）
             check("縦持ち: ガイドの欄（シート）を開くと、表示される", ch.eval("getComputedStyle(document.querySelector('#guide')).display"), "flex")
             ch.eval("document.querySelector('#guide-toggle').click()"); time.sleep(0.4)

@@ -168,9 +168,9 @@ def scenario_pc(mock):
         to_ops_intro(ch)
         # ---- ① 案内のページ
         check("① 案内: 題・見出し「はじめに 3/3 ・ 約2分」・ボタン「始める ▶」", jeval(ch, "[document.querySelector('.st-h').textContent, document.querySelector('.st-tag').textContent, document.querySelector('#st-go').textContent]"), ["操作の練習", "はじめに 3/3 ・ 約2分", "始める ▶"])
-        check("① 案内: 文は 2つ・図（空の盤 8つと、下の駒 5つ）・手順 4つ", jeval(ch, "[document.querySelectorAll('.st-card .st-p').length, document.querySelectorAll('.st-ill.ops .sl-cell, .st-ill.ops .sl-board > *').length > 0, document.querySelectorAll('.st-ill.ops .st-points li').length]"), [2, True, 4])
+        check("① 案内: 文は 2つ・図（空の盤 8つと、下の駒 5つ）・手順の一覧は、ここには出さない（練習の画面で、1つずつ出る。2026-12-29）", jeval(ch, "[document.querySelectorAll('.st-card .st-p').length, document.querySelectorAll('.st-ill.ops .sl-cell, .st-ill.ops .sl-board > *').length > 0, document.querySelectorAll('.st-ill.ops .st-points li').length]"), [2, True, 0])
         txt = ch.eval("document.querySelector('.st-card').textContent")
-        ok("① 案内の文: 「置き方・動かし方・外し方」「どの駒でも大丈夫」「点や正解は出ません」・手順に「押して選び」「ドラッグ」「できた！ 次へ」", all(w in txt for w in ["置き方", "動かし方", "外し方", "どの駒でも大丈夫", "点や正解は出ません", "押して選び", "ドラッグ", "できた！ 次へ"]), txt[:300])
+        ok("① 案内の文: 「置き方・動かし方・外し方」「どの駒でも大丈夫」「点や正解は出ません」", all(w in txt for w in ["置き方", "動かし方", "外し方", "どの駒でも大丈夫", "点や正解は出ません"]), txt[:300])
         ok("① 案内: 青い下線（用語）が出ない・技の名前・得点の話が出ない", ch.eval("document.querySelectorAll('#study .gl-term').length") == 0 and not any(w in txt for w in ["ドミナント", "得点", "ヒント", "ジャッジ", "進行"]), txt[:300])
         check("① 上の区切り: 「はじめに」が光っている（まだ事前テストではない）", jeval(ch, "[document.querySelector('.st-steps li.on').textContent, document.querySelectorAll('.st-steps li.done').length]"), ["はじめに", 0])
         ok("① 案内: 「始める ▶」が、画面の中にある・押せる（上に別の部品がない）", inside_view(ch, "#st-go") and ch.eval("(() => { const e = document.querySelector('#st-go'), r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && (t === e || e.contains(t)); })()"))

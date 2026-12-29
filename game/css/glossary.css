@@ -1,10 +1,11 @@
 /* 用語（青い下線）と、説明のポップアップ（ui/richtext.js・ui/glossarypop.js・game/glossary.js）。
    2026-12-01 夜のご指定: ニコニコ大百科のように、専門用語は下線つきの青字。タップすると、簡単な説明。画面のどこかをタップすると消える。 */
-:root { --link: #7db3ff; }
+:root { --link: #9cc3f7; --link-line: rgba(156, 195, 247, 0.5); }          /* 2026-12-29: 下線を細く・薄く、青を少し淡く（文を読むとき、下線ばかりが目に入っていた）*/
 
-.gl-term, button.gl-term { display: inline; margin: 0; padding: 0 0.04em; border: 0; border-radius: 2px; background: none; color: var(--link); font: inherit; font-weight: inherit; line-height: inherit; letter-spacing: inherit; text-align: inherit; text-decoration: underline; text-decoration-thickness: 0.09em; text-underline-offset: 0.2em; cursor: pointer; -webkit-tap-highlight-color: rgba(125, 179, 255, 0.25); touch-action: manipulation; white-space: nowrap; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.gl-term, button.gl-term { display: inline; margin: 0; padding: 0 0.04em; border: 0; border-radius: 2px; background: none; color: var(--link); font: inherit; font-weight: inherit; line-height: inherit; letter-spacing: inherit; text-align: inherit; text-decoration: underline; text-decoration-color: var(--link-line); text-decoration-thickness: 1px; text-underline-offset: 0.26em; cursor: pointer; -webkit-tap-highlight-color: rgba(125, 179, 255, 0.25); touch-action: manipulation; white-space: nowrap; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 @media (hover: hover) { .gl-term:hover { background: rgba(125, 179, 255, 0.16); } }
 .gl-term:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.gl-term.long { white-space: normal; }          /* 1行に入らない長さの用語（「ナチュラルマイナースケール（自然短音階）」）は、かっこの前で折ってよい */
 .gl-br { color: var(--dim); }
 .gl-ghost { padding: 0 0.04em; white-space: nowrap; }                     /* 場所とり用（クイズの見えない文）: 用語と同じ幅・同じ折り返し */
 

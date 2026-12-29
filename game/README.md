@@ -52,9 +52,9 @@ sh tools/game.sh 8801         # ポートを変える
 | 駒を**右クリック**（スマホは長押し）/「**コードを編集**」ボタン（押してから駒を選ぶ。持ち上げた駒を押す・投げ入れるでもよい）| 自作コードの**編集画面**（**もとの駒は、上書きしない**。「これをもとに自作コードをつくる」= もとの構成音から始めて、新しい自作コードとして足す）。メニューに「削除」（自作）|
 | 駒を押す（クリック） | その和音が鳴る（置く前の試聴） |
 | Esc | 選ぶ・ドラッグを取りやめ（何もないときは MENU） |
-| H | ヒント ON/OFF（次に置く候補が、盤の上と駒の置き場に、うっすら出る。**はじめから ON**（**チュートリアルだけは OFF から**。2026-12-02）。切りかえた好みは保存される。2026-12-01 夜のご指定） |
-| **?**（上のバーの「**？**」・タイトルの「**使い方**」・MENU の「使い方」）| **使い方**（動く図で、操作と機能を説明。**11ページ**（2ページ目 = コードの名前の読み方）。◀ ▶・矢印キーで進む・Esc で閉じる。2026-11-24 追加） |
-| **ガイド**（チュートリアルで、上のバーの黄色い「ガイド」・パソコンは左の欄の黄色い「ガイド ▶」「▶ 説明のスライドを見る」）| **チュートリアルの説明**（絵つきのスライド。ステージの始まりに、**クリアずみでも、毎回**、自動で開く（スマホも、ポップアップ）。青い下線の用語は、タップで説明（どこかをタップで消える。**全部の出現・全部のモード・全部の画面**で青い。`js/ui/richtext.js` の `LINK_ALL`。2026-12-02）。「▶」で進む。いつでも、もういちど見られる。2026-12-01 夜追加。`docs/tutorial_slides.md`）。`?slides=0` で、自動では開かない |
+| H | ヒント ON/OFF（次に置く候補が、盤の上と駒の置き場に、うっすら出る。**はじめから ON**（**チュートリアルだけは OFF から**。2026-12-02）。切りかえた好みは保存される。2026-12-01 夜のご指定）。スマホの盤の上には「おすすめ」の札だけを出す（下の駒の列の印は、全部。2026-12-29） |
+| **?**（上のバーの「**？**」・タイトルの「**使い方**」・MENU の「使い方」）| **使い方**（動く図で、操作と機能を説明。**12ページ**（2ページ目 = コードの名前の読み方・3ページ目 = 駒の人型の意味）。◀ ▶・矢印キーで進む・Esc で閉じる。2026-11-24 追加） |
+| **ガイド**（チュートリアルで、上のバーの黄色い「ガイド」・パソコンは左の欄の黄色い「ガイド ▶」「▶ 説明のスライドを見る」）| **チュートリアルの説明**（絵つきのスライド。ステージの始まりに、**クリアずみでも、毎回**、自動で開く（スマホも、ポップアップ）。青い下線の用語は、タップで説明（どこかをタップで消える。**全部のモード・全部の画面**で青い。1画面の中では、同じ用語は**最初の1回だけ**。`js/ui/richtext.js` の `LINK_ALL`。2026-12-29）。「▶」で進む。いつでも、もういちど見られる。2026-12-01 夜追加。`docs/tutorial_slides.md`）。`?slides=0` で、自動では開かない |
 | **上のバーの下の「シークバー」をつかんで動かす**（2026-11-25）| 演奏の位置を動かす（**左 = 巻き戻し・右 = 早送り**）。つかんでいる間は、演奏が止まって、**動かした分だけ、DJ の巻き戻しのような音**が鳴る（止めている間は無音）。はなすと、その位置から続く。帯の途中を押すと、そこへ飛ぶ（短い音）。ステップの頭に 2マス以内なら、頭に吸いつく。**演奏を止めている間も動かせる**（位置のしるしだけが動く。演奏ボタンで、そのしるしの位置から始まる。止めると 1番の頭にもどる）。← → Home End（帯にフォーカスがあるとき）。仕様・音の作り・確認ずみ/未確認は `docs/seek_bar.md` |
 | Space | 演奏 ON/OFF |
 | M | ミュート ON/OFF |
@@ -116,7 +116,7 @@ game/
   css/mobile.css        スマホ（縦持ち・横持ち）の配置。game.css・howto.css のあとに読む（PC の見た目は、変えない）
   css/howto.css         使い方の画面（動く図）の見た目（ui/howto.js）
   css/slides.css        チュートリアルの説明（絵つきのスライド）の見た目（ui/tutorialslides.js・ui/slideart.js。2026-12-01 夜）
-  css/glossary.css      用語の青い下線・説明のポップアップ・※の行（ui/richtext.js・ui/glossarypop.js。2026-12-01 夜。2026-12-02: 全部の出現・全画面）
+  css/glossary.css      用語の青い下線・説明のポップアップ・※の行（ui/richtext.js・ui/glossarypop.js。2026-12-01 夜。全画面。1画面の中では最初の1回だけ = 2026-12-29）
   haptics-test.html     iPhone で、振動の方法（隠しスイッチなど）が、いまの iOS で効くかを、調べる確認ページ（ゲーム本体とは、つながっていない。docs/haptics.md）
   manifest.webmanifest・icons/   ホーム画面に追加するときの名前・アイコン
   css/game.css          画面の見た目（rem でサイズが決まる。ウィンドウに合わせて拡大縮小）。考え方は、ファイルの先頭に書いた: ベタ塗り + 細い罫線、色は「駒の働き」と「技」にだけ、差し色は黄1つ
@@ -154,10 +154,12 @@ game/
   js/ui/haptics.js      振動（スマホの手ごたえ。Android の navigator.vibrate。**iPhone は、本物のスイッチを、駒・盤にかぶせて、指で直接さわる方式**〔2026-12-01 夜。確認ページの C・D だけ効いた〕。?haptics=0 / ios-touch / ios。docs/haptics.md）
   js/ui/richtext.js     文の中の用語を、青い下線のボタンにする（game/glossary.js の用語集）
   js/ui/glossarypop.js  用語の説明のポップアップ（どこをタップしても閉じる）
+  js/ui/phrases.js      日本語の文を、言葉の途中で折らない（iPhone・Mac の Safari 用。文節の区切りに、幅のない文字を入れる。Chrome は css の word-break: auto-phrase だけでできるので、動かない。?phrases=1 で Chrome でも試せる・?phrases=0 で使わない）。画面の文字を読み取る所は plainText() を通す
   js/net/recorder.js    遊びの記録（開発用。URL に ?rec=... か ?study=... を付けたときだけ。初心者・経験者・調査の参加者の操作を、時刻つきで残す。docs/play_recording.md）
   js/game/study/        **調査モード（?study=pilot / main）**: controller.js 進行役 / flow.js 段階・順番・保存 / items.js・itembank.js 知識テストの問題（itembank.js は tools/game_lab/gen_study_items.py が作る）/ survey.js 質問（Gold-MSI 日本語版「音楽的訓練」7項目ほか）と点の出しかた / scoring.js 採点・ゲイン・級 / practical.js 実技（メロディにコードをつける。音の名前つき・構成音で数える）/ build.js 実技（コード進行をつくる。自由につくって、ゲームの採点で得点）/ **ops.js 操作の練習（置く・動かす・外す を数える。事前テストの前。2026-12-23 の 5回目）**/ texts.js 参加者に見せる文。画面は ui/studyscreens.js・ui/buildview.js・css/study.css。docs/study_mode_spec.md の 8〜10章
   audio/                ピアノ（21個）・ドラム（8個）の音。出どころは audio/CREDITS.md
   vendor/three/         three.js r168（MIT）を、そのまま置いてある（オフラインで動くように）
+  vendor/budoux/        文節の区切りの計算（BudouX の日本語のモデル。Google・Apache-2.0。ui/phrases.js だけが使う）
   test/                 ブラウザの中で動くテスト（下の「テスト」）
   dev.html + js/dev.js  見た目の確認用の道具: dev.html?board=ⅣM7%20Ⅴ7%20Ⅲm7%20Ⅵm7&burst=1
 tools/game_server.py    ゲームを配るサーバー（/api/ をブリッジへ中継。--lan で、同じ Wi-Fi のスマホにも配る）
@@ -183,7 +185,7 @@ tools/game_lab/         gen_game_data.sh（ファーム → JSON）/ play.py（�
 ```sh
 sh tools/host_tests/run_all.sh                      # すべて（ファームの部品 + ゲーム）
 python3 tools/host_tests/run_parallel.py             # 同じ中身を、3本ずつ並べて早く回す（run_all.sh を読んで回す。落ちたものは、最後に1本だけで回し直す）
-python3 tools/host_tests/test_game_js.py [logic|audio|game|score|haptics]   # ゲームの部品（本物の Chrome をヘッドレスで動かす）
+python3 tools/host_tests/test_game_js.py [logic|audio|game|score|haptics|slides|theory|study|text]   # ゲームの部品（本物の Chrome をヘッドレスで動かす）
 python3 tools/host_tests/test_game_ui.py            # マウス・キーボードの操作どおりに遊ぶ
 python3 tools/host_tests/test_melody_studio_ui.py   # メロディの画面（ピアノロール・自動・プリセット）を、マウス・キーボードの操作どおりに
 python3 tools/host_tests/test_chordbook_ui.py       # 自作コード・コードの編集・ダブルクリックで置く・技の詳細（曲の例）を、マウス・キーボードの操作どおりに
@@ -202,6 +204,9 @@ python3 tools/host_tests/test_round34_ui.py          # 第34弾: 調査モード
 python3 tools/host_tests/test_analyze_study.py       # 第34弾: 調査モードの分析の道具（参加者ごとのまとめ・成長カード・CSV。Chrome なし）
 python3 tools/host_tests/test_round39_ui.py          # 第39弾: 調査モードの「操作の練習」（置く・動かす・外す。PC のマウス・スマホの指・再開・記録・同意の流れの帯）
 python3 tools/host_tests/test_round43_ui.py          # 第43弾: 総点検で直したこと（盤が隠れない・札が重ならない・「次へ」の位置・折り返し・指の押し・英語や絵文字の見出しがない）
+python3 tools/host_tests/test_round44_ui.py          # 第44弾: 改行（iPhone の Safari と同じ文節の改行）・青い下線は最初の1回・駒の列をなぞる・技の札が候補の札に重ならない・調査の画面が1画面に収まる・記録用の印・QR コード
+python3 tools/host_tests/test_safari_ui.py           # 第44弾: Safari と同じエンジン（WebKit）で全画面。言葉の途中で折れない・横にずれない・文字が切れない（iPhone の縦2通り・横・Mac。約1分。swiftc がない Mac では省略）
+python3 -X utf8 tools/game_lab/safari_lines.py       # 同じエンジンで、折れた文を全部書き出す（目で読む用。大きさ・画面を選べる。--shot フォルダ で画面も撮る）
 python3 tools/host_tests/test_round36_ui.py          # 第37弾: 用語の青い下線（行末の禁則・キー操作）・数の範囲の折り返し・結果の比べる行・文の直し
 python3 tools/host_tests/test_round35_ui.py          # 第35弾: 技の詳細に、曲の YouTube の動画を埋め込む（動画の ID は tools/game_lab/verify_song_videos.py --songs で、実際の埋め込みで確かめる）
 python3 tools/host_tests/test_recorder_ui.py        # 第14弾: 遊びの記録（?rec=...）を、本物の Chrome で。選ぶ画面・記録・質問・保存・分析
@@ -223,9 +228,9 @@ python3 tools/game_lab/play.py 出力フォルダ          # 遊びながら、�
 - 対戦モードは、まだない。
 - メロディの採点・プリセットは、パソコン上のテストと、画面の確認のみ。実機の盤（本物の駒）で遊んだときの手応えは、未確認。
 - **自動でつけたメロディの「センス」は、耳では確認していない**（ルールの検査と、数値の確認のみ。834 通りで、決まりの違反 0・和音との相性は平均 98%）。
-- **Chrome 以外（Safari など）は未確認。スマホ（iPhone）は、本物では、動かしていない**（Chrome のスマホ表示で確認。消音スイッチ・画面を消したあとの音の再開・指の感触・描画の重さは、実機で確かめる必要がある）。
+- **Chrome 以外（Safari など）は未確認。スマホ（iPhone）は、本物では、動かしていない**（Chrome のスマホ表示と、Mac の Safari と同じエンジン〔WKWebView。2026-12-29 の改行・収まりの確認〕で確認。消音スイッチ・画面を消したあとの音の再開・指の感触・描画の重さは、実機で確かめる必要がある）。
 - **曲の例**（技の詳細）は、資料（ウェブの解説・Wikipedia）に載っていたものを、そのまま入れた。耳では確認していない。資料どうしで食い違うものがある（例: 「チェリー」は、RAG MUSIC では 1564 進行、UtaTen ではカノン進行の仲間）。
 - **自作コード**: 名前の自動判定は、ルールで決めている（一般的な和音の名前の規則。変わった和音は、読み方が合わないことがある。そのときは、候補から選ぶか、自分で名前をつける）。実機の駒は、自作コードにならない。
 
 ## クレジット
-`audio/CREDITS.md`（Salamander Grand Piano / GeneralUser GS / three.js）。
+`audio/CREDITS.md`（Salamander Grand Piano / GeneralUser GS / three.js / BudouX）。

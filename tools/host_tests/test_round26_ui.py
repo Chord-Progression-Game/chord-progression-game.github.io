@@ -208,6 +208,12 @@ window.__overlap = async (list) => {
     for (const w of document.querySelectorAll('#theory .th-art > .tw')) {
       const kids = [...w.children].filter((k) => getComputedStyle(k).display !== 'none' && k.getBoundingClientRect().height > 0);
       for (let j = 0; j + 1 < kids.length; j++) {
+        const num = kids[j].matches('.tw-prog > .th-row') && kids[j].querySelector('.th-heard');          // 「聴いた: 0 / 3」は、1つ目の進行の「▶」と同じ行の右に置く（2026-12-29）: 行ではなく、見えている文字どうしで見る
+        if (num) {
+          const q = num.getBoundingClientRect();
+          for (const x of kids[j + 1].querySelectorAll('.tp-head > *')) { const r = x.getBoundingClientRect(); if (Math.min(q.right, r.right) - Math.max(q.left, r.left) > 1 && Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) > 1) out.push([c, i, 'th-heard', x.className, Math.round(q.left)]); }
+          continue;
+        }
         const a = kids[j].getBoundingClientRect(), b = kids[j + 1].getBoundingClientRect();
         const hit = a.bottom > b.top + 1.5 && a.top < b.bottom - 1.5 && a.right > b.left + 1.5 && a.left < b.right - 1.5;          // 縦も横も、重なっているとき（となりに並ぶ部品は、重なりではない）
         if (hit) out.push([c, i, kids[j].className, kids[j + 1].className, Math.round(a.bottom - b.top)]);
@@ -267,7 +273,7 @@ def run_pc(port):
         mclick(ch, KEY % 60, 0.15); mclick(ch, KEY % 63, 0.5)
         check("① 度の1枚: 本物のマウスで C → E♭（黒鍵）を押すと、押した音が鳴り、そのあと2つ同時に", calls(ch)[n0:], [[60], [63], [60, 63]])
         check("① 度の1枚: 結果「C → E♭ ＝ 短3度」", ch.eval("document.querySelector('#theory .iv-l1').textContent"), "C → E♭ ＝ 短3度")
-        ok("① 度の1枚: 名前の意味（長3度より半音1つ狭い）・度の数え方・D♯ と書くと 増2度", all(x in ch.eval("document.querySelector('#theory .iv-panel').textContent") for x in ("長3度より半音1つ狭い", "C・D・E♭ の3つめ", "半音: 3つ", "増2度")), ch.eval("document.querySelector('#theory .iv-panel').textContent"))
+        ok("① 度の1枚: 名前の意味（長3度より半音1つ狭い）・度の数え方・D♯ と書くと 増2度", all(x in ch.eval("document.querySelector('#theory .iv-panel').textContent") for x in ("長3度より半音1つ狭い", "C・D・E♭ の3つめ", "半音3つ", "増2度")), ch.eval("document.querySelector('#theory .iv-panel').textContent"))
         mclick(ch, KEY % 60, 0.1); mclick(ch, KEY % 66, 0.3)
         ok("① 度の1枚: C → F♯（G♭）は 増4度 ／ 減5度（三全音）", "増4度 ／ 減5度" in ch.eval("document.querySelector('#theory .iv-l1').textContent") and "三全音" in ch.eval("document.querySelector('#theory .iv-l2').textContent"))
         # ---- ① 音程の表 ----
@@ -304,9 +310,10 @@ def run_pc(port):
         rects = []
         for d in (1, 2, 3, 5, 7, 4):
             mclick(ch, '#theory .tc-pad[data-deg="%d"]' % d, 0.45)
-            rects.append(jeval(ch, "(() => { const c = (e) => { const r = document.querySelector(e).getBoundingClientRect(); return [r.left + r.width / 2, r.top, r.bottom]; }; const w = document.querySelector('#theory .tw-chords').getBoundingClientRect(); return { pz: c('#theory .tc-body .pz'), name: c('#theory .tc-body .tc-name'), notes: c('#theory .tc-body .tc-notes'), cnt: c('#theory .tc-body .tc-count'), mid: w.left + w.width / 2, h: w.height }; })()"))
-        ok("⑤ Ⅰ〜Ⅶ: 駒・名前・音・半音の数が、左右の中央（±2px）", all(abs(r[k][0] - r["mid"]) <= 2 for r in rects for k in ("pz", "name", "notes")) and all(abs(r["cnt"][0] - r["mid"]) <= 24 for r in rects), rects[0])
-        ok("⑤ Ⅰ〜Ⅶ: 押すたびに、名前・音・半音の数の高さが動かない（±1px）・枠の高さも同じ", all(abs(r[k][1] - rects[0][k][1]) <= 1 for r in rects for k in ("name", "notes", "cnt")) and all(abs(r["h"] - rects[0]["h"]) <= 1 for r in rects), [[round(r["name"][1], 1), round(r["notes"][1], 1), round(r["h"], 1)] for r in rects])
+            rects.append(jeval(ch, "(() => { const c = (e) => { const r = document.querySelector(e).getBoundingClientRect(); return [r.left + r.width / 2, r.top, r.bottom]; }; const w = document.querySelector('#theory .tw-chords').getBoundingClientRect(); return { pz: c('#theory .tc-body .pz'), name: c('#theory .tc-body .tc-name'), notes: c('#theory .tc-body .tc-notes'), mid: w.left + w.width / 2, h: w.height }; })()"))
+        ok("⑤ Ⅰ〜Ⅶ: 駒・名前・音が、左右の中央（±2px）", all(abs(r[k][0] - r["mid"]) <= 2 for r in rects for k in ("pz", "name", "notes")), rects[0])
+        check("⑤ Ⅰ〜Ⅶ: 半音の数の行は、出さない（ここで習うのは、番号と駒。2026-12-29: 情報量を減らした）", ch.eval("document.querySelectorAll('#theory .tc-count').length"), 0)
+        ok("⑤ Ⅰ〜Ⅶ: 押すたびに、名前・音の高さが動かない（±1px）・枠の高さも同じ", all(abs(r[k][1] - rects[0][k][1]) <= 1 for r in rects for k in ("name", "notes")) and all(abs(r["h"] - rects[0]["h"]) <= 1 for r in rects), [[round(r["name"][1], 1), round(r["notes"][1], 1), round(r["h"], 1)] for r in rects])
         # ---- ⑥ 自分で並べる: ドラッグ ----
         go(ch, "c6", 4)
         slot = lambda i: center(ch, '#theory .tp-slot[data-i="%d"]' % i)

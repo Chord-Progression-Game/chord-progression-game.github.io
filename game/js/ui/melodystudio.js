@@ -11,6 +11,7 @@ import { h, clear } from './dom.js';
 import { judgeMelody, secondChordAt, VERDICT, KIND_TEXT, SLOTS_PER_STEP, NUM_STEPS, LOOP_SLOTS, midiName } from '../core/melody.js';
 import { generateMelody, STYLES, STYLE_IDS, spellNotes } from '../core/automelody.js';
 import { NOTE_LO, NOTE_HI } from '../game/usermelody.js';
+import { isPhone } from './layout.js';
 
 const FN_VAR = { T: 'var(--T)', SD: 'var(--SD)', D: 'var(--D)', X: 'var(--X)', R: 'var(--R)' };
 const LENGTHS = [{ slots: 1, label: '16分' }, { slots: 2, label: '8分' }, { slots: 4, label: '4分' }, { slots: 8, label: '2分' }];
@@ -268,7 +269,7 @@ export class MelodyStudio {
       e.summary.textContent = '盤に和音がありません。先に盤へ和音を並べると、合う音（色のついた行）が見えて、自動でもつけられます。';
       e.summary.className = 'ms-summary warn';
     } else if (!res) {
-      e.summary.textContent = 'メロディはまだありません。空いているところをクリックすると音が置けます（色のついた行に置くと、きれいに合います）。「自動でメロディをつける」もどうぞ。';
+      e.summary.textContent = `まだ音がありません。空いている所を${isPhone() ? 'タップ' : 'クリック'}すると音が置けます（色のついた行の音は、コードに合います）。`;
       e.summary.className = 'ms-summary';
     } else {
       const c = res.counts;
@@ -277,11 +278,11 @@ export class MelodyStudio {
     }
     const it = this.selected !== null ? this.doc.item(this.selected) : null;
     if (this.sel.size > 1) {
-      e.detail.textContent = `選んだ音: ${this.sel.size}つ ／ まとめて動かす（ドラッグ・矢印キー）・長さを変える（右はしをドラッグ）・消す（Delete）。Esc か、空きをクリックで、選び直し`;
+      e.detail.textContent = `選んだ音: ${this.sel.size}つ ／ まとめて動かす（ドラッグ・矢印キー）・長さを変える（右はしをドラッグ）・消す（Delete）。空いている所を押すと選び直し`;
     } else if (it) {
       const inf = (j && j.info.get(it.id)) || null;
       e.detail.textContent = `選んだ音: ${inf ? inf.name : ''}${octaveOf(it.m)} ／ ${it.s + 1}マス目から ${lengthName(it.l)} ／ ${inf && inf.text ? inf.text : '和音のないところです'}`;
-    } else e.detail.textContent = '音をクリックすると、その音が和音にどう聞こえるかを説明します。';
+    } else e.detail.textContent = '置いた音を押すと、和音にどう聞こえるかが出ます。';
     e.msg.textContent = this.msg ? this.msg.text : '';
     e.msg.className = `pm-msg ms-msg${this.msg ? ` ${this.msg.kind}` : ''}`;
   }

@@ -7,12 +7,13 @@
 .ht-head > b { font-size: 0.78rem; letter-spacing: 0.08em; color: var(--dim); font-weight: 800; }
 .modal .ht-head h3 { margin: 0; padding: 0; border: 0; font-size: 1.3rem; line-height: 1.3; letter-spacing: 0.02em; flex: 1; }
 .ht-count { font-family: var(--num); font-variant-numeric: tabular-nums; color: var(--dim); font-size: 0.85rem; }
-.ht-body { flex: 1 1 auto; overflow: auto; padding: 0 1.3rem 1rem; display: flex; flex-direction: column; gap: 0.9rem; min-height: 0; }
+.ht-body { flex: 1 1 auto; overflow: hidden auto; padding: 0 1.3rem 1rem; display: flex; flex-direction: column; gap: 0.9rem; min-height: 0; }
 .ht-body > * { flex-shrink: 0; }                                  /* 図が、小さい画面で、つぶれて切れないように（はみ出すぶんは、本文がスクロールする） */
 .ht-lead { margin: 0; padding-top: 0.9rem; font-size: 1.05rem; font-weight: 700; line-height: 1.7; }
 .ht-notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
-.ht-notes li { position: relative; padding-left: 1.2rem; font-size: 0.9rem; line-height: 1.7; color: var(--dim); }
-.ht-notes li::before { content: ""; position: absolute; left: 0.15rem; top: 0.68rem; width: 0.45rem; height: 0.45rem; background: var(--accent); }
+.ht-notes li { padding-left: 1.2rem; font-size: 0.9rem; line-height: 1.7; color: var(--dim);
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat 0.15rem 0.68rem / 0.45rem 0.45rem; }          /* 頭の小さな四角（1色）。::before を position: absolute で置くと、iPhone の Safari では、下の balance が効かなくなる（2026-12-29 に確認）*/
+.ht-lead, .ht-notes li { text-wrap: balance; }          /* 「休みです。」のような短い言葉だけが、次の行に残らないように（スライド・理論の基礎と同じ）*/
 .ht-foot { display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 1.3rem; border-top: 1px solid var(--line); }
 .ht-foot .chip { min-width: 5.5rem; }
 .ht-foot .chip:disabled { opacity: 0.35; cursor: default; }
@@ -48,7 +49,7 @@
 .ht-arrow { color: var(--dim); font-weight: 800; }
 .ht-tray { display: flex; gap: 0.35rem; justify-content: center; flex-wrap: wrap; padding-top: 0.65rem; border-top: 1px solid var(--line); }
 .ht-brace { grid-column: var(--from) / span var(--span); margin-top: 0.1rem; display: flex; justify-content: center; align-items: flex-start; padding-top: 0.3rem; border: 2px solid var(--accent); border-top: 0; border-radius: 0 0 4px 4px; min-height: 1.9rem; }
-.ht-brace .ht-tag { margin-top: 0.25rem; white-space: normal; text-align: center; }
+.ht-brace .ht-tag { margin: 0.25rem -0.5rem 0; white-space: nowrap; text-align: center; }          /* 「+460」の途中で折り返さない。枠より少し広いときは、左右に同じだけはみ出す */
 
 /* 演奏: 場所が、1つずつ光って、進む */
 .ht-board.run .ht-cell { animation: ht-pulse 6.4s infinite; animation-delay: calc(var(--i) * 0.8s); }
@@ -63,9 +64,9 @@
 .ht-stage { position: relative; display: flex; flex-direction: column; gap: 0.6rem; }
 .ht-gap { height: 1.2rem; }
 .ht-stage .ht-tray { border-top: 1px solid var(--line); }
-.ht-fly { position: absolute; left: 36%; top: 70%; animation: ht-fly 4.2s ease-in-out infinite; pointer-events: none; }
+.ht-fly { position: absolute; left: var(--x0, 36%); top: var(--y0, 66%); animation: ht-fly 4.2s ease-in-out infinite; pointer-events: none; }          /* 下の Ⅴ7 の札から、2番のマスへ。場所は howto.js の aimFly が測って入れる */
 .ht-fly .ht-pc { box-shadow: 0 0 0 2px var(--bg); }
-@keyframes ht-fly { 0%, 12% { left: 36%; top: 66%; opacity: 1; } 55%, 78% { left: 13.2%; top: 11%; opacity: 1; } 90%, 100% { left: 13.2%; top: 11%; opacity: 0; } }
+@keyframes ht-fly { 0%, 12% { left: var(--x0, 36%); top: var(--y0, 66%); opacity: 1; } 55%, 78% { left: var(--x1, 13.2%); top: var(--y1, 11%); opacity: 1; } 90%, 100% { left: var(--x1, 13.2%); top: var(--y1, 11%); opacity: 0; } }
 
 /* 「→」と休み: 音の長さ */
 .ht-wave { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 0.28rem; align-items: stretch; }
@@ -110,7 +111,7 @@
 .ht-roll { position: relative; height: 5.6rem; border: 1px solid var(--line); background: var(--panel); border-radius: 3px; }
 .ht-roll i { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--r) * 1.05rem + 0.25rem); width: 29%; height: 0.85rem; background: var(--ok); border-radius: 2px; }
 .ht-roll i.root { background: var(--T); }
-.ht-roll span { position: absolute; left: 69%; right: 0.5rem; top: 50%; transform: translateY(-50%); color: var(--dim); font-size: 0.84rem; font-weight: 700; line-height: 1.5; text-align: center; }          /* 棒のない、右の3分の1に置く（棒に重ねない） */
+.ht-roll span { position: absolute; left: 69%; right: 0.5rem; top: 50%; transform: translateY(-50%); color: var(--dim); font-size: 0.84rem; font-weight: 700; line-height: 1.5; text-align: center; text-wrap: balance; }          /* 棒のない、右の3分の1に置く（棒に重ねない） */
 
 /* 上のバー */
 .ht-bar { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: center; }
@@ -143,7 +144,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ht-board.run .ht-cell, .ht-fly, .ht-ghost.on, .ht-zones .z, .ht-seek-fill, .ht-seek-thumb, .ht-seek-thumb em { animation: none; }
-  .ht-fly { left: 13.2%; top: 11%; }
+  .ht-fly { left: var(--x1, 13.2%); top: var(--y1, 11%); }
   .ht-seek-thumb em { opacity: 1; }
 }
 
@@ -163,14 +164,17 @@
   .ht-dot { width: 0.55rem; height: 0.55rem; }
   .ht-art { margin: 0 calc(-0.9rem - var(--sa-r)) 0 calc(-0.9rem - var(--sa-l)); padding: 0.9rem calc(0.7rem + var(--sa-r)) 0.9rem calc(0.7rem + var(--sa-l)); min-height: 0; }
   .ht-cell { min-height: 2.4rem; }
+  .ht-cell > i { left: 0.16rem; top: 0.02rem; }
   .ht-pc { min-width: 0; font-size: 0.74rem; padding: 0.25rem 0.2rem; }
   .ht-cell .ht-pc { width: 90%; }
   .ht-split { grid-template-columns: 1fr; }
-  .ht-lv { grid-template-columns: repeat(3, 1fr); }
+  .ht-lv { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.3rem; }
+  .ht-lv .col { padding: 0.3rem; }
   .ht-modes { grid-template-columns: 1fr; }
   .ht-seek-track { width: 100%; }
   .ht-tag { font-size: 0.8rem; padding: 0.2rem 0.45rem; white-space: normal; }
   .ht-notes li { font-size: 0.88rem; }
+  .ht-brace .ht-tag { font-size: 0.74rem; padding: 0.2rem 0.3rem; }
 }
 
 /* 駒の人型（ポーズ）の意味のページ（2026-12-03）: 絵・ひとこと・ポーズの名前・例の駒 */
@@ -185,3 +189,15 @@
 .ht-pose .ex .sl-chip { min-width: 0; padding: 0.06rem 0.35rem; }
 .ht-pose .ex .sl-chip > b { font-size: 0.78rem; }
 .ht-pose .ex > small { font-size: max(0.78rem, 10.5px); color: var(--dim); }
+
+/* 2026-12-29: 横持ちのスマホは、見出しを1行に・図（左）と文（右）を並べる（縦に積むと、どのページも下まで送らないと文が読めなかった）。
+   ポーズの一覧だけは、幅いっぱいの表のまま */
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
+  .ht-head { flex-wrap: nowrap; align-items: center; padding-top: calc(0.45rem + var(--sa-t)); padding-bottom: 0.4rem; }
+  .modal .ht-head h3 { flex: 1 1 auto; order: 0; font-size: 1.1rem; }
+  .ht-foot { padding-top: 0.4rem; padding-bottom: calc(0.45rem + var(--sa-b)); }
+  .ht-card:not([data-page="poses"]) .ht-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 1.2rem; row-gap: 0.6rem; align-items: start; padding-left: 0; }
+  .ht-card:not([data-page="poses"]) .ht-art { grid-column: 1; grid-row: 1 / span 2; margin: 0; padding: 0.7rem 0.8rem 0.7rem calc(0.9rem + var(--sa-l)); border-bottom: 0; border-right: 1px solid var(--line); min-height: 100%; }
+  .ht-card:not([data-page="poses"]) .ht-lead { grid-column: 2; grid-row: 1; padding-top: 0.7rem; font-size: 1rem; line-height: 1.6; }
+  .ht-card:not([data-page="poses"]) .ht-notes { grid-column: 2; grid-row: 2; }
+}

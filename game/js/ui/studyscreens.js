@@ -8,7 +8,7 @@
 //       題と下のボタンの場所は、どのページでも同じ。枠で囲んだ箱・丸い番号・✓ × の絵は、使わない（css/study.css）
 import { h, clear } from './dom.js';
 import { STEP_LABELS, stepOf } from '../game/study/flow.js';
-import { CONSENT, NUMBER_PAGE, RESUME, RESUME_OTHER, RESULT_TEXT, MODE_LABEL, PAUSE_NOTICE, TEST_TEXT, TEST_RESULT, PRAC_RESULT, BUILD_RESULT, REC_STATUS, OPS_TEXT } from '../game/study/texts.js';
+import { CONSENT, NUMBER_PAGE, RESUME, RESUME_OTHER, RESULT_TEXT, MODE_LABEL, PAUSE_NOTICE, TEST_TEXT, TEST_RESULT, PRAC_RESULT, BUILD_RESULT, REC_STATUS } from '../game/study/texts.js';
 import { GMSI_CREDIT, GROUP_NAMES, missingAnswers } from '../game/study/survey.js';
 import { levelName, GRADE_TEXT, GRADE_BEST, fitOf } from '../game/study/scoring.js';
 
@@ -153,13 +153,11 @@ export class StudyScreens {
       h('div', { class: 'st-recbox no' }, h('div', { class: 'hd' }, h('b', {}, C.notRecordedHead)), h('ul', {}, ...C.notRecorded.map((t) => h('li', {}, t)))));
   }
   // 問題の画面の見本（押せない）
-  quizMock(withStop = true) {
-    const S = TEST_TEXT.sample;
-    const pts = TEST_TEXT.points.slice(0, withStop ? 4 : 2);
+  quizMock() {
+    const S = TEST_TEXT.sample;                                               // 答え方は見本で分かるので、手順の文は並べない（2026-12-29）
     return h('div', { class: 'st-ill quiz' },
       h('div', { class: 'st-mock', 'aria-hidden': 'true' }, h('small', { class: 'cap' }, S.cap), h('p', { class: 'stem' }, S.stem),
-        h('div', { class: 'opts' }, ...S.options.map((o, i) => h('span', { class: `opt${i === 0 ? ' on' : ''}` }, h('i', {}, String(i + 1)), o)), h('span', { class: 'opt dk' }, h('i', {}, '？'), S.dk, h('em', {}, S.dkNote)))),
-      h('ol', { class: 'st-points' }, ...pts.map((t) => h('li', {}, t))));
+        h('div', { class: 'opts' }, ...S.options.map((o, i) => h('span', { class: `opt${i === 0 ? ' on' : ''}` }, h('i', {}, String(i + 1)), o)), h('span', { class: 'opt dk' }, h('i', {}, '？'), S.dk, h('em', {}, S.dkNote)))));
   }
   // メロディの帯の見本（上の帯。音の高さの印と、音の名前を、8つの区切りに）
   melodyBand() {
@@ -168,33 +166,27 @@ export class StudyScreens {
     return h('div', { class: 'st-band', 'aria-hidden': 'true' }, h('small', {}, 'メロディ（上の帯）'),
       h('div', { class: 'cols' }, ...bars.map((b, k) => h('div', { class: 'col' }, h('i', {}, String(k + 1)), h('div', { class: 'lane' }, ...b.map((y, j) => h('span', { class: 'note', style: { '--y': y, '--x': j } }))), h('span', { class: 'nm' }, names[k])))));
   }
-  // 自由につくる時間の、下のバーの見本
-  composeMock() {
-    return h('div', { class: 'st-mock st-composemock', 'aria-hidden': 'true' }, h('small', { class: 'cap' }, '画面の下に出るバー'),
-      h('div', { class: 'cb' }, h('b', {}, '自由に作る'), h('span', {}, '残り 4:00'), h('em', {}, '次へ ▶')));
-  }
   // 説明のページに足す図。name = texts.js の PHASE_TEXT の art
   illustration(name) {
     const art = (spec) => (this.hooks.art ? this.hooks.art(spec) : null);
-    if (name === 'quiz') return this.quizMock(true);
-    if (name === 'quiz1') return this.quizMock(false);
+    if (name === 'quiz') return this.quizMock();
     if (name === 'practical') {
       const board = art([{ kind: 'board', cells: {}, numbers: true }, { kind: 'tray', names: ['Ⅰ', 'Ⅱm', 'Ⅳ', 'Ⅴ', 'Ⅵm'], label: '下の駒（ほかにもあります）' }]);          // 盤は、空き（課題の答えの手がかりになる並びは、見せない）
       return h('div', { class: 'st-ill practical' }, h('div', { class: 'st-illart' }, this.melodyBand(), board),
-        h('ol', { class: 'st-points' }, h('li', {}, 'メロディを聴いて、音の名前を見る（上の帯）'), h('li', {}, h('span', {}, ...nb('合いそうな駒を下から選んで1〜8番へ置く（何度でも置きかえられます）'))), h('li', {}, '8つ置いたら「できた！ 次へ」')));
+        h('ol', { class: 'st-points' }, h('li', {}, h('span', {}, 'メロディを聴く（上の帯に音の名前が出る）')), h('li', {}, h('span', {}, ...nb('合いそうな駒を下から選んで1〜8番へ置く'))), h('li', {}, h('span', {}, '8つ置いたら「できた！ 次へ」'))));
     }
-    if (name === 'ops') {          // 操作の練習: 空きの盤と、下の駒。やること 3つ（置く・動かす・外す）。技・点の話は、しない
+    if (name === 'ops') {          // 操作の練習: 空きの盤と、下の駒。やり方は、次の画面で1つずつ出るので、ここには並べない。技・点の話は、しない
       const board = art([{ kind: 'board', cells: {}, numbers: true }, { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm', 'Ⅱm7'], label: '下の駒（ほかにもあります）' }]);
-      return h('div', { class: 'st-ill ops' }, h('div', { class: 'st-illart' }, board), h('ol', { class: 'st-points' }, ...OPS_TEXT.points.map((t) => h('li', {}, h('span', {}, ...nb(t))))));
+      return h('div', { class: 'st-ill ops' }, h('div', { class: 'st-illart' }, board));
     }
     if (name === 'build') {
       const board = art([{ kind: 'board', cells: {}, numbers: true }, { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm', 'Ⅱm7'], label: '下の駒（ほかにもあります）' }]);
       return h('div', { class: 'st-ill build' }, h('div', { class: 'st-illart' }, board),
-        h('ol', { class: 'st-points' }, h('li', {}, h('span', {}, ...nb('下の駒を1〜8番へ置いて進行を作る（何度でも置きかえられます）'))), h('li', {}, '8つ置いたら「できた！ 次へ」'), h('li', {}, '難しいときは「難しいので この課題を終わる」（2回押します）')));
+        h('ol', { class: 'st-points' }, h('li', {}, h('span', {}, ...nb('下の駒を選んで1〜8番へ置く'))), h('li', {}, h('span', {}, '8つ置いたら「できた！ 次へ」'))));
     }
     if (name === 'compose') {
       const b = art({ kind: 'board', cells: { 2: 'ⅣM7', 3: 'Ⅴ7', 4: 'Ⅰ' }, braces: [[3, 2, 'Ⅴ-Ⅰ終止', 'trick']], numbers: true });          // 囲み = [始まりの番号, いくつ分, 名前]
-      return h('div', { class: 'st-ill compose' }, h('div', { class: 'st-illart' }, b), this.composeMock(), h('p', { class: 'st-note' }, '技が決まると点が入ります（上の2つは見本です）'));
+      return h('div', { class: 'st-ill compose' }, h('div', { class: 'st-illart' }, b), h('p', { class: 'st-note' }, '技が決まると点が入ります（見本です）'));
     }
     if (name === 'theory') {
       const k = art({ kind: 'keys', hi: [0, 4, 7], order: false, labels: true, caption: '鍵盤を押して、音を聴きながら学びます' });
@@ -276,7 +268,7 @@ export class StudyScreens {
       side: [h('h2', { class: 'st-h' }, N.title), h('p', { class: 'st-p' }, ...nb(N.lead)), h('div', { class: 'st-pidbig', id: 'st-pidbig' }, pid)],
       body: [...paras(N.paras),
         h('div', { class: 'st-soundrow' }, h('button', { type: 'button', class: 'st-btn', id: 'st-sound', onclick: () => { const ok = onSound(); status.textContent = ok ? N.soundOk : N.soundNg; } }, N.soundBtn), status),
-        h('div', { class: 'st-resumebox' }, h('h3', { class: 'st-h3' }, PAUSE_NOTICE.title), h('p', { class: 'st-note' }, ...nb(PAUSE_NOTICE.lead)), this.stepsStrip(PAUSE_NOTICE.steps), ...paras(PAUSE_NOTICE.notes, 'st-note'))],
+        h('p', { class: 'st-note st-pausenote' }, ...nb(N.pause))],                                 // くわしい手順は「中断の仕方」（右上）で、いつでも見られる
       actions: [{ label: N.next, primary: true, id: 'st-next', onClick: () => onNext() }],
     });
   }
@@ -419,7 +411,7 @@ export class StudyScreens {
     let review = null;
     if (reveal) {
       const miss = items.filter((it) => answers[it.id] && !answers[it.id].correct);
-      review = h('section', { class: 'st-review' }, h('h3', { class: 'st-h3' }, TEST_RESULT.reviewTitle),
+      review = h('section', { class: 'st-review' }, h('h3', { class: 'st-h3' }, TEST_RESULT.reviewTitle), T.note && miss.length ? h('p', { class: 'st-note' }, ...nb(T.note)) : null,
         miss.length ? h('ol', { class: 'st-reviewlist' }, ...miss.map((it) => { const a = answers[it.id], yours = a.choice === null || a.choice === undefined ? '分からない' : it.options[a.choice]; return h('li', {}, h('b', {}, ...nb(it.stem)),
           h('p', {}, h('span', {}, `${TEST_RESULT.yours}: `), yours), h('p', { class: 'ok' }, h('span', {}, `${TEST_RESULT.answer}: `), it.options[it.answer]), it.why ? h('p', { class: 'st-note' }, ...nb(`${TEST_RESULT.point}: ${it.why}`)) : null); }))
           : h('p', { class: 'st-note' }, ...nb(TEST_RESULT.reviewNone)));
@@ -427,7 +419,7 @@ export class StudyScreens {
     return this.frame({
       cls: 'report testresult',
       side: [h('h2', { class: 'st-h' }, T.title), T.tag ? h('p', { class: 'st-tag' }, T.tag) : null, h('p', { class: 'st-p' }, ...nb(T.lead)), big, cmp],
-      body: [pyr, h('h3', { class: 'st-h3' }, TEST_RESULT.mapTitle), table, legend, stopNote, T.note ? h('p', { class: 'st-note' }, ...nb(T.note)) : null, review],
+      body: [pyr, h('h3', { class: 'st-h3' }, TEST_RESULT.mapTitle), table, legend, stopNote, review],
       actions: [{ label: TEST_RESULT.next, primary: true, id: 'st-next', onClick: () => onNext() }],
     });
   }
@@ -441,7 +433,7 @@ export class StudyScreens {
     const strip = h('div', { class: 'st-pstrip', role: 'list', 'aria-label': '1〜8番の結果' }, ...(rec.board || []).map((name, k) => { const v = (rec.verdicts || [])[k] || 'none'; return h('div', { class: `st-pcol v-${VCLASS[v] || 'none'}`, role: 'listitem', dataset: { slot: String(k + 1) } }, h('i', {}, String(k + 1)), h('b', {}, name), h('span', { class: 'mk' }, VMARK[v] || '—')); }));
     const legend = h('p', { class: 'st-legend rows' }, ...PRAC_RESULT.legend.map(([v, g, t]) => h('span', { dataset: { v } }, h('span', { class: `st-mk v-${v}` }, g), t)));
     const bf = before ? fitOf(before) : null;
-    const big = h('div', { class: 'st-scores one' }, h('div', { class: 'st-score post' }, h('small', {}, PRAC_RESULT.big), h('b', {}, String(fit)), h('span', {}, `/ ${of}`)),
+    const big = h('div', { class: 'st-scores one' }, h('div', { class: 'st-score post' }, h('small', {}, PRAC_RESULT.big), h('b', {}, String(fit)), h('span', {}, `/ ${of}`), h('span', { class: 'cap' }, PRAC_RESULT.bigNote)),
       hasNat ? h('div', { class: 'st-score' }, h('small', {}, PRAC_RESULT.linkBig), h('b', {}, String(rec.natural)), h('span', {}, `/ ${rec.naturalOf}`)) : null);
     const cmp = before ? h('div', { class: 'st-cmp' }, cmpLine(`${PRAC_RESULT.big}（${PRAC_RESULT.before} → ${PRAC_RESULT.now}）`, `${bf} → ${fit}`, deltaOf(bf, fit), fit - bf > 0),
       hasNat && typeof before.natural === 'number' ? cmpLine(`${PRAC_RESULT.linkBig}（${PRAC_RESULT.before} → ${PRAC_RESULT.now}）`, `${before.natural} → ${rec.natural}`, deltaOf(before.natural, rec.natural), rec.natural - before.natural > 0) : null) : null;
@@ -529,8 +521,8 @@ export class StudyScreens {
       cls: 'report result',
       side: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, ...nb(T.lead)), scores, gain, level],
       body: [pyr, h('section', { class: 'st-plot' }, h('h3', { class: 'st-h3' }, T.plotHead), curve, h('p', { class: 'st-note' }, ...nb(T.noteMid))),
-        h('section', {}, h('h3', { class: 'st-h3' }, T.levelsHead), levels),
-        h('section', { class: 'st-rows' }, h('h3', { class: 'st-h3' }, T.othersHead), build, prac, nat, sf, cp, tm, (prac || build) ? h('p', { class: 'st-note' }, ...nb(`${T.noteBuild}${T.notePrac}`)) : null), obs, status,
+        h('section', {}, h('h3', { class: 'st-h3 st-chhead' }, T.levelsHead, h('small', { class: 'pre' }, T.levelsPre), h('small', { class: 'post' }, T.levelsPost)), levels),
+        h('section', { class: 'st-rows' }, h('h3', { class: 'st-h3' }, T.othersHead), build, prac, nat, sf, cp, tm), obs, status,
         free ? h('p', { class: 'st-p st-freelead' }, ...nb(lead)) : null],
       actions: [{ label: T.endBtn, quiet: true, id: 'st-end', onClick: () => onEnd() }, free ? { label: T.freeBtn, primary: true, id: 'st-free', onClick: () => onFree() } : null].filter(Boolean),
     });

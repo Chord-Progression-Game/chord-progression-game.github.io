@@ -7,7 +7,7 @@
      ・低い画面で、実際に指でタップして、始められる
   ② 種類が決まっているリンク（?rec=novice&pid=…）にも、「はじめる」の上に、同じ案内が出る
   ③ 画面の隅の印（#rec-badge）: 少し半透明・枠は、さわれない（pointer-events: none）・「終わる」のボタンだけ、さわれる
-  ④ 印の枠の下にある、駒の一覧（スマホの縦。ブラウザのバーが出ていて、下の安全領域が 0 のとき）・ガイドの欄が、重なっていても、そのまま反応する
+  ④ 印は、下の駒の札に、かからない（2026-12-29 から。スマホ縦 = 駒の列の下・横とパソコン = 列の左）。ガイドの欄には重なるが、枠の下が、そのまま反応する
      （枠をさわれるままにしてみると、反応しなくなる = 以前の不具合を、このテストが見つけられる、ことも確かめる）
   ⑤ 「終わる」は、いつでも押せる（マウス・指）。押すと、最後の質問が出る
   ⑥ QR コードの道具（tools/game_lab/rec_qr.py）: A4 縦・横の PNG（300 dpi）・PDF（A4・1ページ）が作れて、読み取ると、リンクと一致する（macOS だけ）
@@ -163,8 +163,14 @@ def under_point(ch, x, y):
     return jeval(ch, "(() => { const e = document.elementFromPoint(%f, %f); if (!e) return null; const c = e.closest('.pc'); return { inBadge: !!e.closest('#rec-badge'), tag: e.tagName.toLowerCase(), card: c ? +c.dataset.id : null, guide: !!e.closest('#guide'), id: e.id || '' }; })()" % (x, y))
 
 
+# 印の枠にかかっている、下の駒の札（見えている所だけ）・印と駒の列の位置の関係（gap = 印の右から列の左まで・below = 列の駒の下から印の上まで）・いちばん左の駒
+HIDE = """(() => { const b = document.getElementById('rec-badge').getBoundingClientRect(), t = document.getElementById('tray').getBoundingClientRect(), pcs = [...document.querySelectorAll('#tray .pc')];
+  const on = pcs.filter((c) => { const r = c.getBoundingClientRect(); return Math.min(r.right, t.right, b.right) - Math.max(r.left, t.left, b.left) > 1 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1; }).map((c) => +c.dataset.id);
+  const r = pcs[0].getBoundingClientRect(); return { on, gap: Math.round(t.left - b.right), below: Math.round(b.top - Math.max(...pcs.map((c) => c.getBoundingClientRect().bottom))), first: [r.left + r.width / 2, r.top + r.height / 2, +pcs[0].dataset.id] }; })()"""
+
+
 def scenario_badge(mock):
-    # ---- スマホ縦（Safari のバーが出ていて、下の安全領域が 0）: 印の枠が、下の駒の一覧にかかる
+    # ---- スマホ縦（Safari のバーが出ていて、下の安全領域が 0）: 以前は、印の枠が、下の駒の一覧にかかっていた
     ch = phone(390, 664, mock.url, "rec=novice&pid=T30&k=%s&tour=0&slides=0" % KEY, bottom=0)
     try:
         free_play(ch)
@@ -176,31 +182,18 @@ def scenario_badge(mock):
         ok("③ 「終わる」のボタンがある", any(x["name"] == "end" for x in b["btns"]))
         end = [x for x in b["btns"] if x["name"] == "end"][0]
         ok("③ 「終わる」は、指で押せる大きさ（高さ 26px 以上・幅 44px 以上）", end["b"] - end["t"] >= 26 and end["r"] - end["l"] >= 44, "%s×%s" % (end["r"] - end["l"], end["b"] - end["t"]))
-        # 枠のうち、ボタンでない所で、下の駒の札と重なっている場所を、探す（札の下の端が、枠にかかる = ユーザーが困っていた場所）
-        spot = jeval(ch, """(() => { const b = document.getElementById('rec-badge').getBoundingClientRect(), btn = document.querySelector('#rec-badge [data-rec=end]').getBoundingClientRect();
-          for (const c of document.querySelectorAll('#tray .pc')) { const r = c.getBoundingClientRect();
-            const l = Math.max(r.left, b.left + 3), rr = Math.min(r.right, btn.left - 3), t = Math.max(r.top, b.top + 3), bb = Math.min(r.bottom, b.bottom - 3);
-            if (rr - l > 8 && bb - t > 6) return { x: (l + rr) / 2, y: (t + bb) / 2, id: +c.dataset.id }; }
-          return null; })()""")
-        ok("④ 枠が、下の駒の札（.pc）にかかっている場所がある（ブラウザのバーが出ているスマホ縦。ユーザーが困っていた形）", spot is not None, str(spot))
-        px, py = (spot["x"], spot["y"]) if spot else (b["l"] + 16, (b["t"] + b["b"]) / 2)
-        ok("④ 試す場所が、「終わる」のボタンの上ではない", not (end["l"] <= px <= end["r"] and end["t"] <= py <= end["b"]))
-        u = under_point(ch, px, py)
-        ok("④ 枠の下の駒の札（.pc）が、そこでさわれる（枠が、じゃましない）", u and not u["inBadge"] and u["card"] is not None, str(u))
-        cid = u["card"] if u else None
-        ch.eval("__app.input.setArmed(null)")
-        ch.tap(px, py)
-        time.sleep(0.3)
-        check("④ 枠の上をタップすると、下の駒が選ばれる（指）", ch.eval("__app.input.armed"), cid)
+        # 印は、下の駒の札（.pc）に、かからない（2026-12-29。以前は、枠の下の駒を、枠ごしに押せるようにしていた。いまは、スマホ縦では駒の列の下・横とパソコンでは列の左に置く）
+        for name, left in (("いちばん左", 0), ("途中", 300), ("いちばん右", 99999)):
+            ch.eval("document.getElementById('tray').scrollLeft = %d" % left); time.sleep(0.15)
+            hd = jeval(ch, HIDE)
+            check("④ 印は、下の駒の札（.pc）に、かからない（駒の列を %s に流したとき）" % name, hd["on"], [])
+        ok("④ スマホ縦: 印は、駒の列の下にある", hd["below"] >= 0, str(hd))
+        ch.eval("document.getElementById('tray').scrollLeft = 0; __app.input.setArmed(null)"); time.sleep(0.15)
+        fx, fy, cid = jeval(ch, HIDE)["first"]
+        ch.tap(fx, fy); time.sleep(0.3)
+        check("④ いちばん左の駒が、指で選べる", ch.eval("__app.input.armed"), int(cid))
         ok("④ 選ばれた駒の札に、印がつく（.pc.armed）", ch.eval("!!document.querySelector('.pc.armed')"))
-        # 逆の確かめ: 枠が、さわれるままだと、下の駒には、届かない（以前の不具合）
-        ch.eval("__app.input.setArmed(null); document.getElementById('rec-badge').style.pointerEvents = 'auto'")
-        time.sleep(0.2)
-        ch.tap(px, py)
-        time.sleep(0.3)
-        check("④（逆の確かめ）枠をさわれるままにすると、下の駒に届かない = このテストは、以前の不具合を見つけられる", ch.eval("__app.input.armed"), None)
-        ch.eval("document.getElementById('rec-badge').style.pointerEvents = ''; __app.input.setArmed(null)")
-        time.sleep(0.2)
+        ch.eval("__app.input.setArmed(null)"); time.sleep(0.2)
         # ボタンの上は、ボタンが受ける
         ex, ey = (end["l"] + end["r"]) / 2, (end["t"] + end["b"]) / 2
         ue = under_point(ch, ex, ey)
@@ -218,6 +211,11 @@ def scenario_badge(mock):
         b2 = json.loads(ch.eval("JSON.stringify(%s)" % BADGE_PROBE))
         ug = under_point(ch, b2["l"] + 16, (b2["t"] + b2["b"]) / 2)
         ok("④ ガイドの欄が開いているとき、印の枠の下は、ガイドの欄（枠が、さえぎらない）", ug and not ug["inBadge"] and ug["guide"], str(ug))
+        # 逆の確かめ: 枠が、さわれるままだと、下のガイドには、届かない（第30弾で直した不具合）
+        ch.eval("document.getElementById('rec-badge').style.pointerEvents = 'auto'"); time.sleep(0.1)
+        ug = under_point(ch, b2["l"] + 16, (b2["t"] + b2["b"]) / 2)
+        ok("④（逆の確かめ）枠をさわれるままにすると、ガイドに届かない = このテストは、以前の不具合を見つけられる", ug and ug["inBadge"], str(ug))
+        ch.eval("document.getElementById('rec-badge').style.pointerEvents = ''")
     finally:
         ch.__exit__(None, None, None)
 
@@ -232,6 +230,12 @@ def scenario_badge(mock):
             ex, ey = (end["l"] + end["r"]) / 2, (end["t"] + end["b"]) / 2
             ue = under_point(ch, ex, ey)
             ok("⑤ %s: 「終わる」の上は、ボタンが受ける" % label, ue and ue["inBadge"] and ue["tag"] == "button", str(ue))
+            row = label.startswith(("スマホ横", "PC"))          # 横に長い画面: 列の左 / 縦: 列の下
+            hid = []
+            for left in (0, 300, 99999):
+                ch.eval("document.getElementById('tray').scrollLeft = %d" % left); time.sleep(0.12)
+                hd = jeval(ch, HIDE); hid += hd["on"]
+            ok("④ %s: 印は、下の駒の札に、かからない（%s）" % (label, "列の左" if row else "列の下"), not hid and (2 <= hd["gap"] <= 26 if row else hd["below"] >= 0), str((hid, hd)))
             (ch.click if desktop else ch.tap)(ex, ey)
             ok("⑤ %s: 「終わる」を押すと、最後の質問が出る" % label, until(lambda: ch.eval("!!document.getElementById('rec-survey')")))
         finally:

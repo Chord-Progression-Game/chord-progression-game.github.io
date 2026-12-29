@@ -210,9 +210,9 @@ NAMES = r"""(() => { const s = __app.scene, gs = s.ghostRects(), over = [];
   const c = s.canvas.getBoundingClientRect(); return { n: gs.length, first: s.ghosts.filter((g) => g.tier === 1).length, over, out: gs.filter((q) => q[2] > c.right || q[0] < c.left).length, slot: s.ghostSlot + 1 }; })()"""
 
 
-def names_clear(ch, name):
-    g = jeval(ch, NAMES)
-    ok("② %s（%d番）: 候補の札が %d枚出ていて（おすすめ %d枚）、となりの駒の名前にも、画面の外にも、かからない" % (name, g["slot"], g["n"], g["first"]), g["n"] >= 2 and g["first"] >= 1 and not g["over"] and g["out"] == 0, g)
+def names_clear(ch, name):                                                                                     # スマホの盤には「おすすめ」の札だけを出す（「発展」は、下の駒の列の印だけ。第44弾）
+    g = jeval(ch, NAMES); few = g["first"] if name.startswith("スマホ") else 2
+    ok("② %s（%d番）: 候補の札が %d枚出ていて（おすすめ %d枚）、となりの駒の名前にも、画面の外にも、かからない" % (name, g["slot"], g["n"], g["first"]), g["n"] >= few and g["first"] >= 1 and not g["over"] and g["out"] == 0, g)
 
 
 def cards_ok(ch, name, hints):

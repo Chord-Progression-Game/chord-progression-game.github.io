@@ -32,6 +32,9 @@
 html { font-size: clamp(11px, min(1.05vw, 1.9vh), 24px); font-size: clamp(11px, min(1.05vw, 1.9svh), 24px); }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); overflow: hidden; -webkit-font-smoothing: antialiased; user-select: none; }
 body { word-break: auto-phrase; text-wrap: pretty; }          /* 日本語の文を、言葉の途中で折らない（「着地しまし／た」にならないように。2026-12-28。Chrome。ほかのブラウザでは、これまでどおり）*/
+/* Safari（iPhone・Mac）など、auto-phrase がないブラウザ: 文節の区切りに目印（幅のない文字）を入れて、そこと空白でだけ折る（js/ui/phrases.js）。1つの言葉が行より長いときだけ、途中で折る */
+html.phrases body { word-break: keep-all; overflow-wrap: break-word; }          /* anywhere にはしない: 横並びの図・見出しの箱が、言葉より細く縮んで「サブドミナン／ト」と切れる。行をそろえる（balance）ときに「『」だけを行の終わりに残すこともあった */
+html.phrases-test body * { word-break: keep-all !important; }          /* Chrome で試すとき（?phrases=1）だけ */
 canvas#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; z-index: 0; touch-action: none; }
 #flash { position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: 0; background: #fff; mix-blend-mode: soft-light; }
 #ui { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
@@ -137,6 +140,11 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .goal { display: flex; align-items: center; gap: 0.55rem; margin-left: 0.4rem; padding: 0.1rem 0 0.1rem 1.1rem; border-left: 1px solid var(--line-2); font-size: 0.95rem; font-weight: 600; line-height: 1.5; }
 .goal i { display: none; }
 .goal.done { color: var(--accent); }
+@media (min-width: 901px) {                    /* パソコン: 目標の文が長いとき、折り返すのは文だけにする（右のボタンまで縮んで、「◀／MENU」「ヒント／ON」と2行に折れていた。2026-12-29）*/
+  .tb-left, .goal { min-width: 0; }
+  .tb-right, #topbar .chip, #stage-badge { flex: none; }
+  #topbar .chip, #stage-badge { white-space: nowrap; }
+}
 .bpm { display: flex; align-items: center; gap: 0.4rem; margin-right: 0.4rem; }
 .bpm b { font-weight: 700; font-size: 1.1rem; min-width: 2.2rem; text-align: center; }
 .bpm span { font-size: 0.8rem; color: var(--dim); margin-right: 0.2rem; }
@@ -192,6 +200,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #collection, #collection-title { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.3rem; }
 #collection { grid-template-columns: repeat(14, 1fr); gap: 0.25rem; margin-top: 0.6rem; }              /* 見つけた技の数が、ひと目で分かるだけでよいので、右の列では、番号なしの小さな四角（名前は、重ねると出る）*/
 #collection .col-dot { height: 0.8rem; font-size: 0; border-radius: 1px; }
+#side.no-found .collection-head, #side.no-found #collection, #collection-title-wrap.no-found { display: none !important; }          /* 図鑑: まだ1つも見つけていないあいだは出さない */
 #collection-title { grid-template-columns: repeat(14, 1.9rem); gap: 0.25rem; }          /* 2段（盤にかからない高さ）*/
 .col-dot { height: 1.5rem; border-radius: 1px; background: transparent; border: 1px solid var(--line-2); display: grid; place-items: center; font-family: var(--num); font-weight: 700; font-size: 0.8rem; color: var(--dim); }
 .col-dot.found { background: var(--c); color: #161412; border-color: var(--c); }
@@ -437,11 +446,14 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 .modal .preset-card { width: 46rem; max-height: 88vh; max-height: 88dvh; overflow: auto; gap: 0.8rem; }
 .pm-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 0.6rem; border-bottom: 1px solid var(--line); }
 .pm-head h3 { margin: 0; padding: 0; border: 0; }
+.pm-head .chip { flex: none; white-space: nowrap; }          /* 題が長いとき、「閉じる」が「閉じ／る」に折れていた */
 .pm-sec { display: flex; flex-direction: column; gap: 0.55rem; }
 .pm-title { display: flex; align-items: baseline; gap: 0.6rem; font-weight: 800; font-size: 0.9rem; }
 .pm-title small { color: var(--dim); font-weight: 500; font-size: 0.76rem; }
 .pm-strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.35rem; touch-action: none; }
-.pm-cell { border: 1px solid var(--line); border-top: 4px solid var(--c, var(--line)); background: var(--panel-2); border-radius: 3px; padding: 0.3rem 0.2rem 0.45rem; text-align: center; cursor: pointer; user-select: none; }
+.pm-cell b::before, .pm-chip::before, .ms-chord b::before { content: ''; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.3rem; background: var(--c); vertical-align: 0.06em; }          /* 働きの色。技の一覧と同じ小さな四角（上だけの太い線は使わない。2026-12-29） */
+.pm-cell.empty b::before, .pm-chip.rest::before, .ms-chord.empty b::before { display: none; }
+.pm-cell { border: 1px solid var(--line); background: var(--panel-2); border-radius: 3px; padding: 0.3rem 0.2rem 0.45rem; text-align: center; cursor: pointer; user-select: none; }
 .pm-cell .n { display: block; font-family: var(--num); font-size: 0.66rem; color: var(--faint); }
 .pm-cell b { font-size: 1rem; }
 .pm-cell.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: #2d2924; }
@@ -456,18 +468,18 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 .pm-msg.ok { color: var(--ok); } .pm-msg.warn { color: var(--danger); }
 .pm-start { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; color: var(--dim); }
 .pm-start small { color: var(--faint); }
-.pm-select { background: var(--bg); color: var(--text); border: 1px solid var(--line-2); border-radius: 3px; padding: 0.3rem 0.5rem; font: inherit; font-size: 0.86rem; }
+.pm-select { appearance: none; -webkit-appearance: none; background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23aaa393'/%3E%3C/svg%3E") no-repeat right 0.55rem center; color: var(--text); border: 1px solid var(--line-2); border-radius: 3px; padding: 0.3rem 1.6rem 0.3rem 0.6rem; font: inherit; font-size: 0.86rem; }          /* 端末ごとの見た目（Safari は、つやのある灰色）にしない */
 .pm-list { display: flex; flex-direction: column; gap: 0.5rem; }
 .pm-empty { padding: 0.8rem; border: 1px dashed var(--line); border-radius: 3px; color: var(--faint); font-size: 0.84rem; }
-.pm-card { border: 1px solid var(--line); border-left: 4px solid var(--line-2); background: var(--panel-2); border-radius: 3px; padding: 0.55rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
-.pm-card.new { border-left-color: var(--ok); animation: slidein 0.25s ease-out; }
+.pm-card { border: 1px solid var(--line); background: var(--panel-2); border-radius: 3px; padding: 0.55rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.pm-card.new { border-color: var(--ok); animation: slidein 0.25s ease-out; }
 .pm-card-head { display: flex; align-items: baseline; gap: 0.7rem; }
 .pm-name-text { font-size: 1rem; font-weight: 800; }
 .pm-count { font-size: 0.74rem; color: var(--dim); }
 .pm-where { margin-left: auto; font-size: 0.76rem; color: var(--dim); }
 .pm-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-.pm-chip { border-top: 3px solid var(--c, var(--line)); background: var(--panel); border-radius: 2px; padding: 0.15rem 0.5rem 0.2rem; font-weight: 800; font-size: 0.86rem; }
-.pm-chip.rest { border-top-color: var(--line); color: var(--faint); }
+.pm-chip { background: var(--panel); border-radius: 2px; padding: 0.18rem 0.5rem; font-weight: 800; font-size: 0.86rem; }
+.pm-chip.rest { color: var(--faint); }
 .pm-actions { display: flex; gap: 0.4rem; }
 .pm-melrow { display: flex; align-items: center; gap: 0.45rem; font-size: 0.84rem; color: var(--dim); cursor: pointer; }
 .pm-melrow input:disabled + span { color: var(--faint); }
@@ -486,17 +498,18 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 .chip:disabled { opacity: 0.4; cursor: not-allowed; }
 @media (hover: hover) { .chip:disabled:hover { background: var(--panel); border-color: var(--line); } }
 @media (hover: hover) { .chip.primary:disabled:hover, #guide .chip.primary:disabled:hover, #clear-bar .chip.primary:disabled:hover { background: var(--accent); border-color: var(--accent); } }
-.ms-scroll { position: relative; overflow-x: hidden; overflow-y: auto; height: min(44vh, 30rem); height: min(44dvh, 30rem); border: 1px solid var(--line-2); background: var(--bg); }
+.ms-scroll { flex: none; position: relative; overflow-x: hidden; overflow-y: auto; height: min(44vh, 30rem); height: min(44dvh, 30rem); border: 1px solid var(--line-2); background: var(--bg); }
 .ms-headrow { position: sticky; top: 0; z-index: 6; display: flex; background: var(--panel); border-bottom: 1px solid var(--line-2); }
 .ms-corner { width: var(--keysw); flex: none; border-right: 1px solid var(--line-2); display: flex; align-items: center; justify-content: center; color: var(--faint); }
 .ms-chords { display: grid; grid-template-columns: repeat(8, 1fr); width: calc(var(--cw) * 64); flex: none; }
-.ms-chord { position: relative; border-left: 1px solid var(--line-2); border-top: 3px solid var(--c, var(--line)); padding: 0.18rem 0.2rem 0.22rem; text-align: center; font-weight: 800; font-size: 0.88rem; line-height: 1.25; background: var(--panel-2); min-width: 0; white-space: nowrap; overflow: hidden; }
+.ms-chord { position: relative; border-left: 1px solid var(--line-2); padding: 0.28rem 0.2rem 0.24rem; text-align: center; font-weight: 800; font-size: 0.88rem; line-height: 1.25; background: var(--panel-2); min-width: 0; white-space: nowrap; overflow: hidden; }
 .ms-chord:first-child { border-left: 0; }
 .ms-chord .n { position: absolute; left: 0.25rem; top: 0.1rem; font-family: var(--num); font-size: 0.58rem; color: var(--faint); font-weight: 600; }
 .ms-chord .mk { position: absolute; right: 0.3rem; top: 0.1rem; font-size: 0.8rem; color: var(--ok); }
 .ms-chord.empty { color: var(--faint); font-weight: 600; }
 /* 分割したマス: 前半・後半の2つの和音を、左右に並べる */
-.ms-chord.split { display: flex; padding: 0.18rem 0 0; border-top-color: transparent; background: linear-gradient(90deg, var(--c) 0 50%, var(--c2) 50% 100%) top / 100% 3px no-repeat, var(--panel-2); }
+.ms-chord.split { display: flex; padding: 0.18rem 0 0; }
+.ms-chord.split .second { --c: var(--c2); }
 .ms-chord.split .n { z-index: 1; }
 .ms-chord.split .half { position: relative; flex: 1; min-width: 0; padding: 0.55rem 0.15rem 0; text-align: center; font-size: 0.82em; }
 .ms-chord.split .half + .half { border-left: 1px dashed var(--line-2); }
@@ -550,7 +563,7 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 .td-titles { min-width: 0; }
 .td-group { display: block; font-size: 0.86rem; font-weight: 600; color: var(--c, var(--accent)); margin-bottom: 0.2rem; }
 .modal .td-head h3 { margin: 0; padding: 0; border: 0; font-size: 1.5rem; line-height: 1.25; letter-spacing: 0.02em; }
-.td-head h3 small { margin-left: 0.7rem; font-size: 0.9rem; font-weight: 700; color: var(--c, var(--dim)); }
+.td-head h3 small { display: inline-block; margin-left: 0.7rem; font-size: 0.9rem; font-weight: 700; color: var(--c, var(--dim)); }          /* inline-block: 入りきらないときは、言葉の途中（ツー／ファイブワン）でなく、丸ごと次の行へ */
 .td-chords { margin-top: 0.3rem; font-weight: 800; font-size: 0.98rem; color: var(--text); }
 .td-chords small { display: block; margin-top: 0.1rem; font-weight: 600; font-size: 0.86rem; color: var(--dim); font-family: var(--num); }
 .td-body { overflow: auto; padding: 0.4rem 1.4rem 1.2rem; user-select: text; -webkit-overflow-scrolling: touch; }
@@ -563,7 +576,7 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 .td-sec p.td-src { font-size: max(0.8rem, 10.5px); color: var(--faint); margin-top: 0.5rem; }
 .td-var { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
 .td-var:last-child { border-bottom: 0; }
-.td-var b { font-size: 0.98rem; } .td-var b em { margin-left: 0.5rem; font-style: normal; font-size: max(0.78rem, 10.5px); color: var(--bg); background: var(--c, var(--accent)); border-radius: 2px; padding: 0.02rem 0.35rem; }
+.td-var b { font-size: 0.98rem; }
 .td-var p { margin: 0.15rem 0 0; font-size: 0.92rem; line-height: 1.65; }
 .td-pts { display: grid; grid-template-columns: 1fr auto; gap: 0.2rem 1rem; max-width: 20rem; font-size: 0.98rem; }
 .td-pts b { font-family: var(--num); font-variant-numeric: tabular-nums; text-align: right; color: var(--accent); }
@@ -791,6 +804,9 @@ body.rec-on #splash { padding-bottom: max(2.8rem, 6dvh); }                      
 #rec-badge .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #e0674d; animation: blink 1s infinite alternate; }
 #rec-badge.mem .sv { color: #f2c14e; }
 #rec-badge button { pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; padding: 0.12rem 0.45rem; border: 1px solid var(--line-2); border-radius: 2px; background: var(--panel-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+/* 遊ぶ画面では、点と「終わる」だけにして、下の駒の列を、その右から始める（縦持ちのスマホは、列の下に置く: mobile.css）。以前は「記録中 初心者 B01 …保存 0 行」の文字が、駒の名前にかさなっていた（2026-12-29） */
+body.rec-on[data-screen="hud"] #rec-badge .who, body.rec-on[data-screen="hud"] #rec-badge:not(.tell) .sv { display: none; }
+body.rec-on:not(.study-on) #tray { margin-left: max(0px, calc(var(--rec-w, 5rem) + 12px - 1.2rem)); }
 @media (pointer: coarse) {                                               /* 指で押す画面: 押しやすい大きさ（28px 以上）。枠は、さわれないので、下の部品は、じゃまされない */
   #rec-badge { padding: 0.15rem 0.3rem 0.15rem 0.5rem; }
   #rec-badge button { min-height: 28px; min-width: 3.4rem; padding: 0 0.8rem; font-size: 0.8rem; }
@@ -824,7 +840,7 @@ body.rec-on #splash { padding-bottom: max(2.8rem, 6dvh); }                      
 .fx-line .pt { flex: none; font-family: var(--num); font-variant-numeric: tabular-nums; font-weight: 800; font-size: 1.08rem; min-width: 2.7rem; text-align: right; color: var(--accent); }
 .fx-line.neg .pt { color: var(--danger); }
 .fx-line .nm { flex: 1 1 auto; min-width: 0; max-width: 18.6rem; white-space: normal; overflow-wrap: break-word; line-height: 1.4; font-weight: 500; color: #ddd6c6; }       /* 技の名前は、長くても、かくさない（「ドミナントモーション（ツー…」と、切ると、「−100 …なくなった」が、何か分からない）。入りきらなければ、2行に折り返す */
-.fx-line .nm-var { display: inline-block; }
+.nm-var { display: inline-block; }
 .fx-line.main .nm { font-weight: 700; color: var(--text); }
 .fx-line.main .nm { position: relative; padding-left: 1em; }
 .fx-line.main .nm::before { content: ""; position: absolute; left: 0; top: 0.42em; width: 0.55em; height: 0.55em; background: var(--c, var(--line-2)); }

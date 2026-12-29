@@ -4,7 +4,8 @@
 //   画面の部品だけ。中身は core/trickinfo.js（trickDetail）が作る。
 import { h, clear } from './dom.js';
 import { trickDetail } from '../core/trickinfo.js';
-import { richNodes } from './richtext.js';
+import { richNodes, seenSet } from './richtext.js';
+import { withoutPlace } from './sentences.js';
 import { SONGS, ytEmbedUrl, ytWatchUrl, ytSearchUrl } from '../core/songs.js';
 
 const signed = (n) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -49,17 +50,17 @@ export class TrickDetail {
         !d.warn && this.onListen && this.current && this.current.chords && this.current.chords.length >= 2 ? h('button', { class: 'chip listen', id: 'td-listen', title: 'この技の和音の並びを、聴いてみる', onclick: () => this.onListen(this.current) }, h('b', {}, '▶'), ' 聴く') : null,
         h('button', { class: 'chip', id: 'td-close', onclick: () => this.close() }, '閉じる')));
     const body = h('div', { class: 'td-body' });
-    const P = (text, cls = null) => h('p', cls ? { class: cls } : {}, ...richNodes(text));          // 用語は、青い下線（タップで説明。全部の出現）
+    const seen = this.seen = seenSet();                                      // この窓で、もう青くした用語（同じ用語は、最初の1回だけ青くする）
+    const P = (text, cls = null) => h('p', cls ? { class: cls } : {}, ...richNodes(text, seen));          // 用語は、青い下線（タップで説明）
 
     if (d.warn) {
       body.append(this.section('どうして「？」？', P(d.explain)),
         this.section('いつ出る？', P(d.condition)),
         this.section('点数', h('p', {}, `${signed(d.total)}点（減点）。場所: ${d.positions.join('・')}番`)));
     } else {
-      body.append(this.section('どんな技？', P(d.explain), d.groupNote ? P(d.groupNote, 'td-note') : null));
-      if (d.variants.length > 1 || (d.variants.length === 1 && !d.variants[0].here)) {
-        body.append(this.section('形の違い', ...d.variants.map((v) => h('div', { class: `td-var${v.here ? ' here' : ''}` }, h('b', {}, v.name, v.here ? h('em', {}, 'いま盤にある形') : null), P(v.text)))));
-      }
+      body.append(this.section('どんな技？', P(withoutPlace(d.explain)), d.groupNote ? P(d.groupNote, 'td-note') : null));
+      const others = d.variants.filter((v) => !v.here);                       // いま盤にある形は、題と「どんな技？」に出ているので、ここではくり返さない
+      if (others.length) body.append(this.section(others.length < d.variants.length ? 'ほかの形' : '形の違い', ...others.map((v) => h('div', { class: 'td-var' }, h('b', {}, v.name), P(withoutPlace(v.text))))));
       body.append(this.section('いつ決まる？', P(d.condition), d.overlayNote ? P(d.overlayNote, 'td-note') : null));
       body.append(this.pointsSection(d));
       body.append(this.songsSection(d));
@@ -81,7 +82,7 @@ export class TrickDetail {
       h('span', { class: 'sum' }, 'この盤での点'), h('b', { class: 'sum' }, `${p.total}`))];
     return this.section('点数のしくみ', ...rows,
       h('p', { class: 'td-note' }, `同じ種類の技は、2回目から点が下がります（${p.repeatRule.map((m) => `×${m}`).join('・')}…）。隣り合う技が駒をつないでいるとコンボの倍率がつきます。${d.seam ? 'ループのつなぎ目の技は、単独で、コンボには数えません。' : ''}`),
-      d.pointsNote ? h('p', { class: 'td-note' }, ...richNodes(d.pointsNote)) : null);
+      d.pointsNote ? h('p', { class: 'td-note' }, ...richNodes(d.pointsNote, this.seen)) : null);
   }
 
   // この進行が使われている曲の例（固有進行など。名前だけ）
@@ -93,10 +94,10 @@ export class TrickDetail {
     }
     const intro = [];
     if (s.viaMaruSa) intro.push(h('p', { class: 'td-note' }, 'ⅣM7 → Ⅲ7 → Ⅵm7 の形は「丸サ進行」と呼ばれます。次の曲が、この形を使っています。'));
-    intro.push(h('p', { class: 'td-note' }, '曲の一部分（サビ・Aメロなど）で使われていることが多く、調やコードの細かい形は曲ごとに違います。資料に載っていた例で、歌詞やメロディは出していません。'));
+    intro.push(h('p', { class: 'td-note' }, '資料に載っていた例です。曲の一部分（サビ・Aメロなど）で使われていて、調やコードの細かい形は曲ごとに違います。'));
     if (s.noJapanese) intro.push(h('p', { class: 'td-note warn' }, '日本の曲の例は、確認できていません。'));
     const withVideo = s.list.filter((x) => x.yt).length;
-    if (withVideo) intro.push(h('p', { class: 'td-note' }, `「▶ 動画」を押すと、YouTube の公式の動画を、ここで再生します（${withVideo}曲）。動画のない曲は、YouTube で探すリンクです。`));
+    if (withVideo) intro.push(h('p', { class: 'td-note' }, `「▶ 動画」を押すと、YouTube の公式の動画をここで再生します（${withVideo}曲）。`));
     const list = h('ul', { class: 'td-songs', id: 'td-songs' }, ...s.list.map((x) => {
       const li = h('li', { class: `${x.en ? 'en' : 'jp'}${x.yt ? ' has-video' : ''}`, dataset: x.yt ? { yt: x.yt } : {} },
         h('span', { class: 'st' }, x.t), h('span', { class: 'sa' }, x.a),

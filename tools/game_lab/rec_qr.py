@@ -12,6 +12,8 @@
   python3 tools/game_lab/rec_qr.py --layout a4l       → A4 横だけ（a4p = 縦 / a4l = 横 / screen = 画面用 16:9 の PNG）
   python3 tools/game_lab/rec_qr.py --out-dir 別の場所 [--name 名前の頭] [--ecc Q] [--site https://…/] [--no-check]
   python3 tools/game_lab/rec_qr.py --cohort novice --pid B01       → 初心者として始まり、呼び名が B01 になるリンク（名前の頭に _B01 が付く）
+  python3 tools/game_lab/rec_qr.py --study main --name study_qr --out-dir docs/screens/261229                    → 学習調査のリンク（参加者番号は、画面が決める）
+  python3 tools/game_lab/rec_qr.py --study main --pid P01 P02 P03 --name study_qr --out-dir docs/screens/261229    → 1人1枚。1つの PDF に、番号の数だけのページ（左下に参加者番号。紙を取り違えないように）
 
 合言葉は、この Mac の ~/Library/Application Support/ChordToy/rec.json（tools/game_lab/rec_cloud.py setup が作る）から読む。
 リポジトリには、書かない。画像・PDF には、合言葉が入る（QR コードの中）ので、docs/screens/261209/ は、.git/info/exclude に入れてある（GitHub に上がらない）。
@@ -104,9 +106,16 @@ def positions(modules, lay):
     return {"n": n, "mod": mod, "side": side, "left": left, "top": qr_top - QUIET * mod, "qr_top": qr_top}
 
 
-def make_html(modules, lay, pdf=False):
-    """ pdf=False: 画面（PNG）用。1点 = 1px / pdf=True: 紙（PDF）用。1点 = 25.4/300 mm（A4 ちょうどの 1ページ）"""
-    p = positions(modules, lay)
+def make_html(modules, lay, pdf=False, label=""):
+    """ pdf=False: 画面（PNG）用。1点 = 1px / pdf=True: 紙（PDF）用。1点 = 25.4/300 mm（A4 ちょうどの 1ページ）。label: 左下に出す参加者番号（なければ、出さない）"""
+    return make_book([(modules, label)], lay, pdf)
+
+
+def make_book(sheets, lay, pdf=True):
+    """ 何枚かを、1つの文書に（1枚 = 1ページ）。sheets: [(QR の点, 参加者番号), …]（QR の大きさは、どれも同じであること）"""
+    p = positions(sheets[0][0], lay)
+    if any(len(m) != p["n"] for m, _ in sheets):
+        raise ValueError("QR コードの大きさが、そろっていません")
     px = "calc(25.4mm / %d)" % DPI if pdf else "1px"
     if pdf:                                                                  # A4 は、ちょうど 210×297 mm
         pw, ph = ("210mm", "297mm") if lay["w"] < lay["h"] else ("297mm", "210mm")
@@ -121,18 +130,30 @@ def make_html(modules, lay, pdf=False):
   :root { --px: %(px)s; }
   @page { size: %(pw)s %(ph)s; margin: 0; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  html, body { margin: 0; width: %(pw)s; height: %(ph)s; background: #000; color: #fff; overflow: hidden; }
-  body { position: relative; font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; break-after: avoid; }
+  html, body { margin: 0; width: %(pw)s; background: #000; color: #fff; }
+  body { font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; }
+  section { position: relative; width: %(pw)s; height: %(ph)s; overflow: hidden; break-inside: avoid; }
+  section + section { break-before: page; }
   h1 { position: absolute; top: %(t_top)s; left: 0; right: 0; margin: 0; text-align: center; font-size: %(t_fs)s; font-weight: 800; letter-spacing: 0.06em; line-height: 1.2; }
   svg { position: absolute; left: %(left)s; top: %(top)s; width: %(side)s; height: %(side)s; shape-rendering: crispEdges; }
   .note { position: absolute; right: %(n_right)s; bottom: %(n_bottom)s; margin: 0; text-align: right; white-space: nowrap; font-size: %(n_fs)s; font-weight: 500; line-height: 1.65; }
+  .pid { position: absolute; left: %(n_right)s; bottom: %(n_bottom)s; margin: 0; font-size: %(n_fs)s; font-weight: 500; line-height: 1.3; }
+  .pid b { display: block; font-size: 2.6em; font-weight: 800; letter-spacing: 0.04em; line-height: 1.15; }
 </style>
-<h1>%(title)s</h1>
-<svg viewBox="0 0 %(vb)d %(vb)d" role="img" aria-label="QR code"><path d="%(path)s" fill="#fff"/></svg>
-<p class="note">%(note)s</p>
-""" % {"title": html.escape(TITLE), "note": "<br>".join(html.escape(x) for x in NOTE_LINES), "px": px, "pw": pw, "ph": ph,
+%(body)s""" % {"title": html.escape(TITLE), "px": px, "pw": pw, "ph": ph, "body": "".join(sheet_html(m, label) for m, label in sheets),
        "t_top": u(lay["title_top"]), "t_fs": u(lay["title_fs"]), "left": u(p["left"]), "top": u(p["top"]), "side": u(p["side"]),
-       "n_right": u(lay["note_right"]), "n_bottom": u(lay["note_bottom"]), "n_fs": u(lay["note_fs"]), "vb": p["n"] + 2 * QUIET, "path": qr_path(modules)}
+       "n_right": u(lay["note_right"]), "n_bottom": u(lay["note_bottom"]), "n_fs": u(lay["note_fs"])}
+
+
+def sheet_html(modules, label=""):
+    vb = len(modules) + 2 * QUIET
+    pid = '<p class="pid">参加者番号<b>%s</b></p>\n' % html.escape(label) if label else ""
+    return """<section>
+<h1>%s</h1>
+<svg viewBox="0 0 %d %d" role="img" aria-label="QR code"><path d="%s" fill="#fff"/></svg>
+%s<p class="note">%s</p>
+</section>
+""" % (html.escape(TITLE), vb, vb, qr_path(modules), pid, "<br>".join(html.escape(x) for x in NOTE_LINES))
 
 
 def add_png_dpi(path, dpi=DPI):
@@ -181,7 +202,11 @@ def pdf_info(path):
     return pages, size
 
 
-def render(modules, lay, png=None, pdf=None):
+def render(modules, lay, png=None, pdf=None, label=""):
+    render_book([(modules, label)], lay, png, pdf)
+
+
+def render_book(sheets, lay, png=None, pdf=None):
     from chrome_driver import ChromeSession, chrome_available
     if not chrome_available():
         raise SystemExit("Chrome（/Applications/Google Chrome.app）が見つかりません。画像は作れません。")
@@ -191,7 +216,7 @@ def render(modules, lay, png=None, pdf=None):
             if png:
                 page = os.path.join(tmp, "qr_png.html")
                 with open(page, "w", encoding="utf-8") as f:
-                    f.write(make_html(modules, lay, pdf=False))
+                    f.write(make_book(sheets[:1], lay, pdf=False))
                 ch.open("file://" + page, auto_query=False)
                 ch.wait_for("document.readyState === 'complete'", timeout=30)
                 ch.eval("document.fonts.ready.then(() => true)")
@@ -201,7 +226,7 @@ def render(modules, lay, png=None, pdf=None):
             if pdf:
                 page = os.path.join(tmp, "qr_pdf.html")
                 with open(page, "w", encoding="utf-8") as f:
-                    f.write(make_html(modules, lay, pdf=True))
+                    f.write(make_book(sheets, lay, pdf=True))
                 ch.open("file://" + page, auto_query=False)
                 ch.wait_for("document.readyState === 'complete'", timeout=30)
                 ch.eval("document.fonts.ready.then(() => true)")
@@ -247,6 +272,36 @@ def decode(path):
     return _vision(path)
 
 
+PAGES_JS = r"""
+ObjC.import('AppKit'); ObjC.import('Quartz');
+function run(argv) {
+  var doc = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(argv[0])), n = doc.pageCount;
+  for (var i = 0; i < n; i++) {
+    var img = doc.pageAtIndex(i).thumbnailOfSizeForBox($.NSMakeSize(1600, 1600), 0);
+    $.NSBitmapImageRep.imageRepWithData(img.TIFFRepresentation).representationUsingTypeProperties(4, $({})).writeToFileAtomically(argv[1] + '/' + i + '.png', true);
+  }
+  return String(n);
+}
+"""
+
+
+def decode_pages(pdf):
+    """ PDF の全部のページの QR コードを読む → [ページごとの文字の一覧, …]。使えなければ None """
+    if sys.platform != "darwin" or not shutil.which("osascript"):
+        return None
+    tmp = tempfile.mkdtemp()
+    try:
+        js = os.path.join(tmp, "pages.js")
+        with open(js, "w", encoding="utf-8") as f:
+            f.write(PAGES_JS)
+        r = subprocess.run(["osascript", "-l", "JavaScript", js, os.path.abspath(pdf), tmp], capture_output=True, text=True, timeout=120)
+        if r.returncode != 0 or not (r.stdout or "").strip().isdigit():
+            return None
+        return [_vision(os.path.join(tmp, "%d.png" % i)) for i in range(int(r.stdout))]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def mask_url(url):
     return re.sub(r"(k=)[A-Za-z0-9_-]+", lambda m: m.group(1) + "…（合言葉）", url)
 
@@ -260,7 +315,7 @@ def main(argv=None):
     ap.add_argument("--site", default=SITE, help="公開ページの URL（既定: %s）" % SITE)
     ap.add_argument("--cohort", default="", choices=["", "novice", "expert"], help="決めておく種類（なければ、本人が選ぶ）")
     ap.add_argument("--study", default="", choices=["", "pilot", "main"], help="学習調査のリンク（pilot = パターン A・main = パターン B）。題は「学習調査用URL」になる")
-    ap.add_argument("--pid", default="", help="参加者の呼び名（--cohort か --study と一緒に。英数字・_・- で 12文字まで）")
+    ap.add_argument("--pid", nargs="+", default=[], help="参加者の呼び名（--cohort か --study と一緒に。英数字・_・- で 12文字まで）。いくつか並べると、1人1枚の PDF を1つ作る（PNG は作らない）")
     ap.add_argument("--rec-config", default=None, help="合言葉の場所（既定: ~/Library/Application Support/ChordToy/rec.json）")
     ap.add_argument("--no-check", action="store_true", help="できたものを読み取って確かめるのを、省く")
     a = ap.parse_args(argv)
@@ -274,17 +329,21 @@ def main(argv=None):
     if a.study:
         global TITLE
         TITLE = "学習調査用URL"
-    pid = re.sub(r"[^A-Za-z0-9_-]", "", a.pid)[:12]
+    pids = [re.sub(r"[^A-Za-z0-9_-]", "", x)[:12] for x in a.pid]
+    base = a.name + ("" if not a.study else "_" + a.study if a.name != NAME else "_study_" + a.study)
+    if len(pids) > 1:
+        return book(a, cfg["key"], pids, base)
+    pid = pids[0] if pids else ""
     url = build_url(a.site, cfg["key"], a.cohort, pid, a.study)
     modules = make_qr(url, a.ecc)
     print("QR コード: バージョン %d・%d×%d 点・誤り訂正 %s／リンク: %s" % (version_of(modules), len(modules), len(modules), a.ecc, mask_url(url)))
-    base = a.name + ("_study_" + a.study if a.study else "") + ("_" + pid if pid else "")
+    base += "_" + pid if pid else ""
     bad = 0
     for key in a.layout:
         lay = LAYOUTS[key]
         png = os.path.join(a.out_dir, "%s_%s.png" % (base, lay["name"]))
         pdf = os.path.join(a.out_dir, "%s_%s.pdf" % (base, lay["name"])) if lay["pdf"] else None
-        render(modules, lay, png=png, pdf=pdf)
+        render(modules, lay, png=png, pdf=pdf, label=pid)
         w, h = png_size(png)
         print("■ %s" % lay["paper"])
         print("  %s（%d×%d 点・%s dpi）" % (png, w, h, png_dpi(png)))
@@ -308,6 +367,39 @@ def main(argv=None):
                 else:
                     print("  ！ 確認に失敗: %s の読み取りが、リンクと一致しません（%d 件）。" % (os.path.basename(path), len(got)))
                     bad += 1
+    return 2 if bad else 0
+
+
+def book(a, key, pids, base):
+    """ 1人1枚。1つの PDF に、番号の数だけのページ。できたら、全部のページを読み取って、その人のリンクかを確かめる """
+    if len(set(pids)) != len(pids) or not all(pids):
+        print("--pid に、同じ番号か、使えない文字だけの番号があります。")
+        return 1
+    urls = [build_url(a.site, key, a.cohort, pid, a.study) for pid in pids]
+    sheets = [(make_qr(u, a.ecc), pid) for u, pid in zip(urls, pids)]
+    print("1人1枚・%d ページ（%s）／リンクの形: %s" % (len(pids), "・".join(pids), mask_url(urls[0])))
+    bad = 0
+    for k in a.layout:
+        lay = LAYOUTS[k]
+        if not lay["pdf"]:
+            continue
+        pdf = os.path.join(a.out_dir, "%s_%s-%s_%s.pdf" % (base, pids[0], pids[-1], lay["name"]))
+        render_book(sheets, lay, pdf=pdf)
+        pages, size = pdf_info(pdf)
+        want = (210.0, 297.0) if lay["w"] < lay["h"] else (297.0, 210.0)
+        print("■ %s\n  %s（%d ページ・紙 %s mm）" % (lay["paper"], pdf, pages, "×".join("%g" % v for v in size) if size else "不明"))
+        if pages != len(pids) or not size or abs(size[0] - want[0]) > 1 or abs(size[1] - want[1]) > 1:
+            print("  ！ PDF が、A4 の %d ページになっていません" % len(pids))
+            bad += 1
+        if not a.no_check:
+            got = decode_pages(pdf)
+            if got is None:
+                print("  （読み取りの確認は、できませんでした。macOS の PDFKit・Vision が使えません）")
+            elif got == [[u] for u in urls]:
+                print("  確認: 全部のページを読み取って、その番号のリンクと完全に一致しました。")
+            else:
+                print("  ！ 確認に失敗: 読み取りが、リンクと一致しないページがあります（%s）。" % "・".join(pids[i] for i in range(len(pids)) if i >= len(got) or got[i] != [urls[i]]))
+                bad += 1
     return 2 if bad else 0
 
 

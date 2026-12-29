@@ -40,7 +40,8 @@
 .sl-chip.pz { display: inline-block; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; color: #fff; white-space: nowrap; line-height: 1; --pz-w: 4.6rem; }
 .sl-chip.pz.flat { background: var(--pz-c, #e9b93f); border-radius: 0.5rem; }
 .sl-chip.pz.dim { border: 0; background: none; opacity: 0.5; }
-.sl-cell .sl-chip.pz.on-board { width: 64%; height: auto; padding: 0; overflow: visible; --pz-w: 64%; }
+.sl-cell .sl-chip.pz.on-board { --pz-w: max(64%, min(92%, 34px)); width: var(--pz-w); height: auto; padding: 0; overflow: visible; }          /* マスが小さいとき（スマホの 8マス）は、マスいっぱいまで大きくする: 名前（ⅣM7・Ⅱm7）が板からはみ出していた（2026-12-29）*/
+.sl-cell .sl-chip.pz.long.on-board { --pz-w: max(64%, min(97%, 40px)); }
 .sl-board:has(.sl-chip.pz) .sl-cell { aspect-ratio: 1 / 1.12; }                    /* 駒の絵の盤: 少し縦長のマスに、駒を下にそろえて立たせる（人型の高さがちがっても、板の高さがそろう）*/
 .sl-cell:has(> .sl-chip.pz) { align-items: flex-end; padding-bottom: 0.18rem; }
 .sl-actor .sl-chip.pz { --pz-w: 5.2rem; }
@@ -48,7 +49,7 @@
 .sl-art:has(> .sl-story + .sl-story) .sl-chip.pz { --pz-w: 4.2rem; }                    /* 2段の場面は、少し小さく（絵の場所におさまる）*/
 /* 使い方の図（css/howto.css の .ht-pc の四角を、打ち消す） */
 .ht-pc.pz { display: inline-block; min-width: 0; padding: 0; border-radius: 0; background: none; color: #fff; font-size: inherit; --pz-w: 3.4rem; }
-.ht-cell .ht-pc.pz { height: auto; width: min(64%, 3.6rem); --pz-w: min(64%, 3.6rem); }            /* howto.css の .ht-cell .ht-pc（width 84%）に勝つように、幅も書く */
+.ht-cell .ht-pc.pz { --pz-w: max(min(64%, 3.6rem), min(92%, 34px)); width: var(--pz-w); height: auto; }            /* howto.css の .ht-cell .ht-pc（width 84%）に勝つように、幅も書く */
 .ht-board:has(.pz) .ht-cell { aspect-ratio: 1 / 1.12; }
 .ht-cell:has(> .pz) { align-items: flex-end; padding-bottom: 0.18rem; }
 .ht-pc.pz.two { --pz-w: 5.6rem; padding: 0; }
@@ -63,7 +64,7 @@
 .ht-lv .col .sl-pcard .ic { height: 2.3rem; }
 .ht-lv .col .sl-pcard .ic img { width: 2rem; height: 2rem; }
 .ht-lv .col .sl-pcard > b { font-size: 0.86rem; margin-top: 0.15rem; }
-.ht-tray .sl-pcard { width: 3.9rem; }
+.ht-tray .sl-pcard, .ht-fly .sl-pcard { width: 3.9rem; }
 .ht-fly .sl-pcard { box-shadow: 0 0 0 2px var(--bg), 0 0.4rem 1rem rgba(0, 0, 0, 0.5); }
 /* ガイドの手順（パソコンの左の欄）: 置く駒の絵 */
 #guide-body .step .step-pz { --pz-w: 3rem; margin: -0.1rem 0; }
@@ -90,8 +91,8 @@
 .tp-cells.compose .tp-slot { align-items: flex-end; padding-bottom: 0.25rem; }
 /* 使い方の「下の駒」の列: スマホ縦では、6枚が1列に入る大きさ */
 @media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
-  .ht-tray .sl-pcard { width: 3.15rem; padding-bottom: 0.3rem; }
-  .ht-tray .sl-pcard .ic { height: 2.2rem; }
-  .ht-tray .sl-pcard .ic img { width: 1.9rem; height: 1.9rem; }
-  .ht-tray .sl-pcard > b { font-size: 0.82rem; }
+  .ht-tray .sl-pcard, .ht-fly .sl-pcard { width: 3.15rem; padding-bottom: 0.3rem; }
+  .ht-tray .sl-pcard .ic, .ht-fly .sl-pcard .ic { height: 2.2rem; }
+  .ht-tray .sl-pcard .ic img, .ht-fly .sl-pcard .ic img { width: 1.9rem; height: 1.9rem; }
+  .ht-tray .sl-pcard > b, .ht-fly .sl-pcard > b { font-size: 0.82rem; }
 }

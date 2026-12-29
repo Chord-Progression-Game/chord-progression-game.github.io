@@ -7,6 +7,7 @@
 //   画面の部品だけ。名前の判定・保存の形は core/chordbook.js、保存・削除は game/chordstore.js。
 import { h, clear } from './dom.js';
 import { cardEl } from './hud.js';
+import { isPhone } from './layout.js';
 import { Chord } from '../core/chords.js';
 import { detectChord, recordToRaw, normalizeNotes, SHAPES, SHAPE_NAMES, COLORS, NOTE_LO, NOTE_HI, MAX_TONES, MIN_TONES, MAX_SYMBOL, MAX_CUSTOM } from '../core/chordbook.js';
 
@@ -124,7 +125,7 @@ export class ChordLab {
     e.grid = h('div', { class: 'cl-grid' }, e.rows, e.ghost, e.notes, e.box);
     e.body = h('div', { class: 'cl-body' }, e.keys, e.grid);
     e.scroll = h('div', { class: 'cl-scroll' }, e.body);
-    e.hint = h('div', { class: 'cl-hint' }, '空いているところをクリックで音を置きます。空いているところをドラッグすると、四角でかこんだ音を、まとめて選べます（Shift で選びたす）。音をドラッグで上下に動かせます（選んだ音全部）。ダブルクリックか × で消します。');
+    e.hint = h('div', { class: 'cl-hint' }, isPhone() ? 'タップで音を置く・ドラッグで上下に動かす・2回タップで消す。' : 'クリックで音を置く・ドラッグで上下に動かす・ダブルクリックで消す。空いている所をドラッグすると、まとめて選べます。');
     e.undo = h('button', { class: 'chip', id: 'cl-undo', title: '元に戻す（Ctrl/⌘ + Z）', onclick: () => this.undo() }, '↶ 戻す');
     e.redo = h('button', { class: 'chip', id: 'cl-redo', title: 'やり直す（Ctrl/⌘ + Shift + Z）', onclick: () => this.redo() }, '↷ やり直す');
     e.del = h('button', { class: 'chip', id: 'cl-del', title: '選んだ音を消す（Delete）', onclick: () => this.removeSelected() }, '選んだ音を消す');

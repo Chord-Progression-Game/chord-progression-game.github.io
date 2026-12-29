@@ -339,8 +339,8 @@ async function round26(t, { P, allCards, arts }) {
     const c19 = allCards.find((c) => c.id === 'c1-9'), tb = arts(c19)[0], qz = arts(c19)[1];
     t.eq('増・減の1枚: 表は 4度・5度の2行だけ（減・完全・増の3列）・押せるのは 完全4度・増4度・完全5度・減5度・増5度', [tb.rows, tb.cols, tb.focus], [[4, 5], ['dim', 'perf', 'aug'], ['完全4度', '増4度', '完全5度', '減5度', '増5度']]);
     t.ok('増・減の1枚の文: 減5度・増5度・増4度は出る / 増2度・減7度・減3度・減4度の例は出さない（複雑になりすぎるため）', /減5度/.test(c19.text) && /増5度/.test(c19.text) && /増4度/.test(c19.text) && !/増2度|減7度|減3度|減4度/.test(c19.text + qz.items.map((x) => x.q).join('')));
-    t.ok('増・減の1枚: ほかの度（2度・7度など）にも、増・減がある（存在だけ）の、ひとことがある（「度数」は、ローマ数字のことなので使わない）', /ほかの度（2度・7度など）にも/.test(tb.more) && /くわしく扱いません/.test(tb.more) && !/度数/.test(tb.more));
-    t.ok('増・減の1枚: ※は 三全音 の1つだけ（増音程・減音程・増5度は、本文と表が言っているので、重ねない）・増5度の用語集の説明は、音程だけ（短6度。コード（aug）は、第4章の発展の1枚ではじめて出す）', JSON.stringify(c19.notes) === JSON.stringify(['tritone']) && /短6度/.test(GLOSSARY.aug5.short) && !/aug|オーギュメント|コード|和音/.test(GLOSSARY.aug5.short + GLOSSARY.aug5.note));
+    t.ok('増・減の1枚: ほかの度（2度・7度など）にも、増・減がある（存在だけ）の、ひとことがある（「度数」は、ローマ数字のことなので使わない）', /ほかの度（2度・7度など）にも/.test(tb.more) && /ここでは扱いません/.test(tb.more) && !/度数/.test(tb.more));
+    t.ok('増・減の1枚: ※は、つけない（増音程・減音程・増5度・三全音は、本文・表・前の1枚が言っているので、重ねない。2026-12-29）・増5度の用語集の説明は、音程だけ（短6度。コード（aug）は、第4章の発展の1枚ではじめて出す）', !(c19.notes || []).length && /短6度/.test(GLOSSARY.aug5.short) && !/aug|オーギュメント|コード|和音/.test(GLOSSARY.aug5.short + GLOSSARY.aug5.note));
     const { ctx, log } = fake();
     const el = mount(tb, ctx);
     t.eq('増・減の表: 押せるマスは5つ（完全4度・増4度・減5度・完全5度・増5度）・薄いマスは1つ（減4度）', [[...el.querySelectorAll('button.iv-cell')].map((b) => b.dataset.name), [...el.querySelectorAll('.iv-cell.faint')].map((b) => b.dataset.name)], [['完全4度', '増4度', '減5度', '完全5度', '増5度'], ['減4度']]);
@@ -375,13 +375,13 @@ async function round26(t, { P, allCards, arts }) {
     t.eq('仲間わけの図: 3つの段の説明も、ご指定の言葉', [...m.querySelectorAll('.fm-lab small')].map((x) => x.textContent), ['安定・落ち着く・解決感', '半安定・浮遊感・次への広がり', '不安定・緊張・トニックへの引力']);
     m.remove();
     const txt = CHAPTERS.find((c) => c.id === 'cfn').cards.flatMap((c) => [c.text || '', ...(c.summary || [])]).join(' ');
-    t.ok('「コードの働き」の章の文: 以前のたとえ（家）は、使わない・まとめに、ご指定の3つの言葉がそろっている', !/家/.test(txt) && /トニック（安定・落ち着く・解決感）/.test(txt) && /サブドミナント（半安定・浮遊感・次への広がり）/.test(txt) && /ドミナント（不安定・緊張・トニックへの引力）/.test(txt));
+    t.ok('「コードの働き」の章の文: 以前のたとえ（家）は、使わない・まとめに、ご指定の3つの言葉がそろっている', !/家/.test(txt) && /トニックは 安定・落ち着く・解決感/.test(txt) && /サブドミナントは 半安定・浮遊感・次への広がり/.test(txt) && /。ドミナントは 不安定・緊張・トニックへの引力/.test(txt));
     t.ok('用語集: トニック・サブドミナント・ドミナント・コードの働き・解決も、同じ言葉', /安定・落ち着く・解決感/.test(GLOSSARY.tonic.short) && /半安定・浮遊感・次への広がり/.test(GLOSSARY.subdominant.short) && /不安定・緊張・トニックへの引力/.test(GLOSSARY.dominant.short) && /安定・落ち着く・解決感/.test(GLOSSARY.harmfunc.short) && /半安定・浮遊感・次への広がり/.test(GLOSSARY.harmfunc.short));
   }
   {
     const { ctx, log } = fake();
     const el = mount({ kind: 'ivtable', cols: 'basic', need: 6 }, ctx);
-    t.eq('音程の表（短・完全・長）: マスは 12（完全1度・短2度・長2度・短3度・長3度・完全4度・完全5度・短6度・長6度・短7度・長7度・完全8度）', [el.querySelectorAll('.iv-cell').length, [...el.querySelectorAll('.iv-cell')].map((c) => c.dataset.name).join(' ')], [12, '完全1度 短2度 長2度 短3度 長3度 完全4度 完全5度 短6度 長6度 短7度 長7度 完全8度']);
+    t.eq('音程の表（短・完全・長）: マスは 12（完全の列〔1・4・5・8度〕の横に、短・長の2列〔2・3・6・7度〕。表の高さが半分になる。2026-12-29）', [el.querySelectorAll('.iv-cell').length, [...el.querySelectorAll('.iv-cell')].map((c) => c.dataset.name).join(' ')], [12, '完全1度 短2度 長2度 完全4度 短3度 長3度 完全5度 短6度 長6度 完全8度 短7度 長7度']);
     el.querySelector('.iv-cell[data-name="短3度"]').click();
     t.eq('音程の表: 「短3度」を押すと、C と E♭ を、低い音 → 高い音 → 同時に', log.seq[log.seq.length - 1], [[60], [63], [60, 63]]);
     t.ok('音程の表: 結果は「C → E♭ ＝ 短3度（半音3つ）」・鍵盤に C と E♭ の印', /C → E♭ ＝ 短3度（半音3つ）/.test(el.querySelector('.iv-l1').textContent) && el.querySelectorAll('.tk-key.on').length === 2);
@@ -409,7 +409,7 @@ async function round26(t, { P, allCards, arts }) {
     const el = mount({ kind: 'interval', mode: 'degree', from: 'C4', to: 'C5', preset: ['C4', 'G4'] }, ctx);
     const k = (m) => el.querySelector(`.tk-key[data-midi="${m}"]`);
     t.ok('度の1枚: 黒鍵も押せる（うすくならない）', [...el.querySelectorAll('.tk-key.black')].every((b) => !b.classList.contains('off')));
-    t.ok('度の1枚: はじめの C → G は 完全5度', /C → G ＝ 完全5度/.test(el.querySelector('.iv-l1').textContent) && /度: 5度（C・D・E・F・G の5つめ）／ 半音: 7つ/.test(el.querySelector('.iv-l3').textContent));
+    t.ok('度の1枚: はじめの C → G は 完全5度', /C → G ＝ 完全5度/.test(el.querySelector('.iv-l1').textContent) && /C・D・E・F・G の5つめ ／ 半音7つ/.test(el.querySelector('.iv-l3').textContent));
     k(60).click(); k(63).click();
     t.ok('度の1枚: C → E♭（黒鍵）= 短3度・長3度より半音1つ狭い・C・D・E♭ の3つめ・D♯ と書くと 増2度',
       /C → E♭ ＝ 短3度/.test(el.querySelector('.iv-l1').textContent) && /長3度より半音1つ狭い/.test(el.querySelector('.iv-l2').textContent) && /C・D・E♭ の3つめ/.test(el.querySelector('.iv-l3').textContent) && /C → D♯ と書くと 増2度/.test(el.querySelector('.iv-l4').textContent));
