@@ -28,7 +28,7 @@ sys.path.insert(0, HERE)
 from analyze_sessions import read_lines, DEFAULT_DIR  # noqa: E402
 
 LEVEL_TABLE = [6, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1]            # 正答 0〜12 → 級（仮）
-LEVEL_NAMES = {1: "音の名前・全音と半音", 2: "音程（度・長短）", 3: "スケールと調", 4: "ダイアトニックコード", 5: "コードのつながり", 6: "応用（学習の範囲の外）"}
+LEVEL_NAMES = {1: "音の名前・全音と半音", 2: "音程（度・長短）", 3: "スケールと調", 4: "ダイアトニックコード", 5: "コードのつながり", 6: "応用（ほかのキーで使う）"}          # 2026-12-29 より前の記録（問題集 k2-…）の Lv.6 は、学習の範囲の外（セカンダリードミナント・裏コード）
 GROUP_NAMES = {1: "① 未経験・理論なし", 2: "② 経験あり・理論なし", 3: "③ 理論あり", 4: "別に報告（経験なし・理論あり）"}
 TEST_PID = re.compile(r"^(t|dev|test)", re.I)
 
@@ -200,13 +200,14 @@ def summarize(p, threshold=7, min_minutes=15):
     bscore = lambda k: build[k]["score"] if k in build else None  # noqa: E731
     bkinds = lambda k: build[k].get("kinds") if k in build else None  # noqa: E731   # 見つけた技の種類の数（2026-12-23: 条件をやめて、ゲームの得点で採点）
     nat = lambda k: prac[k].get("natural") if k in prac else None  # noqa: E731
+    held = lambda k: prac[k].get("held") if k in prac else None  # noqa: E731          # 長くのばす音が、コードの音に入っている場所の数（0〜8。2026-12-29 から記録）。画面に出す「合った場所」は、ゆるい（運まかせで 5.9・全部 Ⅱm でも 8）ので、伸びは、こちらで見る
     fit = lambda k: (prac[k]["fit"] if isinstance(prac[k].get("fit"), int) else prac[k].get("perfect", 0) + prac[k].get("good", 0)) if k in prac else None  # noqa: E731          # 合った場所（◎ か ○）。見出しの指標（2026-12-22）
     return {
         "pid": p["pid"], "mode": p["mode"], "status": status, "flags": flags, "sessions": len(p["sessions"]), "at": (p["sessions"][0]["at"] if p["sessions"] else ""), "forms": forms, "melodies": mels,
         "pre": pre, "mid": mid, "post": post, "diff": None if pre_c is None or post_c is None else post_c - pre_c, "gain": gain_of(pre_c, post_c, 12 if n_pre and n_post else None),
         "levelPre": level_of(pre_c) if pre_c is not None else None, "levelPost": level_of(post_c) if post_c is not None else None,
         "clashPre": clash("pre"), "clashPost": clash("post"), "unfitPre": unfit("pre"), "unfitPost": unfit("post"), "fitPre": fit("pre"), "fitPost": fit("post"), "prac": prac, "mt": mt_score(bg, st.get("survey")), "exp": exp,
-        "build": build, "buildPre": bscore("pre"), "buildPost": bscore("post"), "buildKindsPre": bkinds("pre"), "buildKindsPost": bkinds("post"), "naturalPre": nat("pre"), "naturalPost": nat("post"),
+        "build": build, "buildPre": bscore("pre"), "buildPost": bscore("post"), "buildKindsPre": bkinds("pre"), "buildKindsPost": bkinds("post"), "naturalPre": nat("pre"), "naturalPost": nat("post"), "heldPre": held("pre"), "heldPost": held("post"),
         "metricPre": (prac.get("pre") or {}).get("metric", "judge-v1"), "metricPost": (prac.get("post") or {}).get("metric", "judge-v1"), "compose": compose, "ops": ops, "theory": thy, "group": group,
         "P": {k: post_s.get(k) for k in ("P1", "P3", "P4", "P5")}, "selfPre": sp, "selfPost": so, "free": {k: post_s.get(k, "") for k in ("F1", "F2", "O1")},
         "minutes": {k: round(v, 2) for k, v in dur.items()}, "total": round(total, 2), "core": round(core, 2), "stages": stages, "skips": skips, "w": h.get("w"), "h": h.get("h"), "touch": h.get("touch"), "ua": (h.get("ua") or "")[:60],
@@ -225,7 +226,8 @@ PHASE_COLS = ["bg", "pre_ops", "pre_prac", "pre_test", "learn_theory", "mid", "p
 def csv_rows(rs):
     cols = ["pid", "mode", "status", "at", "sessions", "resumed", "forms_pre", "forms_post", "mel_pre", "mel_post", "pre", "mid", "post", "diff", "gain", "level_pre", "level_post", "fit_pre", "fit_post", "clash_pre", "clash_post", "unfit_pre", "unfit_post", "pre_reached", "post_reached",
             "mt", "exp_axis", "theory_axis", "group", "P1", "P3", "P4", "P5", "S1_pre", "S2_pre", "S1_post", "S2_post", "min_theory", "min_tutorial", "min_total", "skips", "w", "h", "touch",
-            "natural_pre", "natural_post", "metric_pre", "build_pre", "build_post", "build_kinds_pre", "build_kinds_post", "compose_peak", "compose_tricks", "compose_min", "survey", *["min_" + ph for ph in PHASE_COLS], "ops_complete", "ops_sec", "ops_place", "ops_move", "ops_remove", "min_core", "runs"]
+            "natural_pre", "natural_post", "metric_pre", "build_pre", "build_post", "build_kinds_pre", "build_kinds_post", "compose_peak", "compose_tricks", "compose_min", "survey", *["min_" + ph for ph in PHASE_COLS], "ops_complete", "ops_sec", "ops_place", "ops_move", "ops_remove", "min_core", "runs",
+            "held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank"]          # 列は、いつも末尾に足す（前の集計の並びを変えない）。held = 長くのばす音が、コードの音に入っている場所の数（学習で習う見方。合った場所より厳しい。運まかせで平均 3.4）・prac_score / prac_techs = つけたコードを、コード進行として見た点と技（2026-12-29）
     rows = [cols]
     for r in rs:
         m = r["minutes"]
@@ -235,7 +237,8 @@ def csv_rows(rs):
                      fmt(r["selfPost"].get("S1")), fmt(r["selfPost"].get("S2")), m.get("learn_theory", ""), m.get("learn_tutorial", ""), r["total"], r["skips"], r["w"] or "", r["h"] or "", r["touch"] if r["touch"] is not None else "",
                      fmt(r["naturalPre"]), fmt(r["naturalPost"]), r["metricPre"], fmt(r["buildPre"]), fmt(r["buildPost"]), fmt(r["buildKindsPre"]), fmt(r["buildKindsPost"]),
                      (r["compose"] or {}).get("peak", ""), (r["compose"] or {}).get("tricks", ""), round((r["compose"] or {}).get("ms", 0) / 60000.0, 2) if r["compose"] else "", r["survey"] or "", *[m.get(ph, "") for ph in PHASE_COLS],
-                     *([(r["ops"] or {}).get("complete", ""), round((r["ops"] or {}).get("ms", 0) / 1000.0), (r["ops"] or {}).get("place", ""), (r["ops"] or {}).get("move", ""), (r["ops"] or {}).get("remove", "")] if r["ops"] else [""] * 5), r["core"], r["flags"]["runs"]])
+                     *([(r["ops"] or {}).get("complete", ""), round((r["ops"] or {}).get("ms", 0) / 1000.0), (r["ops"] or {}).get("place", ""), (r["ops"] or {}).get("move", ""), (r["ops"] or {}).get("remove", "")] if r["ops"] else [""] * 5), r["core"], r["flags"]["runs"],
+                     *[fmt(r[k]) if r[k] is not None else "" for k in ("heldPre", "heldPost")], *[(r["prac"].get(k) or {}).get("score", "") for k in ("pre", "post")], *["・".join((r["prac"].get(k) or {}).get("techs") or []) for k in ("pre", "post")], r["bank"] or ""])
     return rows
 
 
@@ -256,20 +259,24 @@ def md_report(rs, threshold):
     done = [r for r in rs if r["status"] == "完了"]
     o = ["# 調査（?study）の記録の分析（%d人。完了 %d・途中 %d・短すぎ %d）" % (len(rs), len(done), sum(1 for r in rs if r["status"] == "途中"), sum(1 for r in rs if r["status"] == "短すぎ")), "",
          "※ 有意差ではなく、1人ずつの「これだけ伸びた」を見る。区分ごとは、平均と範囲だけ。級のしきい値・区分の軸2のしきい値（事前 %d 点以上）は、パイロットの後に決めて固定する（今は仮）。" % threshold, "",
-         "## 1人ずつ", "", "| 番号 | 種類 | 状態 | 事前 | 途中(4) | 事後 | 差 | ゲイン | 級 | 合った場所 | ぶつかる場所 | つながり | 作る課題（得点） | 出した問題（事前→事後）| 音楽的訓練 | 区分 | 時間(分。最後の質問まで) | 形 | 順 |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+         "## 1人ずつ", "", "| 番号 | 種類 | 状態 | 事前 | 途中(4) | 事後 | 差 | ゲイン | 級 | 合った場所 | ぶつかる場所 | 長い音が合った場所 | 作る課題（得点） | 出した問題（事前→事後）| 音楽的訓練 | 区分 | 時間(分。最後の質問まで) | 形 | 順 |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in rs:
         lv = "%s→%s" % (fmt(r["levelPre"]), fmt(r["levelPost"])) if r["levelPre"] is not None else "—"
         o.append("| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s→%s | %s→%s | %s→%s | %s→%s | %s→%s | %s | %s | %s | %s→%s | %s |" % (
             r["pid"], {"pilot": "A（パイロット）", "main": "B（本番）"}.get(r["mode"], r["mode"]), r["status"], fmt(r["pre"]["correct"] if r["pre"]["answered"] else None), fmt(r["mid"]["correct"] if r["mid"]["answered"] else None),
-            fmt(r["post"]["correct"] if r["post"]["answered"] else None), fmt(r["diff"]), fmt(r["gain"], 2), lv, fmt(r["fitPre"]), fmt(r["fitPost"]), fmt(r["clashPre"]), fmt(r["clashPost"]), fmt(r["naturalPre"]), fmt(r["naturalPost"]), fmt(r["buildPre"]), fmt(r["buildPost"]), r["pre"]["answered"] or "—", r["post"]["answered"] or "—", fmt(r["mt"]), GROUP_NAMES.get(r["group"], "—"), fmt(r["core"], 0),
+            fmt(r["post"]["correct"] if r["post"]["answered"] else None), fmt(r["diff"]), fmt(r["gain"], 2), lv, fmt(r["fitPre"]), fmt(r["fitPost"]), fmt(r["clashPre"]), fmt(r["clashPost"]), fmt(r["heldPre"]), fmt(r["heldPost"]), fmt(r["buildPre"]), fmt(r["buildPost"]), r["pre"]["answered"] or "—", r["post"]["answered"] or "—", fmt(r["mt"]), GROUP_NAMES.get(r["group"], "—"), fmt(r["core"], 0),
             r["forms"][0], r["forms"][1], "%s→%s" % tuple(r["melodies"])))
-    o += ["", "※ 「完了」= 最後の質問まで答えた人。時間は、同意を押してから最後の質問に答えるまで（同意の文を読む時間・結果を見る時間・自由に遊ぶ時間は入っていない）。"]
+    o += ["", "※ 「完了」= 最後の質問まで答えた人。時間は、同意を押してから最後の質問に答えるまで（同意の文を読む時間・結果を見る時間・自由に遊ぶ時間は入っていない）。",
+          "", "※ 「合った場所」は参加者の画面に出す数で、ゆるい（運まかせでも平均 5.9 / 8・同じ Ⅱm を8つ並べても 8 / 8）。伸びを見るときは「長い音が合った場所」（長くのばす音がコードの音に入っている場所。運まかせで平均 3.4 / 8）を使う。"]
     again = [r for r in rs if r["flags"]["runs"] > 1]
     if again:
         o += ["", "※ 同じ番号で、最初から始めた記録が2回以上ある: %s。一番先まで進んだ回だけを使った。別の人が同じ番号のリンクを使っていないか、確かめる。" % "・".join("%s（%d回）" % (r["pid"], r["flags"]["runs"]) for r in again)]
     metrics = sorted({r["metricPre"] for r in rs if r["prac"]} | {r["metricPost"] for r in rs if r["prac"]})
     if len(metrics) > 1:
         o += ["", "※ 「メロディにコードをつける」の数え方が、記録によって違います（%s）。judge-v1（2026-12-22 まで。ゲームの採点）と tones-v2（2026-12-23 から。構成音で数える）は、比べられません。" % "・".join(metrics)]
+    banks = sorted({str(r["bank"]) for r in rs if r["bank"]})
+    if len(banks) > 1:
+        o += ["", "※ 知識テストの問題集の版が、記録によって違います（%s）。k2-… の最後の2問（Lv.6）は、学習で扱っていない内容（セカンダリードミナント・裏コード）でした。点は、そのまま比べられません。" % "・".join(banks)]
     surveys_v = sorted({str(r["survey"]) for r in rs if r["survey"]})
     if len(surveys_v) > 1:
         o += ["", "※ 質問の版が、記録によって違います（%s）。音楽的訓練の点（M1・M2）の文は、s3 から肯定の文です（点は、版に合わせて数えています）。" % "・".join(surveys_v)]
@@ -322,7 +329,7 @@ def growth_html(r):
     """1人ぶんの成長カード（単独の HTML。外のファイルを使わない）"""
     pre, mid, post = r["pre"], r["mid"], r["post"]
     pc = lambda s, n: None if not s["answered"] else round(s["correct"] / n * 100)  # noqa: E731
-    pts = [("学ぶ前", pc(pre, 12)), ("途中", pc(mid, 4)), ("学んだ後", pc(post, 12))]
+    pts = [("学ぶ前", pc(pre, 12)), ("確認クイズ", pc(mid, 4)), ("学んだ後", pc(post, 12))]
     x = lambda i: 50 + i * 120  # noqa: E731
     y = lambda v: 110 - v * 0.9  # noqa: E731
     path = " ".join("%d,%d" % (x(i), y(v)) for i, (_, v) in enumerate(pts) if v is not None)
@@ -339,6 +346,8 @@ def growth_html(r):
     prac = ""
     if r["fitPre"] is not None and r["fitPost"] is not None:
         prac = "<p>メロディにコードをつける: 合った場所 <b>%dか所 → %dか所</b>（8か所中。ぶつかる場所は %sか所 → %sか所）</p>" % (r["fitPre"], r["fitPost"], r["clashPre"], r["clashPost"])
+    if r["heldPre"] is not None and r["heldPost"] is not None:
+        prac += "<p>長くのばす音がコードの音に入っている場所: <b>%dか所 → %dか所</b>（8か所中。運まかせだと平均 3か所くらい）</p>" % (r["heldPre"], r["heldPost"])
     if r["buildPre"] is not None and r["buildPost"] is not None:
         prac += "<p>コード進行を作る: 得点 <b>%d点 → %d点</b></p>" % (r["buildPre"], r["buildPost"])
     if r["naturalPre"] is not None and r["naturalPost"] is not None:
@@ -346,7 +355,7 @@ def growth_html(r):
     if r["compose"]:
         prac += "<p>自由に作る時間: 最高得点 <b>%s点</b>（技 %s種類）</p>" % (r["compose"].get("peak", "—"), r["compose"].get("tricks", "—"))
     return ('<!doctype html><meta charset="utf-8"><title>成長カード %s</title><style>%s</style><h1>成長カード（参加者番号 %s）</h1><div class="big"><div>学ぶ前 <b>%s</b>/12</div><div class="post">学んだ後 <b>%s</b>/12</div><div>差 <b>%s</b></div></div>%s'
-            '<svg viewBox="0 0 340 140"><line x1="20" y1="110" x2="320" y2="110" stroke="#5c5648"/><polyline points="%s"/>%s%s</svg><p class="note">途中の短いテストは4問なので目安です。</p><h2>レベルごと（灰色 = 学ぶ前・黄色 = 学んだ後）</h2>%s%s'
+            '<svg viewBox="0 0 340 140"><line x1="20" y1="110" x2="320" y2="110" stroke="#5c5648"/><polyline points="%s"/>%s%s</svg><p class="note">途中の確認クイズは4問なので目安です。</p><h2>レベルごと（灰色 = 学ぶ前・黄色 = 学んだ後）</h2>%s%s'
             '<p class="note">学習にかかった時間: 音楽理論の基礎 %s分 ／ チュートリアル %s分。素点を主に見ます（問題の形 %s → %s）。</p>') % (
         html.escape(r["pid"]), css, html.escape(r["pid"]), fmt(pre["correct"] if pre["answered"] else None), fmt(post["correct"] if post["answered"] else None), "—" if r["diff"] is None else "%+d" % r["diff"], lv, path, dots, labels, bars, prac,
         r["minutes"].get("learn_theory", "—"), r["minutes"].get("learn_tutorial", "—"), r["forms"][0], r["forms"][1])

@@ -240,7 +240,7 @@ def run_phone(port, w, h, label):
         check("⑥ %s: 指で押して開く" % label, ch.eval("__app.state"), "theory")
         ok("⑥ %s: 目次の章が見えて、押せる大きさ" % label, ch.eval("Math.min(...[...document.querySelectorAll('#theory .th-ch')].map((e) => e.getBoundingClientRect().height))") >= 44)
         bad = []
-        for c, n in (("c1", 9), ("c2", 7), ("c4", 7), ("c5", 5), ("cfn", 6), ("c6", 6)):
+        for c, n in (("c1", 9), ("c2", 7), ("c4", 10), ("c5", 5), ("cfn", 6), ("c6", 6)):
             for i in range(n):
                 ch.eval("__app.theory.start('%s', %d)" % (c, i)); time.sleep(0.15)
                 r = jeval(ch, """(() => { const card = document.querySelector('#theory .th-card'), body = card.querySelector('.th-body'), cr = card.getBoundingClientRect();

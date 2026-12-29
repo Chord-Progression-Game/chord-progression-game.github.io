@@ -120,7 +120,7 @@ def run_pc(port):
         ch.eval(SPY)
         rows = scan_cards(ch)
         kbc = [r for r in rows if r["hasDock"]]
-        check("① パソコン: 鍵盤を上に留めるカードは 27枚（c2-5「始める音を変えてみる」だけは、選ぶたびに鍵盤を作り直す図なので、留めない）", [len(kbc), [r["id"] for r in rows if r["keyInArt"] > 0 and not r["hasDock"]]], [27, ["c2-5"]])
+        check("① パソコン: 鍵盤を上に留めるカードは 29枚（c2-5「始める音を変えてみる」だけは、選ぶたびに鍵盤を作り直す図なので、留めない）", [len(kbc), [r["id"] for r in rows if r["keyInArt"] > 0 and not r["hasDock"]]], [29, ["c2-5"]])
         check("① パソコン: 鍵盤は、図の中ではなく、本文の入れ物の先頭（.th-dock）にある（図の中に鍵盤が残るのは、c2-5 だけ）", [r["id"] for r in rows if r["keyInArt"] > 0], ["c2-5"])
         check("① パソコン: 28枚とも、上に留める入れ物が、本文の入れ物の最初の子", [r["id"] for r in kbc if not r["first"]], [])
         sc = [r for r in kbc if r["scrolls"]]
@@ -180,7 +180,7 @@ def run_phone(port, w, h, label, portrait=True):
         # ---- ① 鍵盤を上に留める ----
         rows = scan_cards(ch)
         kbc = [r for r in rows if r["hasDock"]]
-        check("① %s: 鍵盤を留める 27枚 全てで、鍵盤は、先頭の入れ物にある・図の中には残らない（c2-5 は、留めない）" % label, [len(kbc), [r["id"] for r in rows if r["keyInArt"] > 0 and r["id"] != "c2-5"]], [27, []])
+        check("① %s: 鍵盤を留める 29枚 全てで、鍵盤は、先頭の入れ物にある・図の中には残らない（c2-5 は、留めない）" % label, [len(kbc), [r["id"] for r in rows if r["keyInArt"] > 0 and r["id"] != "c2-5"]], [29, []])
         if portrait:
             sc = [r for r in kbc if r["scrolls"]]
             ok("① %s: スクロールするカード（%d枚）では、下までスクロールしても、鍵盤は、上に貼りついて、見えている" % (label, len(sc)), len(sc) >= 2 and all(r["pinned"] and r["kbVisible"] for r in sc), [r for r in sc if not (r["pinned"] and r["kbVisible"])][:3])

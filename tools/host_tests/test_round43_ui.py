@@ -378,7 +378,7 @@ def howto_ok(ch, name):
 
 
 # ---------------------------------------------------------------- 調査（パソコン・スマホ）
-STUDY = "study=pilot&pid=T8043&cloud=off&fresh=1&skipms=1000&composemin=800"
+STUDY = "study=pilot&pid=T8043&cloud=off&fresh=1&skipms=1000&composemin=800&opener=0"
 
 
 def jump(ch, p):
@@ -443,7 +443,7 @@ def warn_ok(ch, name, touch):
     a3 = [ch.eval(vis), ch.eval("document.querySelectorAll('.st-q.missing').length")]
     check("⑤ %s・質問: 答えずに進むと知らせが出る → 1つ残っているあいだは残る → 全部答えたら消える" % name, [a0, a1, a2, a3], [False, [True, n], [True, 1], [False, 0]])
     press(ch, "#st-submit", touch); time.sleep(0.3)
-    ok("⑤ %s・質問: 全部答えたら、次のページへ進む" % name, "2/2" in ch.eval("(document.querySelector('.st-tag') || {}).textContent || ''"), ch.eval("document.querySelector('.st-main').innerText.slice(0, 80)"))
+    ok("⑤ %s・質問: 全部答えたら、次のページへ進む" % name, "2/2" in ch.eval("(document.querySelector('.st-where .st-kind') || {}).textContent || ''"), ch.eval("document.querySelector('.st-main').innerText.slice(0, 80)"))
 
 
 def scenario_macstudy():
@@ -460,7 +460,7 @@ def scenario_macstudy():
         press(ch, "#st-next", False); until(lambda: ch.eval("__app.study.phase") == "bg"); time.sleep(0.3); tops["質問 1/2"] = foot(ch)
         check("⑤ 質問の空欄（＿＿）が、途中で切れない", ch.eval("[...document.querySelectorAll('.st-q .nb, .st-qtext .nb')].filter((e) => /＿/.test(e.textContent) && new Set([...e.getClientRects()].map((r) => Math.round(r.top / 6))).size > 1).length"), 0)
         warn_ok(ch, "Mac", False)
-        for p, nm in (("pre_ops", "操作の練習"), ("pre_prac", "メロディ"), ("pre_test", "知識テスト"), ("learn_theory", "理論"), ("mid", "短いテスト"), ("pre_build", "作る課題"), ("learn_tutorial", "チュートリアル"), ("free_compose", "自由に作る")):
+        for p, nm in (("pre_ops", "操作の練習"), ("pre_prac", "メロディ"), ("pre_test", "知識テスト"), ("learn_theory", "理論"), ("mid", "確認クイズ"), ("pre_build", "作る課題"), ("learn_tutorial", "チュートリアル"), ("free_compose", "自由に作る")):
             jump(ch, p); tops[nm] = foot(ch)
         ok("⑤ Mac・調査の画面: 下のボタンの欄の高さが、どの画面でも同じ", max(tops.values()) - min(tops.values()) <= 2, tops)
         # 課題の画面: 盤が大きく見える

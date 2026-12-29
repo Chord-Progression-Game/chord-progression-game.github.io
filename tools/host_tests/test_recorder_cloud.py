@@ -14,6 +14,7 @@ Mac で受け取る道具（tools/game_lab/rec_cloud.py）のテスト。Firebas
   ⑨ スマホ（指）でも、送れる・終わりの知らせが画面に収まる
   ⑩ 自動で受け取る（tools/rec_collect.py の AutoCollector。常駐ブリッジの中で1分ごと）: 新しいかたまりだけ読む・終わった記録は見に行かない・
      名前があとで決まる・分析のレポートを作り直す・状態のファイル・auto off で止まる・鍵がなければ何もしない
+  ⑪ 調査の参加者番号の札（seat00000101 = P101 は配りずみ。2026-12-29）: 記録として読まない・ファイルを作らない・--delete でも消さない（消すと、同じ番号をもう一度配ってしまう）
 実行:  python3 tools/host_tests/test_recorder_cloud.py
 Chrome がなければ、①だけ。
 """
@@ -340,11 +341,35 @@ def scenario_auto(tmp):
         except Exception:  # noqa: BLE001
             pass
 
+# ---------------------------------------------------------------- ⑪ 調査の参加者番号の札
+def scenario_seats(tmp):
+    mock = MockFirebase(secret=SECRET)
+    mock.rules = lambda path, old, new: rec_cloud.rule_allows(path, old, new, KEY)
+    try:
+        base = "%s/%s" % (rec_cloud.REC_PATH, KEY)
+        A = rec_cloud.rule_allows
+        P = base + "/seat00000101/c000000"
+        check("⑪ ルール: 番号の札は、新しく書ける・先に取った人がいれば書けない・消せない", [A(P, None, "abcdefghij12", KEY), A(P, "abcdefghij12", "zzzzzzzzzz99", KEY), A(P, "abcdefghij12", None, KEY)], [True, False, False])
+        L = lambda d: json.dumps(d, ensure_ascii=False)  # noqa: E731
+        mock.set_value(P, "abcdefghij12")
+        mock.set_value(base + "/seat00000102/c000000", "abcdefghij13")
+        mock.set_value(base + "/abcdefghij12/c000000", L({"t": 0, "e": "session", "cohort": "study", "study": "main", "pid": "P101", "at": "2026-12-30T01:00:00Z"}) + "\n" + L({"t": 9, "e": "end_rec"}))
+        reader = make_reader(tmp, mock)
+        out = os.path.join(tmp, "seat_sessions")
+        logs = []
+        rec_cloud.fetch(reader, out, delete=True, log=logs.append)
+        check("⑪ 受け取る: 記録は1ファイル（札は、ファイルにしない）", [f for f in sorted(os.listdir(out)) if f.endswith(".jsonl")], ["%s_study_P101_abcdefghij12_cloud.jsonl" % time.strftime("%Y%m%d-%H%M%S", time.localtime(1798592400))])
+        check("⑪ --delete: 記録は消える・札は残る（同じ番号を、もう一度配らない）", [mock._tree(base + "/abcdefghij12"), mock.value(P), mock.value(base + "/seat00000102/c000000")], [None, "abcdefghij12", "abcdefghij13"])
+    finally:
+        mock.stop()
+
+
 def main():
     scenario_rules()
     tmp0 = tempfile.mkdtemp()
     try:
         scenario_auto(tmp0)
+        scenario_seats(tmp0)
     finally:
         shutil.rmtree(tmp0, ignore_errors=True)
     if not chrome_available():

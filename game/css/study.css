@@ -2,11 +2,51 @@
    ・枠で囲んだ箱を重ねない。文字の大きさ・余白・細い罫線で分ける（1枚の印刷物のように）。丸い番号・左の色の線・点線の箱は使わない
    ・色は、黄 = 次に押すもの・選んだもの / 緑・赤 = 正解・間違い だけ
    ・パソコン = 2段（左: 題と説明 / 右: 図・質問・問題・結果）。題と下のボタンは、どのページでも同じ場所。スマホ = 1段
-   ・押すところは、指で押せる大きさ（2.7rem 以上）。下のボタンは、いつも見える */
+   ・押すところは、指で押せる大きさ（2.7rem 以上）。下のボタンは、いつも見える
+   ・テストのあいだは白い紙・そのほか（学習・練習・質問）は黒い画面（2026-12-29。いまテストなのか学習なのかが、読まなくても分かるように）。色の変数を、下の2つの組で入れかえるだけ。
+     新しい部品には、色を直接書かず、変数（--text・--dim・--key・--band・--warn・--mix・--ng・--hot）を使う */
 
 #study { position: absolute; inset: 0; z-index: 30; background: var(--bg); height: 100vh; height: 100dvh; --page: 70rem; --side: 21rem; --colgap: 3.4rem; }
 #study .st-wrap { height: 100%; display: flex; flex-direction: column; min-height: 0; padding-left: var(--sa-l, 0px); padding-right: var(--sa-r, 0px); }
 #study textarea, #study input { user-select: text; -webkit-user-select: text; font-family: inherit; }
+
+/* ---------- 色: 白い紙（テスト）と、黒い画面（その中の、ゲームの絵・メニュー）---------- */
+.st-wrap[data-kind="test"], .st-opener[data-kind="test"], .st-kinds b[data-kind="test"], .st-wrap[data-kind="test"] .st-band,
+body[data-study-kind="test"] :is(#topbar, #melody-roll) {
+  --bg: #f4efe4; --panel: #fffaf0; --panel-2: #e9e2d3; --band: #f4efe4; --line: #d6cdbb; --line-2: #a59c89; --text: #1b1915; --dim: #575145; --faint: #6e6656; --key: #e4dccb; --key-2: #d8cdb8; --link: #1f56b3;
+  --ok: #26734a; --danger: #b23c22; --warn: #b23c22; --ng: #b23c22; --mix: #846300; --hot: #1b1915;
+  color: var(--text); color-scheme: light;
+}
+.st-wrap[data-kind="test"] .st-illart, body[data-study-kind="test"] #topbar .soundmenu {
+  --bg: #131210; --panel: #1c1a17; --panel-2: #262320; --line: #38342d; --line-2: #5c5648; --text: #f1ebdd; --dim: #aaa393; --faint: #7d7769; --key: #2b2823; --key-2: #38342d; --ok: #86c79a; --danger: #e0674d;
+  color: var(--text); color-scheme: dark;
+}
+.st-wrap[data-kind="test"] { background: var(--bg); }
+.st-wrap[data-kind="test"] .st-btn.primary:not(:disabled) { border-color: var(--text); }          /* 白い紙の上の黄色は、ふちがないと沈む */
+
+/* ---------- いま何の時間か: 札（いつも左上）---------- */
+.st-where { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 0.9rem; }
+.st-kind { flex: none; display: inline-block; padding: 0.14rem 0.62rem; background: var(--text); color: var(--bg); font-family: var(--font); font-size: 1.05rem; font-weight: 800; line-height: 1.55; white-space: nowrap; }
+.st-kind b { font: inherit; color: inherit; }
+.st-kind i { font-style: normal; font-variant-numeric: tabular-nums; }
+.st-time { font-size: max(0.96rem, 12.5px); color: var(--dim); }
+.st-lead { margin: 0; font-size: 1.14rem; font-weight: 800; line-height: 1.7; }
+
+/* ---------- 扉: 段階の始まりに、画面いっぱいに出す ---------- */
+/* .st-opener は透明の板で、画面いっぱいの押しを受ける。中の .st-door（色のついた扉）は、clip-path で開け閉めする。
+   1つにすると、切り取られている所（開く途中の右側）は当たりがなくなって、「次へ」を続けて2回押した指が、後ろのページの「始める」に届いてしまう */
+.st-opener { position: fixed; inset: 0; z-index: 95; overflow: hidden; color: var(--text); cursor: pointer; }
+.st-door { position: absolute; inset: 0; display: flex; align-items: center; overflow: hidden; background: var(--bg); padding: var(--sa-t, 0px) calc(8vw + var(--sa-r, 0px)) var(--sa-b, 0px) calc(8vw + var(--sa-l, 0px)); animation: st-door 0.3s cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+.st-opener.out .st-door { animation: st-door-out 0.24s ease-in both; }
+@keyframes st-door { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes st-door-out { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+.st-opener .in { width: 100%; max-width: 74rem; margin: 0 auto; }
+.st-opener p { margin: 0; }
+.st-opener .big { font-size: min(13vw, 25vh, 11.5rem); font-size: min(13vw, 25svh, 11.5rem); font-weight: 900; line-height: 1.12; letter-spacing: -0.02em; white-space: nowrap; }
+.st-opener .big i { font-style: normal; font-size: 0.46em; font-weight: 800; letter-spacing: 0; font-variant-numeric: tabular-nums; margin-left: 0.3em; }
+.st-opener .ttl { margin-top: 0.5em; font-size: clamp(1.5rem, min(5.2vw, 7vh), 3.1rem); font-size: clamp(1.5rem, min(5.2vw, 7svh), 3.1rem); font-weight: 800; line-height: 1.35; }
+.st-opener .ln { margin-top: 0.55em; font-size: clamp(max(1.1rem, 16px), min(3.4vw, 5vh), 1.75rem); font-size: clamp(max(1.1rem, 16px), min(3.4vw, 5svh), 1.75rem); font-weight: 600; line-height: 1.65; }
+@media (prefers-reduced-motion: reduce) { .st-door, .st-opener.out .st-door { animation: none; } }
 
 /* ---------- 上: 題と進み具合 ---------- */
 .st-top { display: flex; align-items: center; gap: 0.35rem 1rem; flex-wrap: wrap; padding: calc(0.45rem + var(--sa-t, 0px)) 1.1rem 0.45rem; border-bottom: 1px solid var(--line); flex: none; }
@@ -41,7 +81,7 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
 .st-p { margin: 0; font-size: 1.06rem; line-height: 1.85; }
 .st-note { margin: 0; font-size: max(0.94rem, 12.5px); line-height: 1.75; color: var(--dim); }
 .st-tag { margin: -0.45rem 0 0; font-size: max(0.94rem, 12.5px); font-weight: 600; color: var(--dim); }
-.st-warn { margin: 0; color: #ff9f87; font-weight: 700; font-size: 1rem; line-height: 1.7; }
+.st-warn { margin: 0; color: var(--warn, #ff9f87); font-weight: 700; font-size: 1rem; line-height: 1.7; }
 .st-warn.done { visibility: hidden; }          /* 全部答えた: 知らせは消すが、場所は残す（下の質問がずれない）*/
 .st-credit { margin: 0.3rem 0 0; font-size: max(0.82rem, 11px); color: var(--faint); line-height: 1.65; }
 
@@ -57,7 +97,7 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
 .st-foot .st-btn.quiet { margin-right: auto; }
 .st-btn:disabled { opacity: 0.45; cursor: default; }
 .st-btn.primary:disabled { opacity: 1; background: var(--panel-2); color: var(--faint); }
-.st-btn.armed { border-color: var(--danger); color: #ff9f87; }
+.st-btn.armed { border-color: var(--danger); color: var(--warn, #ff9f87); }
 .st-btn.quiet#st-stop { white-space: normal; text-align: left; line-height: 1.4; }
 
 /* ---------- 同意 ---------- */
@@ -89,6 +129,9 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
 
 /* ---------- 参加者番号・中断の仕方 ---------- */
 .st-pidbig { font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 4.6rem; font-weight: 800; letter-spacing: 0.01em; line-height: 1; }
+.st-kinds { display: grid; gap: 0.7rem; margin-top: 0.4rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }          /* 画面の色の見本: 白 = テスト / 黒 = 学習・練習・質問 */
+.st-kinds .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 30rem; }
+.st-kinds .row b { padding: 1rem 1.1rem; background: var(--bg); color: var(--text); font-size: 1.06rem; font-weight: 800; line-height: 1.5; box-shadow: inset 0 0 0 1px var(--line-2); }
 .st-soundrow { display: flex; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; }
 .st-pausenote { margin-top: 0.4rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
 .st-steps3 { list-style: none; margin: 0.2rem 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem; }
@@ -104,7 +147,7 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
 .st-q { margin: 0; padding: 1.15rem 0 1.05rem; border-bottom: 1px solid var(--line); min-width: 0; display: grid; gap: 0.7rem; }
 .st-q:last-of-type { border-bottom: 0; }
 .st-qtext { margin: 0; padding: 0; font-size: 1.08rem; font-weight: 700; line-height: 1.65; }
-.st-q.missing .st-qtext { color: #ff9f87; }
+.st-q.missing .st-qtext { color: var(--warn, #ff9f87); }
 .st-q.missing .st-qtext::after { content: "（未回答）"; font-size: 0.88em; font-weight: 600; white-space: nowrap; }
 .st-likert { display: grid; gap: 2px; grid-template-columns: repeat(var(--n, 7), minmax(0, 1fr)); }
 .st-likert.n5 { --n: 5; } .st-likert.n7 { --n: 7; } .st-likert.n9 { --n: 9; }
@@ -127,6 +170,7 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
 .st-text { width: 100%; resize: vertical; min-height: 5.5rem; padding: 0.7rem 0.85rem; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel); color: var(--text); font-size: 1.02rem; line-height: 1.75; }
 
 /* ---------- テスト ---------- */
+.st-qno i { font-style: normal; font-size: 0.62em; font-weight: 700; color: var(--dim); }
 .st-qhead { display: flex; align-items: baseline; gap: 0.4rem 0.9rem; flex-wrap: wrap; }
 .st-qhead .st-tag { margin: 0; }
 .st-qno { font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 1.7rem; font-weight: 800; line-height: 1.1; }
@@ -151,7 +195,7 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
 .st-score b { font-family: var(--num); font-variant-numeric: tabular-nums; font-size: 4.2rem; line-height: 0.95; font-weight: 800; }
 .st-score span { font-size: 1.05rem; color: var(--dim); }
 .st-score span.cap { margin-left: -0.2rem; font-size: max(0.88rem, 11.5px); }
-.st-score.post b { color: var(--accent); }
+.st-score.post b { color: var(--hot, var(--accent)); }
 .st-scores:not(.one) { gap: 0.4rem 1.4rem; }
 .st-arrow { font-size: 1.5rem; color: var(--dim); }
 @media (min-width: 901px) and (min-height: 521px) { .st-card.result .st-arrow { display: none; } }          /* パソコンは、2つの点を上下に並べる（矢印が行の右に余る）*/
@@ -178,11 +222,11 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
 .st-pyr-tiers li .box em { font-style: normal; font-size: max(0.8rem, 11px); font-weight: 600; }
 .st-pyr-tiers li .tags { grid-column: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; min-width: 0; }
 .st-pyr-tiers li .tag { font-size: max(0.88rem, 11.5px); font-weight: 700; white-space: nowrap; }
-.st-pyr-tiers li .tag.now { color: var(--accent); }
+.st-pyr-tiers li .tag.now { color: var(--hot, var(--accent)); }
 .st-pyr-tiers li .tag.was { color: var(--dim); }
 .st-pyr-tiers li .tag::before { content: "← "; }
 .st-pyr-tiers li.t1 { --w: 26%; } .st-pyr-tiers li.t2 { --w: 32%; } .st-pyr-tiers li.t3 { --w: 38%; } .st-pyr-tiers li.t4 { --w: 44%; } .st-pyr-tiers li.t5 { --w: 50%; } .st-pyr-tiers li.t6 { --w: 56%; }
-.st-pyr-tiers li.was .box { color: var(--text); outline: 1px dashed var(--accent); outline-offset: -1px; }
+.st-pyr-tiers li.was .box { color: var(--text); outline: 1px dashed var(--hot, var(--accent)); outline-offset: -1px; }
 .st-pyr-tiers li.now .box { background: var(--accent); color: var(--ink); outline: 0; }
 /* 学ぶ前との比べ */
 .st-cmp { display: grid; border-top: 1px solid var(--line); }
@@ -205,8 +249,8 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
 .st-skillrow .mks.pre .st-mk { opacity: 0.6; }
 .st-mk { display: inline-block; min-width: 1.7rem; text-align: center; font-weight: 800; font-size: 1.25rem; line-height: 1.3; color: var(--dim); }
 .st-mk.ok, .st-mk.v-perfect, .st-mk.v-good { color: var(--ok); }
-.st-mk.ng, .st-mk.v-bad { color: #ee7a5f; }
-.st-mk.v-mixed { color: #d9b24c; }
+.st-mk.ng, .st-mk.v-bad { color: var(--ng, #ee7a5f); }
+.st-mk.v-mixed { color: var(--mix, #d9b24c); }
 .st-mk.skip { color: var(--dim); }
 .st-mk.ok, .st-mk.v-perfect, .st-mk.v-good, .st-mk.v-mixed, .st-pcol .mk { -webkit-text-stroke: 0.045em currentColor; }          /* ◎ ○ △ は、書体に太い字がなく、× や ？ より細く見える */
 .st-pcol.v-bad .mk, .st-pcol.v-none .mk { -webkit-text-stroke: 0; }
@@ -224,8 +268,8 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
 .st-pcol b, .st-bchips .bc { font-size: max(1rem, 11.5px); font-weight: 700; }
 .st-pcol .mk { font-size: 1.5rem; font-weight: 800; line-height: 1.15; color: var(--faint); }
 .st-pcol.v-perfect .mk, .st-pcol.v-good .mk { color: var(--ok); }
-.st-pcol.v-mixed .mk { color: #d9b24c; }
-.st-pcol.v-bad .mk { color: #ee7a5f; }
+.st-pcol.v-mixed .mk { color: var(--mix, #d9b24c); }
+.st-pcol.v-bad .mk { color: var(--ng, #ee7a5f); }
 .st-bchips .bc.empty { color: var(--faint); }
 .st-techs { display: grid; gap: 0.6rem; }
 .st-tchips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -268,7 +312,7 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
 .st-obs summary { cursor: pointer; font-weight: 600; }
 .st-obs p { margin: 0.4rem 0 0; line-height: 1.7; }
 .st-send[data-state="sent"] { color: var(--ok); }
-.st-send[data-state="unsent"] { color: #ff9f87; }
+.st-send[data-state="unsent"] { color: var(--warn, #ff9f87); }
 .st-freelead { font-weight: 700; }
 
 /* ---------- 説明のページの図 ---------- */
@@ -292,6 +336,7 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
 .st-mock .opt.dk { margin-top: 0.5rem; background: none; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--dim); }
 .st-mock .opt.dk em { font-style: normal; font-size: max(0.9rem, 12px); color: var(--text); font-weight: 600; margin-left: auto; }
 .st-band { padding: 0.8rem 1.1rem 0; }
+.st-wrap[data-kind="test"] .st-band { background: var(--bg); padding-bottom: 0.7rem; box-shadow: inset 0 0 0 1px var(--line-2); }          /* 本番の画面と同じ: 上の帯は白い紙・下はゲームの盤と駒 */
 .st-band small { font-size: max(0.88rem, 11.5px); font-weight: 500; color: var(--faint); }
 .st-band .cols { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin-top: 0.3rem; }
 .st-band .col { border-left: 1px solid var(--line-2); padding-left: 0.3rem; min-width: 0; }
@@ -319,8 +364,8 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
 .st-lvtag { display: inline-block; margin: 0 1rem 0.2rem 0; }
 
 /* ---------- 文の折り返し: 言葉の途中・1〜2文字だけの行を作らない ---------- */
-.st-p, .st-note, .st-points li, .st-qtext, .st-stem, .st-opt span, .st-flow li span, .st-recbox li, .st-check span, .st-more li, .st-reviewlist li p { text-wrap: pretty; word-break: auto-phrase; line-break: strict; }
-.st-h, .st-h3, .st-btn, .st-tag, .st-flow li b, .st-steps3 li span, .st-more summary, .st-reviewlist li b { text-wrap: balance; word-break: auto-phrase; }
+.st-p, .st-lead, .st-opener .ln, .st-note, .st-points li, .st-qtext, .st-stem, .st-opt span, .st-flow li span, .st-recbox li, .st-check span, .st-more li, .st-reviewlist li p { text-wrap: pretty; word-break: auto-phrase; line-break: strict; }
+.st-h, .st-h3, .st-opener .ttl, .st-btn, .st-tag, .st-flow li b, .st-steps3 li span, .st-more summary, .st-reviewlist li b { text-wrap: balance; word-break: auto-phrase; }
 
 /* ---------- パソコン・横長のタブレット: 2段 ---------- */
 @media (min-width: 901px) and (min-height: 521px) {
@@ -328,6 +373,8 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
   .st-card { grid-template-columns: var(--side) minmax(0, 1fr); column-gap: var(--colgap); align-items: start; }
   .st-wrap.is-intro { --side: 27rem; }
   .st-wrap.is-consent { --side: 32.6rem; --colgap: 4.4rem; }
+  .st-wrap.is-consent .st-main { padding-top: 2.1rem; }                               /* 流れの表が7行。ふつうの MacBook の窓（高さ 740 くらい）で、スクロールなしに収める */
+  .st-wrap.is-consent .st-flow li { padding: 0.42rem 0; }
   .st-wrap.is-number { --side: 27.4rem; }
   .st-side { position: sticky; top: 0; gap: 1.1rem; }
   .st-foot { padding: 0.8rem 1.6rem; }
@@ -337,6 +384,8 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
   .st-wrap.is-plain .st-foot .st-btn.quiet { margin-right: 0; }
   .st-h { font-size: 2.05rem; }
   .st-p { font-size: 1.2rem; }
+  .st-lead { font-size: 1.28rem; }
+  .st-kind { font-size: 1.16rem; }
   .st-qtext { font-size: 1.16rem; }
   .st-stem { font-size: 1.5rem; min-height: 3.3em; }                                 /* 2行ぶん */
   .st-opt { font-size: 1.24rem; min-height: 3.5rem; }
@@ -369,6 +418,30 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
   .st-ch { grid-template-columns: minmax(0, 1fr) auto; }
   .st-ch .b { grid-column: 1 / -1; grid-row: 2; }
 }
+@media (max-width: 900px), (max-height: 520px) and (orientation: landscape) {          /* 問題のページ: 札と「1 / 12問」を1行に */
+  .st-card.quiz .st-side { display: flex; align-items: center; gap: 0.9rem; }
+  .st-card.quiz .st-where { flex: none; }
+  .st-card.quiz .st-qhead { flex: 1; flex-wrap: nowrap; align-items: baseline; min-width: 0; }
+  .st-card.quiz .st-qno { white-space: nowrap; }
+}
+@media (max-height: 560px) and (orientation: portrait) { .st-stem { min-height: 3.3em; } .st-opt { min-height: 3rem; } }          /* 背の低いスマホ: 「分からない」まで 1画面に */
+@media (max-width: 380px) {          /* 幅の狭いスマホ */
+  .st-card.quiz .st-qhead .st-tag { display: none; }
+  .st-top { gap: 0.1rem 0.5rem; }
+  .st-pid { margin-left: 0.3rem; }
+  .st-mini { padding: 0.1rem 0.6rem; }
+  .st-score { flex-wrap: wrap; row-gap: 0.1rem; }
+  .st-wrap.is-quiz .st-actions { flex-wrap: nowrap; }          /* 「難しいので…」は2行にして、「次へ」と同じ行に（2段になって、選択肢が 1つ隠れていた）*/
+  .st-wrap.is-quiz .st-btn.quiet { flex: 0 1 auto; max-width: 11rem; padding: 0.3rem 0.8rem; font-size: 0.92rem; }
+  .st-wrap.is-quiz .st-btn.primary { flex: 1 1 0; min-width: 6rem; }
+  #clear-bar .wd { display: none; }          /* 「この時間を終わる ▶」→「終わる ▶」（左の「全部消す」に重なる）*/
+}
+@media (max-width: 640px), (max-height: 520px) and (orientation: landscape) {          /* 7つの名前は1行に入らないので、線を並べて、いまの所だけ名前を出す */
+  .st-steps { gap: 0 4px; align-items: center; }
+  .st-steps li { flex: 1 1 0; min-width: 0.7rem; height: 3px; padding: 0; overflow: hidden; font-size: 0; background: var(--line-2); }
+  .st-steps li.done { background: var(--dim); }
+  .st-steps li.on { flex: none; height: auto; padding: 0.2rem 0.3rem; overflow: visible; background: none; font-size: max(0.92rem, 12px); }
+}
 @media (max-width: 640px) {
   .st-flow li { grid-template-columns: 1rem minmax(0, 1fr) auto; column-gap: 0.7rem; }
   .st-flow li span { grid-column: 2 / -1; grid-row: 2; }
@@ -380,11 +453,13 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
   .st-illart .sl-tray { flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 0.3rem; }
   .st-illart .sl-tray > small { flex: 1 0 100%; margin: 0; }                          /* 「下の駒」は、1行にして、駒は 5つを横に並べる */
   .st-illart .sl-pcard { flex: 1 1 0; }
-  .st-wrap.is-intro .st-main { padding-bottom: 1rem; }                                /* 下の余白だけで、数 px のスクロールが出ないように */
+  .st-wrap.is-intro .st-main { padding-top: 0.9rem; padding-bottom: 0.6rem; }         /* 案内のページは、iPhone の1画面（高さ 654）に収める */
+  .st-wrap.is-intro .st-card { gap: 0.95rem; }
+  .st-wrap.is-intro .st-side { gap: 0.8rem; }
   .st-ill { gap: 0.85rem; }
   .st-band { padding: 0.7rem 0.7rem 0; }
   .st-ill.practical { gap: 0.7rem; } .st-ill.practical .sl-art { padding-top: 0.5rem; padding-bottom: 0.6rem; } .st-ill.practical .st-points { gap: 0.1rem; }
-  .st-ill.practical .sl-boardwrap { display: none; }                                     /* メロディの帯に 1〜8 の番号があるので、空きの盤は出さない（1画面に収める。2026-12-29） */
+  .st-ill.practical .sl-boardwrap { display: none; } .st-ill.practical .sl-tray { border-top: 0; padding-top: 0.2rem; }                                     /* メロディの帯に 1〜8 の番号があるので、空きの盤は出さない（1画面に収める。2026-12-29） */
   .st-points { gap: 0.25rem; }
   .st-steps3 .ico svg { width: 2.7rem; height: 2.3rem; }
   .st-skill.cmp .st-skillhead, .st-skill.cmp .st-skillrow { grid-template-columns: minmax(0, 1fr) 4.4rem 4.4rem; }
@@ -404,6 +479,13 @@ body.study-dev .st-mode { display: inline; font-size: max(0.8rem, 11px); color: 
   .st-btn { min-height: 2.8rem; }
   .st-stem { font-size: 1.14rem; min-height: 0; }
   .st-opt { min-height: 2.9rem; }
+  .st-card.quiz { gap: 0.7rem; }
+  .st-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); }          /* 選択肢は 2列。1列だと、下の選択肢が隠れて、4つあることに気づけない（2026-12-29）*/
+  .st-opts .st-opt.dk { grid-column: 1 / -1; }
+  .st-opt:first-child { border-radius: var(--r) 0 0 0; }
+  .st-opt:nth-child(2) { border-radius: 0 var(--r) 0 0; }
+  .st-opt:nth-last-child(3) { border-radius: 0 0 0 var(--r); }
+  .st-opt:nth-last-child(2) { border-radius: 0 0 var(--r) 0; }
   .st-notice { align-items: start; }
   /* 説明のページは、パソコンと同じ2段（左 = 題と文・右 = 図）。1段だと、図が画面の下に隠れていた（2026-12-29） */
   .st-wrap.is-intro .st-card { grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); column-gap: 1.6rem; align-items: start; }
@@ -438,6 +520,20 @@ body.study-blind #melody-roll .mr-col { border-color: var(--line); }
 body.study-blind #melody-roll .mn { background: var(--faint); border-color: var(--faint); }       /* 音の棒は、1色。和音に合うか・ぶつかるかの色分けは、しない */
 body.study-blind #melody-roll .mr-col[class*="v-"] { background: transparent; }
 
+/* ---------- ゲームの画面の左上の札・テストのあいだの、上の帯（白い紙）---------- */
+#stage-badge:has(.st-kind) { flex-direction: row; align-items: center; gap: 0.75rem; }          /* 札と題を、1行に */
+#stage-badge #stage-no:has(.st-kind) { flex: none; display: flex; align-items: center; gap: 0.6rem; }
+#stage-badge .st-kind { font-size: 1rem; line-height: 1.5; padding: 0.08rem 0.55rem; overflow: visible; }
+#stage-badge .st-kind b { font: inherit; color: inherit; }
+#stage-badge .sk-sub { font-family: var(--font); font-style: normal; font-weight: 700; font-size: 0.9rem; color: var(--dim); white-space: nowrap; }
+#stage-badge #stage-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[data-study-kind="test"] #topbar { border-bottom-color: var(--line-2); color: var(--text); }
+body[data-study-kind="test"] #melody-roll .mn { background: var(--text); border-color: var(--text); }          /* 音の棒は、楽譜のように黒で */
+body[data-study-kind="test"] #melody-roll .mr-chord.empty { background: var(--key); }
+body[data-study-kind="test"] #melody-roll .mr-col.now { background: rgba(242, 193, 78, 0.42); }
+body[data-study-kind="test"] #melody-roll .mr-playhead { background: var(--text); }
+body[data-study-kind="test"] :is(#btn-build-done, #btn-melody-done):not(:disabled) { border-color: var(--text); }
+
 /* ---------- 調査中は、メニューの「タイトルへ」などを出さない（controller が data-study を付ける） ---------- */
 body.study-on #pause [data-act="title"], body.study-on #pause #pause-stages, body.study-on #pause [data-act="tour"] { display: none; }
 #pause [data-act="study-skip"], #pause [data-act="study-end"], #pause [data-act="study-pause"], #pause [data-act="study-dev"] { display: none; }
@@ -463,7 +559,7 @@ body.study-on #btn-device-hud, body.study-on #btn-device { display: none; }     
 /* 実技「コード進行をつくる」: 画面の上の帯に、4つの条件。置いた駒の数と、「できた！ つぎへ」・「むずかしいので この課題を終わる」 */
 /*   2026-12-28: 帯は、上のバーにつながった1枚の面にする（枠で囲んだ箱を、画面のまん中に浮かせない）。題は、上のバーに出ているので、くり返さない。文字は、読む大きさに */
 @media (min-width: 901px) {
-  body.study-blind #melody-roll { left: 0; right: 0; top: var(--topbar-h, 3.4rem); transform: none; width: auto; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: rgba(20, 18, 13, 0.92); padding: 0.7rem max(1.2rem, calc(50vw - 31rem)) 0.8rem; }
+  body.study-blind #melody-roll { left: 0; right: 0; top: var(--topbar-h, 3.4rem); transform: none; width: auto; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--band, rgba(20, 18, 13, 0.92)); padding: 0.7rem max(1.2rem, calc(50vw - 31rem)) 0.8rem; }
   body.study-blind .mr-label, body.study-blind #melody-roll.bv .mr-title { display: none; }
   body.study-blind .mr-head { margin-bottom: 0.5rem; }
 }
@@ -478,7 +574,7 @@ body.study-blind #btn-melody-done { margin-left: auto; }
 #btn-build-stop { padding: 0.45rem 0.9rem; font-size: 0.9rem; color: var(--dim); background: transparent; border-color: var(--line-2); }
 @media (hover: hover) { #btn-build-stop:hover { color: var(--text); } }
 #btn-build-stop.armed { color: var(--text); border-color: var(--text); }
-.bv-note { margin: 0; font-size: 1rem; line-height: 1.6; color: #ddd6c6; }
+.bv-note { margin: 0; font-size: 1rem; line-height: 1.6; color: var(--text); }
 /* 操作の練習（調査。2026-12-23 の 5回目）: 帯の中に、3つの手順の札（置く 0 / 3・動かす・外す）と、いまの手順の説明。技・点は、出さない */
 /*   手順は、ガイドの欄の手順と同じ書き方（番号・いまの番号だけ黄色・済んだら ✓）。丸い札は、使わない */
 #melody-roll.bv-ops { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1rem; row-gap: 0.35rem; }
@@ -510,7 +606,17 @@ body.study-compose #guide, body.study-compose #btn-guide-toggle { display: none 
 
 /* 「コード進行をつくる」の帯: スマホ縦は 1列・スマホ横は 短い文（高さをとらない） */
 @media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
-  body.study-blind #melody-roll { left: 0; right: 0; top: var(--topbar-h, 5.8rem); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: rgba(20, 18, 13, 0.92); padding: 0.5rem 0.6rem 0.55rem; }
+  #stage-badge:has(.st-kind) #stage-title { font-size: 0.93rem; }
+  #stage-badge:has(.sk-sub) { flex-direction: column; align-items: flex-start; gap: 0.26rem; }          /* チュートリアル: 「学習 2/3 ステージ 1/8」と題の 2行 */
+  #stage-badge:has(.sk-sub) .st-kind { font-size: 0.84rem; line-height: 1.4; }
+  @media (max-width: 390px) {          /* 幅の狭いスマホは、課題のときも 2行（1行だと、題が「メロディ…」と切れる）*/
+    #stage-badge:has(.st-kind) { flex-direction: column; align-items: flex-start; gap: 0.26rem; }
+    #stage-badge .st-kind { font-size: 0.84rem; line-height: 1.4; }
+    #stage-badge #stage-title { max-width: 100%; }
+  }
+  #stage-badge:has(.sk-sub) .sk-sub { font-size: 0.82rem; }
+  #stage-badge:has(.sk-sub) #stage-title { max-width: 100%; }
+  body.study-blind #melody-roll { left: 0; right: 0; top: var(--topbar-h, 5.8rem); border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--band, rgba(20, 18, 13, 0.92)); padding: 0.5rem 0.6rem 0.55rem; }
   body.study-blind #melody-roll.bv .mr-title { display: none; }
   .bv-note { font-size: 0.92rem; line-height: 1.5; }
   .bv-count { font-size: 1.15rem; }
@@ -531,7 +637,8 @@ body.study-compose #guide, body.study-compose #btn-guide-toggle { display: none 
 }
 @media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
   /* 横持ちは高さがないので、帯を左の欄にして、盤を右に大きく出す（帯の下に置くと、盤が、指で押せない大きさになっていた。2026-12-28）*/
-  body.study-blind #melody-roll { left: 0; right: auto; top: var(--topbar-h, 3.4rem); bottom: var(--tray-h, 9rem); transform: none; box-sizing: border-box; width: calc(26rem + var(--sa-l)); display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 0.5rem; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: rgba(20, 18, 13, 0.92); padding: 0.5rem 0.9rem 0.5rem calc(0.9rem + var(--sa-l)); }
+  #stage-badge:has(.st-kind) { flex: 0 1 auto; min-width: 0; gap: 0.6rem; }
+  body.study-blind #melody-roll { left: 0; right: auto; top: var(--topbar-h, 3.4rem); bottom: var(--tray-h, 9rem); transform: none; box-sizing: border-box; width: calc(26rem + var(--sa-l)); display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 0.5rem; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: var(--band, rgba(20, 18, 13, 0.92)); padding: 0.5rem 0.9rem 0.5rem calc(0.9rem + var(--sa-l)); }
   body.study-blind #melody-roll:not(.bv) { width: calc(min(38rem, 54vw) + var(--sa-l)); }
   body.study-blind #melody-roll.hidden { display: none; }
   body.study-blind #melody-roll .mr-title { display: none; }

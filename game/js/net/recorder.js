@@ -11,7 +11,7 @@
 //   ・分析は tools/game_lab/analyze_sessions.py。使い方・記録の中身は docs/play_recording.md
 import { bridgeAvailable } from './device.js';
 import { loadCloudConfig } from './cloud.js';
-import { modeOf } from '../game/study/flow.js';
+import { modeOf, SEAT_FROM, SEAT_TO } from '../game/study/flow.js';
 import { $, h } from '../ui/dom.js';
 import { strip } from '../ui/phrases.js';
 
@@ -20,6 +20,7 @@ export const REC_CLOUD_PATH = 'chordlines/rec';
 export const REC_KEY_OK = /^[A-Za-z0-9_-]{8,40}$/;
 const COHORTS = { novice: '初心者', expert: '経験者', dev: '開発', study: '調査' };
 const KEY_PENDING = 'chordlines.rec.pending';
+const KEY_SEAT = 'chordlines.study.seat';                // 調査: この端末で、最後に取った参加者番号（claimSeat）
 const KEY_REC_K = 'chordlines.rec.k';                    // 合言葉を、この端末のブラウザに覚えておく（2026-12-22）。次に、合言葉のないリンクを開いても、記録が自動で届く（「最後にファイルを保存」にならない）
 const storedKey = () => { try { const v = localStorage.getItem(KEY_REC_K) || ''; return REC_KEY_OK.test(v) ? v : ''; } catch (err) { return ''; } };
 const rememberKey = (k) => { try { localStorage.setItem(KEY_REC_K, k); } catch (err) { /* 覚えられなくても、遊びは続ける */ } };
@@ -121,6 +122,27 @@ export class Recorder {
     if (this.sink !== 'cloud') { this._setSink('deciding', 'key'); this.decided = this.decide(); }
     await this.decided;
     return this.sink;
+  }
+
+  // 調査の参加者番号を取る（2026-12-29。1枚の QR コードを全員で使えるように、101 から順に、空いている番号を 1つ）。取れなければ null
+  //   chordlines/rec/<合言葉>/seat00000101/c000000 に、自分の sid を書く。ルールは「新しい書きこみ」と「同じ中身の上書き」だけを許すので、先に取った人がいれば 401 → 次の番号へ。
+  //   受け取る側（tools/rec_collect.py）は、seat… を記録として読まない・消さない（消すと、同じ番号を、もう一度配ってしまう）
+  async claimSeat({ from = SEAT_FROM, to = SEAT_TO, timeoutMs = 12000, eachMs = 4000 } = {}) {
+    if (this.decided) await this.decided;
+    if (this.sink !== 'cloud' || !this.cloud) return null;
+    const until = performance.now() + timeoutMs;
+    let n = from;
+    try { const last = Number(localStorage.getItem(KEY_SEAT)); if (last >= from && last < to) n = last + 1; } catch (err) { /* 覚えがなければ、はじめから */ }          // この端末で前に取った番号より小さい番号は、もう空いていない
+    for (; n <= to; n++) {
+      const left = until - performance.now();
+      if (left <= 0) return null;
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null, timer = ctl ? setTimeout(() => ctl.abort(), Math.min(left, eachMs)) : null;
+      let res;
+      try { res = await fetch(`${this.cloud.base}/seat${String(n).padStart(8, '0')}/c000000.json`, { method: 'PUT', body: JSON.stringify(this.sid), signal: ctl ? ctl.signal : undefined }); } catch (err) { return null; } finally { clearTimeout(timer); }
+      if (res.ok) { try { localStorage.setItem(KEY_SEAT, String(n)); } catch (err) { /* 覚えられなくても、よい */ } return n; }
+      if (res.status !== 401 && res.status !== 403) return null;
+    }
+    return null;
   }
 
   _setSink(to, why = '') {

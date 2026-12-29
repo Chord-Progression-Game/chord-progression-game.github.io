@@ -36,7 +36,7 @@ export class MelodyView {
     const root = clear(this.root);
     const lo = Math.min(...mel.notes.map((n) => n[2])) - 1, hi = Math.max(...mel.notes.map((n) => n[2])) + 1;
     const rows = hi - lo + 1;
-    this.title = h('span', { class: 'mr-title' }, stage.title);
+    this.title = h('span', { class: 'mr-title' }, stage.bandTitle || stage.title);          // 調査の課題は、題（メロディにコードをつける）が、もう上のバーに出ている → 帯の見出しは「課題のメロディ」
     this.match = h('b', { class: 'mr-match' }, '0%');
     this.total = h('b', { class: 'mr-total' }, '+0');
     this.doneBtn = h('button', { class: 'chip primary', id: 'btn-melody-done', onclick: () => this.onDone() }, stage.doneLabel || 'できた！ 採点する');

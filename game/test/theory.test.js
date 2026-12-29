@@ -96,7 +96,7 @@ export async function run(t) {
   t.eq('7つの章（章の名前は、ご指定のとおり。2026-12-04 の2回目。2026-12-07 に「コードの働き」を、第5章と「コード進行とは」の間に足した）', CHAPTERS.map((c) => c.title), ['音名と音程', 'スケールとインターバル', '色々なスケール', 'ダイアトニックコード（トライアド）', 'ダイアトニックコード（4和音）', 'コードの働き', 'コード進行とは']);
   t.eq('章の番号は、並びの順（第1章〜第7章）・id は、以前の保存のために、そのまま（c6 = コード進行とは）', [CHAPTERS.map((c) => c.no), CHAPTERS.map((c) => c.id)], [[1, 2, 3, 4, 5, 6, 7], ['c1', 'c2', 'c3', 'c4', 'c5', 'cfn', 'c6']]);
   t.ok('1枚の id は、全部違う・全部で 30枚以上', new Set(CHAPTERS.flatMap((c) => c.cards.map((x) => x.id))).size === CARD_COUNT && CARD_COUNT >= 30);
-  t.ok('どの章も、最後の1枚が「まとめ」（箇条書き 3〜5）', CHAPTERS.every((c) => { const l = c.cards[c.cards.length - 1]; return l.summary && l.summary.length >= 3 && l.summary.length <= 5 && c.cards.slice(0, -1).every((x) => !x.summary); }));
+  t.ok('どの章も、最後の1枚が「まとめ」（箇条書き 3〜5。「（発展）」の行は、とばせる1枚のまとめなので数えない）', CHAPTERS.every((c) => { const l = c.cards[c.cards.length - 1], n = l.summary ? l.summary.filter((x) => !x.startsWith('（発展）')).length : 0; return n >= 3 && n <= 5 && c.cards.slice(0, -1).every((x) => !x.summary); }));
   const sum = (id) => CHAPTERS.find((c) => c.id === id).cards.slice(-1)[0].summary.join(' ');
   t.ok('まとめ ①: 3つの言い方・音程・1度・離れている数 + 1・全音と半音', /ドレミ・CDE・ハニホ/.test(sum('c1')) && /音程/.test(sum('c1')) && /1度/.test(sum('c1')) && /離れている数 \+ 1/.test(sum('c1')) && /半音/.test(sum('c1')) && /全音/.test(sum('c1')));
   t.ok('まとめ ②: インターバル・スケール・全全半全全全半・固定ドと移動ド', /インターバル/.test(sum('c2')) && /全・全・半・全・全・全・半/.test(sum('c2')) && /固定ド/.test(sum('c2')) && /移動ド/.test(sum('c2')));
@@ -497,7 +497,14 @@ async function round26(t, { P, allCards, arts }) {
     const firstDimAug = CHAPTERS.flatMap((ch) => ch.cards.map((c) => [ch.no, c.id, pieces(c).some((x) => /(^|[^a-z])(dim|aug)(?![a-z])|ディミニッシュ|オーギュメント/.test(x))])).find((x) => x[2]);
     t.eq('dim と aug は、第4章の「発展」の1枚（c4-8）で、はじめて出る', [firstDimAug[0], firstDimAug[1]], [4, 'c4-8']);
     const adv = CHAPTERS.flatMap((ch) => ch.cards.filter((c) => c.advanced).map((c) => c.id));
-    t.eq('「発展」の1枚は、第4章の dim・aug だけ（まとめの前）', [adv, CHAPTERS[3].cards.map((c) => c.id)], [['c4-8'], ['c4-1', 'c4-2', 'c4-3', 'c4-4', 'c4-5', 'c4-6', 'c4-8', 'c4-7']]);
+    t.eq('「発展」の1枚は、第4章の dim・aug だけ（まとめの前）', [adv, CHAPTERS[3].cards.map((c) => c.id)], [['c4-8'], ['c4-1', 'c4-2', 'c4-3', 'c4-4', 'c4-5', 'c4-6', 'c4-9', 'c4-10', 'c4-8', 'c4-7']]);
+    // 2026-12-29 に足した 2枚（調査のテストと課題に出るのに、学習で扱っていなかったこと）
+    const c49 = CHAPTERS[3].cards.find((c) => c.id === 'c4-9'), c410 = CHAPTERS[3].cards.find((c) => c.id === 'c4-10');
+    t.ok('「ほかのキーのコード」: C 以外の 3つのキーで、7つのコードを聴ける・Ⅰ Ⅳ Ⅴ はメジャー・Ⅱ Ⅲ Ⅵ はマイナー・変わるのは名前だけ', arts2(c49)[0].kind === 'keychords' && arts2(c49)[0].keys.length === 3 && !arts2(c49)[0].keys.includes('C4') && /Ⅰ・Ⅳ・Ⅴ はメジャーコード、Ⅱ・Ⅲ・Ⅵ はマイナーコード/.test(c49.text) && /変わるのはコードの名前だけ/.test(c49.text));
+    t.ok('「メロディに合うコード」: 長くのばす音が入っているコードを探す・問題 3つ（E → C・A → F・B と D → G）', /長くのばす音/.test(c410.text) && arts2(c410)[0].items.length === 3 && arts2(c410)[0].items.every((q) => q.mel && q.chords && q.chords.length === q.options.length));
+    // 「入っている・入っていない」の説明が、本当の構成音と合っているか
+    const TRI = { 'Ⅰ': [0, 4, 7], 'Ⅳ': [5, 9, 0], 'Ⅴ': [7, 11, 2] };
+    t.ok('「メロディに合うコード」の答え: 正解のコードにだけ、メロディの音が全部入っている', arts2(c410)[0].items.every((q) => q.chords.every((n, k) => q.mel.every((x) => TRI[n].includes({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[x[0]])) === (k === q.answer))));
     const c48 = CHAPTERS[3].cards.find((c) => c.id === 'c4-8'), a48 = arts2(c48)[0];
     t.eq('発展の1枚: メジャー C・マイナー Cm・dim・aug の4つを聴き比べる（5度の半音の数 7・7・6・8）', [a48.chords.map((x) => x.label), a48.chords.map((x) => describeChord(x.notes.map(P)).fifth), a48.chords.map((x) => describeChord(x.notes.map(P)).third)], [['C', 'Cm', 'Cdim', 'Caug'], [7, 7, 6, 8], [4, 3, 3, 4]]);
     t.ok('発展の1枚の文: dim = 短3度を2つ・aug = 長3度を2つ・減5度・増5度・Ⅶm(♭5) と同じ形', /短3度を2つ/.test(c48.text) && /長3度を2つ/.test(c48.text) && /減5度/.test(c48.text) && /増5度/.test(c48.text) && /Ⅶm\(♭5\)/.test(c48.text));

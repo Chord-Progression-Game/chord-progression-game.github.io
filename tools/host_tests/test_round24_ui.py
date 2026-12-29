@@ -129,6 +129,8 @@ window.__solve = async () => {
       for (const tg of a.targets) document.querySelector(`#theory .tk-key[data-midi="${T.midiOf(T.parseNote(tg.key))}"]`).click();
     } else if (a.kind === 'startnote') {
       [...w.querySelectorAll('button[data-t]')].slice(0, a.need || 3).forEach((b) => b.click());
+    } else if (a.kind === 'keychords') {
+      [...w.querySelectorAll('.kc-keys button')].slice(0, a.need || 2).forEach((b) => b.click());
     } else if (a.kind === 'lower') {
       w.querySelectorAll('button[data-d]').forEach((b) => { if (!b.classList.contains('on')) b.click(); });
     } else if (a.kind === 'compose') {

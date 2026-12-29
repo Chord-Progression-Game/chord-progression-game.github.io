@@ -28,6 +28,7 @@ import cloud_sync  # noqa: E402
 REC_PATH = "chordlines/rec"
 KEY_OK = re.compile(r"^[A-Za-z0-9_-]{8,40}$")
 SID_OK = re.compile(r"^[a-z0-9]{12}$")
+SEAT_OK = re.compile(r"^seat\d{8}$")          # 調査の参加者番号の札（seat00000101 = P101 は配りずみ。recorder.js の claimSeat）。記録ではないので読まない。消すと、同じ番号をもう一度配ってしまうので、消さない
 CHUNK_OK = re.compile(r"^[cr][0-9a-z]{6,12}$")
 CHUNK_MAX = 200000
 APP_DIR = os.path.join(os.path.expanduser("~"), "Library", "Application Support", "ChordToy")
@@ -213,7 +214,7 @@ class Collector(object):
             if not KEY_OK.match(key):
                 continue
             for sid in self.reader.children("%s/%s" % (REC_PATH, key)):
-                if not SID_OK.match(sid):
+                if not SID_OK.match(sid) or SEAT_OK.match(sid):
                     continue
                 seen += 1
                 path = "%s/%s/%s" % (REC_PATH, key, sid)

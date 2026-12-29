@@ -204,6 +204,23 @@
 .tc-pad small { color: var(--dim); font-size: max(0.68rem, 10.5px); }
 .tc-pad.on { background: var(--text); color: var(--bg); border-color: var(--text); }
 .tc-pad.on small { color: var(--bg); }
+/* ほかのキーのコード（第4章。2026-12-29）: 上の段 = C メジャーキー・下の段 = 選んだキー。7つの列をそろえて、並びが同じで名前だけ変わることを見せる */
+.kc-head, .kc-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3rem; }
+.kc-head > span { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; font-weight: 800; font-size: 1.02rem; line-height: 1.15; }
+.kc-head small, .kc-pad small { font-size: max(0.62rem, 10px); font-weight: 700; line-height: 1.1; min-height: 1.1em; }
+.kc-pad { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 2.9rem; padding: 0.3rem 0 0.1rem; font-size: max(0.92rem, 12px); font-weight: 800; line-height: 1.15; }
+.kc-pad.empty { background: none; border-style: dashed; color: var(--faint); }
+.kc-pad.on, .kc-pad.sel { background: var(--text); color: var(--bg); border-color: var(--text); }
+.kc-lab { font-size: max(0.84rem, 11px); color: var(--dim); }
+.kc-keys { display: flex; gap: 0.35rem; }
+.kc-keys .chip { min-width: 2.9rem; justify-content: center; }
+.kc-keys .chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+/* メロディに合うコード（鍵盤つきの問題）: メロディの音 = 黒いふちと「♪」 */
+.tk-key.mel { box-shadow: inset 0 0 0 3px #1b1915; }
+.tk-key.mel .mk { color: #1b1915; font-size: max(1rem, 13px); }
+.tq-head .tq-mel { margin-left: auto; }
+.tq-head .tq-mel span { font: inherit; color: inherit; }
+.tq-head:has(.tq-mel) { align-items: center; gap: 0.6rem; justify-content: flex-start; }
 .g7 { display: grid; grid-template-columns: auto 1fr 1fr; gap: 0.35rem; }
 .g7-h { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; font-size: max(0.8rem, 11px); color: var(--dim); line-height: 1.25; }
 .g7-h.row { align-items: flex-start; text-align: left; padding-right: 0.3rem; }

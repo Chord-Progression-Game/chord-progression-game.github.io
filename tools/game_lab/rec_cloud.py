@@ -33,7 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import cloud_sync  # noqa: E402
-from rec_collect import (REC_PATH, KEY_OK, SID_OK, CHUNK_OK, CHUNK_MAX, APP_DIR, Reader, Collector, assemble, file_name, fetch,  # noqa: E402,F401
+from rec_collect import (REC_PATH, KEY_OK, SID_OK, SEAT_OK, CHUNK_OK, CHUNK_MAX, APP_DIR, Reader, Collector, assemble, file_name, fetch,  # noqa: E402,F401
                          load_rec_config, save_rec_config, default_rec_config, default_sessions_dir, write_report)
 
 LIB_PATH = "chordlines/library"
@@ -162,8 +162,10 @@ def cmd_status(a):
         print("最後に自動で受け取った時刻: —（まだ）")
     try:
         r = Reader(a.config)
-        n = sum(len(r.children("%s/%s" % (REC_PATH, k))) for k in r.children(REC_PATH))
-        print("Firebase: つながる（%s）。記録 %d 件" % (r.url, n))
+        sids = [s for k in r.children(REC_PATH) for s in r.children("%s/%s" % (REC_PATH, k))]
+        seats = sorted(int(s[4:]) for s in sids if SEAT_OK.match(s))
+        print("Firebase: つながる（%s）。記録 %d 件" % (r.url, len(sids) - len(seats)))
+        print("調査の参加者番号: %s" % ("P%d まで配りました（%d 人分）" % (seats[-1], len(seats)) if seats else "まだ配っていません（最初の人は P101）"))
     except ValueError as e:
         print("Firebase: %s" % e)
     print("受け取った記録のフォルダ: %s" % default_sessions_dir())

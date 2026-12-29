@@ -286,7 +286,7 @@ PLATE = r"""(() => { const out = []; for (const p of document.querySelectorAll('
 
 def scenario_study():
     with phone() as ch:
-        ch.open("http://127.0.0.1:%d/index.html?study=pilot&pid=T44&cloud=off&slides=0&tour=0&fresh=1&phrases=1" % PORT, auto_query=False)
+        ch.open("http://127.0.0.1:%d/index.html?study=pilot&pid=T44&cloud=off&slides=0&tour=0&opener=0&fresh=1&phrases=1" % PORT, auto_query=False)
         ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
         ch.eval("__app.begin(false).then(() => true)")
         ch.wait_for("__app.state === 'study'", timeout=60); time.sleep(0.4)

@@ -3,7 +3,7 @@
 """
 第39弾（2026-12-23 の 5回目）: 調査モードの「操作の練習」（pre_ops）を、本物の Chrome・マウス・指で確かめる。
   ご決定: 「コード進行を作る課題の位置は、Cの案でいきましょう」→ 事前テストの前に、技を教えない「操作の練習」（駒を置く・動かす・外す。約 2分）を足した。
-  ① 案内のページ: 図（空の盤と下の駒）・手順 4つ・「はじめに 3/3 ・ 約 2分」・青い下線なし・「はじめに」の区切りが光っている
+  ① 案内のページ: 図（空の盤と下の駒）・左上の札「練習」・約2分・青い下線なし・「はじめに」の区切りが光っている
   ② 練習の画面: 3つの手順の札と説明・点・技・ヒント・使い方・ガイドが出ない・「できた！ 次へ」は、3つそろうまで押せない
   ③ 本物の操作で数える（PC のマウス）: 押して選んで押す・ダブルクリック・ドラッグで置く / 入れかえ（動かす）/ Delete キーで外す・盤の外へドラッグで外す。順番は問わない
   ④ 終わり方: 「できた！ 次へ」・「練習をここで終わる」（2回押し。時間がたつとにもどる）・記録（state.ops・study_ops）・片づけ（study-blind・練習の帯）
@@ -100,7 +100,7 @@ def ttap(ch, sel):
 
 
 def study_url(mock, pid, fresh=True, dev=True, extra="", mode="pilot"):
-    return "study=%s&pid=%s&k=%s&cloud=%s&slides=0&tour=0&hints=0%s%s%s" % (mode, pid, KEY, mock.url, "&fresh=1" if fresh else "", "&dev=1" if dev else "", extra)
+    return "study=%s&pid=%s&k=%s&cloud=%s&slides=0&tour=0&opener=0&hints=0%s%s%s" % (mode, pid, KEY, mock.url, "&fresh=1" if fresh else "", "&dev=1" if dev else "", extra)
 
 
 def open_study(ch, mock, pid, **kw):
@@ -167,19 +167,19 @@ def scenario_pc(mock):
         consent(ch)
         to_ops_intro(ch)
         # ---- ① 案内のページ
-        check("① 案内: 題・見出し「はじめに 3/3 ・ 約2分」・ボタン「始める ▶」", jeval(ch, "[document.querySelector('.st-h').textContent, document.querySelector('.st-tag').textContent, document.querySelector('#st-go').textContent]"), ["操作の練習", "はじめに 3/3 ・ 約2分", "始める ▶"])
-        check("① 案内: 文は 2つ・図（空の盤 8つと、下の駒 5つ）・手順の一覧は、ここには出さない（練習の画面で、1つずつ出る。2026-12-29）", jeval(ch, "[document.querySelectorAll('.st-card .st-p').length, document.querySelectorAll('.st-ill.ops .sl-cell, .st-ill.ops .sl-board > *').length > 0, document.querySelectorAll('.st-ill.ops .st-points li').length]"), [2, True, 0])
+        check("① 案内: 題・左上の札「練習」・約2分・ボタン「練習を始める ▶」", jeval(ch, "[document.querySelector('.st-h').textContent, ((e) => (e ? e.textContent : ''))(document.querySelector('.st-where .st-kind')), ((e) => (e ? e.textContent : ''))(document.querySelector('.st-where .st-time')), document.querySelector('#st-go').textContent]"), ["操作の練習", "練習", "約2分", "練習を始める ▶"])
+        check("① 案内: 太い1行 + 文は 1つ・図（空の盤 8つと、下の駒 5つ）・手順の一覧は、ここには出さない（練習の画面で、1つずつ出る。2026-12-29）", jeval(ch, "[document.querySelectorAll('.st-card .st-lead, .st-card .st-p').length, document.querySelectorAll('.st-ill.ops .sl-cell, .st-ill.ops .sl-board > *').length > 0, document.querySelectorAll('.st-ill.ops .st-points li').length]"), [2, True, 0])
         txt = ch.eval("document.querySelector('.st-card').textContent")
-        ok("① 案内の文: 「置き方・動かし方・外し方」「どの駒でも大丈夫」「点や正解は出ません」", all(w in txt for w in ["置き方", "動かし方", "外し方", "どの駒でも大丈夫", "点や正解は出ません"]), txt[:300])
+        ok("① 案内の文: 「テストの前に駒の動かし方を練習します」「どの駒でも大丈夫」「点や正解は出ません」", all(w in txt for w in ["テストの前に駒の動かし方を練習します", "どの駒でも大丈夫", "点や正解は出ません"]), txt[:300])
         ok("① 案内: 青い下線（用語）が出ない・技の名前・得点の話が出ない", ch.eval("document.querySelectorAll('#study .gl-term').length") == 0 and not any(w in txt for w in ["ドミナント", "得点", "ヒント", "ジャッジ", "進行"]), txt[:300])
         check("① 上の区切り: 「はじめに」が光っている（まだ事前テストではない）", jeval(ch, "[document.querySelector('.st-steps li.on').textContent, document.querySelectorAll('.st-steps li.done').length]"), ["はじめに", 0])
-        ok("① 案内: 「始める ▶」が、画面の中にある・押せる（上に別の部品がない）", inside_view(ch, "#st-go") and ch.eval("(() => { const e = document.querySelector('#st-go'), r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && (t === e || e.contains(t)); })()"))
+        ok("① 案内: 「練習を始める ▶」が、画面の中にある・押せる（上に別の部品がない）", inside_view(ch, "#st-go") and ch.eval("(() => { const e = document.querySelector('#st-go'), r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!t && (t === e || e.contains(t)); })()"))
         mclick(ch, "#st-go")
         until(lambda: ch.eval("__app.state") == "play" and ch.eval("!!__app.study.ops"))
         time.sleep(0.7)
         # ---- ② 練習の画面
         check("② 練習: 調査用の課題（build・ops・blind）・ヒントは OFF・study-blind の印・全部の駒が使える", jeval(ch, "[__app.game.mode, __app.game.stage.ops === true, __app.game.stage.blind === true, __app.game.stage.noTricks === true, __app.game.hintsOn, document.body.classList.contains('study-blind'), __app.game.allowed.length === __app.table.list.length]"), ["build", True, True, True, False, True, True])
-        check("② 左上の見出し: 「はじめに 3/3」・題「操作の練習」", jeval(ch, "[document.querySelector('#stage-no').textContent, document.querySelector('#stage-title').textContent]"), ["はじめに 3/3", "操作の練習"])
+        check("② 左上の札: 「練習」・題「操作の練習」", jeval(ch, "[document.querySelector('#stage-no').textContent, document.querySelector('#stage-title').textContent]"), ["練習", "操作の練習"])
         check("② 帯: 3つの手順の札（置く・動かす・外す）・いまは「置く」・「置く 0 / 3」・説明は「置く」の説明", jeval(ch, "[[...document.querySelectorAll('#melody-roll .bv-step .bv-lb')].map((e) => e.textContent), document.querySelector('#melody-roll .bv-step.now').dataset.step, document.querySelector('.bv-step[data-step=place] .bv-n').textContent, document.querySelector('#bv-note').textContent]"), [["置く", "動かす", "外す"], "place", "0 / 3", "下の駒を押して選び、盤のマスを押します（ドラッグでも置けます）。"])
         check("② 帯: 「動かす」「外す」の札に、数は出ない（1回でよいので）・aria-current は、いまの手順だけ", jeval(ch, "[document.querySelector('.bv-step[data-step=move] .bv-n').textContent, document.querySelector('.bv-step[data-step=remove] .bv-n').textContent, [...document.querySelectorAll('.bv-step[aria-current]')].map((e) => e.dataset.step)]"), ["", "", ["place"]])
         check("② 帯: 「できた！ 次へ」は押せない・「練習をここで終わる」は押せる", jeval(ch, "[document.querySelector('#btn-build-done').textContent, document.querySelector('#btn-build-done').disabled, document.querySelector('#btn-build-stop').textContent, document.querySelector('#btn-build-stop').disabled]"), ["できた！ 次へ", True, "練習をここで終わる", False])
@@ -225,7 +225,7 @@ def scenario_pc(mock):
         ch.key("Delete", "Delete")
         time.sleep(0.4)
         check("③e 駒の上に、マウスを置いて Delete キー → 外す 1・マスは空き", jeval(ch, "[__app.game.board[2], __app.study.ops.tracker.counts.remove]"), [None, 1])
-        check("③ 3つそろうと: 説明は「操作はこれで大丈夫です…」・「できた！ 次へ」が押せる・3つの札とも済み", jeval(ch, "[document.querySelector('#bv-note').textContent, document.querySelector('#bv-note').classList.contains('ok'), document.querySelector('#btn-build-done').disabled, document.querySelectorAll('.bv-step.done').length, document.querySelectorAll('#melody-roll .bv-step.now').length]"), ["操作はこれで大丈夫です。「できた！ 次へ」で事前テストに進みます。", True, False, 3, 0])
+        check("③ 3つそろうと: 説明は「操作はこれで大丈夫です…」・「できた！ 次へ」が押せる・3つの札とも済み", jeval(ch, "[document.querySelector('#bv-note').textContent, document.querySelector('#bv-note').classList.contains('ok'), document.querySelector('#btn-build-done').disabled, document.querySelectorAll('.bv-step.done').length, document.querySelectorAll('#melody-roll .bv-step.now').length]"), ["操作はこれで大丈夫です。「できた！ 次へ」を押すと事前テストに進みます。", True, False, 3, 0])
         ok("③ 練習のあいだ、得点・技・ヒントの札は、1つも出ていない", ch.eval("document.querySelectorAll('.fx-card, .stamp, .ghost-card').length") == 0)
         # (f) 外す: 盤の外へドラッグ（もう 1つ）も、数える
         move_board_piece(ch, 0, tray_xy(ch))
@@ -239,7 +239,7 @@ def scenario_pc(mock):
         ev = jeval(ch, "__app.recorder.lines().filter((l) => l.e === 'study_ops_start' || l.e === 'study_ops').map((l) => [l.e, l.complete, l.place, l.move, l.remove])")
         check("④ 記録の行: study_ops_start（1回）→ study_ops（できた・3・1・2）", ev, [["study_ops_start", None, None, None, None], ["study_ops", 1, 3, 1, 2]])
         check("④ 片づけ: 練習の道具（study の ops）・study-blind・練習の帯（bv-ops）が、残っていない・調査の画面にもどっている", jeval(ch, "[__app.study.ops, document.body.classList.contains('study-blind'), document.querySelector('#melody-roll').classList.contains('bv-ops'), __app.state]"), [None, False, False, "study"])
-        check("④ 次の画面: メロディにコードをつける（事前テスト 1/3）の案内", jeval(ch, "[document.querySelector('.st-h').textContent, document.querySelector('.st-tag').textContent.startsWith('事前テスト 1/3')]"), ["メロディにコードをつける", True])
+        check("④ 次の画面: メロディにコードをつける（事前テスト 1/3）の案内", jeval(ch, "[document.querySelector('.st-h').textContent, ((e) => (e ? e.textContent : ''))(document.querySelector('.st-where .st-kind'))]"), ["メロディにコードをつける", "事前テスト 1/3"])
         # ---- ⑤ 練習のあとに、次の課題も、ふつうに始められる（練習の部品が、残っていない）
         mclick(ch, "#st-go")
         until(lambda: ch.eval("__app.state") == "play")
@@ -387,7 +387,7 @@ def layout_ok(ch, label, tight=False):
 def phone_ops(ch, label, tight=False, size=None):
     consent(ch, tap=True)
     to_ops_intro(ch)
-    ok("⑦ %s: 案内のページ: 「始める ▶」が、画面の中にある・押せる" % label, inside_view(ch, "#st-go"))
+    ok("⑦ %s: 案内のページ: 「練習を始める ▶」が、画面の中にある・押せる" % label, inside_view(ch, "#st-go"))
     ok("⑦ %s: 案内のページ: 横にはみ出さない" % label, ch.eval("document.documentElement.scrollWidth - innerWidth") <= 1)
     start_ops(ch, tap=True)
     layout_ok(ch, label + " 練習の画面", tight)
@@ -436,7 +436,7 @@ def scenario_consent_flow(mock):
     with ChromeSession(width=1280, height=800) as ch:
         open_study(ch, mock, "T3920", dev=False)
         rows = jeval(ch, "[...document.querySelectorAll('.st-flow li')].map((l) => l.textContent)")
-        check("⑧ 同意の画面の流れの帯: 5つ・はじめは「質問と練習」（約5分）", [len(rows), "質問と練習" in rows[0] and "約5分" in rows[0] and "操作の練習" in rows[0]], [5, True])
+        check("⑧ 同意の画面の流れの表: 7段・はじめは「質問と練習」（約5分）", [len(rows), "質問と練習" in rows[0] and "約5分" in rows[0] and "操作の練習" in rows[0]], [7, True])
         mins = [int(r.split("約")[1].split("分")[0]) for r in rows]
         ok("⑧ 流れの帯の時間の合計は、80〜90分（見出しは「約1時間25分」）", 80 <= sum(mins) <= 90 and "約1時間25分" in ch.eval("document.querySelector('.st-h3').textContent"), "%s %s" % (mins, ch.eval("document.querySelector('.st-h3').textContent")))
     with ChromeSession(width=1280, height=800) as ch:

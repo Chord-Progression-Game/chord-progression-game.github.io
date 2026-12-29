@@ -6,9 +6,12 @@
 //       「開発用」の枠が、下のボタン・駒をふさいでいた → 枠は、いつも出さない。上の「開発」ボタン（と MENU）から、画面の真ん中に開く（開いているあいだだけ。選んだら閉じる）
 //   ・2026-12-28: 1ページ = 左の段（side: 題・短い説明・点数）+ 右の段（body: 図・質問・問題・結果）。パソコンは 2段・スマホは side → body の順に 1段。
 //       題と下のボタンの場所は、どのページでも同じ。枠で囲んだ箱・丸い番号・✓ × の絵は、使わない（css/study.css）
+//   ・2026-12-29 の 2回目: いま何の時間か（テスト・学習・質問・練習）が、読まなくても分かるように（ご指摘「これはテストなのかチュートリアルなのか分からなかった」）
+//       ①段階の始まりに、画面いっぱいの扉（opener）②左の段のいちばん上に、いつも見出しの札（.st-kind。「事後テスト 1/3」）③テストのページは白い紙・ほかは黒い画面（data-kind。色は css/study.css）
 import { h, clear } from './dom.js';
-import { STEP_LABELS, stepOf } from '../game/study/flow.js';
-import { CONSENT, NUMBER_PAGE, RESUME, RESUME_OTHER, RESULT_TEXT, MODE_LABEL, PAUSE_NOTICE, TEST_TEXT, TEST_RESULT, PRAC_RESULT, BUILD_RESULT, REC_STATUS } from '../game/study/texts.js';
+import { kindLabel } from './kindlabel.js';
+import { STEP_LABELS, stepOf, kindOf } from '../game/study/flow.js';
+import { CONSENT, NUMBER_PAGE, RESUME, RESUME_OTHER, RESUME_DONE, RESULT_TEXT, MODE_LABEL, PAUSE_NOTICE, PHASE_WHERE, TEST_TEXT, TEST_RESULT, PRAC_RESULT, BUILD_RESULT, REC_STATUS } from '../game/study/texts.js';
 import { GMSI_CREDIT, GROUP_NAMES, missingAnswers } from '../game/study/survey.js';
 import { levelName, GRADE_TEXT, GRADE_BEST, fitOf } from '../game/study/scoring.js';
 
@@ -21,7 +24,7 @@ const svg = (tag, attrs = {}, ...kids) => {
 };
 // 「1〜8番」「5〜10分」「第1〜4章」のような数の範囲は、途中で行が変わらないようにする（「第1〜」「4章を…」と、2行に割れるのを防ぐ）。文字は、そのまま
 //   質問の空らん（＿＿年間 など）も、途中で切れると読めないので、1かたまりにする。とじかっこ・コードの名前のすぐ後の「を・は・と…」も、前と離さない（行の頭に「を」だけが来ない。richtext.js と同じ）
-const RANGE = /(\d+月\d+日(?: \d+:\d+)?|第?\d+(?:\.\d+)?[〜~](?:第)?\d+(?:\.\d+)?[章番分問回つ個枚％%]?|[ぁ-ん]{0,2}＿＿(?:年間|時間|種類の|のある|に)?|◎ か ○|半音\d+つ|[A-G][♯♭]?(?:・[A-G][♯♭]?)+(?: ?[はがをにでとのも])?|[A-G][♯♭]? (?:ナチュラル)?(?:メジャー|マイナー)(?:スケール|キー)?|[）」』][ぁ-ん]{1,5}|目安として|(?:[♭♯]?[Ⅰ-Ⅶ]|[A-G])[♭♯]?(?:sus47?|dim7?|M7|m7|m|7)? (?:から|まで|など|は|が|を|に|で|と|の|も|へ))/g;
+const RANGE = /(\d+月\d+日(?: \d+:\d+)?|第?\d+(?:\.\d+)?[〜~](?:第)?\d+(?:\.\d+)?[章番分問回つ個枚％%]?|[ぁ-ん]{0,2}＿＿(?:年間|時間|種類の|のある|に)?|◎ か ○|△ や × には|半音\d+つ|[A-G][♯♭]?(?:・[A-G][♯♭]?)+(?: ?[はがをにでとのも])?|[A-G][♯♭]? (?:ナチュラル)?(?:メジャー|マイナー)(?:スケール|キー)?|[）」』][ぁ-ん]{1,5}|目安として|(?:[♭♯]?[Ⅰ-Ⅶ]|[A-G])[♭♯]?(?:sus47?|dim7?|M7|m7|m|7)? (?:から|まで|など|は|が|を|に|で|と|の|も|へ))/g;
 // 注意: display:flex の入れ物（.st-points li）に直接入れない（文字と部品が別々の flex 項目になり、すき間があく）。span で包む
 const nb = (t) => String(t ?? '').split(RANGE).map((x, i) => (i % 2 === 1 ? h('span', { class: 'nb' }, x) : x));
 const paras = (list, cls = 'st-p') => (list || []).map((t) => h('p', { class: cls }, ...nb(t)));
@@ -50,12 +53,52 @@ export class StudyScreens {
     this.hooks = { art: null, recStatus: null, setKey: null, onPause: null, onDev: null };
     this._keys = null;
     this._escNotice = null;
+    this._opener = null;
   }
 
   setHooks(h2) { Object.assign(this.hooks, h2); }
   setDev(on) { this.dev = !!on; this._refreshTop(); }
   setIdentity({ pid, mode }) { if (pid !== undefined) this.pid = pid; if (mode) this.mode = mode; this._refreshTop(); }
-  setPhase(phase) { this.phase = phase; this._refreshTop(); }
+  setPhase(phase) {
+    this.phase = phase;
+    const k = kindOf(phase);                                                       // ゲームの画面の上の帯も、テストのあいだは白い紙の色に（css の body[data-study-kind="test"]）
+    if (k) document.body.dataset.studyKind = k; else delete document.body.dataset.studyKind;
+    this._refreshTop();
+  }
+
+  // ---------------------------------------------------------------- 扉: 段階の始まりに、いま何の時間かを、画面いっぱいに出す（2.4秒。0.8秒たてば、押しても進める）
+  //   後ろでは、もうそのページができている。扉のあいだに押したもの・キーは、後ろには届かない（外側の透明の板が、開く途中・閉じる途中も、画面いっぱいで受ける）
+  opener({ kind = '', big, n = '', title = '', line = '', ms = 2400, hold = 800, onClose = () => {} }) {
+    this.closeOpener();
+    const t0 = performance.now();
+    const el = h('div', { id: 'study-opener', class: 'st-opener', role: 'status', dataset: { kind } },
+      h('div', { class: 'st-door' }, h('div', { class: 'in' }, h('p', { class: 'big' }, big, n ? h('i', {}, ` ${n}`) : null), title ? h('p', { class: 'ttl' }, title) : null, line ? h('p', { class: 'ln' }, ...nb(line)) : null)));
+    const o = { el, timer: null, key: null, closing: false };
+    const done = (how) => {
+      const at = performance.now() - t0;
+      if (o.closing || (how !== 'auto' && at < hold)) return;
+      o.closing = true;
+      clearTimeout(o.timer);
+      el.classList.add('out');
+      o.timer = setTimeout(() => { if (this._opener === o) this.closeOpener(); }, 240);
+      onClose(how, Math.round(at));
+    };
+    o.key = (e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && ['Enter', ' ', 'Escape', 'ArrowRight'].includes(e.key)) done('key'); };
+    el.addEventListener('click', () => done('tap'));
+    window.addEventListener('keydown', o.key, true);
+    document.body.append(el);
+    o.timer = setTimeout(() => done('auto'), ms);
+    this._opener = o;
+    return el;
+  }
+  closeOpener() {
+    const o = this._opener;
+    if (!o) return;
+    this._opener = null;
+    clearTimeout(o.timer);
+    window.removeEventListener('keydown', o.key, true);
+    o.el.remove();
+  }
 
   // ---------------------------------------------------------------- 枠
   _top() {
@@ -75,12 +118,16 @@ export class StudyScreens {
 
   // 1ページを出す。side = 左の段（題・短い説明・点数）/ body = 右の段（図・質問・問題・結果）の部品の配列 / actions = [{ label, primary, disabled, onClick, id }]
   //   cls = ページの種類（段の幅が変わる。intro・consent・number・form・quiz・report・items）
-  frame({ side = [], body = [], actions = [], cls = '' } = {}) {
+  //   label = 左の段のいちばん上の札（なければ、いまの段階の「事後テスト 1/3」など。'' = 出さない・白い紙にもしない）/ time = 札の右の、時間の目安
+  frame({ side = [], body = [], actions = [], cls = '', label = null, time = '' } = {}) {
     this._offKeys();
     if (!body.length) cls = 'plain';                                             // 文だけのページ（前回の続き・お断り・終わり）: 1段で、ボタンも文の下にそろえる
-    const main = h('main', { class: 'st-main' }, h('div', { class: `st-card${cls ? ' ' + cls : ''}` }, h('div', { class: 'st-side' }, ...side), h('div', { class: 'st-body' }, ...body)));
+    const kind = label === '' || this.phase === 'free' ? '' : kindOf(this.phase);
+    const text = kind ? label || PHASE_WHERE[this.phase] : '';
+    const where = text ? h('div', { class: 'st-where' }, kindLabel(text), time ? h('span', { class: 'st-time' }, time) : null) : null;
+    const main = h('main', { class: 'st-main' }, h('div', { class: `st-card${cls ? ' ' + cls : ''}` }, h('div', { class: 'st-side' }, where, ...side), h('div', { class: 'st-body' }, ...body)));
     const foot = h('footer', { class: `st-foot${actions.length ? '' : ' empty'}` }, h('div', { class: 'st-actions' }, ...actions.map((a) => this._btn(a))));
-    clear(this.root).append(h('div', { class: `st-wrap${cls ? ' is-' + cls.split(' ')[0] : ''}`, dataset: { phase: this.phase, mode: this.mode } }, this._top(), main, foot));
+    clear(this.root).append(h('div', { class: `st-wrap${cls ? ' is-' + cls.split(' ')[0] : ''}`, dataset: { phase: this.phase, mode: this.mode, kind } }, this._top(), main, foot));
     main.scrollTop = 0;
     return { main, foot, card: main.firstChild, side: main.querySelector('.st-side'), body: main.querySelector('.st-body') };
   }
@@ -94,10 +141,12 @@ export class StudyScreens {
     return b;
   }
   setDisabled(id, off) { const b = this.root.querySelector(`#${id}`); if (b) b.disabled = !!off; }
+  // 押したあと、少し待つとき（参加者番号を取る）: そのページのボタンを全部止めて、押したボタンの文を変える
+  setBusy(id, text) { const b = this.root.querySelector(`#${id}`); if (!b) return; b.textContent = text; b.setAttribute('aria-busy', 'true'); this.root.querySelectorAll('.st-foot button, .st-checks input').forEach((x) => { x.disabled = true; }); }
 
   _onKeys(fn) { this._offKeys(); this._keys = (e) => fn(e); window.addEventListener('keydown', this._keys, true); }
   _offKeys() { if (this._keys) { window.removeEventListener('keydown', this._keys, true); this._keys = null; } }
-  hide() { this._offKeys(); this.closeNotice(); clear(this.root); }
+  hide() { this._offKeys(); this.closeNotice(); this.closeOpener(); clear(this.root); }
 
   // ---------------------------------------------------------------- 重ねる小さな画面（中断のしかた・開発用）。画面の真ん中。外を押す・Esc・「もどる」で閉じる。うしろの本文・ボタンは、ふさがない（開いているあいだだけ）
   closeNotice() {
@@ -200,8 +249,9 @@ export class StudyScreens {
   }
 
   // ---------------------------------------------------------------- 説明のページ（段階のはじめの案内・ひとこと）
-  page({ title, tag = '', paras: ps = [], notes = [], actions = [], extra = [] }) {
-    return this.frame({ cls: 'intro', side: [h('h2', { class: 'st-h' }, title), tag ? h('p', { class: 'st-tag' }, tag) : null, ...paras(ps)], body: [...extra, ...paras(notes, 'st-note')], actions });          // 左 = 題と短い説明 / 右 = 図と手順（図があるページ）
+  //   line = 一番大事なひとこと（太い文。扉と同じ文）/ time = 時間の目安
+  page({ title, time = '', line = '', paras: ps = [], notes = [], actions = [], extra = [] }) {
+    return this.frame({ cls: 'intro', time, side: [h('h2', { class: 'st-h' }, title), line ? h('p', { class: 'st-lead' }, ...nb(line)) : null, ...paras(ps)], body: [...extra, ...paras(notes, 'st-note')], actions });          // 左 = 題と短い説明 / 右 = 図と手順（図があるページ）
   }
 
   // ---------------------------------------------------------------- 説明と同意
@@ -268,30 +318,38 @@ export class StudyScreens {
       side: [h('h2', { class: 'st-h' }, N.title), h('p', { class: 'st-p' }, ...nb(N.lead)), h('div', { class: 'st-pidbig', id: 'st-pidbig' }, pid)],
       body: [...paras(N.paras),
         h('div', { class: 'st-soundrow' }, h('button', { type: 'button', class: 'st-btn', id: 'st-sound', onclick: () => { const ok = onSound(); status.textContent = ok ? N.soundOk : N.soundNg; } }, N.soundBtn), status),
+        h('div', { class: 'st-kinds' }, h('p', { class: 'st-p' }, ...nb(N.kindsHead)), h('div', { class: 'row' }, ...N.kinds.map(([k, t]) => h('b', { dataset: { kind: k } }, t)))),          // 白 = テスト / 黒 = 学習・練習・質問
         h('p', { class: 'st-note st-pausenote' }, ...nb(N.pause))],                                 // くわしい手順は「中断の仕方」（右上）で、いつでも見られる
       actions: [{ label: N.next, primary: true, id: 'st-next', onClick: () => onNext() }],
     });
   }
 
   // 前回の続き
-  // other: リンクの参加者番号（残っている続きの番号 pid と、ちがうときだけ）
-  resume({ when, label = '', pid, other = '', onContinue, onFresh }) {
+  // other: リンクの参加者番号（残っている続きの番号 pid と、ちがうときだけ）/ done: 前の人が、最後の質問まで終えている（結果の画面のまま閉じた）
+  resume({ when, label = '', pid, other = '', done = false, onContinue, onFresh }) {
+    if (done && !other) {
+      return this.frame({
+        cls: 'intro', label: '',
+        side: [h('h2', { class: 'st-h' }, RESUME_DONE.title), h('p', { class: 'st-p' }, ...nb(RESUME_DONE.para(pid, when)))],
+        actions: [{ label: RESUME_DONE.cont(pid), quiet: true, id: 'st-continue', onClick: () => onContinue() }, { label: RESUME_DONE.fresh, primary: true, id: 'st-fresh', onClick: () => onFresh() }],
+      });
+    }
     if (other) {
       return this.frame({
-        cls: 'intro',
+        cls: 'intro', label: '',
         side: [h('h2', { class: 'st-h' }, RESUME_OTHER.title), h('p', { class: 'st-tag' }, RESUME_OTHER.tag(other)), h('p', { class: 'st-p' }, ...nb(RESUME_OTHER.para(pid, when))), h('p', { class: 'st-note' }, ...nb(RESUME_OTHER.freshNote(pid)))],
         actions: [{ label: RESUME_OTHER.cont(pid), quiet: true, id: 'st-continue', onClick: () => onContinue() }, { label: RESUME_OTHER.fresh, primary: true, id: 'st-fresh', onClick: () => onFresh() }],
       });
     }
     return this.frame({
-      cls: 'intro',
-      side: [h('h2', { class: 'st-h' }, RESUME.title), h('p', { class: 'st-tag' }, `参加者番号 ${pid}`), h('p', { class: 'st-p' }, ...nb(RESUME.para(when, label))), h('p', { class: 'st-note' }, ...nb(RESUME.freshNote))],
-      actions: [{ label: RESUME.fresh, quiet: true, id: 'st-fresh', onClick: () => onFresh() }, { label: RESUME.cont, primary: true, id: 'st-continue', onClick: () => onContinue() }],
+      cls: 'intro', label: '',
+      side: [h('h2', { class: 'st-h' }, RESUME.title), h('p', { class: 'st-tag' }, RESUME.tag(pid)), h('p', { class: 'st-p' }, ...nb(RESUME.para(when, label))), h('p', { class: 'st-note' }, ...nb(RESUME.freshNote(pid)))],
+      actions: [{ label: RESUME.fresh, quiet: true, id: 'st-fresh', onClick: () => onFresh() }, { label: RESUME.cont(pid), primary: true, id: 'st-continue', onClick: () => onContinue() }],
     });
   }
 
   // ---------------------------------------------------------------- 質問のページ
-  // questions: survey.js の質問 / answers: いまの答え（書きかえる）/ credit: Gold-MSI の出典を出すか
+  // questions: survey.js の質問 / answers: いまの答え（書きかえる）/ credit: Gold-MSI の出典を出すか / tag: 左上の札（「質問 1/2」。なければ「質問」）
   form({ title, tag = '', intro = '', credit = false, questions, answers, submitLabel = '次へ ▶', onSubmit, onBack = null, extra = [] }) {
     const ans = answers;
     const msg = h('p', { class: 'st-warn hidden', role: 'alert' }, 'まだ答えていない質問があります。赤い文字の質問に答えてください。');
@@ -305,8 +363,8 @@ export class StudyScreens {
       onSubmit(ans);
     };
     return this.frame({
-      cls: 'form',
-      side: [h('h2', { class: 'st-h' }, title), tag ? h('p', { class: 'st-tag' }, tag) : null, intro ? h('p', { class: 'st-p' }, ...nb(intro)) : null, msg],
+      cls: 'form', label: tag || null,
+      side: [h('h2', { class: 'st-h' }, title), intro ? h('p', { class: 'st-p' }, ...nb(intro)) : null, msg],
       body: [...nodes, credit ? h('p', { class: 'st-credit' }, GMSI_CREDIT) : null, ...extra],
       actions: [onBack ? { label: '◀ 戻る', quiet: true, id: 'st-back', onClick: () => onBack() } : null, { label: submitLabel, primary: true, id: 'st-submit', onClick: submit }].filter(Boolean),
     });
@@ -362,7 +420,7 @@ export class StudyScreens {
     } } : null;
     const f = this.frame({
       cls: 'quiz',
-      side: [h('div', { class: 'st-qhead' }, h('b', { class: 'st-qno' }, `${index + 1} / ${total}`), h('span', { class: 'st-tag' }, tag), h('span', { class: 'st-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(index + 1) }, h('i', { style: { width: `${pct(index, total)}%` } })))],
+      side: [h('div', { class: 'st-qhead' }, h('b', { class: 'st-qno' }, String(index + 1), h('i', {}, ` / ${total}問`)), h('span', { class: 'st-tag' }, tag), h('span', { class: 'st-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(index + 1) }, h('i', { style: { width: `${pct(index, total)}%` } })))],
       body: [h('p', { class: 'st-stem', id: 'st-stem' }, ...nb(view.stem)), h('div', { class: 'st-opts', role: 'group' }, ...view.options.map(optBtn), dk),
         onStop && index < 3 ? h('p', { class: 'st-note st-stopnote' }, TEST_TEXT.stopNote) : null],
       actions: [stopBtn, { label: index + 1 < total ? '次へ ▶' : '終わり ▶', primary: true, id: 'st-next', disabled: true, onClick: () => { if (chosen !== undefined) onNext(chosen); } }].filter(Boolean),
@@ -402,7 +460,7 @@ export class StudyScreens {
       ...rows.map((r) => { const c = cmpRow(r); return h('div', { class: 'st-skillrow', role: 'row', dataset: { lv: String(r.no) } }, h('span', { class: 'nm' }, h('i', {}, `Lv.${r.no}`), r.name),
         compare && c ? h('span', { class: 'mks pre' }, ...c.marks.map(mk)) : null, h('span', { class: 'mks' }, ...r.marks.map(mk))); }));
     const legend = h('p', { class: 'st-legend' }, ...TEST_RESULT.legend.map(([m, g, t]) => h('span', {}, h('span', { class: `st-mk ${m}` }, g), t)));
-    const big = h('div', { class: 'st-scores one' }, h('div', { class: 'st-score post' }, h('small', {}, kind === 'pre' ? '学ぶ前' : kind === 'mid' ? '短いテスト' : '学んだ後'), h('b', {}, String(score.correct)), h('span', {}, `/ ${score.total}${TEST_RESULT.scoreUnit}`)),
+    const big = h('div', { class: 'st-scores one' }, h('div', { class: 'st-score post' }, h('small', {}, kind === 'pre' ? '学ぶ前' : kind === 'mid' ? '正解' : '学んだ後'), h('b', {}, String(score.correct)), h('span', {}, `/ ${score.total}${TEST_RESULT.scoreUnit}`)),
       grade ? h('div', { class: 'st-gradebox' }, h('small', {}, TEST_RESULT.gradeHead), h('b', {}, levelName(grade)), h('span', {}, GRADE_TEXT[grade] || '')) : null);
     const pyr = grade ? this.pyramid({ now: grade, before: compare ? compare.grade : null }) : null;
     const cmp = compare ? h('div', { class: 'st-cmp' }, cmpLine(TEST_RESULT.compareHead, `${compare.correct}${TEST_RESULT.scoreUnit} → ${score.correct}${TEST_RESULT.scoreUnit}`, deltaOf(compare.correct, score.correct), score.correct - compare.correct > 0),
@@ -418,7 +476,7 @@ export class StudyScreens {
     }
     return this.frame({
       cls: 'report testresult',
-      side: [h('h2', { class: 'st-h' }, T.title), T.tag ? h('p', { class: 'st-tag' }, T.tag) : null, h('p', { class: 'st-p' }, ...nb(T.lead)), big, cmp],
+      side: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, ...nb(T.lead)), big, cmp],
       body: [pyr, h('h3', { class: 'st-h3' }, TEST_RESULT.mapTitle), table, legend, stopNote, review],
       actions: [{ label: TEST_RESULT.next, primary: true, id: 'st-next', onClick: () => onNext() }],
     });
@@ -439,7 +497,7 @@ export class StudyScreens {
       hasNat && typeof before.natural === 'number' ? cmpLine(`${PRAC_RESULT.linkBig}（${PRAC_RESULT.before} → ${PRAC_RESULT.now}）`, `${before.natural} → ${rec.natural}`, deltaOf(before.natural, rec.natural), rec.natural - before.natural > 0) : null) : null;
     return this.frame({
       cls: 'report pracresult',
-      side: [h('h2', { class: 'st-h' }, T.title), T.tag ? h('p', { class: 'st-tag' }, T.tag) : null, h('p', { class: 'st-p' }, ...nb(T.lead)), big, cmp],
+      side: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, ...nb(T.lead)), big, cmp],
       body: [strip, legend, ...paras(PRAC_RESULT.help, 'st-note'), hasNat ? h('p', { class: 'st-note' }, ...nb(PRAC_RESULT.helpLink)) : null, T.note ? h('p', { class: 'st-note' }, ...nb(T.note)) : null],
       actions: [{ label: PRAC_RESULT.next, primary: true, id: 'st-next', onClick: () => onNext() }],
     });
@@ -451,12 +509,12 @@ export class StudyScreens {
     const T = BUILD_RESULT[kind];
     const chips = (names) => h('div', { class: 'st-bchips', role: 'list' }, ...Array.from({ length: 8 }, (_, k) => h('span', { class: `bc${names && names[k] ? '' : ' empty'}`, role: 'listitem' }, h('i', {}, String(k + 1)), (names && names[k]) || '—')));
     const big = h('div', { class: 'st-scores one' }, h('div', { class: 'st-score post' }, h('small', {}, BUILD_RESULT.big), h('b', {}, String(rec.score)), h('span', {}, BUILD_RESULT.unit)));
-    const cmp = before ? h('div', { class: 'st-cmp' }, cmpLine(`${BUILD_RESULT.big}（${BUILD_RESULT.before} → ${BUILD_RESULT.now}）`, `${before.score}${BUILD_RESULT.unit} → ${rec.score}${BUILD_RESULT.unit}`, deltaOf(before.score, rec.score), rec.score - before.score > 0)) : null;
+    const cmp = before ? h('div', { class: 'st-cmp' }, cmpLine(BUILD_RESULT.compareHead, `${before.score}${BUILD_RESULT.unit} → ${rec.score}${BUILD_RESULT.unit}`, deltaOf(before.score, rec.score), rec.score - before.score > 0)) : null;
     const techs = (rec.techs || []);
     const tech = h('section', { class: 'st-techs' }, h('h3', { class: 'st-h3' }, BUILD_RESULT.techsHead), techs.length ? h('div', { class: 'st-tchips' }, ...techs.map((n) => h('span', { class: 'tc' }, n))) : h('p', { class: 'st-note' }, ...nb(BUILD_RESULT.techsNone)));
     return this.frame({
       cls: 'report buildresult',
-      side: [h('h2', { class: 'st-h' }, T.title), T.tag ? h('p', { class: 'st-tag' }, T.tag) : null, h('p', { class: 'st-p' }, ...nb(T.lead)), big, cmp],
+      side: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, ...nb(T.lead)), big, cmp],
       body: [h('h3', { class: 'st-h3' }, BUILD_RESULT.mine), chips(rec.board), tech, h('p', { class: 'st-note' }, ...nb(BUILD_RESULT.help)),
         T.note ? h('p', { class: 'st-note' }, ...nb(T.note)) : null],
       actions: [{ label: BUILD_RESULT.next, primary: true, id: 'st-next', onClick: () => onNext() }],
@@ -466,7 +524,7 @@ export class StudyScreens {
   // 問題の一覧（正解つき。開発用 ?dev=1 から。問題・答えの確認のため。参加者には出さない）
   itemsPage({ bank, onBack }) {
     const tplOf = (form, tpls) => tpls.map((t) => bank.items.find((i) => i.tpl === t && i.form === form)).filter(Boolean);
-    const groups = [['A', 'A 形（事前・事後のどちらか。順番は参加者番号で入れかえ。やさしい → 難しい）', tplOf('A', bank.ladder)], ['B', 'B 形（A 形のもう一方）', tplOf('B', bank.ladder)], ['C', 'C 形（学習の途中の短いテスト）', tplOf('C', bank.mid)]];
+    const groups = [['A', 'A 形（事前・事後のどちらか。順番は参加者番号で入れかえ。やさしい → 難しい）', tplOf('A', bank.ladder)], ['B', 'B 形（A 形のもう一方）', tplOf('B', bank.ladder)], ['C', 'C 形（学習の途中の確認クイズ）', tplOf('C', bank.mid)]];
     const side = [h('h2', { class: 'st-h' }, '問題の一覧（正解つき）', h('small', {}, `開発用・参加者には出ません ／ 問題集 ${bank.version}`))];
     const body = [h('p', { class: 'st-note' }, '◎ が正解です。画面では選択肢の順番が人ごとに入れかわります。A 形と B 形は、同じ単元・同じレベルで、問題も答えも別です。続けて4問正解できなかったら、そこで終わりです（A 形・B 形）。'),
       h('p', { class: 'st-note' }, ...bank.levels.map((L) => h('span', { class: 'st-lvtag' }, `Lv.${L.no} ${L.name}`)))];
@@ -476,7 +534,7 @@ export class StudyScreens {
         h('span', { class: 'meta' }, `Lv.${i.lv} ／ ${i.ch} ／ ${i.topic}`), h('b', {}, i.stem),
         h('ul', {}, ...i.options.map((o, k) => h('li', { class: k === i.answer ? 'ans' : '' }, `${k === i.answer ? '◎' : '・'} ${o}`))), i.why ? h('p', { class: 'st-note' }, `理由: ${i.why}`) : null))));
     }
-    return this.frame({ cls: 'items', side, body, actions: [{ label: '◀ 戻る', primary: true, id: 'st-items-back', onClick: onBack }] });
+    return this.frame({ cls: 'items', label: '', side, body, actions: [{ label: '◀ 戻る', primary: true, id: 'st-items-back', onClick: onBack }] });
   }
 
   // ---------------------------------------------------------------- 結果（成長カード）
@@ -508,12 +566,13 @@ export class StudyScreens {
     const pf = s.practical.fitPre, qf = s.practical.fitPost;
     const prac = pf && qf ? h('div', { class: 'st-row' }, h('b', {}, 'メロディにコードをつける'), h('span', {}, `合った場所 ${pf.fit}か所 → ${qf.fit}か所（${qf.of}か所中）`)) : null;
     const nat = pf && qf && pf.natural !== null && qf.natural !== null ? h('div', { class: 'st-row' }, h('b', {}, 'つながりが自然な場所'), h('span', {}, `${pf.natural}か所 → ${qf.natural}か所`)) : null;
+    const mt = s.practical.post && s.practical.post.techs && s.practical.post.techs.length ? h('div', { class: 'st-row' }, h('b', {}, T.melodyTechs), h('span', {}, ...s.practical.post.techs.flatMap((x, i) => (i ? ['・', h('span', { class: 'nb' }, x)] : [h('span', { class: 'nb' }, x)])))) : null;          // 事後のメロディにつけた進行の、技の名前。課題のすぐ後の画面には出さない（次の知識テストの答えが見えるため）
     const sf = s.self.pre && s.self.post ? h('div', { class: 'st-row' }, h('b', {}, '自信（コード進行を並べる）'), h('span', {}, `${s.self.pre.S1} → ${s.self.post.S1}（7段階）`)) : null;
     const cp = s.compose ? h('div', { class: 'st-row' }, h('b', {}, '自由に作った進行の最高得点'), h('span', {}, `${s.compose.peak}点（技 ${s.compose.tricks}種類）`)) : null;
     const tm = h('div', { class: 'st-row' }, h('b', {}, '学習にかかった時間'), h('span', {}, ...[`音楽理論の基礎 ${Math.round(s.minutes.theory)}分`, `チュートリアル ${Math.round(s.minutes.tutorial)}分`, `自由に作る ${Math.round(s.minutes.compose)}分`].flatMap((x, i) => (i ? [' ／ ', h('span', { class: 'nb' }, x)] : [h('span', { class: 'nb' }, x)]))));
     const obs = mode === 'pilot' ? h('details', { class: 'st-obs' }, h('summary', {}, '観察する人向けの情報'),
       h('p', {}, `形: ${s.forms.pre} → ${s.forms.post} ／ メロディ: ${s.melodies.pre} → ${s.melodies.post} ／ 問題集 ${s.bank}`),
-      h('p', {}, `出した問題: 事前 ${s.tests.pre ? s.tests.pre.reached : '—'}問・事後 ${s.tests.post ? s.tests.post.reached : '—'}問 ／ 途中のテスト ${s.mid.correct}/${s.mid.total} ／ 音楽的訓練の点 ${s.mt === null ? '—' : s.mt}（7〜49）／ 区分 ${s.group ? GROUP_NAMES[s.group] : '決まっていません'}`),
+      h('p', {}, `出した問題: 事前 ${s.tests.pre ? s.tests.pre.reached : '—'}問・事後 ${s.tests.post ? s.tests.post.reached : '—'}問 ／ 確認クイズ ${s.mid.correct}/${s.mid.total} ／ 音楽的訓練の点 ${s.mt === null ? '—' : s.mt}（7〜49）／ 区分 ${s.group ? GROUP_NAMES[s.group] : '決まっていません'}`),
       h('p', {}, `ゲイン ${s.gain === null ? '—' : Math.round(s.gain * 100) / 100} ／ 全体 ${Math.round(s.minutes.total)}分 ／ 級の基準は仮のものです`)) : null;
     const status = h('p', { class: 'st-note st-send', id: 'st-send', role: 'status' }, T.sending);
     const lead = mode === 'pilot' ? T.freeLeadPilot : T.freeLead;
@@ -522,7 +581,7 @@ export class StudyScreens {
       side: [h('h2', { class: 'st-h' }, T.title), h('p', { class: 'st-p' }, ...nb(T.lead)), scores, gain, level],
       body: [pyr, h('section', { class: 'st-plot' }, h('h3', { class: 'st-h3' }, T.plotHead), curve, h('p', { class: 'st-note' }, ...nb(T.noteMid))),
         h('section', {}, h('h3', { class: 'st-h3 st-chhead' }, T.levelsHead, h('small', { class: 'pre' }, T.levelsPre), h('small', { class: 'post' }, T.levelsPost)), levels),
-        h('section', { class: 'st-rows' }, h('h3', { class: 'st-h3' }, T.othersHead), build, prac, nat, sf, cp, tm), obs, status,
+        h('section', { class: 'st-rows' }, h('h3', { class: 'st-h3' }, T.othersHead), prac, mt, nat, build, sf, cp, tm), obs, status,
         free ? h('p', { class: 'st-p st-freelead' }, ...nb(lead)) : null],
       actions: [{ label: T.endBtn, quiet: true, id: 'st-end', onClick: () => onEnd() }, free ? { label: T.freeBtn, primary: true, id: 'st-free', onClick: () => onFree() } : null].filter(Boolean),
     });

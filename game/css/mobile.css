@@ -200,6 +200,7 @@ canvas#gl { height: 100vh; height: 100dvh; }
   #stage-badge span { font-size: 0.95rem; white-space: nowrap; }
   #stage-badge b { font-size: 0.78rem; }
   .goal { font-size: 0.84rem; padding: 0.1rem 0 0.1rem 0.8rem; max-width: min(22rem, 26vw); }
+  body[data-study-kind].step-bar-on .goal { display: none; }          /* 調査のチュートリアル: 左に札（学習 2/3）が入るぶん、右の「音」が画面の外へ出た。いまの手順は、すぐ下の帯に出ているので、目標の文をしまう */
   .pc .tag { top: 0; font-size: 0.72rem; }                                             /* 「おすすめ」「これを置こう」が、トレイの上のふちで切れていた */
   .bpm b { font-size: 0.95rem; }
   .soundmenu { position: fixed; right: calc(0.8rem + var(--sa-r)); top: calc(var(--topbar-h, 3.4rem) + 0.2rem); bottom: auto; max-height: calc(100dvh - var(--topbar-h, 3.4rem) - 0.9rem); overflow: auto; }

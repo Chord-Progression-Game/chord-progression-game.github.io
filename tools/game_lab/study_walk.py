@@ -202,7 +202,7 @@ def fill(w, first=True):
             w.press('.st-q[data-q="%s"] label:nth-of-type(%d)' % (q, k + 1), 0.03)
 
 
-BASE = "study=main&pid=%s&cloud=off&fresh=1&skipms=1000&composemin=800"
+BASE = "study=main&pid=%s&cloud=off&fresh=1&skipms=1000&composemin=800&opener=0"          # 扉（段階の始まりの題）は、doors で、まとめて撮る
 
 
 def part_intro(w):
@@ -430,11 +430,18 @@ def part_after(w):
 
 
 def part_resume(w):
-    w.open("study=main&pid=T8000&cloud=off&fresh=1"); w.ch.eval("__app.begin(true).then(() => true)"); w.until("__app.state === 'study'", 60); w.jump("learn_theory")
-    w.open("study=main&pid=T8000&cloud=off"); w.ch.eval("__app.begin(true).then(() => true)"); w.until("__app.state === 'study'", 60); w.shot("resume", 0.6)
+    w.open("study=main&pid=T8000&cloud=off&fresh=1&opener=0"); w.ch.eval("__app.begin(true).then(() => true)"); w.until("__app.state === 'study'", 60); w.jump("learn_theory")
+    w.open("study=main&pid=T8000&cloud=off&opener=0"); w.ch.eval("__app.begin(true).then(() => true)"); w.until("__app.state === 'study'", 60); w.shot("resume", 0.6)
 
 
-PARTS = {"thA": part_thA, "thB": part_thB, "tutA": part_tutA, "tutB": part_tutB, "intro": part_intro, "pre": part_pre, "items": part_items, "theory": part_theory, "build": part_build, "tutorial": part_tutorial, "after": part_after, "resume": part_resume}
+def part_doors(w):
+    """段階の始まりの扉（いま何の時間か。2.4秒で消える）"""
+    w.open(BASE.replace("&opener=0", "") % "T8002"); w.ch.eval("__app.begin(true).then(() => true)"); w.until("__app.state === 'study'", 60)
+    for p in ("bg", "pre_ops", "pre_prac", "pre_test", "learn_theory", "mid", "pre_build", "learn_tutorial", "free_compose", "selfpost", "post_prac", "post_test", "post_build", "post_survey"):
+        w.jump(p); w.shot("door_%s" % p, 0.5)
+
+
+PARTS = {"doors": part_doors, "thA": part_thA, "thB": part_thB, "tutA": part_tutA, "tutB": part_tutB, "intro": part_intro, "pre": part_pre, "items": part_items, "theory": part_theory, "build": part_build, "tutorial": part_tutorial, "after": part_after, "resume": part_resume}
 
 SKIP_ORPHAN = ("tk-key", "tc-pad", "sl-deg", "tp-pick", "fm-pick", "cl-shape")          # 度数と名前を2行に書くボタン（最後の行が短いのは、わざと）
 
@@ -457,7 +464,7 @@ def main():
         print(__doc__)
         return 2
     size, out = sys.argv[1], sys.argv[2]
-    parts = sys.argv[3].split(",") if len(sys.argv) > 3 else ["intro", "pre", "items", "thA", "thB", "build", "tutA", "tutB", "after", "resume"]
+    parts = sys.argv[3].split(",") if len(sys.argv) > 3 else ["doors", "intro", "pre", "items", "thA", "thB", "build", "tutA", "tutB", "after", "resume"]
     _, port = serve()
     kw = SIZES[size]
     with ChromeSession(**kw) as ch:

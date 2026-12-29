@@ -161,7 +161,7 @@ def scenario_study_phone():
     mock.rules = lambda path, old, new: rec_cloud.rule_allows(path, old, new, KEY)
     try:
         with ChromeSession(width=375, height=667, mobile=True, dpr=2, touch=True, ua=UA) as ch:
-            q = "study=pilot&pid=T3600&k=%s&cloud=%s&slides=0&tour=0&fresh=1&dev=1" % (KEY, mock.url)
+            q = "study=pilot&pid=T3600&k=%s&cloud=%s&slides=0&tour=0&opener=0&fresh=1&dev=1" % (KEY, mock.url)
             ch.open("http://127.0.0.1:%d/index.html?%s" % (PORT, q), auto_query=False)
             ch.wait_for("window.__ready === true && window.__frames > 5", timeout=60)
             ch.eval("__app.begin(false).then(() => true)")

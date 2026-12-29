@@ -270,6 +270,25 @@ export const CHAPTERS = [
         ],
       },
       {
+        id: 'c4-9', title: 'ほかのキーのコード',
+        text: 'ほかのキーでも作り方は同じです。そのキーのメジャースケールの音に 3度ずつ重ねます。どのメジャーキーでも Ⅰ・Ⅳ・Ⅴ はメジャーコード、Ⅱ・Ⅲ・Ⅵ はマイナーコードです。変わるのはコードの名前だけです。',
+        art: [
+          { kind: 'keychords', keys: ['G4', 'D4', 'F4'], need: 2 },
+          { kind: 'quiz', items: [
+            { q: 'E♭ メジャースケールは E♭・F・G・A♭・B♭・C・D です。E♭ メジャーキーの Ⅵm は？', options: ['Cm', 'C', 'B♭m'], answer: 0, ok: '6番目の音は C。Ⅵ はマイナーコードなので Cm です。', ng: 'E♭ から順に数えて、6番目の音は？ Ⅵ はメジャーコードとマイナーコードのどちら？' },
+          ] },
+        ],
+      },
+      {
+        id: 'c4-10', title: 'メロディに合うコード',
+        text: 'メロディの音がコードの音に入っていると、よく合います。長くのばす音に注目して、その音が入っているコードを探してみましょう。短く通りすぎる音は、入っていなくても気になりません。',
+        art: { kind: 'quiz', kb: { from: 'C4', to: 'E5' }, items: [
+          { q: 'メロディの音は E（♪）です。一番よく合うコードは？', mel: ['E4'], options: ['Ⅰ（C）', 'Ⅳ（F）', 'Ⅴ（G）'], chords: ['Ⅰ', 'Ⅳ', 'Ⅴ'], answer: 0, ok: 'C は C・E・G。E が入っているので、よく合います。', ng: [null, 'F は F・A・C。E は入っていません。', 'G は G・B・D。E は入っていません。'] },
+          { q: 'メロディの音は A（♪）です。一番よく合うコードは？', mel: ['A4'], options: ['Ⅰ（C）', 'Ⅳ（F）', 'Ⅴ（G）'], chords: ['Ⅰ', 'Ⅳ', 'Ⅴ'], answer: 1, ok: 'F は F・A・C。A が入っているので、よく合います。', ng: ['C は C・E・G。A は入っていません。', null, 'G は G・B・D。A は入っていません。'] },
+          { q: 'メロディの音は B と D（♪）です。一番よく合うコードは？', mel: ['B4', 'D5'], options: ['Ⅰ（C）', 'Ⅳ（F）', 'Ⅴ（G）'], chords: ['Ⅰ', 'Ⅳ', 'Ⅴ'], answer: 2, ok: 'G は G・B・D。B と D のどちらも入っているので、よく合います。', ng: ['C は C・E・G。B も D も入っていません。', 'F は F・A・C。B も D も入っていません。', null] },
+        ] },
+      },
+      {
         id: 'c4-8', title: 'dim と aug', advanced: true,
         text: '3度の重ね方は、あと2つあります。短3度を2つ重ねると『ディミニッシュ（dim）』（5度は減5度）。長3度を2つ重ねると『オーギュメント（aug）』（5度は増5度）。Ⅶm(♭5) は dim と同じ形です。',
         art: { kind: 'chord', chords: [
@@ -285,6 +304,8 @@ export const CHAPTERS = [
           'スケールの各音の上に、3度ずつ2つの音を重ねると、ダイアトニックコード（3和音）ができる。',
           'メジャーコードとマイナーコードの違いは、ルートから 3度の音が半音4つか3つか。3度の音を半音下げると、メジャーがマイナーになる。',
           'Ⅶ のコードだけは、5度が半音6つ（減5度）で Ⅶm(♭5) になる。',
+          'ほかのメジャーキーでも、メジャーコードとマイナーコードの並びは同じ。変わるのはコードの名前だけ。',
+          'メロディには、長くのばす音が入っているコードがよく合う。',
           '（発展）短3度を2つ重ねると dim、長3度を2つ重ねると aug。',
         ],
       },
@@ -469,7 +490,7 @@ export const chapterById = (id) => CHAPTERS.find((c) => c.id === id) || null;
 // 課題の数え方（ui/theorywidgets.js の ctx.task(種類) と同じ決まり）
 //   'do' = やってみる課題（クイズ・組み立て・始める音・3つ下げる・自分で並べる・「○○ を押してみよう」）
 //   'listen' = 聴いてみる課題（▶ を押したら、できた）。同じ1枚に 'do' があるときは、数えない（クイズのある1枚で、聴いていないから「できた」にならない、を防ぐ。2026-12-04 のご指摘）
-const DO_KINDS = new Set(['quiz', 'build', 'startnote', 'lower', 'compose']);
+const DO_KINDS = new Set(['quiz', 'build', 'startnote', 'keychords', 'lower', 'compose']);
 const LISTEN_KINDS = new Set(['scale', 'stairs', 'movable', 'relative', 'chord', 'chords', 'third', 'grid7', 'prog', 'ivtable', 'fnintro', 'resolve', 'fnmap']);
 const artsOf = (card) => (card && card.art ? (Array.isArray(card.art) ? card.art : [card.art]) : []);
 const isDo = (a) => DO_KINDS.has(a.kind) || (a.kind === 'keys' && !!(a.targets && a.targets.length));

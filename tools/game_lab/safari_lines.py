@@ -111,6 +111,12 @@ class Files(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class Server(http.server.ThreadingHTTPServer):
+    def handle_error(self, request, client_address):          # ページを閉じた瞬間に、読みかけの通信が切れるのは、失敗ではない（Traceback を出さない）
+        if not isinstance(sys.exc_info()[1], (ConnectionResetError, BrokenPipeError)):
+            super().handle_error(request, client_address)
+
+
 class Page:
     """ Safari と同じエンジンの、1つのページ """
     def __init__(self, w, h):
@@ -153,7 +159,7 @@ class Page:
 
 def collect(w, h, parts, shot=""):
     """ 画面を順に開いて集める → (折れた文 [(画面, 行の並び, 言葉の途中で折れた行の番号)], 横のはみ出し {内容: [画面]}, 点検した画面の数) """
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Files, directory=os.path.join(ROOT, "game")))
+    srv = Server(("127.0.0.1", 0), functools.partial(Files, directory=os.path.join(ROOT, "game")))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     pg, rows, seen, wide, count = Page(w, h), [], set(), {}, [0]
 
@@ -221,7 +227,7 @@ def collect(w, h, parts, shot=""):
                 look("trick-%d" % i, "#trickdetail")
             pg.js("__app.trickDetail.close()")
         if "study" in parts:                                                   # 参加者に見せる画面（パイロットの順番で、全部の段階）
-            pg.cmd(load="http://127.0.0.1:%d/index.html?study=pilot&fresh=1&slides=0&tour=0&cloud=off" % srv.server_port)
+            pg.cmd(load="http://127.0.0.1:%d/index.html?study=pilot&fresh=1&slides=0&tour=0&opener=0&cloud=off" % srv.server_port)
             pg.wait("window.__ready && window.__app")
             pg.js("await __app.begin(false)")
             time.sleep(0.8)

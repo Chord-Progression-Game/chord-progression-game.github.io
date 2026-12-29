@@ -281,7 +281,7 @@ body.melody-mode #seekbar { width: min(50rem, calc(100vw - 41rem)); }           
 .pc.hint1 .tag { display: block; }
 .pc.hint2 { box-shadow: 0 0 0 1px var(--dim); }
 .pc.hint2 .tag { display: block; background: #4a453b; color: var(--text); }
-.pc.guide { box-shadow: 0 0 0 3px var(--accent); }
+.pc.guide { box-shadow: 0 0 0 3px var(--accent); z-index: 2; }          /* z-index: 札「これを置こう」は駒より広いので、となりの駒の下に隠れて、最後の「う」が切れた（スマホの横持ち。2026-12-29）*/
 .pc.guide .tag { display: block; background: var(--accent); color: var(--ink); }
 .pc.dim { opacity: 0.35; }
 .pc.armed { box-shadow: 0 0 0 3px var(--accent); transform: translateY(-5px); }

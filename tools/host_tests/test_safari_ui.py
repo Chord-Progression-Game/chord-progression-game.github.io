@@ -11,7 +11,6 @@ Chrome のテストでは見つからない、Safari だけの不具合があっ
 画面の外の窓で動くので、画面には何も出ない。音は出ない。swiftc がない Mac では、省略する。
 """
 import functools
-import http.server
 import json
 import os
 import shutil
@@ -49,7 +48,7 @@ return JSON.stringify(out);
 
 
 def tags(w, h):
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(sl.Files, directory=os.path.join(sl.ROOT, "game")))
+    srv = sl.Server(("127.0.0.1", 0), functools.partial(sl.Files, directory=os.path.join(sl.ROOT, "game")))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     pg = sl.Page(w, h)
     try:

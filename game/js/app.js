@@ -54,6 +54,7 @@ import { StudyController } from './game/study/controller.js';          // 調査
 import { modeOf as studyModeOf } from './game/study/flow.js';
 import { startPhrases, plainText } from './ui/phrases.js';          // 日本語の文を、言葉の途中で折らない（Safari 用。Chrome は css だけでできる）
 import { StudyScreens } from './ui/studyscreens.js';
+import { kindLabel } from './ui/kindlabel.js';
 
 // 固有進行は 1番から始める。Ⅴ・Ⅲ7・Ⅰ7 などを 1番（冒頭）に置くと「？」になるので、デモでは避ける
 const DEMO_SEQUENCES = [
@@ -681,7 +682,7 @@ async function main() {
   function showClearBar(stage, next, opts = {}) {
     $('#clear-bar-title').textContent = opts.title || 'ステージクリア';
     $('#clear-bar-note').textContent = opts.note || '盤面は自由にさわれます';
-    { const t = opts.nextLabel || (next ? `次へ ▶ ${next.title}` : 'フリープレイへ ▶'), m = opts.kind === 'compose' ? null : /^(.*?▶) (.+)$/.exec(t); $('#btn-clear-next').replaceChildren(...(m ? [m[1], h('span', { class: 'nx' }, ` ${m[2]}`)] : [t])); }          // ステージの名前（.nx）は、スマホの縦持ちでは、かくす（1行に収める）
+    { const t = opts.nextLabel || (next ? `次へ ▶ ${next.title}` : 'フリープレイへ ▶'), m = opts.kind === 'compose' ? null : /^(.*?▶) (.+)$/.exec(t), w = opts.kind === 'compose' ? /^(.+を)(終わる.*)$/.exec(t) : null; $('#btn-clear-next').replaceChildren(...(m ? [m[1], h('span', { class: 'nx' }, ` ${m[2]}`)] : w ? [h('span', { class: 'wd' }, w[1]), w[2]] : [t])); }          // ステージの名前（.nx）は、スマホの縦持ちでは、かくす（1行に収める）
     $('#clear-bar').dataset.kind = opts.kind || 'stage';
     $('#clear-bar').classList.remove('hidden');
     app.clearBarStage = stage;
@@ -1176,6 +1177,7 @@ async function main() {
     },
     onClose: () => { screens.hide('slides'); if (app.example) stopExample(true); if (app.slidesPrev === 'play') { returnToPlay(); scheduleTour(tourIdsFor(game.mode), 'play'); } },          // 説明を閉じたら、はじめてのときだけ、機能の案内
     onListen: (stage) => playExample((stage.solution || []).map((x) => x[1]), { bpm: stage.bpm }),
+    numberOf: (stage) => (app.study && app.study.active ? app.study.stageLabel(stage) : ''),          // 調査では「ステージ 1/8」（上のバーの札と、同じ数え方）
   });
   app.slides = slides;
   const slidesAutoOn = new URLSearchParams(location.search).get('slides') !== '0';              // ?slides=0 で、自動で開かない（テスト・動作確認用）
@@ -1368,13 +1370,13 @@ async function main() {
   if (studyMode) {
     const q = new URLSearchParams(location.search), skipms = Number(q.get('skipms'));
     app.study = new StudyController({
-      mode: studyMode, app, ui: new StudyScreens({ root: $('#study'), mode: studyMode }), dev: q.get('dev') === '1', urlPid: q.get('pid') || '', skipAfterMs: skipms > 0 ? skipms : undefined,
+      mode: studyMode, app, ui: new StudyScreens({ root: $('#study'), mode: studyMode }), dev: q.get('dev') === '1', urlPid: q.get('pid') || '', openers: q.get('opener') !== '0', skipAfterMs: skipms > 0 ? skipms : undefined,
       composeMs: Number(q.get('composems')) > 0 ? Number(q.get('composems')) : undefined, composeMinMs: q.get('composemin') !== null && q.get('composemin') !== '' && Number(q.get('composemin')) >= 0 ? Number(q.get('composemin')) : undefined,
       host: {
         showBase: showStudyBase,
         startStage: (st, m) => startStage(st, m),
         opsProgress: (snap) => buildView.setOps(snap),          // 操作の練習: 3つの手順の進み具合を、上の帯に出す
-        caption: (t) => { const el = document.querySelector('#stage-no'); if (el && t) el.textContent = t; },          // 左上の小さな見出し（「ステージ 2」の場所）を、調査の「いまどこか」にする
+        caption: (label, sub = '') => { const el = $('#stage-no'); if (el && label) el.replaceChildren(kindLabel(label), ...(sub ? [h('i', { class: 'sk-sub' }, sub)] : [])); },          // 左上の見出し（「ステージ 2」の場所）を、調査の「いま何の時間か」の札（事後テスト 1/3・学習 2/3 + ステージ 1/8）にする
         openTheory: (o) => theory.openGuided(o),
         art: (spec) => buildArt(spec, { table, icons: app.poseIcons || {}, poseFor: poseForChord, play: (notes) => { if (app.engine && !app.muted) app.engine.auditionNotes(notes, { duration: 0.9 }); } }),          // 説明のページの図（ゲームの駒と同じ見た目の盤・駒・鍵盤）
         recStatus: () => ({ sink: app.recorder ? app.recorder.sink : 'file' }),          // 記録の送り先（cloud = 自動で届く / bridge = このパソコンに保存 / file = 最後にファイルを保存）

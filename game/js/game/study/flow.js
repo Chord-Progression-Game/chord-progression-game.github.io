@@ -1,6 +1,6 @@
 // 調査モードの流れ（段階の順番・参加者番号・問題の順番の入れかえ・途中の保存）。画面（DOM）には触れない。
 //   URL: ?study=pilot（パターン A: 観察つきの少人数。自由に遊ぶ時間・観察メモあり）/ ?study=main（パターン B: 前後テスト本番。結果に級を出す）。&k=合言葉 を付けると、記録が自動で届く。&pid=… で、参加者番号を決める
-//   段階: intro（説明・同意）→ bg（背景 + 学ぶ前の自信）→ pre_ops（操作の練習。2026-12-23 の 5回目に足した。技・点は出さない）→ pre_prac（メロディにコードをつける）→ pre_test（知識テスト。答え合わせは、これで出す）→ learn_theory → mid → pre_build（コード進行をつくる）→ learn_tutorial → free_compose（自由につくる。4分）→ selfpost（学んだあとの自信）→ post_prac → post_test → post_build → post_survey → result → free（任意）→ end
+//   段階（2026-12-29 から、全部の段階の始まりに、画面いっぱいの「扉」が出る。texts.js の PHASE_TEXT）: intro（説明・同意）→ bg（背景 + 学ぶ前の自信）→ pre_ops（操作の練習。2026-12-23 の 5回目に足した。技・点は出さない）→ pre_prac（メロディにコードをつける）→ pre_test（知識テスト。答え合わせは、これで出す）→ learn_theory → mid → pre_build（コード進行をつくる）→ learn_tutorial → free_compose（自由につくる。4分）→ selfpost（学んだあとの自信）→ post_prac → post_test → post_build → post_survey → result → free（任意）→ end
 //   （2026-12-23 の 5回目: ご決定「コード進行を作る課題の位置は、Cの案」→ 事前テストの前に「操作の練習」（pre_ops）を足した。段階が 1つ増えただけで、保存の形は変えていない（古い保存も、そのまま続きから再開できる。FLOW_VERSION は、4 のまま））
 //   （2026-12-23: 事前の順番を、課題 → テストに変えた。事前のテストの答え合わせを見せる（ご了承）ので、そのあとの課題に、影響が出ないように、テストを最後に。自由につくる時間を足した）
 //   （2026-12-22: selfpre を bg の 2ページ目に統合・selfpost を、事後の結果を見る前（学習のあと）に移した。テスト・実技のあとには、そのたびに結果の画面が出る。controller.js）
@@ -8,19 +8,24 @@
 import { hash32 } from './items.js';
 
 export const STORE_KEY = 'chordlines.study.flow';
-export const FLOW_VERSION = 4;                                // 4 = 2026-12-23 の 2回目（順番を変えた: コード進行を作る課題は、基礎と途中のテストのあと・事後は最後。課題の中身を変えた。前の版の保存は、使わない）
+export const FLOW_VERSION = 5;                                // 5 = 2026-12-29（知識テストの問題と、事後のメロディを替えた。順番は同じ。前の版の保存は、使わない）
 
 export const PHASES = ['intro', 'bg', 'pre_ops', 'pre_prac', 'pre_test', 'learn_theory', 'mid', 'pre_build', 'learn_tutorial', 'free_compose', 'selfpost', 'post_prac', 'post_test', 'post_build', 'post_survey', 'result', 'free', 'end'];
-export const STEP_LABELS = ['はじめに', '事前テスト', '学習', '事後テスト', '終わり'];
-const STEP_OF = { intro: 0, bg: 0, pre_ops: 0, pre_build: 1, pre_prac: 1, pre_test: 1, learn_theory: 2, mid: 2, learn_tutorial: 2, free_compose: 2, selfpost: 3, post_build: 3, post_prac: 3, post_test: 3, post_survey: 3, result: 4, free: 4, end: 4 };
+// 上の進み具合。いつも左から右へだけ進む（2026-12-29: 前は、基礎の後の「コード進行を作る」で「学習」から「事前テスト」へ戻っていて、いまどこにいるのか分からなかった）
+export const STEP_LABELS = ['はじめに', '事前テスト', '学習', '事前テスト', '学習', '事後テスト', '終わり'];
+const STEP_OF = { intro: 0, bg: 0, pre_ops: 0, pre_prac: 1, pre_test: 1, learn_theory: 2, mid: 2, pre_build: 3, learn_tutorial: 4, free_compose: 4, selfpost: 4, post_prac: 5, post_test: 5, post_build: 5, post_survey: 6, result: 6, free: 6, end: 6 };
 export const stepOf = (phase) => (phase in STEP_OF ? STEP_OF[phase] : 0);
+// 段階の種類（2026-12-29 のご指摘「これはテストなのかチュートリアルなのか分からなかった」）。test = 白い紙の画面 / learn（学習）・practice（練習）・ask（質問）= 黒い画面。見出しの札・始まりの扉の言葉も、これで変わる
+const KIND_OF = { bg: 'ask', pre_ops: 'practice', pre_prac: 'test', pre_test: 'test', learn_theory: 'learn', mid: 'learn', pre_build: 'test', learn_tutorial: 'learn', free_compose: 'learn', selfpost: 'ask', post_prac: 'test', post_test: 'test', post_build: 'test', post_survey: 'ask', free: 'free' };
+export const kindOf = (phase) => KIND_OF[phase] || '';
 
 // 学習で通すチュートリアルのステージ（ゲームの並びの、はじめの 8つ。順番どおり）。2026-12-22: 4 → 8（ご指摘「どんなコード進行があるのか、初心者は全く分からないので、t07 までの 8ステージくらいはやってよい」）
 export const TUTORIAL_IDS = ['t00', 't01', 't02', 't04', 't05', 't06', 't03', 't07'];
 // 学習で通す理論の章
 export const THEORY_CHAPTERS = ['c1', 'c2', 'c3', 'c4'];
-// 実技のメロディ（game/melodies.js の、メロディのステージの id。2026-12-23: 新しく書いた sm1・sm2 は、微妙というご指摘で、前の m01・m02 に戻した）
-export const PRACTICAL_MELODIES = ['m01', 'm02'];
+// 実技のメロディ（m01 = game/melodies.js のメロディのステージ / sm3 = game/study/practical.js。合うコードを置くと、王道進行 → ツーファイブワンになる）。
+//   2026-12-29: m02 は、テンションを覚えるためのメロディで、3和音の駒だけのこの課題には合っていなかった（ご指摘「進行感の無い、ふわふわしたメロディ」）。sm3 に替えた。運まかせで合う数は、m01 とそろえてある（docs/study_mode_spec.md の 14章）
+export const PRACTICAL_MELODIES = ['m01', 'sm3'];
 // 自由につくる時間（学習の3つめ）: 4分。「つぎへ」は、1分30秒から押せる（すぐ飛ばされないように）
 export const COMPOSE_MS = 4 * 60 * 1000;
 export const COMPOSE_MIN_MS = 90 * 1000;
@@ -32,7 +37,9 @@ export function modeOf(search) {
   return null;
 }
 
-// 参加者番号: P + 4けた。URL の &pid= があれば、それ（英数字・_・- の 12文字まで）
+// 参加者番号: URL の &pid= があれば、それ（英数字・_・- の 12文字まで）。なければ P + 3けたの順番の番号（P101 から。recorder.js の claimSeat）。つながらないときは P + 4けたの、ばらばらの番号
+export const SEAT_FROM = 101, SEAT_TO = 999;
+export const seatPid = (n) => `P${n}`;
 export function newPid(rand = Math.random) { return `P${1000 + Math.floor(rand() * 9000)}`; }
 export const cleanPid = (s) => String(s || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 12);
 

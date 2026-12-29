@@ -42,7 +42,7 @@ def L(t, e, **kw):
     return d
 
 
-CH = ["c1", "c1", "c1", "c2", "c2", "c3", "c3", "c4", "c4", "t01", "t04", "adv"]
+CH = ["c1", "c1", "c1", "c1", "c2", "c3", "c4", "c4", "t01", "tut", "tut", "tut"]
 LV = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6]
 
 
@@ -54,9 +54,9 @@ def answers(kind, n_correct, t0=0):
     return out
 
 
-def full_session(pid, mode="main", at="2026-12-20T10:00:00.000Z", pre=5, mid=3, post=10, dev=False, finished=True, forms=("A", "B"), melodies=("m01", "m02")):
+def full_session(pid, mode="main", at="2026-12-20T10:00:00.000Z", pre=5, mid=3, post=10, dev=False, finished=True, forms=("A", "B"), melodies=("m01", "sm3"), bank="k3-x"):
     ls = [L(0, "session", cohort="study", pid=pid, at=at, w=390, h=844, touch=True, ua="iPhone", study=mode),
-          L(1, "study_start", mode=mode, pid=pid, forms=list(forms), melodies=list(melodies), bank="k2-x", survey="s2-x", consent="c2-x", dev=1 if dev else 0)]
+          L(1, "study_start", mode=mode, pid=pid, forms=list(forms), melodies=list(melodies), bank=bank, survey="s2-x", consent="c2-x", dev=1 if dev else 0)]
     t = 10000
     for ph in ["bg", "pre_ops", "pre_test", "pre_prac", "learn_theory", "mid", "learn_tutorial", "selfpost", "post_prac", "post_test", "post_survey", "result"]:
         ls.append(L(t, "study_phase", phase=ph, resumed=0))
@@ -68,14 +68,14 @@ def full_session(pid, mode="main", at="2026-12-20T10:00:00.000Z", pre=5, mid=3, 
         if ph == "pre_test":
             ls += answers("pre", pre, t)
         if ph == "pre_prac":
-            ls.append(L(t + 100, "study_practical", kind="pre", melody=melodies[0], board=["Ⅰ"] * 8, clash=4, mixed=1, good=1, perfect=2, fit=3, match=0.5, verdicts=[], ms=60000))
+            ls.append(L(t + 100, "study_practical", kind="pre", melody=melodies[0], board=["Ⅰ"] * 8, clash=4, mixed=1, good=1, perfect=2, fit=3, held=2, techs=[], score=0, match=0.5, verdicts=[], ms=60000))
         if ph == "mid":
             ls += [x for x in answers("mid", mid, t)][:4]
         if ph == "learn_tutorial":
             ls.append(L(t + 50, "study_stage_done", id="t00", ms=40000))
             ls.append(L(t + 60, "study_skip", id="t01", ms=300000))
         if ph == "post_prac":
-            ls.append(L(t + 100, "study_practical", kind="post", melody=melodies[1], board=["Ⅰ"] * 8, clash=1, mixed=0, good=3, perfect=4, fit=7, match=0.9, verdicts=[], ms=50000))
+            ls.append(L(t + 100, "study_practical", kind="post", melody=melodies[1], board=["Ⅰ"] * 8, clash=1, mixed=0, good=3, perfect=4, fit=7, held=6, techs=["王道進行", "ツーファイブワン"], score=900, match=0.9, verdicts=[], ms=50000))
         if ph == "selfpost":
             ls.append(L(t + 10, "study_survey", key="selfpost", page="self2", answers={"S1": 5, "S2": 4}))
         if ph == "post_test":
@@ -125,7 +125,8 @@ def main():
         check("P1000: 音楽的訓練の点 19（M1・M2 は 8 − 5 = 3・M3〜M7 は 番号 + 1）", r["mt"], 19)
         ok("P1000: SUS は、もう出さない", "sus" not in r)
         check("P1000: 区分 ②（経験あり: M3 = 2年・理論: K3 = 聞いたことはある → なし）", [r["exp"], r["theory"], r["group"]], [True, False, 2])
-        check("P1000: 状態は 完了・形 A → B・メロディ m01 → m02", [r["status"], r["forms"], r["melodies"]], ["完了", ["A", "B"], ["m01", "m02"]])
+        check("P1000: 状態は 完了・形 A → B・メロディ m01 → sm3", [r["status"], r["forms"], r["melodies"]], ["完了", ["A", "B"], ["m01", "sm3"]])
+        check("P1000: 長くのばす音が、コードの音に入っている場所（held。学習で習う見方）2 → 6", [r["heldPre"], r["heldPost"]], [2, 6])
         check("P1000: 自由記述・P1・自己評価（学ぶ前 = 背景の 2ページ目・学んだ後 = 別のページ）", [r["free"]["F1"], r["P"]["P1"], r["selfPre"]["S1"], r["selfPost"]["S1"]], ["迷った", 6, 2, 5])
         check("P1000: ステージ 1つ・とばした 1回", [r["stages"], r["skips"]], [[("t00", 40000)], 1])
         check("P1000: レベルごと Lv.1 = 事前 2/2・Lv.3 = 事前 1/2（5問正解のうち）", [r["pre"]["byLv"][1], r["pre"]["byLv"][3]], [[2, 2], [1, 2]])
@@ -147,13 +148,16 @@ def main():
         col = {c: i for i, c in enumerate(rows[0])}
         check("CSV: P1000 の 事前・事後・ゲイン・級・合った場所・区分・MT", [rows[1][col[k]] for k in ("pre", "post", "gain", "level_pre", "level_post", "fit_pre", "fit_post", "group", "mt")], ["5", "10", "0.714", "4", "2", "3", "7", "2", "19"])
         check("CSV: 操作の練習の列（できた 1・95秒・置く 5・動かす 2・外す 1）・段階の時間の列 min_pre_ops", [rows[1][col[k]] for k in ("ops_complete", "ops_sec", "ops_place", "ops_move", "ops_remove")] + [rows[1][col["min_pre_ops"]] != ""], ["1", "95", "5", "2", "1", True])
+        check("CSV: 末尾に足した列（held・つけたコード進行の点と技・問題集の版）", [rows[0][-7:], [rows[1][col[k]] for k in ("held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank")]], [["held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank"], ["2", "6", "0", "900", "", "王道進行・ツーファイブワン", "k3-x"]])
         ok("CSV: SUS の列は、ない・P2 の列も、ない", "sus" not in col and "P2" not in col and "fit_pre" in col and "pre_reached" in col)
         ans = list(csv.reader(open(os.path.join(out, "study_answers.csv"), encoding="utf-8-sig")))
         ok("答えの CSV: P1000 の 事前 12 + 途中 4 + 事後 12 = 28 行（+ P1001 の 事前 12 + 途中 4 = 16 行）+ 見出し", len(ans) == 1 + 28 + 16, str(len(ans)))
         html_text = open(os.path.join(out, "growth_P1000.html"), encoding="utf-8").read()
         ok("成長カード: 事前 5・事後 10・級・合った場所（3 → 7）・曲線", "成長カード" in html_text and "5</b>/12" in html_text and "10</b>/12" in html_text and "4級" in html_text and "3か所 → 7か所" in html_text and "<polyline" in html_text)
         ok("成長カード: 右の端の文字（学んだ後）が、図の幅に入る・差は符号つき", 'viewBox="0 0 340 140"' in html_text and 'x="290"' in html_text and "差 <b>+5</b>" in html_text)
+        ok("成長カード: 長くのばす音がコードの音に入っている場所（2か所 → 6か所）・確認クイズ（「短いテスト」とは書かない）", "2か所 → 6か所" in html_text and "確認クイズ" in html_text and "短いテスト" not in html_text)
         md = open(os.path.join(out, "study_report.md"), encoding="utf-8").read()
+        ok("レポート: 「合った場所」がゆるいことと、「長い音が合った場所」で見ることの注意・問題集の版が1つなら、版の注意は出ない", "長い音が合った場所" in md and "ゆるい" in md and "問題集の版が、記録によって違います" not in md)
         ok("レポート: 操作の練習の節（できた・途中で終えた・時間・回数）", all(x in md for x in ["## 操作の練習", "3つともできた", "かかった時間 平均 95秒", "置く 5.0・動かす 2.0・外す 1.0"]), md[md.find("## 操作の練習"):md.find("## 操作の練習") + 400])
         ok("レポート: 1人ずつ・区分ごと・形の難しさ・レベルごと・合った場所", all(s in md for s in ["## 1人ずつ", "## 区分ごと", "## 形（A / B）", "## レベルごと", "合った場所", "P1000", "② 経験あり・理論なし"]))
         # 級・ゲイン・点の関数
@@ -204,9 +208,21 @@ def main():
         md5 = open(os.path.join(out5, "study_report.md"), encoding="utf-8").read()
         ok("報告: 2回始めた人の番号が出る・完了と時間の決まりが書いてある", all(x in md5 for x in ["P5003（2回）", "P5004（2回）", "最後の質問まで答えた人", "時間(分。最後の質問まで)"]) and "P5001（" not in md5)
         r5 = list(csv.reader(open(os.path.join(out5, "study_participants.csv"), encoding="utf-8-sig")))
-        check("CSV: 列は末尾に足した（min_core・runs）", [r5[0][-2:], [x[-1] for x in r5[1:]]], [["min_core", "runs"], ["1", "1", "2", "2"]])
+        c5 = {c: i for i, c in enumerate(r5[0])}
+        check("CSV: 同意から最後の質問までの時間（min_core）と、始めた回数（runs）の列", [c5["runs"] == c5["min_core"] + 1, [x[c5["runs"]] for x in r5[1:]]], [True, ["1", "1", "2", "2"]])
         a5 = [x for x in csv.reader(open(os.path.join(out5, "study_answers.csv"), encoding="utf-8-sig")) if x[0] == "P5003" and x[1] == "pre"]
         check("答えの CSV も、使った回だけ（事前の正解 6）", sum(int(x[6]) for x in a5), 6)
+    # 問題集の版がちがう記録がまざったとき（k2 の Lv.6 は、学習の範囲の外だった。2026-12-29）・held のない前の記録
+    with tempfile.TemporaryDirectory() as d6:
+        write(d6, "a.jsonl", full_session("P6001", "main", "2026-12-28T10:00:00.000Z", bank="k2-old", melodies=("m01", "m02")))
+        write(d6, "b.jsonl", [{k: v for k, v in x.items() if k != "held"} for x in full_session("P6002", "main", "2026-12-30T10:00:00.000Z")])
+        ppl6, rs6 = A.analyze_files(A.paths_from([d6]), min_minutes=5)
+        md6 = A.md_report(rs6, 7)
+        ok("報告: 問題集の版が違う記録がまざると、そのことと理由（前の版の Lv.6 は、学習で扱っていない内容）を書く", "問題集の版が、記録によって違います" in md6 and "k2-old・k3-x" in md6 and "裏コード" in md6)
+        check("held のない記録も読める（空のまま）", [rs6[1]["heldPre"], rs6[1]["heldPost"]], [None, None])
+        A.write_outputs(rs6, ppl6, os.path.join(d6, "out"), 7)
+        r6 = list(csv.reader(open(os.path.join(d6, "out", "study_participants.csv"), encoding="utf-8-sig")))
+        check("held のない記録: CSV の列は空", r6[2][r6[0].index("held_pre")], "")
     # 時刻の欄（t）に、音名・曲名が入った記録（2026-12-26 より前の「始める音」「動画」の出来事）でも、止まらない
     with tempfile.TemporaryDirectory() as d3:
         src = full_session("P3000", "main", "2026-12-22T10:00:00.000Z")

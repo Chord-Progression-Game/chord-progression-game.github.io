@@ -72,8 +72,8 @@ const SOURCES = [
   },
 ];
 
-// 画面・ゲームが使う、ステージの形にする
-function makeStage(src) {
+// 画面・ゲームが使う、ステージの形にする（調査だけの課題のメロディも、これで作る。study/practical.js）
+export function makeStage(src) {
   const { notes, slots } = parseMelody(src.text);
   return {
     id: src.id, no: src.no, mode: 'melody', title: src.title, sub: src.sub, color: src.color, bpm: src.bpm, pieces: src.pieces === undefined ? null : src.pieces,

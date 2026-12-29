@@ -82,7 +82,7 @@ export function makeKeyboard({ from, to, labels = 'letter', blackNames = false, 
     el: root, lo, hi, n, has: (m) => els.has(m), keyEl: (m) => els.get(m),
     center: (m) => (pos.get(m) || { c: 0 }).c,
     mark(m, cls = 'on', badge = null) { const el = els.get(m); if (!el) return; el.classList.add(...String(cls).split(' ').filter(Boolean)); if (badge !== null) el.querySelector('.mk').textContent = badge; },          // badge: null なら、印の文字は、そのまま
-    unmark(m) { const el = els.get(m); if (!el) return; el.classList.remove('on', 'r1', 'r3', 'r5', 'r7', 'mid', 'sel', 'done', 'low'); el.querySelector('.mk').textContent = ''; },
+    unmark(m) { const el = els.get(m); if (!el) return; el.classList.remove('on', 'r1', 'r3', 'r5', 'r7', 'mid', 'sel', 'done', 'low', 'mel'); el.querySelector('.mk').textContent = ''; },
     clear() { for (const m of els.keys()) kb.unmark(m); clear(tags); clear(top); },
     flash(m, cls = 'hit', ms = 380) { const el = els.get(m); if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); },
     setLabels(next) { sys = next; for (const [m, el] of els) el.querySelector('.lb').textContent = textOf(m); },
@@ -298,11 +298,20 @@ function intervalWidget(spec, ctx) {
 // ---- quiz: やってみよう（選ぶ問題）。全部正解で ✓ ----
 //   場所とり（2026-12-07 のご指摘: 答えると枠が伸びる・問題が進むと枠が縮む）: 全部の問題の「問い・選び・答え」を、同じ場所に重ねて置く（ghost。見えない）。
 //   いちばん大きいぶんの高さが、いつもとれるので、問題を進めても・答えても、枠が動かない。ghost は、文字だけ（押せない・読み上げない）
+//   kb があると、鍵盤つきの問題（メロディに合うコードを選ぶ。2026-12-29）: 問題のメロディの音（it.mel）を鍵盤に「♪」で出し、選んだコード（it.chords）の音も出して、いっしょに鳴らす
 function quiz(spec, ctx) {
   const done = ctx.task('do');
   const items = spec.items || [];
   let i = 0;
   const root = h('div', { class: 'tw tq' });
+  const ngs = (it) => (Array.isArray(it.ng) ? it.ng.filter(Boolean) : [it.ng || 'もう一度、考えてみよう']);          // まちがえたときの文。選んだ答えごとに変えるときは、並び（正しい答えの場所は null）
+  const kb = spec.kb ? makeKeyboard({ from: spec.kb.from, to: spec.kb.to, onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } }) : null;
+  const markMel = (it) => it.mel.forEach((x) => kb.mark(M(x), 'mel', '♪'));
+  // メロディを鳴らす。chord（MIDI の列）があれば、メロディのあとに、コードとメロディをいっしょに鳴らす
+  const playMel = (it, chord = null) => {
+    const ms = it.mel.map(M), all = chord ? [...new Set([...chord, ...ms])].sort((a, b) => a - b) : null;
+    ctx.seq([...ms.map((m) => ({ notes: [m], dur: sec(0.75), next: sec(0.6), onStart: () => kb.flash(m, 'hit', 420) })), ...(all ? [{ notes: all, dur: sec(1.9), onStart: () => all.forEach((m) => kb.flash(m, 'hit', 700)) }] : [])]);
+  };
   const stack = (live, ghosts) => h('div', { class: 'tq-stack' }, live, ...ghosts);
   // 場所とりの文も、本物と同じ部品（途中で行が変わらない並び .nb）で作る。ふつうの文字だけにすると、折り返しが本物とちがって、答えたとき1行ふえた（2026-12-28）。用語は、押せない・同じ幅の文字（.gl-ghost）に
   const plain = (text) => { const b = h('span', {}, ...ctx.rich(text)); b.querySelectorAll('.gl-term').forEach((e) => e.replaceWith(h('span', { class: 'gl-ghost' }, e.textContent))); return [...b.childNodes]; };
@@ -310,7 +319,7 @@ function quiz(spec, ctx) {
   const gO = items.map((it) => h('div', { class: 'tq-og', 'aria-hidden': 'true' }, ...it.options.map((o) => h('span', { class: 'tq-oo' }, o))));
   const gF = items.flatMap((it) => [
     h('div', { class: 'tq-fg', 'aria-hidden': 'true' }, h('p', {}, '✓ ', ...plain(it.ok || 'せいかい！')), h('span', { class: 'tq-btn-g' }, '次の問題 ▶')),
-    h('div', { class: 'tq-fg', 'aria-hidden': 'true' }, h('p', {}, ...plain(it.ng || 'もう一度、考えてみよう')))]);
+    ...ngs(it).map((x) => h('div', { class: 'tq-fg', 'aria-hidden': 'true' }, h('p', {}, ...plain(x))))]);
   const count = h('span', {}, '');
   const qLive = h('p', { class: 'tq-q' }), opts = h('div', { class: 'tq-opts' }), fb = h('div', { class: 'tq-fb idle', 'aria-live': 'polite' });
   const render = () => {
@@ -322,10 +331,12 @@ function quiz(spec, ctx) {
     it.options.forEach((o, k) => opts.append(h('button', { type: 'button', class: 'tq-opt', dataset: { k: String(k) }, onclick: (e) => choose(k, e.currentTarget) }, o)));
     fb.className = 'tq-fb idle';
     clear(fb).append(h('p', { class: 'tq-hint' }, '答えを選んでみよう'));                       // 答えを選ぶ前も、同じ場所に文を出す
+    if (kb) { kb.clear(); markMel(it); }
   };
   const choose = (k, el) => {
     const it = items[i];
     if (opts.dataset.lock) return;
+    if (kb) { const notes = diatonicByName(it.chords[k]).notes; markChord(kb, notes); markMel(it); playMel(it, notes.map(midiOf)); }
     if (k === it.answer) {
       opts.dataset.lock = '1';
       opts.querySelectorAll('button').forEach((b) => { b.disabled = true; });
@@ -336,12 +347,12 @@ function quiz(spec, ctx) {
       else { root.classList.add('is-done'); fb.append(h('p', { class: 'tq-all' }, `✓ ${items.length > 1 ? `${items.length}問とも、` : ''}できました`)); done(); }
     } else {
       el.classList.add('ng'); el.disabled = true;
-      fb.className = 'tq-fb ng'; clear(fb).append(h('p', {}, ...ctx.rich(it.ng || 'もう一度、考えてみよう')));
+      fb.className = 'tq-fb ng'; clear(fb).append(h('p', {}, ...ctx.rich(Array.isArray(it.ng) ? it.ng[k] : ngs(it)[0])));
       ctx.log('quiz', { i, k, ok: 0 });
     }
     seeBelow(fb);
   };
-  root.append(h('div', { class: 'tq-head' }, h('b', {}, 'やってみよう'), count), stack(qLive, gQ), stack(opts, gO), stack(fb, gF));
+  root.append(h('div', { class: 'tq-head' }, h('b', {}, 'やってみよう'), count, kb ? playBtn('メロディを聴く', () => { ctx.log('fitmel', { i }); playMel(items[i]); }, 'tq-mel') : null), ...(kb ? [kb.el] : []), stack(qLive, gQ), stack(opts, gO), stack(fb, gF));
   render();
   return root;
 }
@@ -641,6 +652,63 @@ function chords(spec, ctx) {
   const arpBtn = btn('ばらして聴く', () => { if (cur) pick(cur, true); }, 'subtle th-arp');
   arpBtn.disabled = true;
   return h('div', { class: 'tw tw-chords' }, h('div', { class: 'th-row' }, h('b', { class: 'th-lab' }, `${size === 4 ? '4和音' : '3和音'}:`), count, arpBtn), pads, kb.el, info);
+}
+
+// ---- keychords: ほかのキーのダイアトニックコード（2026-12-29）。上の段 = C メジャーキー（見本）・下の段 = 選んだキー。
+//   度数（ローマ数字）と、メジャー・マイナーの並びは同じで、コードの名前だけが変わる。キーを選ぶと、Ⅰ → Ⅳ → Ⅴ → Ⅰ が鳴る・コードを押すと、その音が鳴る
+//   keys: 選べるキー / need: 選ぶキーの数（これで「できた」）
+function keychords(spec, ctx) {
+  const done = ctx.task('do');
+  const need = spec.need || 2;
+  const tried = new Set();
+  const chordsIn = (t) => ROMAN.map((_, i) => {
+    let notes = diatonicChord(N(t), i + 1, 3);
+    if (midiOf(notes[0]) > 71) notes = notes.map((x) => note(x.l, x.a, x.o - 1));          // 鍵盤（C4〜G5）に収まる高さに
+    return { notes, ...describeChord(notes, i + 1) };
+  });
+  const label = (s) => [h('span', {}, s.replace('(♭5)', '')), h('small', {}, /\(♭5\)/.test(s) ? '(♭5)' : '')];
+  const kb = makeKeyboard({ from: 'C4', to: 'G5', labels: 'letter', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
+  const read = readout();
+  const rowOf = (t) => {
+    const list = chordsIn(t);
+    const pads = list.map((c, i) => h('button', { type: 'button', class: 'chip kc-pad', dataset: { deg: String(i + 1) }, 'aria-label': `${nm(N(t))} メジャーキーの ${c.roman}: ${c.symbol}`, onclick: () => press(t, c, i) }, ...label(c.symbol)));
+    return { list, pads };
+  };
+  const light = (el, ms) => { el.classList.add('on'); setTimeout(() => el.classList.remove('on'), ms); };
+  const press = (t, c, i) => {
+    markChord(kb, c.notes);
+    hearChord(ctx, kb, c.notes);
+    root.querySelectorAll('.kc-pad.sel').forEach((b) => b.classList.remove('sel'));
+    root.querySelectorAll(`.kc-row[data-key="${t}"] .kc-pad`)[i].classList.add('sel');
+    setRead(read, ctx, `${nm(N(t))} メジャーキーの ${c.roman} = ${c.symbol}（${notesText(c.notes)}）`);
+    ctx.log('keychord', { tonic: nm(N(t)), deg: i + 1 });
+  };
+  const base = rowOf('C4');
+  const rowLabel = h('b', { class: 'kc-lab' }, 'キーを選んでみよう');
+  const row = h('div', { class: 'kc-row', dataset: { key: '' } }, ...base.list.map(() => h('span', { class: 'chip kc-pad empty', 'aria-hidden': 'true' }, h('span', {}, '–'), h('small', {}, ''))));
+  const count = h('span', { class: 'th-count' }, `0 / ${need}`);
+  const pickers = h('div', { class: 'kc-keys' });
+  const pick = (t) => {
+    const r = rowOf(t);
+    rowLabel.textContent = `${nm(N(t))} メジャーキー`;
+    row.dataset.key = t;
+    clear(row).append(...r.pads);
+    root.querySelectorAll('.kc-pad.sel').forEach((b) => b.classList.remove('sel'));
+    kb.clear(); setRead(read, ctx, '押すと音が鳴ります');
+    ctx.seq([1, 4, 5, 1].map((deg, k) => ({ notes: voiceForPlay(r.list[deg - 1].notes), dur: k === 3 ? sec(1.5) : sec(0.7), next: sec(0.72), onStart: () => light(r.pads[deg - 1], sec(0.62) * 1000) })));
+    tried.add(t);
+    pickers.querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.t === t); if (tried.has(b.dataset.t)) b.classList.add('tried'); });
+    count.textContent = tried.size >= need ? '✓ できました' : `${tried.size} / ${need}`;
+    if (tried.size >= need) { done(); doneMark(root); }
+    ctx.log('keychords', { tonic: nm(N(t)) });
+  };
+  for (const t of spec.keys) pickers.append(h('button', { type: 'button', class: 'chip', dataset: { t }, onclick: () => pick(t) }, nm(N(t))));
+  const root = h('div', { class: 'tw tw-keychords' }, kb.el,
+    h('div', { class: 'kc-head', 'aria-hidden': 'true' }, ...base.list.map((c) => h('span', {}, ...label(c.roman)))),
+    h('b', { class: 'kc-lab' }, 'C メジャーキー'), h('div', { class: 'kc-row base', dataset: { key: 'C4' } }, ...base.pads),
+    h('div', { class: 'th-row' }, rowLabel, pickers, count), row, read);
+  setRead(read, ctx, '押すと音が鳴ります');
+  return root;
 }
 
 // ---- third: 3度を半音下げる（メジャー ↔ マイナー）----
@@ -1014,7 +1082,7 @@ function fnmap(spec, ctx) {
   return wrap;
 }
 
-const BUILDERS = { keys, names, interval: intervalWidget, ivtable: ivtableWidget, quiz, scale: scaleWidget, stairs, build, startnote, movable, lower, relative, chord: chordWidget, chords, third, grid7, chordlist, prog, compose, fnintro, resolve: resolveWidget, fnmap };
+const BUILDERS = { keys, names, interval: intervalWidget, ivtable: ivtableWidget, quiz, scale: scaleWidget, stairs, build, startnote, movable, lower, relative, chord: chordWidget, chords, keychords, third, grid7, chordlist, prog, compose, fnintro, resolve: resolveWidget, fnmap };
 export const WIDGET_KINDS = Object.keys(BUILDERS);
 
 // 図（1つか、配列）を作る

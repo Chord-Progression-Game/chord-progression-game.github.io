@@ -176,7 +176,7 @@ tools/game_lab/         gen_game_data.sh（ファーム → JSON）/ play.py（�
 - **メロディを足す・直す** → `js/game/melodies.js` の `SOURCES`（メロディは `E5:4 G5:4 | …` の文字。音名:長さ（マス。1ステップ = 8マス）。お手本 `answer` と説明も）。点数・判定の決まりは `js/core/melody.js`。`id` は保存に使うので、変えない。足したら、`docs/melody_mode.md` の表も更新する（自動テストが、データの長さ・音域・お手本の相性を確かめる）。
 - **自動メロディのルール・作風** → `js/core/automelody.js`（`CELLS` = リズムの型 / `STYLES` = 作風 / `AUTO` = 音域・9th の上限・何通りから選ぶか / `tasteScore` = できばえの式 / `checkRules` = 決まりの検査）。`docs/melody_studio.md` も更新する。
 - **駒の上の人型の姿勢・大きさ・割り当て** → 姿勢の表は `js/core/figuredata.js` の `POSES`（関節の角度。`python3 tools/game_lab/figure_sheet.py 出力.png view=front` で、全姿勢を1枚に撮って見る）/ 割り当ては `js/core/figuremap.js`（`poseForChord`・`TRICK_POSES`）/ 大きさ・倒す角度は `js/render/scene.js` の `FIGURE_SCALE`・`js/render/figure.js` の `TILT`。`docs/figure_poses.md` も更新する。URL に `?figures=0` で、これまでの形（球・立方体・三角錐・ひし形）。
-- **調査モード（学習の前後テスト）を使う・直す** → URL に `?study=pilot`（パターン A）/ `?study=main`（パターン B）。`&k=合言葉`（自動で届く。一度入れたら、その端末は覚える）・`&pid=P0101`・`&dev=1`（上の「開発」ボタンから、段階へ移る画面）。`&fresh=1` は、前の続きを捨てる（試遊では、付けない）。流れ・記録・分析・仮の値は `docs/study_mode_spec.md` の **9章（2026-12-22 の作りなおし）・10章（2026-12-23 の第3版: 課題を 2つに・自由につくる時間・17段階）・11章（第4版。11-6 = 事前テストの前に「操作の練習」を足して 18段階）**。問題（難しさの階段 6レベル × 2問・つづけて 4問、正解できなかったら終わり）を直す → 手もとの `docs/study_drafts/gen_items.py`（GitHub に上げない）を直して `python3 tools/game_lab/gen_study_items.py`。
+- **調査モード（学習の前後テスト）を使う・直す** → URL に `?study=pilot`（パターン A）/ `?study=main`（パターン B）。`&k=合言葉`（自動で届く。一度入れたら、その端末は覚える）・`&pid=T03`（番号を決めたいときだけ。なければ P101 から自動）・`&dev=1`（上の「開発」ボタンから、段階へ移る画面）。`&fresh=1` は、前の続きを捨てる（試遊では、付けない）。流れ・記録・分析・仮の値は `docs/study_mode_spec.md` の **14章（2026-12-29 午後。一番新しい形: 段階の扉・白い紙と黒い画面・番号の自動の割り当て・事後のメロディ sm3・学習の範囲の検査。`&opener=0` = 扉を出さない）**・9章（2026-12-22 の作りなおし）・10章（2026-12-23 の第3版: 課題を 2つに・自由につくる時間・17段階）・11章（第4版。11-6 = 事前テストの前に「操作の練習」を足して 18段階）。問題（難しさの階段 6レベル × 2問・つづけて 4問、正解できなかったら終わり）を直す → 手もとの `docs/study_drafts/gen_items.py`（GitHub に上げない）を直して `python3 tools/game_lab/gen_study_items.py`。
 - **遊びの記録（開発用）を使う・直す** → URL に `?rec=1`（始める前に、初心者か経験者かを選ぶ）/ `?rec=novice&pid=B01`。記録の中身・保存先・分析のしかたは `docs/play_recording.md`。分析は `python3 tools/game_lab/analyze_sessions.py`。
 - **ドライブシンセの立ち上がり・歪み** → `js/audio/instruments.js` の `PUMP_ONSET` / `PUMP_POWER`（立ち上がり）、`DRIVE_K` / `DRIVE_BIAS`（歪み）。
 
@@ -204,6 +204,7 @@ python3 tools/host_tests/test_round34_ui.py          # 第34弾: 調査モード
 python3 tools/host_tests/test_analyze_study.py       # 第34弾: 調査モードの分析の道具（参加者ごとのまとめ・成長カード・CSV。Chrome なし）
 python3 tools/host_tests/test_round39_ui.py          # 第39弾: 調査モードの「操作の練習」（置く・動かす・外す。PC のマウス・スマホの指・再開・記録・同意の流れの帯）
 python3 tools/host_tests/test_round43_ui.py          # 第43弾: 総点検で直したこと（盤が隠れない・札が重ならない・「次へ」の位置・折り返し・指の押し・英語や絵文字の見出しがない）
+python3 tools/host_tests/test_round45_ui.py [doors|labels|stages|seats|resume|theory|melody|options]   # 第45弾: 調査の「いま何の時間か」（扉・札・白い紙と黒い画面）・1枚の QR コードで番号は自動・再開・足した2枚・事後のメロディ・選択肢
 python3 tools/host_tests/test_round44_ui.py          # 第44弾: 改行（iPhone の Safari と同じ文節の改行）・青い下線は最初の1回・駒の列をなぞる・技の札が候補の札に重ならない・調査の画面が1画面に収まる・記録用の印・QR コード
 python3 tools/host_tests/test_safari_ui.py           # 第44弾: Safari と同じエンジン（WebKit）で全画面。言葉の途中で折れない・横にずれない・文字が切れない（iPhone の縦2通り・横・Mac。約1分。swiftc がない Mac では省略）
 python3 -X utf8 tools/game_lab/safari_lines.py       # 同じエンジンで、折れた文を全部書き出す（目で読む用。大きさ・画面を選べる。--shot フォルダ で画面も撮る）

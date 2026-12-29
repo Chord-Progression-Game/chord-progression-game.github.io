@@ -127,7 +127,7 @@ def run_content(port):
                 for need, name, pat in LATER:
                     if c["no"] < need and re.search(pat, txt):
                         bad.append("第%d章 %s: %s" % (c["no"], cid, name))
-        ok("① 描かれた文字（図の中も）に、あとの章で習う言葉がない（%d枚）" % total, not bad and total == 47, bad)
+        ok("① 描かれた文字（図の中も）に、あとの章で習う言葉がない（%d枚）" % total, not bad and total == 49, bad)
         # ---- ① 用語の説明: 理論コースの中は、まだ習っていないことを出さない。外（ゲーム）は、これまでの説明 ----
         go(ch, "c1", 6)
         click_term(ch, "完全5度")
@@ -164,8 +164,8 @@ def run_content(port):
         ok("② 増・減の1枚: クイズに、コード（Bm(♭5)・Caug）がない・※は出さない（本文とクイズの答えに書いてある。2026-12-29）", "Bm(♭5)" not in ch.eval("document.querySelector('#theory .th-card').innerText") and "Caug" not in ch.eval("document.querySelector('#theory .th-card').innerText")
            and ch.eval("document.querySelectorAll('#theory .th-notes li').length") == 0)
         # ---- ③ 発展の1枚 ----
-        go(ch, "c4", 6)
-        ok("③ 第4章 7枚目（c4-8）: 題の横に「発展」の印・下の点に破線の点が 1つ", ch.eval("!!document.querySelector('#theory .th-head h3 .th-adv')") and ch.eval("document.querySelectorAll('#theory .th-dot.adv').length") == 1,
+        go(ch, "c4", 8)
+        ok("③ 第4章 9枚目（c4-8）: 題の横に「発展」の印・下の点に破線の点が 1つ", ch.eval("!!document.querySelector('#theory .th-head h3 .th-adv')") and ch.eval("document.querySelectorAll('#theory .th-dot.adv').length") == 1,
            ch.eval("document.querySelector('#theory .th-head h3').textContent"))
         check("③ 題は「発展」+「dim と aug」", ch.eval("document.querySelector('#theory .th-head h3').textContent"), "発展dim と aug")
         ok("③ 聴いていなくても、「次へ」は押せる（課題で止めない）・下の欄は「聴いてみよう（とばせます）」", not ch.eval("document.querySelector('#th-next').classList.contains('locked')") and "とばせます" in ch.eval("document.querySelector('#theory .th-task').textContent"),
@@ -173,7 +173,7 @@ def run_content(port):
         ch.eval("document.querySelector('#th-next').click()"); time.sleep(0.4)
         check("③ 押すと、そのまま まとめ（c4-7）へ進む", ch.eval("document.querySelector('#theory .th-card').dataset.card"), "c4-7")
         ok("③ 第4章のまとめに、「（発展）…」の1行がある", "（発展）" in ch.eval("document.querySelector('#theory .th-summary').innerText"))
-        go(ch, "c4", 6)
+        go(ch, "c4", 8)
         names = jeval(ch, "[...document.querySelectorAll('#theory .tw-chord .th-btn.play')].map((b) => b.textContent.replace('▶', '').trim())")
         check("③ 図: C・Cm・Cdim・Caug の4つを聴き比べる", names, ["C", "Cm", "Cdim", "Caug"])
         ch.eval("document.querySelectorAll('#theory .tw-chord .th-btn.play')[3].click()"); time.sleep(0.5)
@@ -181,9 +181,9 @@ def run_content(port):
         ch.eval("document.querySelectorAll('#theory .tw-chord .th-btn.play')[2].click()"); time.sleep(0.5)
         check("③ Cdim を押すと、5度は 半音6つ（減5度）", ch.eval("document.querySelector('#theory .tc-count li.fifth').textContent").replace("\n", ""), "C → G♭: 半音6つ（減5度）")
         # 下の点: 発展の1枚の先へも、動ける（課題が終わっていなくても）
-        go(ch, "c4", 5)
-        ch.eval("document.querySelectorAll('#theory .th-dot')[7].click()"); time.sleep(0.4)
-        ok("③ 一覧（c4-6）の課題が終わっていれば、まとめの点へ動ける（発展の1枚が、止めない）", ch.eval("document.querySelector('#theory .th-card').dataset.card") in ("c4-7", "c4-6"), ch.eval("document.querySelector('#theory .th-card').dataset.card"))
+        go(ch, "c4", 8)
+        ch.eval("document.querySelectorAll('#theory .th-dot')[9].click()"); time.sleep(0.4)
+        check("③ 発展の1枚（c4-8）から、何も聴かずに、まとめの点へ動ける（発展の1枚が、止めない）", ch.eval("document.querySelector('#theory .th-card').dataset.card"), "c4-7")
         check("JS のエラーなし（パソコン）", jeval(ch, "window.__errors"), [])
 
 
@@ -233,7 +233,7 @@ def run_landscape(port, w, h, label, insets):
                 n += 1
                 if r:
                     bad.append("%s-%d: %s" % (c["id"], i + 1, "; ".join(r)))
-        ok("④ %s: 理論コース全%d枚で、上下の欄・ボタンが、見える高さと安全領域におさまる（見切れ 0）" % (label, n), not bad and n == 47, bad[:6])
+        ok("④ %s: 理論コース全%d枚で、上下の欄・ボタンが、見える高さと安全領域におさまる（見切れ 0）" % (label, n), not bad and n == 49, bad[:6])
         # 押せるものを押した状態（増・減の表・クイズ）でも
         go(ch, "c1", 7)
         ch.eval("[...document.querySelectorAll('#theory button.iv-cell')].forEach((b) => b.click())"); time.sleep(0.6)

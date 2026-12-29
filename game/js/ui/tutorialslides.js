@@ -34,8 +34,9 @@ export function textUnits(text, seen = seenSet()) {
 export class TutorialSlides {
   // root: 入れ物 / getContext: 図に渡す { table, icons, poseFor } を返す関数 / canOpen: 開いてよいとき true / onOpen・onClose: 開いた・閉じたときの知らせ
   // onListen: 「▶ お手本を聴く」を押したとき（stage を渡す）。なければ、ボタンを出さない
-  constructor({ root, getContext = () => ({}), canOpen = () => true, onOpen = () => {}, onClose = () => {}, onListen = null, decks = null, trim = (stage, deck) => deck }) {
-    Object.assign(this, { root, getContext, canOpen, onOpen, onClose, onListen, trim });
+  // numberOf: 題の前に出す「ステージ 1/8」（調査のとき）。'' なら、ゲームの番号（ステージ 0 〜）
+  constructor({ root, getContext = () => ({}), canOpen = () => true, onOpen = () => {}, onClose = () => {}, onListen = null, numberOf = () => '', decks = null, trim = (stage, deck) => deck }) {
+    Object.assign(this, { root, getContext, canOpen, onOpen, onClose, onListen, numberOf, trim });
     this.full = false;                                        // 省いた説明も、全部見るか（「くわしい説明も見る」を押したとき true。開くたびに、もどる）
     this.decks = decks;                                       // テスト用: ステージの id → スライドの配列。なければ、tutorial_slides.js
     this.isOpen = false;
@@ -129,7 +130,7 @@ export class TutorialSlides {
     const all = this.fullDeckOf(stage), hidden = this.full ? 0 : all.length - deck.length;             // 省いた枚数（0 = 全部出している）
     const at = all.indexOf(s), gapAfter = hidden > 0 && at >= 0 && all[at + 1] && !deck.includes(all[at + 1]);       // この1枚のすぐあとに、省いた説明がある
     const seen = seenSet();
-    const kicker = stage.no === null || stage.no === undefined ? 'ガイド' : `ステージ ${stage.no}`;
+    const kicker = this.numberOf(stage) || (stage.no === null || stage.no === undefined ? 'ガイド' : `ステージ ${stage.no}`);
     const card = h('div', { class: 'card sl-card', role: 'dialog', 'aria-label': 'チュートリアルの説明', dataset: { stage: stage.id, slide: String(this.index + 1) }, style: { '--c': stage.color || '' } },
       h('div', { class: 'sl-head' },
         h('b', {}, kicker), h('h3', {}, stage.title), h('span', { class: 'sl-count' }, `${this.index + 1} / ${deck.length}`),

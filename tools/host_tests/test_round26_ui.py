@@ -169,6 +169,8 @@ window.__solve = async () => {
       for (const tg of a.targets) document.querySelector(`#theory .tk-key[data-midi="${T.midiOf(T.parseNote(tg.key))}"]`).click();
     } else if (a.kind === 'startnote') {
       [...w.querySelectorAll('button[data-t]')].slice(0, a.need || 3).forEach((b) => b.click());
+    } else if (a.kind === 'keychords') {
+      [...w.querySelectorAll('.kc-keys button')].slice(0, a.need || 2).forEach((b) => b.click());
     } else if (a.kind === 'lower') {
       w.querySelectorAll('button[data-d]').forEach((b) => { if (!b.classList.contains('on')) b.click(); });
     } else if (a.kind === 'compose') {
@@ -459,10 +461,14 @@ def run_shift(port, w, h, label, clicks=9, mobile=False, reverse_too=True):
         if reverse_too:
             bad += shifts(ch, cards, True, clicks)
         check("④ %s: どの1枚も、押して、枠が伸びる・下の図が押される・折り返しが変わる、がない（全%d枚を、順に・逆順に押す）" % (label, len(cards)), bad, [])
-        ox = json.loads(ch.eval("(async () => { const out = []; for (const [c, i] of %s) { __app.theory.start(c, i); await new Promise((r) => setTimeout(r, 120)); const b = document.querySelector('#theory .th-body'); if (b.scrollWidth - b.clientWidth > 1) out.push([c, i, b.scrollWidth - b.clientWidth]); } return JSON.stringify(out); })()" % json.dumps([[c, i] for c, i in cards])))
+        ox = []
+        for k in range(0, len(cards), 10):                          # 10枚ずつ（1回の問い合わせが 10秒をこえると、つながりが時間切れになる。並べて回しているときに出た）
+            ox += json.loads(ch.eval("(async () => { const out = []; for (const [c, i] of %s) { __app.theory.start(c, i); await new Promise((r) => setTimeout(r, 120)); const b = document.querySelector('#theory .th-body'); if (b.scrollWidth - b.clientWidth > 1) out.push([c, i, b.scrollWidth - b.clientWidth]); } return JSON.stringify(out); })()" % json.dumps([[c, i] for c, i in cards[k:k + 10]])))
         check("④ %s: 横にはみ出す1枚がない" % label, ox, [])
         ch.eval(OVERLAP)
-        ov = json.loads(ch.eval("__overlap(%s)" % json.dumps([[c, i] for c, i in cards])))
+        ov = []
+        for k in range(0, len(cards), 10):
+            ov += json.loads(ch.eval("__overlap(%s)" % json.dumps([[c, i] for c, i in cards[k:k + 10]])))
         check("④ %s: どの1枚も、図の部品（鍵盤・表・結果の欄・クイズ）が、重なっていない" % label, ov, [])
         check("JS のエラーなし（%s）" % label, jeval(ch, "window.__errors"), [])
 

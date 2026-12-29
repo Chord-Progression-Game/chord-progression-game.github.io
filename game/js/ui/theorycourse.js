@@ -13,6 +13,7 @@ import { CHAPTERS, COURSE_TITLE, chapterById, taskCount, hasDoTask } from '../ga
 import { GLOSSARY, noteOf, glossaryIds, splitRich } from '../game/glossary.js';
 import { isPortraitPhone } from './layout.js';
 import { splitSentences } from './sentences.js';
+import { kindLabel } from './kindlabel.js';
 
 const noteText = (n) => `※ ${GLOSSARY[n] ? noteOf(n) : n}`;
 // 鍵盤の上のかっこ（kb.brace）・下の札（kb.tags / showScale）を使う図（ui/theorywidgets.js）。新しい図で使うようになったら、ここにも足す（test_round33_ui.py が、使っているのに、ここにない図を見つける）
@@ -23,14 +24,16 @@ const introMemo = new Map();
 function introduced(c) {
   if (!introMemo.has(c.id)) {
     const terms = (x) => x.cards.flatMap((k) => [k.text || '', ...(k.summary || [])]).flatMap((s) => splitRich(s)).filter((t) => t.type === 'term');
-    const before = new Set(CHAPTERS.slice(0, CHAPTERS.indexOf(c)).flatMap((x) => terms(x).map((t) => t.id)));
+    const before = new Set(CHAPTERS.slice(0, CHAPTERS.findIndex((x) => x.id === c.id)).flatMap((x) => terms(x).map((t) => t.id)));
     introMemo.set(c.id, new Set(terms(c).filter((t) => t.bracket || !before.has(t.id)).map((t) => t.id)));
   }
   return introMemo.get(c.id);
 }
 const NOOP = Object.assign(() => {}, { counted: false });          // 数えない課題（クイズのある1枚の「聴く」）。図は、「聴いた: 1 / 3」の数を出さない
+// 「発展」の1枚と、まとめの「（発展）」の行を抜いた章（調査用の流れ）
+const withoutAdvanced = (c) => (c.cards.some((k) => k.advanced) ? { ...c, cards: c.cards.filter((k) => !k.advanced).map((k) => (k.summary ? { ...k, summary: k.summary.filter((s) => !s.startsWith('（発展）')) } : k)) } : c);
 // 課題の残っている図（光らせる目印）: やってみる課題の図を先に。なければ、終わっていない図の先頭
-const DO_WIDGETS = '.th-art > .tq:not(.is-done), .th-art > .tw-build:not(.is-done), .th-art > .tw-startnote:not(.is-done), .th-art > .tw-lower:not(.is-done), .th-art > .tw-compose:not(.is-done), .th-art > .tw-keys:not(.is-done)';
+const DO_WIDGETS = '.th-art > .tq:not(.is-done), .th-art > .tw-build:not(.is-done), .th-art > .tw-startnote:not(.is-done), .th-art > .tw-keychords:not(.is-done), .th-art > .tw-lower:not(.is-done), .th-art > .tw-compose:not(.is-done), .th-art > .tw-keys:not(.is-done)';
 
 export class TheoryCourse {
   constructor({ root, audio, getSave = () => ({}), writeSave = () => {}, canOpen = () => true, onOpen = () => {}, onClose = () => {}, onTutorial = () => {}, onEvent = () => {}, getTable = () => null }) {
@@ -93,10 +96,11 @@ export class TheoryCourse {
     return true;
   }
   // 調査モード用: 決められた章（ids）だけを、順に通す。目次・閉じるはなし。最後の章のまとめを終えたら、onFinish を呼ぶ。続きから（終えていない最初の章の、つづきの1枚）
-  openGuided({ chapters, onFinish = () => {}, onPause = null, onDev = null }) {
-    const list = chapters.map((id) => chapterById(id)).filter(Boolean);
+  //   label = いま何の時間かの札（「学習 1/3」。上の欄の先頭に出す）
+  openGuided({ chapters, label = '', onFinish = () => {}, onPause = null, onDev = null }) {
+    const list = chapters.map((id) => chapterById(id)).filter(Boolean).map(withoutAdvanced);          // 「発展」（dim・aug）は、この後のテストにもチュートリアルにも出てこないので、通さない（2026-12-29）
     if (!list.length) return false;
-    this.guided = { list, onFinish, onPause, onDev };
+    this.guided = { list, label, onFinish, onPause, onDev };
     if (!this.isOpen) {
       if (!this.canOpen()) { this.guided = null; return false; }
       this.isOpen = true;
@@ -150,7 +154,7 @@ export class TheoryCourse {
 
   // ---- 章 ----
   start(id, index = null) {
-    const c = chapterById(id);
+    const c = this.chapters.find((x) => x.id === id) || chapterById(id);
     if (!c) return;
     this.chapter = c;
     const t = this.store;
@@ -259,7 +263,7 @@ export class TheoryCourse {
       },
     };
     const k = this.chapters.indexOf(c);
-    const nextLabel = last ? (k + 1 < this.chapters.length ? `第${this.chapters[k + 1].no}章へ ▶` : this.guided ? '短いテストへ ▶' : 'チュートリアルへ ▶') : '次へ ▶';
+    const nextLabel = last ? (k + 1 < this.chapters.length ? `第${this.chapters[k + 1].no}章へ ▶` : this.guided ? '確認クイズへ ▶' : 'チュートリアルへ ▶') : '次へ ▶';
     const body = h('div', { class: 'th-body' });
     const left = h('div', { class: 'th-left' });                // 文・ことわり・※をまとめる入れ物。ふだんは、ないのと同じ（display: contents）。横持ちのスマホでは、左の段になる（右の段 = 図）
     if (card.summary) left.append(h('div', { class: 'th-summary' }, h('b', { class: 'th-sumhead' }, `第${c.no}章のまとめ`), h('ul', {}, ...card.summary.map((s) => h('li', {}, ...splitSentences(s).map((sn, n) => h('span', { class: n === 0 ? 's lead' : 's' }, ...richNodes(sn, seen))))))));
@@ -284,7 +288,8 @@ export class TheoryCourse {
     }
     if (card.finale) body.append(h('div', { class: 'th-finale' }, h('button', { class: 'chip', id: 'th-back-home', onclick: () => this.home() }, '☰ 目次に戻る')));          // 「チュートリアルへ ▶」は、下の欄の右（同じボタンを2つ出さない）
     const el = h('div', { class: 'card th-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${COURSE_TITLE} 第${c.no}章`, dataset: { chapter: c.id, card: card.id, i: String(this.index + 1) }, style: { '--c': c.color } },
-      h('div', { class: 'th-head' },
+      h('div', { class: `th-head${this.guided && this.guided.label ? ' has-kind' : ''}` },
+        this.guided && this.guided.label ? kindLabel(this.guided.label) : null,
         h('b', { 'data-short': `第${c.no}章 ${c.short || c.title}` }, `第${c.no}章 ${c.title}`), h('h3', {}, card.advanced ? h('span', { class: 'th-adv', title: '読まなくても、先へ進めます' }, '発展') : null, card.title), h('span', { class: 'th-count' }, `${this.index + 1} / ${c.cards.length}`),
         this._soundBtn(), this.guided ? null : h('button', { class: 'chip', id: 'th-home', onclick: () => this.home(), title: '章の一覧' }, '☰ 目次'), this.guided ? null : h('button', { class: 'chip', id: 'th-close', onclick: () => this.close(), 'aria-label': '閉じる' }, '✕'),
         this.guided && this.guided.onPause ? h('button', { class: 'chip', id: 'th-pause', onclick: () => this.guided.onPause(), title: '途中でやめて、後で続ける仕方' }, '中断の仕方') : null,
