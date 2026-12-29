@@ -5,7 +5,7 @@ import { STAGES, FREE_STAGE, CHALLENGE_STAGE } from '../js/game/stages.js';
 import { analyze, TRICKS } from '../js/core/tricks.js';
 import { suggest } from '../js/core/hints.js';
 import { MELODY_STAGES, melodyPar, melodyStars } from '../js/game/melodies.js';
-import { TRIAL_STAGES, evaluateTrial, trialStars, nextTrialAfter } from '../js/game/trials.js';
+import { TRIAL_STAGES, evaluateTrial, trialStars, nextTrialAfter, breaksRule } from '../js/game/trials.js';
 
 export async function run(t) {
   const table = new ChordTable(await (await fetch('../data/chords.json')).json());
@@ -323,6 +323,17 @@ export async function run(t) {
     t.eq('チャレンジ: タイマーの通知は、1秒ごと', [ev[0], ev[ev.length - 1], ev.length], [89, 0, 90]);
     t.eq('ベストが保存される', g.save.best.challenge, 240);
   }
+  // 得点（一番高かったとき）と、結果に出す技の一覧は、同じ盤のもの（以前は、技だけ、終わったときの盤のものだった。2026-12-30）
+  {
+    const g = mk(); g.loadStage(CHALLENGE_STAGE, 'challenge'); let end = null; g.on('challengeEnd', (e) => { end = e; });
+    g.startTimer();
+    g.place(0, id('Ⅵm')); g.place(1, id('Ⅳ')); g.place(2, id('Ⅴ'));
+    g.remove(2); g.remove(1);                                             // 一番高かったあとで、くずす
+    for (let i = 0; i < 905; i++) g.tick(0.1);
+    t.eq('チャレンジ: 終わる前に盤をくずしても、得点も、結果に出す技も、一番高かったときのもの', [end.score, end.tricks.map((i) => i.kind), g.analysis.instances.length], [240, ['komuro'], 0]);
+    g.loadStage(CHALLENGE_STAGE, 'challenge');
+    t.eq('チャレンジ: もう一度始めると、前の回の技は残らない', [g.peak, g.peakResult], [0, null]);
+  }
 
   // ============ メロディのステージ（コード進行の点 + メロディとの相性の点）============
   {
@@ -425,6 +436,14 @@ export async function run(t) {
       t.ok(`${st.id}（${st.title}）: お手本の盤は、条件が全部そろい、ノルマ ${st.norm} 点に届く（${an.score.total} 点・条件 ${ev.okCount}/${ev.rules.length}）`, ev.ready && ev.allOk && an.score.total >= st.norm);
       t.ok(`${st.id}: 空の盤は、「提出」できない（条件が足りない・ノルマ未達成）`, !evaluateTrial(st, Array(8).fill(null), analyze(Array(8).fill(null), table), table).ready);
       t.ok(`${st.id}: 使える駒だけを使う（トレイを制限しているステージ）。使えない駒を置くと、条件を満たせない`, !st.pieces || (() => { const bad = bd(SOL[st.id]).map((x) => x); const outside = table.pieces().find((c) => !st.pieces.includes(c.name)); const b2 = b.slice(); b2[7] = outside.id; return evaluateTrial(st, b2, analyze(b2, table), table).rules.some((r) => !r.ok && /使える駒/.test(r.text)); })());
+    }
+    {                                                                                // ヒントは、条件に合わなくなる駒を勧めない（2026-12-30）
+      const tb = table, st = TRIAL_STAGES[0], nm = (s) => s.split(' ').map((n) => tb.byName(n).id), fill = (a) => [...a, ...Array(8 - a.length).fill(null)];
+      t.eq('ヒント: 「駒は6つまで」のステージ: 6つ置いた後の駒は勧めない・5つの後は勧めてよい', [breaksRule(st, fill(nm('Ⅱm Ⅴ7 ⅠM7 Ⅱm Ⅴ7 ⅠM7')), 6, tb.byName('Ⅰ').id, tb), breaksRule(st, fill(nm('Ⅱm Ⅴ7 ⅠM7 Ⅱm Ⅴ7')), 5, tb.byName('Ⅰ').id, tb)], [true, false]);
+      const nd = TRIAL_STAGES.find((x) => x.rules.some((r) => r.type === 'noDup'));
+      t.eq('ヒント: 「同じ駒は2回使わない」のステージ: もう置いた駒は勧めない', [breaksRule(nd, fill(nm('Ⅰ Ⅳ')), 2, tb.byName('Ⅰ').id, tb), breaksRule(nd, fill(nm('Ⅰ Ⅳ')), 2, tb.byName('Ⅵm').id, tb)], [true, false]);
+      const at = TRIAL_STAGES.find((x) => x.rules.some((r) => r.type === 'at')), rule = at.rules.find((r) => r.type === 'at'), other = ['Ⅰ', 'Ⅳ', 'Ⅴ7', 'Ⅵm'].find((n) => !rule.names.includes(n));
+      t.eq('ヒント: 場所が決まっている駒: その場所に、ほかの駒は勧めない', [breaksRule(at, Array(8).fill(null), rule.slot, tb.byName(other).id, tb), breaksRule(at, Array(8).fill(null), rule.slot, tb.byName(rule.names[0]).id, tb)], [true, false]);
     }
     t.eq('星: ノルマ以上 = 1・1.4倍 = 2・1.8倍 = 3（c01: 350・490・630）', [trialStars(TRIAL_STAGES[0], 349), trialStars(TRIAL_STAGES[0], 350), trialStars(TRIAL_STAGES[0], 490), trialStars(TRIAL_STAGES[0], 630)], [0, 1, 2, 3]);
     t.eq('nextTrialAfter: c01 の次は c02・最後の次はなし', [nextTrialAfter(TRIAL_STAGES[0]).id, nextTrialAfter(TRIAL_STAGES[8])], ['c02', null]);

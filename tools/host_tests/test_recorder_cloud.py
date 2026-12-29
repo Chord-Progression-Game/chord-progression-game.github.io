@@ -5,7 +5,7 @@
 Mac で受け取る道具（tools/game_lab/rec_cloud.py）のテスト。Firebase は、にせもの（mock_firebase.py。ルールは rec_cloud.rule_allows で、まねる）。
   ① ルール・組み立て（Python だけ）: 合言葉の検査・同じ中身の上書きだけ許す・読めない・かたまりの名前・重なった行を1つに・時刻の順・ファイル名
   ② 合言葉つきの URL（?rec=1&k=…）: 送り先が Firebase になる・始める前の説明に「Firebase へ自動で送られます」
-  ③ 本物のマウスで遊ぶ → 2秒ごとに、かたまり（c000000…）が Firebase に届く・印に「送信ずみ」
+  ③ 本物のマウスで遊ぶ → 2秒ごとに、かたまり（c000000…）が Firebase に届く・印に「送信済み」
   ④ 通信が一時失敗 → 同じかたまりを送り直して、抜けも重なりもない
   ⑤ 終わる → 残りを送りきる・ダウンロードを出さない・「送りました」の知らせ・最後の行は end_rec
   ⑥ Mac で受け取る（rec_cloud.fetch）→ sessions に1ファイル・行の数が、ゲームの記録と同じ・分析の道具が読める・--delete で消える
@@ -166,7 +166,7 @@ def scenario_cloud(ch, port, mock, tmp):
         time.sleep(0.4)
     sid = ch.eval("__app.recorder.sid")
     ok("③ 2秒ごとに、かたまりが Firebase に届く（c000000…）", until(lambda: "c000000" in (sids(mock).get(sid) or {})), str(list(sids(mock).keys())))
-    ok("③ 印に「送信ずみ」", wait(ch, "document.querySelector('#rec-badge .sv').textContent.includes('送信ずみ')"), ch.eval("document.querySelector('#rec-badge .sv').textContent"))
+    ok("③ 印に「送信済み」", wait(ch, "document.querySelector('#rec-badge .sv').textContent.includes('送信済み')"), ch.eval("document.querySelector('#rec-badge .sv').textContent"))
     ok("③ 鍵なしの書きこみは、ルールの範囲だけ（ことわられた数 0）", mock.rejected == 0, str(mock.rejected))
     # ④ 一時的な失敗 → 送り直し
     mock.fail_puts = 2
@@ -222,7 +222,7 @@ def scenario_wrong_key(ch, port, mock):
     x, y = center(ch, '#rec-badge [data-rec="end"]')
     click(ch, x, y)
     time.sleep(0.4)
-    check("⑦ 質問に「保存しないと、分析できません」・ボタンは「ファイルに保存する」", jeval(ch, "[!!document.querySelector('#rec-survey .rs-note'), document.querySelector('#rec-survey button[type=submit]').textContent]"), [True, "記録を終わって、ファイルに保存する"])
+    check("⑦ 質問に「保存しないと、分析できません」・ボタンは「ファイルに保存する」", jeval(ch, "[!!document.querySelector('#rec-survey .rs-note'), document.querySelector('#rec-survey button[type=submit]').textContent]"), [True, "記録を終わってファイルに保存する"])
     x, y = center(ch, '#rec-survey button[type="submit"]')
     click(ch, x, y)
     ok("⑦ 終わると、ファイルに保存する（全部の行）", wait(ch, "window.__dl && window.__dl.n > 5", 8), ch.eval("JSON.stringify(window.__dl)"))

@@ -6,7 +6,7 @@
 //   ・画面の部品だけ。開く・閉じるときの状態（タイトルの音楽を止める など）は、呼ぶ側（app.js）が決める（使い方の画面と同じやり方）
 //   ・音は audio（app.js が渡す）: { ok(), muted(), now(), play(MIDI の列, opts) → 鳴らせたか, at(MIDI の列, 時刻, 長さ), stop(), toggleMute() → ミュートか }
 import { installTouchTaps } from './touchtap.js';
-import { h, clear } from './dom.js';
+import { h, clear, onBackdrop } from './dom.js';
 import { richNodes, seenSet } from './richtext.js';
 import { buildWidgets } from './theorywidgets.js';
 import { CHAPTERS, COURSE_TITLE, chapterById, taskCount, hasDoTask } from '../game/theory_course.js';
@@ -47,7 +47,7 @@ export class TheoryCourse {
     this.pending = 0;                 // いまの1枚の、まだ終わっていない課題の数
     this.lockTimer = null;
     this.guided = null;               // 調査モード用: { list: 通す章の並び, onFinish }。目次・閉じるを出さず、最後の章を終えたら onFinish（openGuided）
-    root.addEventListener('click', (e) => { if (e.target === root && !this.guided) this.close(); });          // 外側（暗いところ）を押すと、閉じる（調査用の流れでは、閉じない）
+    onBackdrop(root, () => { if (!this.guided) this.close(); });          // 外側（暗いところ）を押すと、閉じる（調査用の流れでは、閉じない）
     installTouchTaps(root, { skip: '.tw-compose, .gl-term' });          // 指ごとの「押した」を、click にする（指が重なる押しかたで、押しが落ちる・前の鍵盤と取り違えるのを防ぐ。ドラッグで駒を運ぶ「自分で並べる」は、対象外）
     // 縦持ちのスマホでは、進み具合の点（四角）を、上の欄の下に置く（下の「つぎへ」の近くに点があると、「つぎへ」を押すつもりが、点に当たる。2026-12-17 のゼミのご指摘）。向きが変わったら、置きなおす
     try {
@@ -145,7 +145,7 @@ export class TheoryCourse {
         h('p', { class: 'th-soundhint' }, '音が出ないときは、端末の音量と消音（マナー）モードを確かめてください。'),          // 音を聴いて学ぶので、いちばん最初に（2026-12-08 の点検: 消音スイッチ・音量で音が出ないとき、気づけない）
         chapters),
       h('div', { class: 'th-foot' },
-        h('span', { class: 'th-prog' }, `${this.progress().done} / ${CHAPTERS.length} 章 完了`),
+        h('span', { class: 'th-prog' }, `${this.progress().done} / ${CHAPTERS.length}章 完了`),
         allDone ? null : h('button', { class: 'chip primary', id: 'th-resume', onclick: () => this.start(nx.id, null) }, (t.last[nx.id] || 0) > 0 ? `続きから（第${nx.no}章）▶` : `第${nx.no}章から ▶`),
         h('button', { class: `chip${allDone ? ' primary' : ''}`, id: 'th-tutorial', onclick: () => this.toTutorial() }, 'チュートリアルへ ▶')));
     clear(this.root).append(card);
@@ -352,7 +352,7 @@ export class TheoryCourse {
     const total = taskCount(card);
     const ok = this.canAdvance();
     box.className = `th-task${total ? (this.pending === 0 ? ' ok' : '') : ' none'}`;
-    this.taskText = !total ? '' : this.pending === 0 ? '✓ できました' : this.wasDone ? '✓ 前にできました' : card.advanced ? '聴いてみよう（とばせます）' : hasDoTask(card) ? 'やってみよう' : '聴いてみよう';          // 聴くだけの1枚（▶ を押す）は、「聴いてみよう」
+    this.taskText = !total ? '' : this.pending === 0 ? '✓ できました' : this.wasDone ? '✓ 前にできました' : card.advanced ? '聴いてみよう（飛ばせます）' : hasDoTask(card) ? 'やってみよう' : '聴いてみよう';          // 聴くだけの1枚（▶ を押す）は、「聴いてみよう」
     box.textContent = this.taskText;
     this._syncMore();
     if (nx) {

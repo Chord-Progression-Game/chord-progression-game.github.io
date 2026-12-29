@@ -163,7 +163,7 @@ export async function run(t) {
     t.eq('図の音が、鍵盤の中におさまる・コード進行の名前が、ダイアトニックコード', bad, 0);
   }
   t.eq('コードの聴き比べの名前が、計算と同じ（C・Dm / CM7・G7）', [arts(allCards.find((c) => c.id === 'c4-3'))[0].chords.map((x) => describeChord(x.notes.map(P)).symbol), arts(allCards.find((c) => c.id === 'c5-2'))[0].chords.map((x) => describeChord(x.notes.map(P)).symbol)], [['C', 'Dm'], ['CM7', 'G7']]);
-  t.eq('順番の聴き比べ（⑥）: 2つ目は、ご指定の Ⅳ → Ⅴ → Ⅵm → Ⅲm（シリアスな響きでループする）', arts(allCards.find((c) => c.id === 'c6-2'))[0].items.map((it) => [it.cells.join(' '), it.note]), [['Ⅰ Ⅴ Ⅵm Ⅳ', '明るさと切なさが、交互に来る'], ['Ⅳ Ⅴ Ⅵm Ⅲm', 'シリアスな響きでループする'], ['Ⅵm Ⅳ Ⅴ Ⅰ', '切なく始まって、明るく着く']]);
+  t.eq('順番の聴き比べ（⑥）: 2つ目は、ご指定の Ⅳ → Ⅴ → Ⅵm → Ⅲm（シリアスな響きでループする）', arts(allCards.find((c) => c.id === 'c6-2'))[0].items.map((it) => [it.cells.join(' '), it.note]), [['Ⅰ Ⅴ Ⅵm Ⅳ', '明るさと切なさが交互に来る'], ['Ⅳ Ⅴ Ⅵm Ⅲm', 'シリアスな響きでループする'], ['Ⅵm Ⅳ Ⅴ Ⅰ', '切なく始まって明るく着く']]);
   await round24(t, { P, allCards, arts });
   await round26(t, { P, allCards, arts });
   round47(t, { allCards, arts });

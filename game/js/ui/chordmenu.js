@@ -15,10 +15,11 @@ export class ChordMenu {
     window.addEventListener('resize', () => this.close());
   }
 
-  open({ x, y, title = '', items = [], touch = false }) {
+  // sub: 題の下の小さな1行（コードの名前の読み方）
+  open({ x, y, title = '', sub = '', items = [], touch = false }) {
     clear(this.root);
     this._guardUntil = touch ? performance.now() + 500 : 0;
-    if (title) this.root.append(h('div', { class: 'cm-title' }, title));
+    if (title) this.root.append(h('div', { class: 'cm-title' }, title, sub ? h('small', {}, sub) : null));
     for (const it of items) {
       const b = h('button', { class: `cm-item${it.danger ? ' danger' : ''}`, type: 'button', title: it.hint || '' }, it.label);
       b.addEventListener('click', () => {

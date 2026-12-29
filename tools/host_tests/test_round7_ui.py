@@ -109,6 +109,9 @@ def main():
             ch.eval("(() => { const t = __app.table, g = __app.game; g.place(0, t.byName('Ⅱm7').id); return true; })()")
             ch.eval("__app.trickDetail.show({ kind: 'dominant_motion', variant: '強進行', name: 'ドミナントモーション', color: '#e2704a', chords: ['Ⅱm7', 'Ⅴ7'], positions: [0, 1], startPos: 0, endPos: 1, endFirst: 1, points: 100, total: 100, reason: 'x', id: 'x' })")
             ch.eval("__app.game.timeLeft = 0.05")
+            time.sleep(0.5)
+            check("タイムアタック: 盤が隠れる画面（技の詳細）を開いている間は、時間が減らない（2026-12-30 から）", ch.eval("[document.querySelector('#result').classList.contains('hidden'), __app.game.timeLeft]"), [True, 0.05])
+            ch.eval("__app.game.tick(0.1)")          # 開いたまま終わったとき（いまの作りでは起きないが、閉じ忘れの検査として、ここで終わらせる）
             try:
                 ch.wait_for("!document.querySelector('#result').classList.contains('hidden')", timeout=8)       # 固定の 0.9 秒だと、全体テストの負荷で、まれに間に合わない（2026-12-01 夜に、1度、出た）。結果が出るまで、待つ
             except TimeoutError:
@@ -271,11 +274,11 @@ def main():
             check("スマホ縦持ち・メロディの帯: 画面の幅におさまる・縦に折り返された文字がない・横にはみ出さない", [r["rollL"] >= 0, r["rollR"] <= r["vw"] + 1, r["bad"], r["pageW"] <= r["vw"] + 1], [True, True, 0, True])
             check("スマホ縦持ち・メロディの帯: 得点の下にある（かぶらない）", r["rollTop"] >= r["scBottom"], True)
             check("スマホ縦持ち・メロディの帯: 盤は、帯の下・トレイの上にある（盤の駒の位置が、帯にかぶらない）", [r["boardTop"] > r["rollBottom"], r["boardBottom"] < r["trayTop"]], [True, True])
-            # スタンプ: 得点の下（メロディの帯の下）に出る
+            # スタンプ: 得点の欄の右に出る（ほかのステージと同じ。帯の下に出すと、候補の札と置いたばかりの駒をかくしていた。2026-12-30）
             ch.eval("(() => { const t = __app.table, g = __app.game; ['Ⅵm', 'Ⅳ', 'Ⅰ', 'Ⅴ'].forEach((n, i) => g.place(i, t.byName(n).id)); return true; })()")
             time.sleep(0.5)
-            r = json.loads(ch.eval("JSON.stringify((() => { const s = document.querySelector('#stamp-layer .stamp'); if (!s) return { has: false }; const b = s.getBoundingClientRect(), roll = document.querySelector('#melody-roll').getBoundingClientRect(); return { has: true, below: b.top >= roll.bottom - 1 }; })())"))
-            check("スマホ・メロディー: 技のスタンプは、帯の下に出る（帯にかぶらない）", r.get("below", True), True)
+            r = json.loads(ch.eval("JSON.stringify((() => { const s = document.querySelector('#stamp-layer .stamp'); if (!s) return { has: false }; const b = s.getBoundingClientRect(), roll = document.querySelector('#melody-roll').getBoundingClientRect(); return { has: true, above: b.bottom <= roll.top + 1 && b.top >= document.querySelector('#topbar').getBoundingClientRect().bottom - 1 }; })())"))
+            check("スマホ・メロディー: 技のスタンプは、上のバーと帯のあいだ（得点の欄の右）に出る（帯にかぶらない）", r.get("above", True), True)
             ch.eval("__app.startStage(__trials[0], 'trial')")
             time.sleep(1.0)
             check("スマホ・チャレンジステージ: 上の細い帯に、条件の数・得点が出る（「null」や、前についた「1」などの余計な文字がない）", ch.eval("document.querySelector('#step-bar').textContent"), "条件 1/2 ・ 得点 0/350")

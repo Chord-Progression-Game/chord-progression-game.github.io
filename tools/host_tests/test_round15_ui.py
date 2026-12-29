@@ -98,7 +98,7 @@ def scenario(ch, port, label, phone=False):
     ok(label + " ① 札は、その駒の真上（横のずれ 80px 以内。画面の端で寄せたときを除く）", abs(cx - sx) < 80 or c["rect"][0] <= 9 or c["rect"][2] >= ch.eval("window.innerWidth") - 9, "札 %.0f 駒 %.0f" % (cx, sx))
     vw, vh = ch.eval("window.innerWidth"), ch.eval("window.innerHeight")
     ok(label + " ① 札は、画面に収まる", c["rect"][0] >= 0 and c["rect"][2] <= vw and c["rect"][1] >= 0 and c["rect"][3] <= vh, str(c["rect"]))
-    bar_bottom = jeval(ch, "(() => { const b = document.getElementById('seekbar') || document.getElementById('topbar'); return b ? b.getBoundingClientRect().bottom : 0; })()")
+    bar_bottom = jeval(ch, "Math.max(...['seekbar', 'topbar'].map((id) => document.getElementById(id).getBoundingClientRect().bottom))")
     ok(label + " ① 札は、上のバー・シークバーの下", c["rect"][1] >= bar_bottom - 1, "札の上 %.0f バーの下 %.0f" % (c["rect"][1], bar_bottom))
     ok(label + " ① 得点の横に、増減（+%d）が出る" % (after - before), ch.eval("document.querySelector('#score-delta').classList.contains('show')") and num(ch.eval("document.querySelector('#score-delta').textContent")) == after - before)
 

@@ -185,7 +185,7 @@ export class Recorder {
     splash.insertBefore(gate, start || null);
     // 前の記録の残り: 合言葉つき（Firebase へ送れる）ものは、送り先が決まったら、自動で送る（_recoverPending）。それ以外は、保存か捨てるかを選ぶ
     if (pend && !(pend.cloud && this.req.key && pend.cloud.key === this.req.key)) {
-      const box = h('div', { class: 'rec-pend', id: 'rec-pend' }, `前の記録（${pend.lines.length} 行）が、保存されないまま残っています。`,
+      const box = h('div', { class: 'rec-pend', id: 'rec-pend' }, `前の記録（${pend.lines.length} 行）が保存されないまま残っています。`,
         h('button', { type: 'button', onclick: () => { this._download(pend.lines, 'chordlines-rec-pending'); this._clearPending(); box.remove(); } }, '保存する'),
         h('button', { type: 'button', onclick: () => { this._clearPending(); box.remove(); } }, '捨てる'));
       gate.append(box);
@@ -202,9 +202,9 @@ export class Recorder {
   _noteGate() {
     if (!this.gateNote) return;
     const where = {
-      cloud: '記録は、開発者のデータベース（Google の Firebase）へ、自動で送られます。',
-      bridge: '記録は、このパソコンに保存されます。',
-      file: `記録は、この端末の中にだけ残ります${this.cloudNote}。終わったら、記録のファイルを保存してください。`,
+      cloud: '記録は開発者のデータベース（Google の Firebase）へ自動で送られます。',
+      bridge: '記録はこのパソコンに保存されます。',
+      file: `記録はこの端末の中にだけ残ります${this.cloudNote}。終わったら、記録のファイルを保存してください。`,
       deciding: '',
     }[this.sink] || '';
     this.gateNote.textContent = '記録つきで遊びます（開発用）。この遊びの操作（クリック・駒の置き方・点数）と、日時・端末とブラウザの種類・画面の大きさが記録されます。名前・声・映像は記録しません。' + where;
@@ -471,7 +471,7 @@ export class Recorder {
     let text, warn = false;
     if (this.ended) text = this.sink === 'cloud' && left === 0 ? '記録は終わりました（送りました）' : this.sink === 'bridge' && left === 0 ? '記録は終わりました（このパソコンに保存）' : '記録は終わりました';
     else if (this.closing) text = '残りを送っています…';
-    else if (this.sink === 'cloud') { warn = this.failures > 0 && left > 0; text = warn ? `送れていない ${left} 行（つながるのを待っています）` : `送信ずみ ${this.delivered} 行`; }
+    else if (this.sink === 'cloud') { warn = this.failures > 0 && left > 0; text = warn ? `送れていない ${left} 行（つながるのを待っています）` : `送信済み ${this.delivered} 行`; }
     else if (this.sink === 'bridge') text = `ブリッジに保存 ${this.delivered} 行`;
     else if (this.sink === 'deciding') text = '送り先を確かめています';
     else { warn = true; text = `メモリ ${this.all.length} 行（「保存」でファイルに）`; }
@@ -491,14 +491,14 @@ export class Recorder {
     const scale = (key, label, lo, hi) => h('div', { class: 'rs-q' }, h('p', {}, label),
       h('div', { class: 'rs-scale' }, h('small', {}, lo), ...[1, 2, 3, 4, 5].map((n) => h('label', {}, h('input', { type: 'radio', name: key, value: String(n) }), String(n))), h('small', {}, hi)));
     const text = (key, label) => h('div', { class: 'rs-q' }, h('p', {}, label), h('textarea', { name: key, maxlength: '300', rows: '2' }));
-    const submit = { cloud: '送って、記録を終わる', bridge: '記録を終わる', deciding: '送って、記録を終わる' }[this.sink] || '記録を終わって、ファイルに保存する';
+    const submit = { cloud: '送って記録を終わる', bridge: '記録を終わる', deciding: '送って記録を終わる' }[this.sink] || '記録を終わってファイルに保存する';
     const form = h('form', { id: 'rec-survey', onsubmit: (ev) => { ev.preventDefault(); this.finish(form); } },
-      h('b', {}, '遊んでみて、どうでしたか？'), h('p', { class: 'rs-lead' }, '答えたいところだけで構いません。'),
-      scale('why', '点が上がった（下がった）理由は、分かりましたか？', '分からなかった', 'よく分かった'),
+      h('b', {}, '遊んでみてどうでしたか？'), h('p', { class: 'rs-lead' }, '答えたいところだけで構いません。'),
+      scale('why', '点が上がった（下がった）理由は分かりましたか？', '分からなかった', 'よく分かった'),
       scale('fun', '楽しかったですか？', 'つまらない', '楽しい'),
       text('lost', '迷ったところ・分からなかったところは？'),
       text('note', '観察メモ（観察する人が書く）'),
-      this.sink === 'file' ? h('p', { class: 'rs-note' }, 'この後、記録のファイルを保存する確認が出ます。保存しないと、分析できません（この端末の外へは、送られていません）。') : null,
+      this.sink === 'file' ? h('p', { class: 'rs-note' }, 'この後、記録のファイルを保存する確認が出ます。保存しないと分析できません（この端末の外へは送られていません）。') : null,
       h('div', { class: 'rs-act' }, h('button', { type: 'submit' }, submit), h('button', { type: 'button', onclick: () => { form.remove(); this.survey = null; this.log('survey_cancel'); } }, '戻る')));
     this.survey = form;
     document.body.appendChild(form);
@@ -527,13 +527,13 @@ export class Recorder {
     }
     if (this.sink === 'cloud' && left === 0) {
       this._clearPending(); this.pendingSaved = false;
-      this._notice('記録を送りました。ありがとうございました。このページは、閉じて構いません。');
+      this._notice('記録を送りました。ありがとうございました。このページは閉じて構いません。');
     } else if (this.sink === 'bridge' && left === 0) {
-      this._notice('記録は、このパソコンに保存しました。');
+      this._notice('記録はこのパソコンに保存しました。');
     } else {
       this._notice(this.sink === 'file'
-        ? '記録のファイルを保存します。保存したファイルを、開発者に渡してください（保存しないと、分析できません）。'
-        : '記録を送りきれませんでした。かわりに、記録のファイルを保存します。保存したファイルを、開発者に渡してください。');
+        ? '記録のファイルを保存します。保存したファイルを開発者に渡してください（保存しないと分析できません）。'
+        : '記録を送りきれませんでした。代わりに記録のファイルを保存します。保存したファイルを開発者に渡してください。');
       this.save();
     }
     this._badgeState();

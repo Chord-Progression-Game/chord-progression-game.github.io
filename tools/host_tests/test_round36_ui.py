@@ -148,7 +148,7 @@ def scenario_glossary():
         ok("① 用語の後の「）」「。」が、行の先頭に離れない（幅 150〜420px）", not bad, str(bad[:3]))
         # 原因の確認: 以前の作り（<button>）では、同じ幅の掃引で、離れる幅がある（見つからなくても、失敗にはしない）
         old_html = rich.replace('<span role="button" tabindex="0" class="gl-term"', '<button type="button" class="gl-term"').replace("</span>", "</span>")
-        old_html = old_html.replace('class="gl-term" data-gl="loop" aria-haspopup="dialog" title="タップで、用語の説明">ループ</span>', 'class="gl-term" data-gl="loop">ループ</button>')
+        old_html = old_html.replace('class="gl-term" data-gl="loop" aria-haspopup="dialog" title="タップで用語の説明">ループ</span>', 'class="gl-term" data-gl="loop">ループ</button>')
         ch.eval("""(() => { const s = document.createElement('style'); s.id = '__oldbtn'; s.textContent = 'button.gl-term { display:inline; border:0; background:none; padding:0; font:inherit; color:#7db3ff; text-decoration:underline; white-space: normal; }'; document.head.appendChild(s); })()""")
         res_old = sweep_lines(ch, old_html, widths)
         bad_old = [w for w, lns in res_old.items() if any(ln and ln[0] in BAD_START for ln in lns)]

@@ -134,7 +134,7 @@ window.__solve = async () => {
     } else if (a.kind === 'lower') {
       w.querySelectorAll('button[data-d]').forEach((b) => { if (!b.classList.contains('on')) b.click(); });
     } else if (a.kind === 'compose') {
-      byText(w, '全部はずす').click();
+      byText(w, '全部外す').click();
       for (const n of ['Ⅰ', 'Ⅳ', 'Ⅴ', '→']) w.querySelector(`.tp-pick[data-chord="${n}"]`).click();
       w.querySelector('.th-btn.play').click();
     } else if (a.kind === 'third') {

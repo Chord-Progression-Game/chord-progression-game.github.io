@@ -49,13 +49,13 @@ export async function run(t) {
   // ============ 度数・コードの名前の説明（t00・使い方） ============
   const t00 = slidesFor('t00');
   t.ok('t00: 度数（ディグリー）の説明がある（英語の音名で。キーが C なら Ⅰ = C）', t00.some((s) => /度数（ディグリー）/.test(s.text) && /Ⅰ = C/.test(s.text)));
-  t.ok('t00: コードの名前（C・F・G・Am）の説明がある', t00.some((s) => /コードの名前/.test(s.text) && /Ⅰ = C/.test(s.text) && /Ⅵm = Am/.test(s.text)));
+  t.ok('t00: コードの名前（C・F・G・Am）の説明がある。名前は図に出し、文では読み方を伝える（2026-12-30）', t00.some((s) => /コードの名前/.test(s.text) && /ろく マイナー/.test(s.text) && /エー マイナー/.test(s.text) && s.art.symbols === true && s.art.names.includes('Ⅵm')));
   t.ok('t00: コードの性格（Ⅰ = 安定・すっきり・m・7・M7 = おしゃれで浮遊感・sus4）の説明がある。「おしゃれ」は、M7 の行だけ（Ⅰ の行・Ⅰ の人型には、結びつけない。2026-12-01 夜・12-02 のご指摘）', t00.some((s) => /Ⅰ = 安定・すっきり/.test(s.text) && /m = /.test(s.text) && /7 = /.test(s.text) && /M7 = おしゃれで浮遊感/.test(s.text) && /sus4 = /.test(s.text) && !/Ⅰ = [^\n]*おしゃれ/.test(s.text)));
   t.ok('t00: 性格の絵の1人目は、Ⅰ（安定・すっきり）。ⅠM7 の「おしゃれ」は、ない', (() => { const sl = t00.find((x) => /安定・すっきり/.test(x.text)); const it = sl.art.items; return it[0].c === 'Ⅰ' && it[0].say === '安定・すっきり' && !it.some((x) => x.say === 'おしゃれ'); })());
   t.ok('t00: 度数の図は、ドレミと、ローマ数字（Ⅰ〜Ⅶ）の対応', t00.some((s) => (Array.isArray(s.art) ? s.art : [s.art]).some((a) => a.kind === 'scale')));
   const names = HOWTO_PAGES.find((p) => p.id === 'names');
   t.ok('使い方に、「コードの名前の読み方」のページがある（2ページ目）', !!names && HOWTO_PAGES.indexOf(names) === 1 && /度数/.test(names.lead));
-  t.ok('その説明は、4つ（度数・キー・後ろの記号と性格・青い下線の用語）。M7 = おしゃれで浮遊感', names.notes.length === 4 && /度数/.test(names.notes[0]) && /キーが変わると/.test(names.notes[1]) && /m（マイナー）= 暗い/.test(names.notes[2]) && /M7（メジャーセブンス）= おしゃれで浮遊感/.test(names.notes[2]) && !/Ⅰ[^・]*おしゃれ/.test(names.notes[2]) && /青い下線/.test(names.notes[3]));
+  t.ok('その説明は、3つ（度数とキー・後ろの記号と性格・青い下線の用語と読み方）。M7 = 浮遊感', names.notes.length === 3 && /度数/.test(names.notes[0]) && /キーが変わっても/.test(names.notes[0]) && /m = 暗い/.test(names.notes[1]) && /M7（メジャーセブンス）= 浮遊感/.test(names.notes[1]) && !/Ⅰ[^・]*おしゃれ/.test(names.notes[1]) && /青い下線/.test(names.notes[2]) && /読み方/.test(names.notes[2]));
 
   // ============ 言い方の統一（2026-12-01 夜のご指摘）: 強進行 = 完全5度下がる（＝完全4度上がる）/ 弱進行 = 完全4度下がる（＝完全5度上がる）============
   {

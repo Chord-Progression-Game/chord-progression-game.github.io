@@ -7,7 +7,7 @@ export const GROUP_LABELS = { motion: 'つながり', cadence: '終止', named: 
 export const GROUP_NOTES = {
   motion: 'となり合う和音の「動き」で決まる技です。',
   cadence: '曲の区切り（フレーズの終わり）の形で決まる技です。',
-  named: '名前のついた、決まった並びの進行です。',
+  named: '名前のついた決まった並びの進行です。',
   borrowed: '短調から借りてきた和音を、うまく使う技です。',
   inner: '同じルートの和音が続く間の、内側の声の動きで決まる技です。',
 };
@@ -22,9 +22,9 @@ const CONDITION_BY_ID = {
   backdoor: 'フレーズの終わり（4番・8番、または最後の駒）が ⅠM7（Ⅰ）になると決まります。どの位置から始めても構いません。',
   mario: 'フレーズの終わり（4番・8番、または最後の駒）が ⅠM7（Ⅰ）になると決まります。その前の2つは、♭Ⅵ（Ⅵ♭M7）→ ♭Ⅶ（Ⅶ♭7）です。',
   confirmation: '1番か5番から並べると決まります（「→」で同じコードを続けても構いません）。',
-  cliche: '同じルートの和音が3つ以上続いて、3度以外の1つの声が、半音ずつ同じ向きに動くと決まります（例: Ⅰ → ⅠM7 → Ⅰ7）。盤のどの位置でも決まります。',
-  passing_dim: 'ディミニッシュ（dim7）が、前か後のコードの半音上か半音下にあると決まります（例: Ⅴ♯dim7 → Ⅵm7）。進行のほうは、dim7 を飛ばして数えます。盤のどの位置でも決まりますが、冒頭（1番）の Ⅴ♯dim7 は「？」になります。',
-  plagal: 'フレーズの終わり（4番・8番、または最後の駒）で、Ⅳ（ⅣM7）から Ⅰ（ⅠM7）へ進むと決まります。Ⅰ の後に、Ⅰ7 など同じルートの和音が続いても決まります。',
+  cliche: '同じルートの和音が3つ以上続いて、3度以外の1つの声が半音ずつ同じ向きに動くと決まります（例: Ⅰ → ⅠM7 → Ⅰ7）。盤のどの位置でも決まります。',
+  passing_dim: 'ディミニッシュ（dim7）が前か後のコードの半音上か半音下にあると決まります（例: Ⅴ♯dim7 → Ⅵm7）。進行のほうは dim7 を飛ばして数えます。盤のどの位置でも決まりますが、冒頭（1番）の Ⅴ♯dim7 は「？」になります。',
+  plagal: 'フレーズの終わり（4番・8番、または最後の駒）で、Ⅳ（ⅣM7）から Ⅰ（ⅠM7）へ進むと決まります。Ⅰ の後に Ⅰ7 など同じルートの和音が続いても決まります。',
   strong: 'ルートが完全5度下がる（＝完全4度上がる）つながりなら、盤のどの位置でも決まります（例: Ⅴ → Ⅰ・Ⅱm → Ⅴ・Ⅲ7 → Ⅵm）。ほかの技の中でも、重ねて決まります。',
   weak: 'ルートが完全4度下がる（＝完全5度上がる）つながりなら、盤のどの位置でも決まります（例: Ⅳ → Ⅰ・Ⅰ → Ⅴ・Ⅵm → Ⅲm）。ほかの技の中でも、重ねて決まります。',
 };
@@ -35,7 +35,7 @@ function patternOf(ins) {
 }
 
 export function conditionText(ins, pat = patternOf(ins)) {
-  if (ins.warn) return '冒頭（1番）に、ドミナント系の駒（Ⅴ・Ⅲ7・Ⅰ7 など）を置いたとき。';
+  if (ins.warn) return '冒頭（1番）にドミナント系の駒（Ⅴ・Ⅲ7・Ⅰ7 など）を置いたとき。';
   if (ins.seam) return 'ループのつなぎ目（8番 → 1番）で決まります。盤の8つが埋まっていて、8番と1番の間に休みがないときです。';
   if (pat && CONDITION_BY_ID[pat.id]) return CONDITION_BY_ID[pat.id];
   const kind = TRICKS[ins.kind];
@@ -45,7 +45,7 @@ export function conditionText(ins, pat = patternOf(ins)) {
     if (pat && pat.startAt) return '1番か5番から並べると決まります。';
     return 'どこからでも決まります。';
   }
-  if (group === 'cadence') return 'フレーズの終わり（4番・8番、または、その後に駒が続かない位置）で決まります。';
+  if (group === 'cadence') return 'フレーズの終わり（4番・8番、または後に駒が続かない位置）で決まります。';
   if (group === 'motion') return '盤のどの位置でも決まります。';
   if (group === 'borrowed') return '借りてきた和音の後に、自然な和音（Ⅰ・Ⅴなど）が続くと決まります。';
   return '';
@@ -75,7 +75,7 @@ export function trickDetail(ins) {
     explain: variantText || kind.explain, general: kind.explain,
     variants: Object.entries(kind.variants || {}).map(([name, text]) => ({ name, text, here: name === ins.variant })),
     condition: conditionText(ins, pat),
-    overlayNote: ins.overlay ? `${parentName ? `「${parentName}」` : 'ほかの技'}の中にある動きなので、重ねて数えています。点の倍率は、${parentName ? `「${parentName}」` : 'その技'}と同じです。` : null,
+    overlayNote: ins.overlay ? `${parentName ? `「${parentName}」` : 'ほかの技'}の中にある動きなので重ねて数えています。点の倍率は${parentName ? `「${parentName}」` : 'その技'}と同じです。` : null,
     pointsNote: kind.group === 'named' || kind.group === 'cadence' || kind.group === 'borrowed' ? 'この技の中にある強進行・弱進行は、別の技として重ねて数えます。' : null,
     points: { base: pat ? pat.points : ins.points, extra: pat ? ins.points - pat.points : 0, instance: ins.points, repeatMult: ins.repeatMult, comboMult: ins.comboMult, total: ins.total, repeatRule: SCORE.repeatMult, comboRule: SCORE.comboMult },
     reason: ins.reason,

@@ -68,7 +68,7 @@ function board(spec, ctx) {
     }),
     ...(spec.braces || []).map(([from, span, text, kind = 'trick']) => h('div', { class: `sl-brace ${kind}`, style: { '--from': from, '--span': span } }, h('span', {}, text))));
   const wrap = h('div', { class: 'sl-boardwrap' }, grid);
-  if (spec.loop) wrap.append(h('div', { class: 'sl-loop' }, h('span', {}, typeof spec.loop === 'string' ? spec.loop : '8番の後は、1番へ（ループ）')));
+  if (spec.loop) wrap.append(h('div', { class: 'sl-loop' }, h('span', {}, typeof spec.loop === 'string' ? spec.loop : '8番の後は1番へ（ループ）')));
   return wrap;
 }
 
@@ -122,7 +122,7 @@ function scale(spec, ctx = {}) {
   const tap = typeof ctx.play === 'function';
   return h('div', { class: `sl-scale${tap ? ' tap' : ''}` },
     ...DEGREES.map(([solfa, roman], k) => { const nm = spec.solfa ? solfa : LETTERS7[k]; return h(tap ? 'button' : 'div', { type: tap ? 'button' : null, class: `sl-deg${hi.has(k + 1) ? ' on' : ''}`, dataset: { deg: String(k + 1) }, title: tap ? `${nm}（${roman}）を鳴らす` : null, onclick: tap ? () => ctx.play([60 + DEGREE_SEMI[k]]) : null }, h('b', {}, roman), h('span', {}, nm)); }),
-    h('div', { class: 'sl-scale-cap' }, spec.caption || (tap ? 'タップすると、その音が鳴ります' : '')));
+    h('div', { class: 'sl-scale-cap' }, spec.caption || (tap ? '押すとその音が鳴ります' : '')));
 }
 
 // ---------------------------------------------------------------- 鍵盤（1オクターブ + ド）
@@ -162,6 +162,26 @@ function tray(spec, ctx) {
 const BUILDERS = { board, story, scale, keys, notes, tray };
 export const ART_KINDS = Object.keys(BUILDERS);
 
+// 図の中の駒を押すと、そのコードが鳴る（ctx.playChord があるとき）。2026-12-30: 押せそうな見本は、押したら反応するようにする（1人目の観察）
+//   「→」は、ゲームと同じで、前のマスのコードを鳴らす。押した駒は、少しのあいだ、持ち上がる
+export function pressable(root, ctx) {
+  if (typeof ctx.playChord !== 'function') return root;
+  root.classList.add('can-press');
+  root.addEventListener('click', (e) => {
+    const el = e.target.closest ? e.target.closest('[data-chord]') : null;
+    if (!el || !root.contains(el)) return;
+    let name = el.dataset.chord;
+    if (name === '→') {
+      let cell = el.closest('.sl-cell, .ht-cell');
+      while (cell && name === '→') { cell = cell.previousElementSibling; const p = cell && cell.querySelector('[data-chord]'); name = p ? p.dataset.chord : cell ? '' : '→'; }
+      if (!name || name === '→') return;
+    }
+    if (ctx.playChord(name) === false) return;
+    clearTimeout(el._press); el.classList.add('pressed'); el._press = setTimeout(() => el.classList.remove('pressed'), 260);
+  });
+  return root;
+}
+
 // 図（1つか、複数）を作る。spec は、オブジェクトか、その配列
 export function buildArt(spec, ctx = {}) {
   const list = Array.isArray(spec) ? spec : [spec];
@@ -170,7 +190,7 @@ export function buildArt(spec, ctx = {}) {
     const f = BUILDERS[s && s.kind];
     if (f) root.append(f(s, ctx));
   }
-  return root;
+  return pressable(root, ctx);
 }
 
 // 図に出てくる駒の名前の一覧（テスト用）

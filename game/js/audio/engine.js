@@ -578,11 +578,11 @@ export class AudioEngine {
   // 時刻 t は、周回の、何マス目か（小数。0〜64。4ステップのときは 0〜32）。メロディの帯・シークバーの、再生位置の表示に使う
   loopSlotAt(t = this.ctx.currentTime) { return this.loopPosAt(t).pos; }
 
-  // シークバーをつかんだ。fromPos: いま見えている位置（省くと、いまの演奏の位置）。演奏中は、演奏を止めて、鳴っている音を消す。演奏を止めているときも、つかめる（動かした位置が、演奏を始める位置になる）。すでにつかんでいれば false
-  scrubBegin(fromPos = null) {
+  // シークバーをつかんだ。fromPos: いま見えている位置（省くと、いまの演奏の位置）。wantLen: 周回のマス数（メロディの帯は、いつも8ステップぶん。前のステージの4ステップの周回が残っているあいだでも、押した所へ動けるように）。演奏中は、演奏を止めて、鳴っている音を消す。演奏を止めているときも、つかめる（動かした位置が、演奏を始める位置になる）。すでにつかんでいれば false
+  scrubBegin(fromPos = null, wantLen = null) {
     if (this.scrub) return false;
     const cur = this.loopPosAt(this.ctx.currentTime);
-    const len = cur.len;
+    const len = wantLen || cur.len;
     const pos = fromPos === null || fromPos === undefined ? cur.pos : Math.max(0, Math.min(len - 1e-6, fromPos));
     this.scrub = { pos, len, v: 0, lastT: null, tickT: null, burst: null };
     const now = this.ctx.currentTime;

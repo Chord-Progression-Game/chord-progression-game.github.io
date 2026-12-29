@@ -20,9 +20,9 @@ export function nextFreeSlot(board) {
 
 export class Input {
   // onLabel(ins): 技の枠（3D の、名前と点数の四角）を押したときに呼ぶ（詳しい説明を出す）。canInspect(): 実機の盤のときも、枠は押せる（駒を置く操作と、別に決める）
-  // 自作コード用: onContext({ id, slot, x, y, touch }) = 駒を右クリック（スマホでは、長押し）/ canContext() = いま、そのメニューが出るか / isEditPick() ・ onEditPick(id) ・ onEditPickCancel() = 「コードを編集」を押したあと、編集する駒を選ぶ / onEditDrop(id) = 駒を「コードを編集」のボタンに投げ入れた
-  constructor({ scene, game, hud, table, canvas, audition, sfx, enabled = () => true, onLabel = null, canInspect = () => true, onContext = null, canContext = () => true, isEditPick = () => false, onEditPick = null, onEditPickCancel = null, onEditDrop = null }) {
-    Object.assign(this, { scene, game, hud, table, canvas, audition, sfx, enabled, onLabel, canInspect, onContext, canContext, isEditPick, onEditPick, onEditPickCancel, onEditDrop });
+  // 自作コード用: onContext({ id, slot, x, y, touch }) = 駒を右クリック（スマホでは、長押し）/ canContext() = いま、そのメニューが出るか / onContextClose() = 長押しで出たメニューを、指を動かして、駒を持ち上げるときに閉じる / isEditPick() ・ onEditPick(id) ・ onEditPickCancel() = 「コードを編集」を押したあと、編集する駒を選ぶ / onEditDrop(id) = 駒を「コードを編集」のボタンに投げ入れた
+  constructor({ scene, game, hud, table, canvas, audition, sfx, enabled = () => true, onLabel = null, canInspect = () => true, onContext = null, canContext = () => true, onContextClose = null, isEditPick = () => false, onEditPick = null, onEditPickCancel = null, onEditDrop = null }) {
+    Object.assign(this, { scene, game, hud, table, canvas, audition, sfx, enabled, onLabel, canInspect, onContext, canContext, onContextClose, isEditPick, onEditPick, onEditPickCancel, onEditDrop });
     this.pending = null;        // ボタンを押したが、まだドラッグが始まっていない
     this.drag = null;           // ドラッグ中
     this.armed = null;          // クリックで選んだ駒（ID）
@@ -87,10 +87,10 @@ export class Input {
   armLongPress(e) {
     clearTimeout(this._lp);
     if (!this.onContext || e.pointerType !== 'touch' || !this.canContext()) return;          // メニューが出ないモード（フリープレイ以外）では、長く押してからでも、駒を動かせる（以前は、0.5秒押してから動かすと、駒がついてこなかった。2026-12-30）
-    const p = this.pending;
+    const p = this.pending; p.touch = true;
     this._lp = setTimeout(() => {
       if (!this.pending || this.pending !== p || this.drag) return;
-      this.pending = null; this.unlisten();
+      p.menu = true;                                                 // メニューを出したあとも、駒は持ったまま。そのまま指を動かせば、メニューを閉じて、駒が持ち上がる（iPhone のホーム画面と同じ。以前は、長く押すと、そのあと動かしても駒がついてこなかった。2026-12-30）
       this.onContext({ id: p.id, slot: p.slot === undefined ? -1 : p.slot, x: p.x0, y: p.y0, touch: true });
     }, 520);
   }
@@ -100,7 +100,7 @@ export class Input {
     const card = e.target.closest && e.target.closest('#tray .pc');
     if (!this.onContext) return;
     e.preventDefault();
-    if (!this.canContext()) return;                               // メニューが出ないモード: 押している途中の駒を、手ばなさない（Android は、長押しでも contextmenu が来る）
+    if (!this.canContext() || (this.pending && this.pending.touch)) return;          // メニューが出ないとき・指で押している途中（Android は、長押しでも contextmenu が来る。メニューは、上の長押しのほうで出す）: 押している駒を、手ばなさない
     clearTimeout(this._lp);
     if (card) { this.pending = null; this.unlisten(); this.onContext({ id: Number(card.dataset.id), slot: -1, x: e.clientX, y: e.clientY }); return; }
     if (this.isBoardEl(e.target)) {
@@ -151,7 +151,8 @@ export class Input {
   // ---------- 動かした ----------
   onMove(e) {
     if (this.pending && !this.drag) {
-      if (Math.hypot(e.clientX - this.pending.x0, e.clientY - this.pending.y0) < DRAG_START_PX) return;
+      if (Math.hypot(e.clientX - this.pending.x0, e.clientY - this.pending.y0) < (this.pending.menu ? 16 : DRAG_START_PX)) return;          // メニューが出ているときは、はっきり動かしたときだけ（指のふるえで消えないように）
+      if (this.pending.menu && this.onContextClose) this.onContextClose();
       this.beginDrag(e);
     }
     if (!this.drag) return;
@@ -220,7 +221,7 @@ export class Input {
     if (this.drag) { this.drop(e); return; }
     clearTimeout(this._lp);
     const p = this.pending; this.pending = null;
-    if (!p) return;
+    if (!p || p.menu) return;                                         // 長押しでメニューを出したあとに指を離した: 「押した」ことにはしない
     if (this.isEditPick() && this.onEditPick) { this.onEditPick(p.id); return; }          // 「コードを編集」のあと: 押した駒を、編集する
     if (p.from === 'tray') {                                       // クリック: 選ぶ（半透明の駒を持ち上げる）/ もういちど押すと、もどす。和音も鳴る
       const now = performance.now();
@@ -344,7 +345,7 @@ export class Input {
   // いま盤に置いてある駒の、次の場所に、駒を置く（トレイのダブルクリック）。置けたら true
   placeNext(id) {
     const slot = nextFreeSlot(this.game.board);
-    if (slot < 0) { this.hud.toast('盤がいっぱいです。置きかえるときは、駒をドラッグしてください'); return false; }
+    if (slot < 0) { this.hud.toast('盤がいっぱいです。置き換えるときは駒をドラッグしてください'); return false; }
     return this.game.place(slot, id);
   }
 }

@@ -45,11 +45,11 @@ export class ScoreFx {
   // 札を作る（画面には、まだ入れない）。short: 短い名前で
   _build(delta, slot, maxLines, short) {
     const { lines, rest } = pickLines(delta, maxLines);
-    const card = h('div', { class: `fx-card ${delta.total < 0 ? 'neg' : delta.total > 0 ? 'pos' : 'zero'}`, dataset: { slot: String(slot) }, title: 'クリック・タップで、消す' });
+    const card = h('div', { class: `fx-card ${delta.total < 0 ? 'neg' : delta.total > 0 ? 'pos' : 'zero'}`, dataset: { slot: String(slot) }, title: 'クリック・タップで消す' });
     for (const it of lines) card.append(this._line(it, short));
     if (rest) card.append(h('div', { class: `fx-line rest ${rest.points < 0 ? 'neg' : 'pos'}` }, h('span', { class: 'pt' }, signed(rest.points)), h('span', { class: 'nm' }, `ほか ${rest.count} 件`)));
-    const count = lines.length + (rest ? 1 : 0);
-    if (count >= 2) card.append(h('div', { class: 'fx-total' }, h('span', {}, '合計'), h('b', {}, signed(delta.total))));
+    const count = lines.length + (rest ? 1 : 0), floor = delta.items.find((x) => x.floor);          // floor: いま0点で止まっている（減点のほうが大きい）
+    if (count >= 2 || floor) card.append(h('div', { class: 'fx-total' }, floor ? h('small', {}, floor.label) : null, h('span', {}, '合計'), h('b', {}, signed(delta.total))));
     return card;
   }
 

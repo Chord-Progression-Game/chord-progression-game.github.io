@@ -4,7 +4,7 @@
 //   onImport(text)  → { ok, error?, added, updated, full, skipped }（取り込む。成功なら、保存・反映ずみ）
 //   onRemove(kind, id) → 削除（保存・反映ずみ）
 //   getCloud() → { enabled, state, lib }（公開ライブラリ: 全端末で共通。リアルタイムで届く。net/cloud.js。読むだけ）
-import { h, clear } from './dom.js';
+import { h, clear, onBackdrop } from './dom.js';
 import { KIND_LABEL } from '../net/share.js';
 
 const SUMMARY = (c) => `ドラム ${c.drums}・バッキング ${c.backings}・進行 ${c.progressions}${c.skipped ? `（読み込めないもの ${c.skipped}）` : ''}`;
@@ -13,7 +13,7 @@ export class LibImport {
   constructor({ root, getLibrary, onPreview, onImport, onRemove, getCloud = () => ({ enabled: false, state: 'off', lib: null }), onOpen = () => {}, onClose = () => {}, canOpen = () => true }) {
     Object.assign(this, { root, getLibrary, onPreview, onImport, onRemove, getCloud, onOpen, onClose, canOpen });
     this.isOpen = false;
-    root.addEventListener('click', (e) => { if (e.target === root) this.close(); });          // 外側（暗いところ）をクリックしても、閉じる
+    onBackdrop(root, () => this.close());          // 外側（暗いところ）をクリックしても、閉じる
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen) { this.close(); e.preventDefault(); } });
   }
 
@@ -38,7 +38,7 @@ export class LibImport {
   }
 
   build(text) {
-    this.ta = h('textarea', { class: 'li-text', id: 'li-text', rows: '4', spellcheck: 'false', placeholder: 'ここに、リンクかコードを貼り付けます（j1. で始まる文字、または JSON）', 'aria-label': 'リンクかコード' });
+    this.ta = h('textarea', { class: 'li-text', id: 'li-text', rows: '4', spellcheck: 'false', placeholder: 'ここにリンクを貼り付けます', 'aria-label': 'リンクかコード' });
     this.ta.value = text;
     this.ta.addEventListener('input', () => this.preview());
     this.msg = h('div', { class: 'li-msg', id: 'li-msg', role: 'status' });
@@ -49,13 +49,13 @@ export class LibImport {
     this.cloudBox = h('div', { class: 'li-list li-cloud', id: 'li-cloud' });
     clear(this.root).append(h('div', { class: 'card li-card', role: 'dialog', 'aria-label': 'リズムの取り込み' },
       h('div', { class: 'pm-head' }, h('b', {}, 'リズム・コード編集の内容を取り込む'), h('button', { class: 'chip', id: 'li-close', onclick: () => this.close() }, '閉じる')),
-      h('p', { class: 'li-note' }, 'パソコンの「リズム・コード編集」の画面で作ったドラム・バッキング・進行を、このゲームに入れます。編集の画面の「公開ページのゲームにも送る」で、リンクかファイルを作って、ここに貼り付けるか、リンクを開いてください。取り込んだものは、このブラウザに保存されます。'),
+      h('p', { class: 'li-note' }, 'パソコンの「リズム・コード編集」で作ったドラム・バッキング・進行を、このゲームに入れます。編集画面の「公開ページのゲームにも送る」で作ったリンクを貼り付けるか、ファイルを選んでください。取り込んだものは、このブラウザに保存されます。'),
       this.ta,
       h('div', { class: 'li-row' }, h('label', { class: 'chip li-file-label' }, 'ファイルを選ぶ', this.file), this.applyBtn),
       this.msg,
       h('h4', { class: 'li-h' }, '取り込んだもの'),
       this.listBox,
-      h('h4', { class: 'li-h' }, '公開ライブラリ（全部の端末に、自動で届くもの）'),
+      h('h4', { class: 'li-h' }, '公開ライブラリ（全部の端末に自動で届くもの）'),
       this.cloudBox));
     this.renderList();
   }
@@ -77,11 +77,11 @@ export class LibImport {
     const r = this.onImport(this.ta.value);
     if (!r.ok) { this.say(r.error, 'err'); return; }
     const parts = [];
-    if (r.added.length) parts.push(`${r.added.length}つ 増やしました`);
-    if (r.updated.length) parts.push(`${r.updated.length}つ 上書きしました`);
-    if (r.full.length) parts.push(`${r.full.length}つ は、入りきらないので、とばしました（いらないものを削除してください）`);
+    if (r.added.length) parts.push(`${r.added.length}つ増やしました`);
+    if (r.updated.length) parts.push(`${r.updated.length}つ上書きしました`);
+    if (r.full.length) parts.push(`${r.full.length}つは入りきらないので飛ばしました（いらないものを削除してください）`);
     if (r.skipped) parts.push(`読み込めないもの ${r.skipped}つ`);
-    this.say(`取り込みました: ${parts.join('・') || '変わりありません'}。ゲームの「♪」のメニューや、図鑑に、増えています。`, 'ok');
+    this.say(`取り込みました: ${parts.join('・') || '変わりありません'}。上のバーの「♪」のメニューか、図鑑に入っています。`, 'ok');
     this.ta.value = '';
     this.applyBtn.disabled = true;
     this.renderList();
@@ -109,7 +109,7 @@ export class LibImport {
           h('button', { class: 'chip li-del', onclick: () => { this.onRemove(kind, it.id); this.renderList(); } }, '削除')));
       }
     }
-    if (!total) this.listBox.append(h('p', { class: 'li-empty' }, 'まだ、ありません。'));
+    if (!total) this.listBox.append(h('p', { class: 'li-empty' }, 'まだありません。'));
     this.renderCloud();
   }
 
@@ -119,10 +119,10 @@ export class LibImport {
     const c = this.getCloud();
     clear(this.cloudBox);
     if (!c.enabled && !(c.lib && (c.lib.drums.length + c.lib.backings.length + c.lib.progressions.length))) {
-      this.cloudBox.append(h('p', { class: 'li-empty', id: 'li-cloud-state' }, 'このゲームには、設定されていません。'));
+      this.cloudBox.append(h('p', { class: 'li-empty', id: 'li-cloud-state' }, 'このゲームには設定されていません。'));
       return;
     }
-    const STATE = { live: 'つながっています。編集の画面で変えると、すぐ届きます。', polling: '数秒ごとに、確かめています。', connecting: 'つなげています…', offline: 'つながっていません。前に届いたものを、使っています。', off: '' };
+    const STATE = { live: 'つながっています。編集画面で変えると、すぐ届きます。', polling: '数秒ごとに確かめています。', connecting: 'つなげています…', offline: 'つながっていません。前に届いたものを使っています。', off: '' };
     this.cloudBox.append(h('p', { class: `li-cloudstate ${c.state}`, id: 'li-cloud-state' }, STATE[c.state] || ''));
     const lib = c.lib || { drums: [], backings: [], progressions: [] };
     let total = 0;
@@ -132,6 +132,6 @@ export class LibImport {
         this.cloudBox.append(h('div', { class: 'li-item cloud', dataset: { kind, id: it.id } }, h('span', { class: 'li-kind' }, KIND_LABEL[kind]), h('span', { class: 'li-name' }, it.name)));
       }
     }
-    if (!total) this.cloudBox.append(h('p', { class: 'li-empty' }, 'まだ、届いていません。'));
+    if (!total) this.cloudBox.append(h('p', { class: 'li-empty' }, 'まだ届いていません。'));
   }
 }

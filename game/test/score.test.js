@@ -58,7 +58,23 @@ export async function run(t) {
     const a = an(''), b = an('Ⅴ7');
     const d = scoreDelta(a, b);
     t.eq('差: 冒頭（1番）に Ⅴ7 を置く: 「？」の行が、−100。合計点は 0 で止まる（0点より下にはならない）ので、差の合計 = 合計点の差は「その他」で合わせる', [d.total, sum(d.items), d.items.some((x) => x.kind === 'odd' && x.points === -100)], [0, 0, true]);
-    t.ok('差: 0点で止まったことは、「0点より下には、なりません」の行で、分かる', d.items.some((x) => x.kind === 'other' && /0点より下/.test(x.label) && x.points === 100));
+    t.ok('差: 0点で止まったことは、「0点より下にはなりません」の行（floor）で、分かる', d.items.some((x) => x.kind === 'other' && x.floor && /0点より下/.test(x.label) && x.points === 100));
+    t.eq('差: 「0点より下にはなりません」は、札の行（+100）にはしない（合計のそばに書く）', pickLines(d, 3).lines.map((x) => x.label), ['？ 冒頭のドミナント']);
+    // 0点で止まっていた減点が、次の駒で効く: 内訳の合計と、合計点の差の食いちがいを、「0点で止まっていた減点」の行で出す
+    const p = an('Ⅴ7 Ⅵm Ⅳ Ⅴ'), q = an('Ⅴ7 Ⅵm Ⅳ Ⅴ Ⅰ'), e2 = scoreDelta(p, q);
+    t.eq('差: 0点から上がるとき: 差の行の合計 = 合計点の差・「その他」とは書かない', [sum(e2.items), e2.items.some((x) => /その他/.test(x.label))], [q.score.total - p.score.total, false]);
+  }
+  {
+    // 同じ技の形が変わっただけのとき: 「なくなった」と「新しく」の2行にしない（2026-12-30）
+    const go = (x, y) => scoreDelta(an(x), an(y));
+    let d = go('ⅣM7 Ⅲ7 Ⅵm7', 'ⅣM7 Ⅲ7 Ⅵm7 Ⅰ7');
+    let r = d.items.filter((x) => x.kind === 'trick' && /丸サ/.test(x.label));
+    t.eq('差: 丸サ進行が「Ⅰ7まで」に のびる: 丸サの行は1つ（のびた・プラス）・「なくなった」は出ない', [r.length, r[0].change, r[0].note, r[0].points > 0, d.items.some((x) => x.change === 'gone')], [1, 'changed', 'のびた', true, false]);
+    d = go('ⅣM7 Ⅲ7 Ⅵm7 Ⅰ7', 'ⅣM7 Ⅲ7 Ⅵm7'); r = d.items.filter((x) => /丸サ/.test(x.label));
+    t.eq('差: Ⅰ7 を外す: 「短くなった」の1行（マイナス）', [r.length, r[0].note, r[0].points < 0], [1, '短くなった', true]);
+    d = go('Ⅱm7 Ⅴ7', 'Ⅱm7 Ⅴ7 ⅠM7'); r = d.items.filter((x) => /ツーファイブワン/.test(x.label));
+    t.eq('差: 強進行がツーファイブワンになる: 1行で「強進行から」', [r.length, r[0].note, d.items.some((x) => x.change === 'gone')], [1, '強進行から', false]);
+    t.eq('差: まとめても、差の行の合計 = 合計点の差', [sum(go('Ⅰ Ⅴ Ⅵm Ⅲm', 'Ⅰ Ⅴ Ⅵm Ⅲm Ⅳ').items), sum(d.items)], [an('Ⅰ Ⅴ Ⅵm Ⅲm Ⅳ').score.total - an('Ⅰ Ⅴ Ⅵm Ⅲm').score.total, d.total]);
   }
   {
     // コンボ: 技が2つつながると、倍率が上がり、前からあった技の点も、増える

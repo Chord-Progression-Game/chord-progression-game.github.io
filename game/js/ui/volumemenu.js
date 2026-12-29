@@ -51,23 +51,23 @@ export class VolumeMenu {
     this.hapBtn = m.haptics ? h('button', { class: 'vm-mute vm-haptics-toggle', id: 'vm-haptics', onclick: () => this.onHaptics() }) : null;
     this.hapTest = m.haptics ? (m.haptics.touchSwitch                                                    // iPhone: プログラムからは、震わせられない。指で、本物のスイッチを、直接さわる「ここをさわる」で、ためす
       ? this._hapPad(m.haptics)
-      : h('button', { class: 'vm-mute vm-haptics-test', id: 'vm-haptics-test', title: '3回、震わせて、確かめる', onclick: () => this.onHapticsTest() }, '試す')) : null;
+      : h('button', { class: 'vm-mute vm-haptics-test', id: 'vm-haptics-test', title: '3回震わせて確かめる', onclick: () => this.onHapticsTest() }, '試す')) : null;
     const hapRow = this.hapBtn ? h('div', { class: 'vm-row vm-hapticsrow' }, h('span', { class: 'vm-label' }, '振動'), this.hapBtn, this.hapTest,
-      h('small', { class: 'vm-note' }, m.haptics.touchSwitch ? 'iPhone: 駒を選ぶ・盤に置くとき、指に「コツッ」と伝わります（実験）。「ここをさわる」で、試せます。うまく動かないときは、OFF に。' : m.haptics.experimental ? '実験中: iPhone の触覚（非公式の方法。新しい iOS では、効かない見込み）。「試す」で震えたら、教えてください。' : '置く・技が決まる・「？」のとき震えます',
+      h('small', { class: 'vm-note' }, m.haptics.touchSwitch ? '駒を盤に置くとき、指にコツッと伝わります。「ここをさわる」で試せます。' : m.haptics.experimental ? '実験中: iPhone の触覚（非公式の方法。新しい iOS では、効かない見込み）。「試す」で震えたら、教えてください。' : '駒を置く・外す・技が決まるときに震えます',
         m.haptics.experimental ? h('a', { href: './haptics-test.html', target: '_blank', rel: 'noopener', class: 'vm-link' }, ' どの方法が効くか調べる') : null)) : null;
     clear(this.root).append(
       h('div', { class: 'sm-head' }, h('b', {}, '音量'), h('span', {}, '全体・ドラム・バッキング'), h('button', { class: 'sm-close', 'aria-label': '閉じる', onclick: () => this.close() }, '閉じる')),
       h('div', { class: 'vm-row' }, h('label', { class: 'vm-label', for: 'vm-slider' }, '全体'), this.slider, this.readout),
       h('div', { class: 'vm-mixbox' }, ...rows),
       ...(hapRow ? [hapRow] : []),
-      h('div', { class: 'sm-foot' }, this.muteBtn, this.resetBtn, h('span', {}, 'ドラム・バッキングは、50% が標準の大きさです（100% で 2倍・0% で無音）。M キーでもミュートできます')));
+      h('div', { class: 'sm-foot' }, this.muteBtn, this.resetBtn, h('span', {}, `ドラムとバッキングは50%が標準の大きさです。${window.matchMedia && matchMedia('(hover: hover)').matches ? 'Mキーでもミュートできます。' : ''}`)));
     this.refresh();
   }
 
   // 値が変わったとき（M キーなど）に、開いている画面を合わせる
   // iPhone: 「ここをさわる」。指で直接さわると、本物のスイッチが切りかわって、触覚が出る（プログラムの click では、出ない）
   _hapPad(hap) {
-    const pad = h('div', { class: 'vm-mute vm-haptics-test vm-hx-pad', id: 'vm-haptics-test', role: 'note', title: '指でさわって、コツッと震えるか、試す' }, 'ここをさわる');
+    const pad = h('div', { class: 'vm-mute vm-haptics-test vm-hx-pad', id: 'vm-haptics-test', role: 'note', title: '指でさわって、コツッと震えるか試す' }, 'ここをさわる');
     if (hap.decorate) hap.decorate(pad);
     return pad;
   }

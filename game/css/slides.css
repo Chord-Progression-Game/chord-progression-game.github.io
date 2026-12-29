@@ -77,6 +77,8 @@
 .sl-story { display: flex; align-items: flex-end; justify-content: center; gap: 0.5rem; flex-wrap: wrap; padding-top: 0.4rem; }
 .sl-actor { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-width: 4.6rem; }
 .sl-actor.dim { opacity: 0.45; }
+.sl-story:has(> :nth-child(7)) { flex-wrap: nowrap; gap: 0.3rem; }                                     /* 駒が4つ並ぶ場面: 1行に収める（スマホで、4つ目だけが次の行に落ちていた。2026-12-30）*/
+.sl-story:has(> :nth-child(7)) .sl-actor { min-width: 0; flex: 1 1 4.6rem; }
 .sl-actor.home { color: var(--accent); }
 .sl-fig { width: 5.4rem; height: 5.4rem; object-fit: contain; display: block; }
 .sl-house { display: block; width: 5rem; height: 4.4rem; color: var(--accent); }
@@ -89,6 +91,7 @@
 .sl-break { flex-basis: 100%; height: 0; }
 .sl-arrow { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-width: 4.4rem; align-self: center; margin-bottom: 1.6rem; }
 .sl-arrow > small { color: var(--dim); font-size: 0.74rem; font-weight: 800; text-align: center; line-height: 1.3; max-width: 6.5rem; min-height: 0.95rem; }
+.sl-story:has(> :nth-child(7)) .sl-arrow { min-width: 1.6rem; flex: 0 1 4.4rem; }
 .sl-arrow .sl-line { position: relative; display: block; width: 100%; height: 0.9rem; }
 .sl-arrow .sl-line i { position: absolute; left: 0; right: 0.55rem; top: 50%; height: 4px; margin-top: -2px; background: var(--accent); }
 .sl-arrow .sl-line::after { content: ""; position: absolute; right: 0; top: 50%; margin-top: -0.45rem; border-left: 0.7rem solid var(--accent); border-top: 0.45rem solid transparent; border-bottom: 0.45rem solid transparent; }
@@ -242,7 +245,7 @@ body.has-slides .panel-head > b#guide-label::after { content: " ▶"; }
 }
 
 /* ---- うしろの操作画面を、もっと暗く（2026-12-02 のご指定:「今のままだと情報量が多い」。ふつうのモーダルは 0.72 → スライドだけ 0.9）---- */
-#slides.modal { background: rgba(6, 5, 4, 0.9); }
+#slides.modal, #howto.modal { background: rgba(6, 5, 4, 0.92); }
 
 /* 2026-12-17: ゼミのご指摘（「つぎへ」を押すつもりが、進み具合の四角に触れる）。縦持ちのスマホでは、点を、上の欄の下に置く（JS: _placeDots）。下の欄は、「◀」・（お手本）・「つぎへ」だけ */
 .sl-card > .sl-dots.top { display: flex; flex: none; order: 0; flex-basis: auto; justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 0.85rem; padding: 0.1rem 0.9rem 0.75rem; }

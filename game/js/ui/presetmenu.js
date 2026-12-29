@@ -3,7 +3,7 @@
 //   ・フリープレイで、メロディ（♪ メロディの画面でつけたもの）が、選んだ範囲にあるときは、「メロディもいっしょに保存する」（コードとメロディのプリセット）
 //   ・下: 保存したプリセットの一覧。「盤に置く」で、えらんだ場所から、駒が置かれる（メロディつきなら、メロディも。実機の盤のときは、置く駒と場所を、案内する）
 //   画面の部品だけ。保存・置き方の決まりは game/presets.js、盤の操作は app.js（onApply）。
-import { h, clear } from './dom.js';
+import { h, clear, onBackdrop } from './dom.js';
 import { makePreset, placementPlan, sliceMelody, MAX_NAME, MAX_PRESETS } from '../game/presets.js';
 
 const FN_COLOR = { T: 'var(--T)', SD: 'var(--SD)', D: 'var(--D)', X: 'var(--X)', R: 'var(--R)' };
@@ -26,7 +26,7 @@ export class PresetMenu {
     this.confirming = null;
     this.newId = null;
     this.msg = null;              // { text, kind: 'ok' | 'warn' }
-    root.addEventListener('click', (e) => { if (e.target === root) this.close(); });         // 外側（暗いところ）をクリックしても、閉じる
+    onBackdrop(root, () => this.close());         // 外側（暗いところ）をクリックしても、閉じる
     window.addEventListener('pointerup', () => this.endDrag());                               // ドラッグは、マスの外で離しても、終わる（1回だけ登録する）
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen && !(this.renaming)) { this.close(); e.preventDefault(); } });
   }
@@ -69,7 +69,7 @@ export class PresetMenu {
     const card = h('div', { class: 'card preset-card', role: 'dialog', 'aria-label': 'プリセット' });
     this.strip = h('div', { class: 'pm-strip' });
     this.info = h('div', { class: 'pm-selinfo' });
-    this.nameInput = h('input', { class: 'pm-name', type: 'text', maxlength: String(MAX_NAME), placeholder: '名前（省略すると「プリセット 1」のようにつきます）', 'aria-label': 'プリセットの名前' });
+    this.nameInput = h('input', { class: 'pm-name', type: 'text', maxlength: String(MAX_NAME), placeholder: '名前（付けなくても保存できます）', 'aria-label': 'プリセットの名前' });
     this.nameInput.addEventListener('input', () => this.renderInfo());
     this.nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); this.save(); } e.stopPropagation(); });
     this.saveBtn = h('button', { class: 'chip primary', id: 'pm-save', onclick: () => this.save() }, '保存する');
@@ -131,7 +131,7 @@ export class PresetMenu {
       const id = b[i];
       const c = id !== null && id !== undefined ? this.table.byId(id) : null;
       const c2 = c && sp[i] !== null && sp[i] !== undefined ? this.table.byId(sp[i]) : null;                   // 分割したマスの、後半のコード
-      const on = i >= this.sel[0] && i <= this.sel[1];
+      const on = b.some((x) => x !== null && x !== undefined) && i >= this.sel[0] && i <= this.sel[1];
       box.append(h('div', { class: `pm-cell${on ? ' on' : ''}${c ? '' : ' empty'}`, dataset: { slot: String(i) }, style: { '--c': c ? FN_COLOR[c.fn] || 'var(--line-2)' : 'var(--line)' } },
         h('span', { class: 'n' }, String(i + 1)), h('b', {}, c ? c.name : '—'), c2 ? h('i', { class: 'pm-half', title: '分割したマス（前半・後半）' }, `／${c2.name}`) : null));
     }
@@ -143,11 +143,15 @@ export class PresetMenu {
   }
   renderInfo() {
     const r = this.preview();
-    if (r.ok) {
+    const empty = !this.getBoard().some((x) => x !== null && x !== undefined);
+    if (empty || (r.reason === 'duplicate' && this.msg && this.msg.kind === 'ok')) {          // 盤が空: 何をすればよいか / 保存した直後: 下に「保存しました」と出ているあいだは、「保存済みです」と注意しない（範囲を選び直すと、出る）
+      this.info.textContent = empty ? '盤にコードを2つ以上並べると保存できます' : '';
+      this.info.classList.remove('warn');
+    } else if (r.ok) {
       this.info.textContent = `選んだ範囲: ${r.from + 1}番〜${r.to + 1}番（${r.preset.chords.map((n) => n || '・').join(' → ')}）${r.preset.melody ? ` ／ メロディ ${r.preset.melody.length}音` : ''}`;
       this.info.classList.remove('warn');
     } else {
-      this.info.textContent = r.reason === 'duplicate' ? `同じ進行が「${r.existing}」として保存ずみです` : (REASONS[r.reason] || '');
+      this.info.textContent = r.reason === 'duplicate' ? `同じ進行が「${r.existing}」として保存済みです` : (REASONS[r.reason] || '');
       this.info.classList.add('warn');
     }
     this.saveBtn.disabled = !r.ok;
@@ -164,7 +168,7 @@ export class PresetMenu {
     const n = r.ok && r.preset.melody ? r.preset.melody.length : sliceMelody(all, this.sel[0], this.sel[1]).length;
     this.melRow.classList.remove('hidden');
     this.melInput.disabled = n === 0;
-    this.melRow.querySelector('#pm-melody-text').textContent = n ? `メロディも一緒に保存する（選んだ範囲に ${n}音）` : '選んだ範囲には、メロディがありません';
+    this.melRow.querySelector('#pm-melody-text').textContent = n ? `メロディも一緒に保存する（選んだ範囲に ${n}音）` : '選んだ範囲にはメロディがありません';
   }
 
   save() {
@@ -175,7 +179,7 @@ export class PresetMenu {
       this.nameInput.value = '';
       this.renderList();
     } else {
-      this.msg = { text: r.reason === 'duplicate' ? `同じ進行が「${r.existing}」として保存ずみです` : (REASONS[r.reason] || '保存できませんでした'), kind: 'warn' };
+      this.msg = { text: r.reason === 'duplicate' ? `同じ進行が「${r.existing}」として保存済みです` : (REASONS[r.reason] || '保存できませんでした'), kind: 'warn' };
     }
     this.renderInfo();
   }
@@ -191,7 +195,7 @@ export class PresetMenu {
     clear(this.startBox).append(
       live ? h('span', {}, '実機の盤を使っています。「案内を出す」で置く駒と場所がガイドと盤に出ます。案内する場所: ') : h('span', {}, '置く場所: '),
       sel,
-      live ? null : h('small', {}, '（置く範囲の駒は置きかわります）'));
+      live ? null : h('small', {}, '（置く範囲の駒は置き換わります）'));
     const box = clear(this.list);
     if (!items.length) { box.append(h('div', { class: 'pm-empty' }, 'まだありません。気に入った進行ができたら上で範囲を選んで保存しよう。')); return; }
     for (const p of items) box.append(this.card(p, live));
@@ -215,7 +219,7 @@ export class PresetMenu {
     const chips = p.chords.map((nm, i) => {
       if (nm === null) return h('span', { class: 'pm-chip rest', title: 'お休み（空き）' }, '・');
       const c = this.table.byName(nm);
-      if (!c) return h('span', { class: 'pm-chip rest', title: '今は、ないコード（削除した自作コードなど）。置くときは、空きになります' }, `？${nm}`);
+      if (!c) return h('span', { class: 'pm-chip rest', title: '今はないコードです（削除した自作コードなど）。置くと空きになります' }, `？${nm}`);
       const c2 = halves[i] === null ? null : this.table.byName(halves[i]);
       return h('span', { class: 'pm-chip', style: { '--c': c.color || FN_COLOR[c.fn] || 'var(--line-2)' }, title: c2 ? `${c.symbol}／${c2.symbol}（分割したマス）` : c.symbol }, nm, halves[i] !== null ? h('i', { class: 'pm-half' }, `／${halves[i]}`) : null);
     });
@@ -227,7 +231,7 @@ export class PresetMenu {
         h('span', { class: 'pm-where' }, `${plan.start + 1}番〜${plan.end + 1}番${live ? 'を案内します' : 'に置きます'}`)),
       h('div', { class: 'pm-chips' }, chips),
       h('div', { class: 'pm-actions' },
-        h('button', { class: 'chip primary', dataset: { act: 'apply' }, onclick: () => { this.onApply(p, this.start); this.close(); } }, live ? '案内を出す' : '盤に置く'),
+        h('button', { class: 'chip', dataset: { act: 'apply' }, onclick: () => { this.onApply(p, this.start); this.close(); } }, live ? '案内を出す' : '盤に置く'),
         h('button', { class: 'chip', dataset: { act: 'rename' }, onclick: () => { this.renaming = this.renaming === p.id ? null : p.id; this.renderList(); } }, '名前'),
         del));
   }

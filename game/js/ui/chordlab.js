@@ -5,10 +5,11 @@
 //   ・右: 名前の候補（構成音から自動。例: E G# C D G → Eaug7(♯9)・A C E G B → Am9）/ 自分で名前をつける / レベル（未設定のまま、でもよい）/ 色 / 形 / 見本
 //   ・保存すると、盤とトレイの駒が、すぐ変わる。自作コードは、ブラウザに保存されて、次に立ち上げても、そのまま残る
 //   画面の部品だけ。名前の判定・保存の形は core/chordbook.js、保存・削除は game/chordstore.js。
-import { h, clear } from './dom.js';
+import { h, clear, onBackdrop } from './dom.js';
 import { cardEl } from './hud.js';
 import { isPhone } from './layout.js';
 import { Chord } from '../core/chords.js';
+import { readingOf } from '../core/theory.js';
 import { detectChord, recordToRaw, normalizeNotes, SHAPES, SHAPE_NAMES, COLORS, NOTE_LO, NOTE_HI, MAX_TONES, MIN_TONES, MAX_SYMBOL, MAX_CUSTOM } from '../core/chordbook.js';
 
 const BLACK = new Set([1, 3, 6, 8, 10]);
@@ -19,9 +20,9 @@ const ROLE_CLASS = (role) => (role === 'R' ? 'root' : role === '3' || role === '
 const ROLE_TEXT = { R: 'ルート', '3': '3度', b3: '短3度', '5': '5度', b5: '♭5', '#5': '♯5', '7': '長7度', b7: '短7度', bb7: '減7度', '6': '6度', '9': '9th', b9: '♭9', '#9': '♯9', '11': '11th', '#11': '♯11', '13': '13th', b13: '♭13', sus4: 'sus4', sus2: 'sus2', '?': '？' };
 const ROLE_SHORT = { R: 'R', '3': '3', b3: '♭3', '5': '5', b5: '♭5', '#5': '♯5', '7': '7', b7: '♭7', bb7: '𝄫7', '6': '6', '9': '9', b9: '♭9', '#9': '♯9', '11': '11', '#11': '♯11', '13': '13', b13: '♭13', sus4: '4', sus2: '2', '?': '？' };
 const REASONS = {
-  few: `音を${MIN_TONES}つ以上、置いてください`,
+  few: `音を${MIN_TONES}つ以上置いてください`,
   full: `自作コードは${MAX_CUSTOM}個までです。いらないものを削除してください`,
-  missing: 'このコードは、もうありません',
+  missing: 'このコードはもうありません',
 };
 const DOUBLE_MS = 350;
 
@@ -35,7 +36,7 @@ export class ChordLab {
     this.rh = 13;
     this.drag = null;
     this.confirming = null;
-    root.addEventListener('click', (e) => { if (e.target === root) this.close(); });          // 外側（暗いところ）をクリックしても、閉じる
+    onBackdrop(root, () => this.close());          // 外側（暗いところ）をクリックしても、閉じる
     window.addEventListener('keydown', (e) => this.onKey(e));
     window.addEventListener('resize', () => { if (this.isOpen) this.layout(); });
   }
@@ -54,7 +55,7 @@ export class ChordLab {
     // もとの駒をもとにしてつくるコードは、もとの駒と同じレベルにはしない（「自作」の段に並べる。2026-11-24 夜のご指定）。自作コードの編集は、いまのレベルのまま
     const common = { notes, symbol: c.symbol, touched: !!auto && c.symbol !== auto.symbol, level: c.custom ? (c.level === undefined ? null : c.level) : null, color: c.color || null, shape: c.shape || 'auto', rootPc: c.rootPc };
     if (c.custom) this.start({ ...common, mode: 'custom', id, title: `自作コードを編集: ${c.symbol}` });
-    else this.start({ ...common, mode: 'new', id: null, from: { id: c.id, name: c.name, symbol: c.symbol, level: c.level === undefined ? null : c.level }, title: `「${c.name}（${c.symbol}）」をもとに、自作コードを作る` });
+    else this.start({ ...common, mode: 'new', id: null, from: { id: c.id, name: c.name, symbol: c.symbol, level: c.level === undefined ? null : c.level }, title: `「${c.name}（${c.symbol}）」をもとに自作コードを作る` });
     return true;
   }
   start(state) {
@@ -66,17 +67,21 @@ export class ChordLab {
     this.build();
     this.root.classList.remove('hidden');
     this.recompute(true);
+    this._startKey = state.startKey || this._key();                                  // startKey: 「続きを作る」で開き直したとき（まだ保存していないものとして扱う）
     this.layout();
     this.scrollToNotes();
     this.onOpen();
   }
+  _key() { const s = this.s; return JSON.stringify([s.notes, s.symbol, s.level, s.color, s.shape]); }
   close(silent = false) {
     if (!this.isOpen) return;
+    const s = this.s, changed = !silent && s.notes.length >= 2 && this._key() !== this._startKey;          // 保存しないで閉じた: 作りかけを渡す（呼んだ側が「続きを作る」を出す。以前は、黙って消えた。2026-12-30）
+    const draft = changed ? { mode: s.mode, id: s.id, from: s.from, title: s.title, notes: s.notes.slice(), symbol: s.symbol, touched: s.touched, level: s.level, color: s.color, shape: s.shape, rootPc: this.cand() ? this.cand().rootPc : s.rootPc, startKey: this._startKey } : null;
     this.isOpen = false; this.drag = null;
     clearTimeout(this._confirmTimer);
     this.root.classList.add('hidden');
     clear(this.root);
-    if (!silent) this.onClose();
+    if (!silent) this.onClose(draft);
   }
 
   // ---------- 状態 ----------
@@ -126,15 +131,15 @@ export class ChordLab {
     e.body = h('div', { class: 'cl-body' }, e.keys, e.grid);
     e.scroll = h('div', { class: 'cl-scroll' }, e.body);
     e.hint = h('div', { class: 'cl-hint' }, isPhone() ? 'タップで音を置く・ドラッグで上下に動かす・2回タップで消す。' : 'クリックで音を置く・ドラッグで上下に動かす・ダブルクリックで消す。空いている所をドラッグすると、まとめて選べます。');
-    e.undo = h('button', { class: 'chip', id: 'cl-undo', title: '元に戻す（Ctrl/⌘ + Z）', onclick: () => this.undo() }, '↶ 戻す');
-    e.redo = h('button', { class: 'chip', id: 'cl-redo', title: 'やり直す（Ctrl/⌘ + Shift + Z）', onclick: () => this.redo() }, '↷ やり直す');
+    e.undo = h('button', { class: 'chip', id: 'cl-undo', title: '元に戻す（Ctrl/⌘ + Z）', onclick: () => this.undo() }, '元に戻す');
+    e.redo = h('button', { class: 'chip', id: 'cl-redo', title: 'やり直す（Ctrl/⌘ + Shift + Z）', onclick: () => this.redo() }, 'やり直す');
     e.del = h('button', { class: 'chip', id: 'cl-del', title: '選んだ音を消す（Delete）', onclick: () => this.removeSelected() }, '選んだ音を消す');
-    e.selmode = h('button', { class: 'chip toggle', id: 'cl-selmode', title: '入れると、タップ（クリック）で、音を選びたす・はずす。空いているところをドラッグすると、四角でかこんで、まとめて選べる（入れなくても、パソコンでは、ドラッグで選べる）', onclick: () => { this.selecting = !this.selecting; this.renderRoll(); } }, h('span', { class: 'dot' }), '範囲選択 ', h('b', {}, 'OFF'));
+    e.selmode = h('button', { class: 'chip toggle', id: 'cl-selmode', title: '音をまとめて選ぶ: 押した音を選び足す・空いている所をドラッグして囲む', onclick: () => { this.selecting = !this.selecting; this.renderRoll(); } }, h('span', { class: 'dot' }), '範囲選択 ', h('b', {}, 'OFF'));
     e.clear = h('button', { class: 'chip', id: 'cl-clear', onclick: () => { if (this.s.notes.length) { this.snapshot(); this.s.notes = []; this.s.selected = null; this.recompute(); } } }, '音を全部消す');
-    e.play = h('button', { class: 'chip primary', id: 'cl-play', title: '和音を鳴らす（Space）', onclick: () => this.play(false) }, '▶ 和音で聴く');
+    e.play = h('button', { class: 'chip', id: 'cl-play', title: '和音を鳴らす（Space）', onclick: () => this.play(false) }, '▶ 和音で聴く');
     e.arp = h('button', { class: 'chip', id: 'cl-arp', onclick: () => this.play(true) }, 'ばらして聴く');
     e.cands = h('div', { class: 'cl-cands', id: 'cl-cands' });
-    e.symbol = h('input', { class: 'pm-name', id: 'cl-symbol', type: 'text', maxlength: String(MAX_SYMBOL), placeholder: 'コード名（構成音から、自動で入ります）', 'aria-label': 'コード名' });
+    e.symbol = h('input', { class: 'pm-name', id: 'cl-symbol', type: 'text', maxlength: String(MAX_SYMBOL), placeholder: '構成音から自動で入ります', 'aria-label': 'コード名' });
     e.symbol.addEventListener('input', () => { s.symbol = e.symbol.value; s.touched = true; this.renderPanel(); });
     e.symbol.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); this.save(); } ev.stopPropagation(); });
     e.auto = h('button', { class: 'chip', id: 'cl-auto', title: '構成音から決まる名前に戻す', onclick: () => { s.touched = false; this.recompute(); } }, '自動にする');
@@ -150,14 +155,14 @@ export class ChordLab {
     e.close = h('button', { class: 'chip', id: 'cl-close', onclick: () => this.close() }, '閉じる');
     const side = h('div', { class: 'cl-side' },
       h('section', { class: 'cl-sec cl-previewsec' }, h('h4', {}, '見本', h('small', {}, '盤・トレイでの見え方')), h('div', { class: 'cl-prevrow' }, e.preview, e.info)),
-      h('section', { class: 'cl-sec' }, h('h4', {}, '名前の候補', h('small', {}, '構成音から、自動で')), e.cands),
+      h('section', { class: 'cl-sec' }, h('h4', {}, '名前の候補', h('small', {}, '構成音から自動で')), e.cands),
       h('section', { class: 'cl-sec' }, h('h4', {}, 'コード名', h('small', {}, '自分でつけてもよい')), h('div', { class: 'cl-namerow' }, e.symbol, e.auto), e.degree),
       h('section', { class: 'cl-sec' }, h('h4', {}, 'レベル', h('small', {}, '決めなくてもよい')), e.levels),
       h('section', { class: 'cl-sec' }, h('h4', {}, '駒の色'), e.colors),
       h('section', { class: 'cl-sec' }, h('h4', {}, '駒の形'), e.shapes));
     card.append(...[
       h('div', { class: 'pm-head' }, e.title, h('button', { class: 'chip', id: 'cl-close-top', onclick: () => this.close() }, '閉じる')),
-      s.from ? h('p', { class: 'cl-fromnote', id: 'cl-fromnote' }, 'もとのコードは、そのままです。音を変えて「コードを追加する」を押すと、新しい自作コードとして足されます。') : null,         // null は、そのまま append すると「null」という文字になる。取りのぞく
+      s.from ? h('p', { class: 'cl-fromnote', id: 'cl-fromnote' }, 'もとのコードはそのまま残ります。音を変えて「コードを追加する」を押すと、新しい自作コードになります。') : null,         // null は、そのまま append すると「null」という文字になる。取りのぞく
       h('div', { class: 'cl-main' },
         h('div', { class: 'cl-left' },
           h('div', { class: 'cl-tools' }, e.play, e.arp, e.undo, e.redo, e.selmode, e.del, e.clear),
@@ -224,7 +229,7 @@ export class ChordLab {
     const cand = this.cand();
     // 名前の候補
     const box = clear(e.cands);
-    if (!this.cands.length) box.append(h('div', { class: 'cl-none' }, s.notes.length ? `音を${MIN_TONES}つ以上、置くと、名前の候補が出ます` : 'ピアノロールに音を置くと、名前の候補が出ます'));
+    if (!this.cands.length) box.append(h('div', { class: 'cl-none' }, s.notes.length ? `音を${MIN_TONES}つ以上置くと、名前の候補が出ます` : 'ピアノロールに音を置くと、名前の候補が出ます'));
     this.cands.forEach((c, i) => box.append(h('button', { class: `cl-cand${i === s.candIndex ? ' on' : ''}`, type: 'button', dataset: { index: String(i) }, title: `ルート: ${c.slash ? c.symbol.split('/')[0] : c.symbol}`, onclick: () => { s.candIndex = i; if (!s.touched) s.symbol = c.symbol; this.render(); } },
       h('b', {}, c.symbol), h('small', {}, `${c.name}${i === 0 ? '（一番自然な読み方）' : ''}`))));
     // コード名
@@ -252,8 +257,9 @@ export class ChordLab {
     clear(e.preview);
     if (pc) {
       e.preview.append(cardEl(pc));
-      const fnName = { T: 'トニック系（安定）', SD: 'サブドミナント系（広がり）', D: 'ドミナント系（緊張）', X: '色づけ・借用', R: '' }[pc.fn] || '';
-      e.info.textContent = `判定では「${pc.type}」・働きは「${fnName}」として扱います。${pc.level === null ? '' : ` Lv.${pc.level}`}`;
+      const fnName = { T: 'トニック系（安定）', SD: 'サブドミナント系（広がり）', D: 'ドミナント系（緊張）', X: '色づけ', R: '' }[pc.fn] || '';
+      const read = readingOf(pc.symbol);
+      clear(e.info).append(...[read ? h('p', {}, h('small', {}, '読み方'), read) : null, h('p', {}, h('small', {}, '働き'), fnName)].filter(Boolean));
     } else { e.preview.append(h('div', { class: 'cl-none' }, '音を置くと、見本が出ます')); e.info.textContent = ''; }
     e.msg.textContent = s.msg ? s.msg.text : '';
     e.msg.className = `pm-msg cl-msg${s.msg ? ` ${s.msg.kind}` : ''}`;
@@ -485,7 +491,7 @@ export class ChordLab {
     const r = s.mode === 'new' ? this.store.addCustom(args) : this.store.updateCustom(s.id, args);
     if (!r.ok) {
       const fromSame = r.reason === 'duplicate' && s.from && r.same.id === s.from.id;
-      s.msg = { text: fromSame ? `もとのコード「${r.same.name}（${r.same.symbol}）」と、同じ構成音です。音を変えてから、追加してください` : r.reason === 'duplicate' ? `同じ構成音のコード「${r.same.name}（${r.same.symbol}）」が、すでにあります` : REASONS[r.reason] || '保存できませんでした', kind: 'warn' };
+      s.msg = { text: fromSame ? `もとのコード「${r.same.name}（${r.same.symbol}）」と同じ構成音です。音を変えてから追加してください` : r.reason === 'duplicate' ? `同じ構成音のコード「${r.same.name}（${r.same.symbol}）」がすでにあります` : REASONS[r.reason] || '保存できませんでした', kind: 'warn' };
       this.renderPanel();
       return;
     }

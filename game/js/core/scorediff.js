@@ -79,10 +79,34 @@ export function listSum(res) {
 // 点の差と、理由。prev・cur: analyze の結果（prev が null なら、空の盤からの差）
 //   戻り値: { total: 合計点の差, from, to, items: [{ key, kind, label, points（差）, note, change: 'new'|'gone'|'changed', color, source }], clipped }
 //   items は、差の大きいもの（絶対値）の順。差が 0 の行は、含めない。items の points の合計 = total（一致しない分は、kind: 'other' の行）
+//   同じ技の形が変わっただけのとき（丸サ進行が「Ⅰ7まで」にのびた・強進行がツーファイブワンになった・つながる駒がずれた）は、「なくなった」と「新しく決まった」の2行にせず、差の1行にまとめる（2026-12-30。以前は「−150 丸サ進行 なくなった」「+270 丸サ進行」と並んで、減ったように見えた）
+function mergeChanged(items) {
+  const placesOf = (x) => (x.source && x.source.positions) || [];
+  const sameThing = (g, n) => g.kind === n.kind && g.source && n.source && (g.kind === 'trick' ? g.source.kind === n.source.kind : g.kind === 'judge' && g.label === n.label);
+  const out = items.filter((x) => x.change !== 'gone' && x.change !== 'new'), news = items.filter((x) => x.change === 'new');
+  for (const g of items) {
+    if (g.change !== 'gone') continue;
+    const at = placesOf(g);
+    let best = null, most = 0;
+    for (const n of news) {
+      if (!sameThing(g, n)) continue;
+      const k = placesOf(n).filter((p) => at.includes(p)).length;
+      if (k > most) { most = k; best = n; }
+    }
+    if (!best) { out.push(g); continue; }
+    news.splice(news.indexOf(best), 1);
+    const points = best.points + g.points;
+    if (points === 0) continue;                                            // 点が変わらない（つながる駒がずれただけ）: 出さない
+    const was = g.kind === 'trick' ? shortTitle(g.source) : '', now = g.kind === 'trick' ? shortTitle(best.source) : '', more = placesOf(best).length - at.length;
+    out.push({ ...best, points, change: 'changed', note: was !== now ? `${shortSub(g.source) || was}から` : more > 0 ? 'のびた' : more < 0 ? '短くなった' : '' });
+  }
+  return [...out, ...news];
+}
+
 export function scoreDelta(prev, cur) {
   const a = prev ? scoreItems(prev) : new Map();
   const b = scoreItems(cur);
-  const items = [];
+  let items = [];
   for (const [key, it] of b) {
     const before = a.get(key);
     const d = it.points - (before ? before.points : 0);
@@ -95,21 +119,22 @@ export function scoreDelta(prev, cur) {
     if (b.has(key) || it.points === 0) continue;
     items.push({ key, kind: it.kind, label: it.label, points: -it.points, note: '', change: 'gone', color: it.color, source: it.source });
   }
+  items = mergeChanged(items);
   const from = prev && prev.score ? prev.score.total : 0, to = cur && cur.score ? cur.score.total : 0;
   const total = to - from;
   const explained = items.reduce((s, x) => s + x.points, 0);
   let clipped = false;
-  if (explained !== total) {                                             // 0点より下にはならない（合計が、0で止まる）など。内訳に出ない差は、「その他」の行にする
-    clipped = true;
-    items.push({ key: 'other', kind: 'other', label: to === 0 ? '0点より下には、なりません' : 'その他', points: total - explained, note: '', change: 'changed', color: null, source: null });
+  if (explained !== total) {                                             // 得点は0点より下にはならないので、内訳の合計と食いちがうことがある。その差を、1行にする
+    clipped = true;                                                      //   to が 0: いま0点で止まっている（floor: 画面では、数字の行にせず、合計のそばに書く）/ それ以外: さっきまで0点で止まっていた減点が、ここで効いた
+    items.push({ key: 'other', kind: 'other', floor: to === 0, label: to === 0 ? '0点より下にはなりません' : '0点で止まっていた減点', points: total - explained, note: '', change: 'changed', color: null, source: null });
   }
   items.sort((x, y) => Math.abs(y.points) - Math.abs(x.points) || (x.key < y.key ? -1 : 1));
   return { total, from, to, items, clipped };
 }
 
-// 画面に出す行を選ぶ: 差の大きいほうから、max 行 + 残り。残りが1件だけなら、そのまま行にする（「ほか 1 件」は、何か分からない）。残りが2件以上なら、「ほか N 件」の1行にまとめる（点は、合計）
+// 画面に出す行を選ぶ: 差の大きいほうから、max 行 + 残り（「0点より下にはなりません」〔floor〕は、行にしない）。残りが1件だけなら、そのまま行にする（「ほか 1 件」は、何か分からない）。残りが2件以上なら、「ほか N 件」の1行にまとめる（点は、合計）
 export function pickLines(delta, max = 3) {
-  const items = delta.items;
+  const items = delta.items.filter((x) => !x.floor);
   if (items.length <= max + 1) return { lines: items, rest: null };
   const lines = items.slice(0, max);
   const rest = items.slice(max);

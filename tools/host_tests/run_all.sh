@@ -126,6 +126,8 @@ echo "== 第46弾（2026-12-29 夜）: 段階の切り替わり（扉が画面�
 python3 tools/host_tests/test_round46_ui.py
 echo "== 第47弾（2026-12-30）: 1人目の観察で分かったこと: 画面の使い方の1枚・押せる見本・音だけの鍵盤・メロディの帯で巻き戻し・課題の時間の上限 =="
 python3 tools/host_tests/test_round47_ui.py
+echo "== 第48弾（2026-12-30）: ふだんの遊びの総点検: 作りかけの盤がなくならない・長押しのメニュー・コードの読み方・結果の画面・メロディの帯・点の理由の札・条件をこわさないヒント・調査は固定した版へ =="
+python3 tools/host_tests/test_round48_ui.py
 echo "== Safari と同じエンジン（WebKit）で全画面を見る: 言葉の途中で折れない・横にずれない・文字が切れない（iPhone の縦 2通り・横・Mac。Chrome では見つからない崩れ）=="
 python3 tools/host_tests/test_safari_ui.py
 echo "== 公開ページ（https。ブリッジなし）: リズム・コード編集の内容の取り込み =="

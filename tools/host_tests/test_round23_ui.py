@@ -117,7 +117,7 @@ def run_pc(port):
         ok("① タイトルの音楽は止まる", ch.eval("__app.engine.playing") is False)
         time.sleep(1.6)
         ok("① タイトルのデモ（盤に駒を置く）も止まる", ch.eval("__app.game.board.every((x) => x === null)") is True)
-        check("① 目次: 7つの章・進み具合", jeval(ch, "[document.querySelectorAll('#theory .th-ch').length, document.querySelector('#theory .th-prog').textContent]"), [7, "0 / 7 章 完了"])
+        check("① 目次: 7つの章・進み具合", jeval(ch, "[document.querySelectorAll('#theory .th-ch').length, document.querySelector('#theory .th-prog').textContent]"), [7, "0 / 7章 完了"])
         mclick(ch, "#th-resume", 0.5)
         check("① 「第1章から ▶」で、第1章の1枚目「この画面の使い方」（2026-12-30）", card(ch), "c1-0")
         ch.eval("__app.theory.start('c1', 1)"); time.sleep(0.4)

@@ -83,35 +83,35 @@ export function continuationGrade(prev, y, ctx = {}) {
   const bump = (g) => (stairs && g.level < 1 ? R(1, 'stairs', 'ルートが階段のように動き続ける') : g);
 
   // ---- 1. 前の和音が、特別な和音のとき: その解決を見る ----
-  if (isSusResolution(prev, y)) return R(3, 'sus', 'サス（4度の音）が、3度の音へ解決する');
+  if (isSusResolution(prev, y)) return R(3, 'sus', 'サス（4度の音）が3度の音へ解決する');
   if (kp === 'dim') {
     // 経過のディミニッシュ（Ⅴ#dim7）: Ⅴ → Ⅴ#dim7 → Ⅵm（のぼる）・Ⅵm → Ⅴ#dim7 → Ⅴ（くだる）。来た方向の、反対がわへ進む
     const from = pp && !pp.isRepeat ? pp.rootPc : null;
     const up = (prev.rootPc + 1) % 12, down = (prev.rootPc + 11) % 12;
-    if (from === down && y.rootPc === up) return R(2, 'passing', '半音ずつ上へ動く経過のディミニッシュの、行き先');
-    if (from === up && y.rootPc === down) return R(2, 'passing', '半音ずつ下へ動く経過のディミニッシュの、行き先');
-    if (from === null && (y.rootPc === up || y.rootPc === down) && y.colour === 0) return R(1, 'passing', '経過のディミニッシュの、行き先');
+    if (from === down && y.rootPc === up) return R(2, 'passing', '半音ずつ上へ動く経過のディミニッシュの行き先');
+    if (from === up && y.rootPc === down) return R(2, 'passing', '半音ずつ下へ動く経過のディミニッシュの行き先');
+    if (from === null && (y.rootPc === up || y.rootPc === down) && y.colour === 0) return R(1, 'passing', '経過のディミニッシュの行き先');
     return R(0, 'none', '');
   }
-  if (kp === 'tritone') return isMajish(y) && y.rootPc === 0 ? R(3, 'tritone', '裏コード（♭Ⅱ7）が、半音下の Ⅰ へ解決する') : R(0, 'none', '');
+  if (kp === 'tritone') return isMajish(y) && y.rootPc === 0 ? R(3, 'tritone', '裏コード（Ⅱ♭7）が半音下の Ⅰ へ解決する') : R(0, 'none', '');
   if (kp === 'borrowed') {
-    if (y.rootPc === prev.rootPc) return isLineCliche([{ chord: prev }, { chord: y }]) ? R(1, 'cliche', '同じルートのまま、内側の声が半音で動く') : R(0, 'none', '');
+    if (y.rootPc === prev.rootPc) return isLineCliche([{ chord: prev }, { chord: y }]) ? R(1, 'cliche', '同じルートのまま内側の声が半音で動く') : R(0, 'none', '');
     if (!naturalAfterBorrowed(prev, y)) return R(0, 'none', '');
     const classic = isMinorIv(prev) && (y.rootPc === 0 || y.rootPc === 7) && y.colour === 0;
-    return classic ? R(3, 'sdm', 'サブドミナントマイナー（Ⅳm）から、Ⅰ・Ⅴ へ、せつなく着地する') : R(2, 'borrowed', '借りてきた和音から、自然に着地する');
+    return classic ? R(3, 'sdm', 'サブドミナントマイナー（Ⅳm）から Ⅰ・Ⅴ へ切なく着地する') : R(2, 'borrowed', '借りてきた和音から自然に着地する');
   }
   if (kp === 'other') {
-    if (prev.rootPc === 9 && prev.type === 'maj') return y.rootPc === 2 && isMin(y) ? R(3, 'secdom', 'Ⅵ（長三和音）は、Ⅱm へ向かうドミナント') : R(0, 'none', '');
-    if (prev.rootPc === 6) return y.rootPc === 7 && y.colour === 0 ? R(2, 'passing', 'Ⅳ#m7♭5 は、半音上の Ⅴ へ進む（経過の和音）') : R(0, 'none', '');
-    if (prev.rootPc === 7 && prev.type === 'min7') return y.rootPc === 0 && y.type === 'dom7' ? R(3, 'two_five', 'Ⅴm7 → Ⅰ7 は、Ⅳ へのツーファイブ') : (y.rootPc === 0 && isMajish(y) ? R(1, 'modal', 'Ⅴm7 → Ⅰ は、ミクソリディアンの響き') : R(0, 'none', ''));
+    if (prev.rootPc === 9 && prev.type === 'maj') return y.rootPc === 2 && isMin(y) ? R(3, 'secdom', 'Ⅵ（長三和音）は Ⅱm へ向かうドミナント') : R(0, 'none', '');
+    if (prev.rootPc === 6) return y.rootPc === 7 && y.colour === 0 ? R(2, 'passing', 'Ⅳ#m7♭5 は半音上の Ⅴ へ進む（経過の和音）') : R(0, 'none', '');
+    if (prev.rootPc === 7 && prev.type === 'min7') return y.rootPc === 0 && y.type === 'dom7' ? R(3, 'two_five', 'Ⅴm7 → Ⅰ7 は Ⅳ へのツーファイブ') : (y.rootPc === 0 && isMajish(y) ? R(1, 'modal', 'Ⅴm7 → Ⅰ はミクソリディアンの響き') : R(0, 'none', ''));
     return R(0, 'none', '');
   }
 
   // ---- 2. 同じルート（色のちがい）----
   if (y.rootPc === prev.rootPc) {
-    if (isIvPlain(prev) && isMinorIv(y)) return R(2, 'sdm', '同じ Ⅳ を、短調の響きに変えて、せつなくする（サブドミナントマイナー）');
+    if (isIvPlain(prev) && isMinorIv(y)) return R(2, 'sdm', '同じ Ⅳ を短調の響きに変えて切なくする（サブドミナントマイナー）');
     if (y.rootPc === 9 && y.type === 'maj' && (isMin(prev) || prev.type === 'sus4') && ctx.phraseEnd) return R(2, 'picardy', 'フレーズの終わりを、長三和音の Ⅵ で明るく終える（ピカルディ終止）');
-    if (isLineCliche([{ chord: prev }, { chord: y }])) return R(1, 'cliche', '同じルートのまま、内側の声が半音で動く（クリシェ）');
+    if (isLineCliche([{ chord: prev }, { chord: y }])) return R(1, 'cliche', '同じルートのまま内側の声が半音で動く（クリシェ）');
     return R(0, 'none', '');
   }
 
@@ -139,32 +139,32 @@ export function continuationGrade(prev, y, ctx = {}) {
     if (prev.rootPc === tgt) return R(0, 'none', '');                                     // 向かう先の和音から、もどってくる（Ⅳ → Ⅰ7 など）: 不自然
     if (isMin(prev) || prev.type === 'min7b5') {
       if (prev.rootPc === (y.rootPc + 7) % 12) {                                          // prev が、y の「ツー」（ツーファイブ）
-        return R(prev.type === 'min7b5' ? 3 : 2, 'two_five', `${prev.name} → ${y.name} は、ツーファイブの形`);
+        return R(prev.type === 'min7b5' ? 3 : 2, 'two_five', `${prev.name} → ${y.name} はツーファイブの形`);
       }
     }
     if ((kp === 'secdom' || kp === 'dia') && prev.type === 'dom7' && (prev.rootPc + 5) % 12 === y.rootPc) return R(kp === 'secdom' ? 2 : 1, 'chain', 'ドミナントが4度ずつ連なる（連鎖するドミナント）');       // Ⅲ7 → Ⅵ7 → Ⅱ7 → Ⅴ7 の連鎖は、よくある流れ。Ⅴ7 → Ⅰ7 は、まれ
-    if ((prev.fn === 'T' || prev.fn === 'SD') && usual >= 1 && DEGREE_INDEX[tgt] !== undefined) return bump(R(usual >= 2 ? 2 : 1, 'secdom', `${y.name} は、次の ${DEG_NAME[tgt]} 系の和音へ向かうセカンダリードミナント`));
+    if ((prev.fn === 'T' || prev.fn === 'SD') && usual >= 1 && DEGREE_INDEX[tgt] !== undefined) return bump(R(usual >= 2 ? 2 : 1, 'secdom', `${y.name} は次の ${DEG_NAME[tgt]} 系の和音へ向かうセカンダリードミナント`));
     return R(0, 'none', '');
   }
 
   // ---- 5. y が、裏コード（Ⅱ♭7）----
-  if (ky === 'tritone') return isMin(prev) && prev.rootPc === 2 ? R(2, 'tritone', 'ツーファイブの Ⅴ7 を、半音上の Ⅱ♭7 に置きかえる（裏コード）') : R(0, 'none', '');
+  if (ky === 'tritone') return isMin(prev) && prev.rootPc === 2 ? R(2, 'tritone', 'ツーファイブの Ⅴ7 を半音上の Ⅱ♭7 に置き換える（裏コード）') : R(0, 'none', '');
 
   // ---- 6. y が、借用和音 ----
   if (ky === 'borrowed') {
     const key = borrowKey(y);
-    if (isMinorIv(y)) return prev.rootPc === 0 ? R(1, 'borrowed', 'Ⅰ の後、短調の響きの Ⅳm へ') : R(0, 'none', '');
+    if (isMinorIv(y)) return prev.rootPc === 0 ? R(1, 'borrowed', 'Ⅰ の後に短調の響きの Ⅳm へ') : R(0, 'none', '');
     //   Ⅰ・Ⅳ のあとの ♭Ⅶ・♭Ⅵ・♭Ⅱ は、フレーズの終わりの1つ前（3番・7番）だけ（そのあと Ⅰ か Ⅴ へ着地する形。どこでも出すと、発展の枠が、いつも借用和音でうまってしまう）
     if (key === 'Ⅶ♭7') return (isIvPlain(prev) || prev.rootPc === 0) && ctx.phraseThird ? R(1, 'borrowed', '♭Ⅶ（ミクソリディアンの響き）。この後 Ⅰ へ') : R(0, 'none', '');
-    if (key === 'Ⅵ♭M7') return (prev.rootPc === 7 && ['maj', 'dom7', 'sus47'].includes(prev.type)) ? R(2, 'deceptive', 'Ⅴ → ♭Ⅵ（借用の偽終止）') : (prev.rootPc === 0 && ctx.phraseThird ? R(1, 'borrowed', 'Ⅰ の後、♭Ⅵ へ。この後 ♭Ⅶ → Ⅰ') : R(0, 'none', ''));
+    if (key === 'Ⅵ♭M7') return (prev.rootPc === 7 && ['maj', 'dom7', 'sus47'].includes(prev.type)) ? R(2, 'deceptive', 'Ⅴ → ♭Ⅵ（借用の偽終止）') : (prev.rootPc === 0 && ctx.phraseThird ? R(1, 'borrowed', 'Ⅰ の後に ♭Ⅵ へ。この後 ♭Ⅶ → Ⅰ') : R(0, 'none', ''));
     if (key === 'Ⅱ♭M7') return [0, 2, 5, 9].includes(prev.rootPc) && prev.colour === 0 && ctx.phraseThird ? R(1, 'neapolitan', 'ネアポリタン（♭Ⅱ）。この後 Ⅴ → Ⅰ') : R(0, 'none', '');
     return R(0, 'none', '');
   }
 
   // ---- 7. y が、そのほかの色のついた和音 ----
   if (y.rootPc === 9 && y.type === 'maj') return ctx.phraseEnd && picardyFrom(prev) ? R(2, 'picardy', 'フレーズの終わりを、長三和音の Ⅵ で明るく終える（ピカルディ終止）') : R(0, 'none', '');       // Ⅵ（長三和音）: フレーズの終わりだけ
-  if (ky === 'dim') return (prev.rootPc === 7 || prev.rootPc === 9) ? R(1, 'passing', 'Ⅴ と Ⅵ の間の、経過のディミニッシュ') : R(0, 'none', '');
-  if (y.rootPc === 6 && y.type === 'min7b5') return isIvPlain(prev) ? R(1, 'passing', 'Ⅳ から Ⅴ へ、半音ずつ動く経過の和音') : R(0, 'none', '');
+  if (ky === 'dim') return (prev.rootPc === 7 || prev.rootPc === 9) ? R(1, 'passing', 'Ⅴ と Ⅵ の間の経過のディミニッシュ') : R(0, 'none', '');
+  if (y.rootPc === 6 && y.type === 'min7b5') return isIvPlain(prev) ? R(1, 'passing', 'Ⅳ から Ⅴ へ半音ずつ動く経過の和音') : R(0, 'none', '');
   if (y.rootPc === 7 && y.type === 'min7') return prev.rootPc === 9 && isMin(prev) ? R(1, 'passing', 'Ⅵm7 → Ⅴm7 → Ⅰ7（ルートが2度ずつ下がる）') : R(0, 'none', '');
   return R(0, 'none', '');
 }

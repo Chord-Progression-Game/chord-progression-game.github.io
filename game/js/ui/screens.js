@@ -58,7 +58,7 @@ export class Screens {
         const done = Object.keys(game.save.melody || {}).length;
         grid.append(h('button', { class: 'stage-card special', dataset: { stage: 'melody-menu' }, style: { '--c': '#6fb7d9' }, onclick: () => onPick(null, 'melody-menu') },
           h('span', { class: 'no' }, 'メロディ'), h('span', { class: 'ttl' }, 'メロディーにコードをつける'), h('span', { class: 'sub' }, '流れるメロディーに和音を合わせる'),
-          h('span', { class: 'st' }, done ? `${done}つ 挑戦ずみ` : 'メロディを選ぶ')));
+          h('span', { class: 'st' }, done ? `${done}つ 挑戦済み` : 'メロディを選ぶ')));
         continue;
       }
       const bestKey = sp.mode === 'challenge' ? game.save.best.challenge : game.save.best.free;
@@ -115,11 +115,14 @@ export class Screens {
     for (const p of paragraphs) body.append(h('p', {}, ...richNodes(p, seen)));         // 用語は、青い下線（タップで説明。この画面で、最初の1回だけ）
     for (const x of extras) body.append(x);                     // 追加の部品（メロディの、ステップごとの結果の表など）
     const box = clear($('#result-tricks'));
+    const told = new Set();                                                       // 同じ技・同じ形の説明は、1回だけ（2026-12-30。強進行が3つ決まると、同じ文が3回並んでいた）
     for (const ins of tricks) {
-      const sub = trickSub(ins);
-      box.append(h('div', { class: 'rt', style: { '--c': ins.color } }, h('b', {}, `${trickTitle(ins)}`, sub ? h('small', {}, sub) : null, h('small', { class: 'pt' }, `+${ins.total}`)), h('span', { class: 'ch' }, ins.chords.join(' → ')), taught && taught.has(ins.kind) ? null : h('span', {}, ...richNodes(whyShort(ins), seen))));
+      const sub = trickSub(ins), key = `${ins.kind}|${ins.variant || ''}|${ins.sub || ''}`, skip = (taught && taught.has(ins.kind)) || told.has(key);
+      told.add(key);
+      box.append(h('div', { class: 'rt', style: { '--c': ins.color } }, h('b', {}, `${trickTitle(ins)}`, sub ? h('small', {}, sub) : null, h('small', { class: 'pt' }, `+${ins.total}`)), h('span', { class: 'ch' }, ins.chords.join(' → ')), skip ? null : h('span', {}, ...richNodes(whyShort(ins), seen))));
     }
     const btns = clear($('#result-btns'));
+    btns.dataset.n = String(buttons.length);                                       // 4つのときは、2つずつ並べる（css）
     for (const b of buttons) btns.append(h('button', { class: b.primary ? 'primary' : b.accent ? 'accent' : '', onclick: () => { if (this.overlay === 'result') b.onClick(); } }, b.label));         // 結果の画面が見えているときだけ、効く（閉じたあとの、古いボタンで、状態がこわれないように）
     this.show('hud', 'result');
     const card = $('#result .card'); if (card) card.scrollTop = 0;                 // いつも、いちばん上から（2026-12-28。前の結果で下へ動かした位置が残って、見出しがかくれたまま開いていた）

@@ -21,7 +21,7 @@
 .pz.R .pz-lb small { display: none; }
 .pz.dim { opacity: 0.38; filter: grayscale(0.35); }
 /* 演奏中・選んだ駒: 少し持ち上がって、光る */
-.pz.hit, .hit > .pz { transform: translateY(-0.25rem); filter: brightness(1.18) drop-shadow(0 0 0.35rem rgba(255, 226, 150, 0.85)); }
+.pz.hit, .hit > .pz { transform: translateY(-0.3rem); filter: brightness(1.2); }
 .pz { transition: transform 0.12s ease-out, filter 0.12s ease-out; }
 /* 絵が作れないとき（WebGL なし）: 働きの色の四角 */
 .pz.flat { aspect-ratio: 1; border-radius: 0.5rem; background: var(--pz-c, #e9b93f); box-shadow: inset 0 -0.25rem 0 rgba(0, 0, 0, 0.22); }
@@ -96,3 +96,8 @@
   .ht-tray .sl-pcard .ic img, .ht-fly .sl-pcard .ic img { width: 1.9rem; height: 1.9rem; }
   .ht-tray .sl-pcard > b, .ht-fly .sl-pcard > b { font-size: 0.82rem; }
 }
+
+/* 図の中の駒を押すと、そのコードが鳴る（説明のスライド・使い方。ui/slideart.js の pressable）*/
+.can-press [data-chord] { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: transform 0.1s ease-out, filter 0.1s ease-out; }
+@media (hover: hover) { .can-press [data-chord]:hover { filter: brightness(1.12); } }
+.can-press [data-chord].pressed { transform: translateY(-0.2rem); filter: brightness(1.18); }

@@ -823,8 +823,10 @@ export class SceneManager {
     if (slot === null || slot === undefined || !items.length) { if (had) this._layoutLabels(); return; }
     const p = slotPosition(slot), low = slot >= 4, gap = 0.1;
     // 手前の段の札は、同じ段に置いてある駒の名前にかけない。左右の駒の名前のあいだ（lo〜hi）に収める（以前は、7番・8番の候補の札が、となりの駒の名前の上に重なって、どちらも読めなかった。2026-12-28）
-    const edge = (d) => { for (let j = slot + d; j >= 4 && j < 8; j += d) if (this.pieces[j]) return slotPosition(j).x - d * 0.62; return d < 0 ? -3.2 : 3.5; };
-    const lo = low ? edge(-1) : -3.2, hi = low ? edge(1) : 3.2;
+    //   奥の段の「発展」の札（下の段）も同じ（となりの駒の人型の前に重なっていた。2026-12-30）。「おすすめ」の札（上の段）は、人型の頭より上なので、横に広がってよい
+    const first = low ? 4 : 0;
+    const edge = (d) => { for (let j = slot + d; j >= first && j < first + 4; j += d) if (this.pieces[j]) return slotPosition(j).x - d * 0.62; return d < 0 ? -3.2 : 3.5; };
+    const nearLo = edge(-1), nearHi = edge(1);
     const wide = (list) => list.reduce((s, sp) => s + sp.scale.x, 0) + gap * Math.max(0, list.length - 1);
     const drop = (sp) => { sp.material.map.dispose(); sp.material.dispose(); };
     // おすすめ（上の段・少し大きく）と、発展（下の段・小さく）。ラベルどうしが重ならないように、幅に合わせて横に並べる
@@ -842,10 +844,13 @@ export class SceneManager {
         sprite.userData.pose = ic ? pose : null;                                                          // 札に添えた人型の姿勢（絵が出ているときだけ。テスト用）
         return sprite;
       });
+      const tight = low || r === 1, lo = tight ? nearLo : -3.2, hi = tight ? nearHi : 3.2;
       let sprites = make(true), k = 1;
-      if (low && wide(sprites) > hi - lo) {                                        // 手前の段で、入りきらないとき: 人型の絵を外す → 8割まで小さく → それでも入らない分は、後ろの候補から、盤の上には出さない（下の駒の列には、どの候補にも「おすすめ」「発展」の印が出ている）
-        sprites.forEach(drop); sprites = make(false);
-        while (sprites.length > 1 && wide(sprites) * 0.8 > hi - lo) drop(sprites.pop());
+      if (tight && wide(sprites) > hi - lo) {                                      // 入りきらないとき: 人型の絵を外す → 8割まで小さく → それでも入らない分は、後ろの候補から、盤の上には出さない（下の駒の列には、どの候補にも「おすすめ」「発展」の印が出ている）
+        if (low || wide(sprites) * 0.84 > hi - lo) {                               // 奥の段で、少し小さくすれば入るときは、人型の絵を残す
+          sprites.forEach(drop); sprites = make(false);
+          while (sprites.length > 1 && wide(sprites) * 0.8 > hi - lo) drop(sprites.pop());
+        }
         k = Math.min(1, (hi - lo) / wide(sprites));
         for (const sp of sprites) sp.scale.multiplyScalar(k);
       }
@@ -969,13 +974,13 @@ export class SceneManager {
   _fitGhostLift(lift) {
     const rect = this.canvas.getBoundingClientRect(), up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1), v = new THREE.Vector3();
     const topOf = (g, y) => { v.copy(g.base).addScaledVector(up, g.sprite.scale.y / 2); v.y += y; v.project(this.camera); return rect.top + (-v.y * 0.5 + 0.5) * rect.height; };
-    let k = 1;
+    let down = 0;
     for (const g of this.ghosts) {
       const high = topOf(g, lift); if (high >= this.labelTop) continue;
-      const low = topOf(g, 0);
-      k = Math.min(k, low > high ? Math.max(0, (low - this.labelTop) / (low - high)) : 0);
+      const low = topOf(g, lift - 1);                                                                          // 1 下げたときの高さ（画面の px）から、下げる量を求める。もとの高さ（0）より下げることもある（パソコンのメロディのステージ: 盤が帯のすぐ下にあって、札の上の段が帯にかくれていた。2026-12-30）
+      if (low > high) down = Math.max(down, (this.labelTop - high) / (low - high));
     }
-    return lift * k;
+    return lift - Math.min(down, 1.4);
   }
   // 指している候補を、はっきり見せる（index = -1 で、もとにもどす）
   setGhostHover(index) { this.ghosts.forEach((g, i) => { g.sprite.material.opacity = i === index ? 1 : (g.tier === 1 ? 0.7 : 0.4); }); }
@@ -1133,7 +1138,7 @@ export class SceneManager {
     }
     if (relayout) this._layoutLabels();
     let lift = this.guide !== null && this.ghostSlot === this.guide && this.ghostSlot < 4 ? 0.6 : 0;             // 案内の矢印と同じ場所なら、候補を上へ
-    if (lift && this.labelTop && this.ghosts.length) lift = this._fitGhostLift(lift);
+    if (this.labelTop && this.ghosts.length && this.ghostSlot < 4) lift = this._fitGhostLift(lift);
     for (const g of this.ghosts) g.sprite.position.y = g.base.y + lift;
 
     // 漂う光の粒（やめたので、動かさない）

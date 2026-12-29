@@ -235,7 +235,7 @@
 .tw-clist { display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr)); gap: 0.4rem; }
 .tl-chip { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.3rem 0.1rem 0.4rem; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; line-height: 1.2; cursor: pointer; }
 .tl-chip .pz { --pz-w: min(4.8rem, 100%); }
-.tl-chip > span:last-child { color: var(--dim); font-size: max(0.7rem, 10.5px); font-weight: 700; white-space: nowrap; }
+.tl-chip > span:last-child { color: var(--dim); font-size: max(0.7rem, 10.5px); font-weight: 700; white-space: nowrap; font-feature-settings: "palt"; }          /* palt: 「C・E・G・B」の中黒のすきまをつめる（横持ちのスマホで、となりの音名と重なっていた。2026-12-30）*/
 .tl-chip.hit { background: #2f2b22; border-color: var(--accent); }
 .tl-chip.hit .pz { transform: translateY(-0.2rem); filter: brightness(1.15); }
 
@@ -251,7 +251,7 @@
 .tp-cells.compose .tp-slot { min-height: calc(5.2rem / 0.6 + 0.5rem); width: 100%; padding: 0.15rem; border: 1px dashed var(--line-2); border-radius: 6px; background: var(--panel); display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; }
 .tp-slot.has { border-style: solid; cursor: pointer; }
 .tp-slot.hit { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
-.tp-slot.hit .pz { transform: translateY(-0.25rem); filter: brightness(1.18) drop-shadow(0 0 0.35rem rgba(255, 226, 150, 0.85)); }
+.tp-slot.hit .pz { transform: translateY(-0.3rem); filter: brightness(1.2); }
 .tp-slot i { color: var(--faint); font: 600 0.85rem var(--num); font-style: normal; }
 .tp-palette { display: flex; flex-wrap: wrap; gap: 0.3rem; justify-content: center; }
 .tp-pick { padding: 0.1rem; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; }
@@ -343,10 +343,10 @@ body.coach-on #toasts { visibility: hidden; }
 /* 「聴いた: 1 / 3」の数（2026-12-04 の2回目。どこまでで「できた」かを見せる）*/
 .th-heard.ok, .th-count.ok { color: var(--ok); font-weight: 800; }
 .tw-prog > .th-row + .tp-row { border-top: 0; padding-top: 0.1rem; }
-@media (min-width: 380px) { .tw-prog > .th-row { height: 2.4rem; align-items: center; margin-bottom: -3rem; pointer-events: none; } .tw-prog > .th-row + .tp-row { padding-top: 0; } .tw-prog > .th-row + .tp-row > .tp-head { min-height: 2.4rem; } }          /* 数は、1つ目の進行の「▶」と同じ行の右に（数だけの行で、図を下げない）*/
+@media (min-width: 380px) { .tw-prog > .th-row { height: 2.4rem; align-items: center; margin-bottom: -3rem; pointer-events: none; } .tw-prog > .th-row + .tp-row { padding-top: 0; } .tw-prog > .th-row + .tp-row > .tp-head { min-height: 2.4rem; padding-right: 5.6rem; } }          /* 数は、1つ目の進行の「▶」と同じ行の右に（数だけの行で、図を下げない）*/
 /* 目次の下の欄（スマホ縦）: 進み具合を1段目に、ボタン2つを2段目に（「第1章から ▶」が2行に折れないように）*/
 @media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
-  .th-home .th-foot .th-prog { flex-basis: 100%; order: -1; text-align: center; }
+  .th-home .th-foot .th-prog { flex-basis: 100%; order: -1; text-align: center; margin-bottom: 0.25rem; }
   .th-foot .chip { white-space: nowrap; }
 }
 
@@ -784,4 +784,16 @@ body.tp-dragging, body.tp-dragging * { cursor: grabbing !important; }
 @media (max-height: 520px) and (min-width: 780px) and (max-width: 1000px) and (orientation: landscape) {
   .tw-clist { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; }
   .tl-chip .pz { --pz-w: min(3.4rem, 100%); }
+}
+
+/* 自分で並べる図（2026-12-30）: パソコンでは、下の駒（8つ）を1行に（「→」だけが、次の行に落ちていた）。スマホでは、マスを少し低くして、マス・文・ボタン・駒が、なるべく1画面に入るように */
+@media (min-width: 901px) and (min-height: 521px) { .tp-palette { flex-wrap: nowrap; } .tp-pick { flex: 0 1 auto; min-width: 0; } .tp-pick .pz { --pz-w: min(4.9rem, 5vw); } }
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
+  .tp-cells.compose .pz { --pz-w: min(4.4rem, 100%); }
+  .tp-cells.compose .tp-slot { min-height: calc(4.4rem / 0.6 + 0.4rem); }
+}
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
+  .tp-cells.compose .pz { --pz-w: 3.8rem; }
+  .tp-cells.compose .tp-slot { min-height: calc(3.8rem / 0.6 + 0.4rem); }
+  .tw-compose .tk-read { min-height: 1.7rem; }
 }

@@ -2,7 +2,7 @@
 //   ・どんな技か / いつ決まるか / この盤での点数のしくみ / 固有進行なら、その進行が使われている曲（名前だけ。歌詞・メロディは出さない）
 //   ・曲の「▶ 動画」: YouTube の公式の動画を、その場で再生する（押したときだけ、YouTube の埋め込みの再生画面を出す。2026-12-22）。動画の ID がない曲は、「YouTube で探す」のリンク
 //   画面の部品だけ。中身は core/trickinfo.js（trickDetail）が作る。
-import { h, clear } from './dom.js';
+import { h, clear, onBackdrop } from './dom.js';
 import { trickDetail } from '../core/trickinfo.js';
 import { richNodes, seenSet } from './richtext.js';
 import { withoutPlace } from './sentences.js';
@@ -16,7 +16,7 @@ export class TrickDetail {
     this.isOpen = false;
     this.current = null;
     this.video = null;                         // いま開いている動画の行 { li, id }（あれば）
-    root.addEventListener('click', (e) => { if (e.target === root) this.close(); });          // 外側（暗いところ）をクリックしても、閉じる
+    onBackdrop(root, () => this.close());          // 外側（暗いところ）をクリックしても、閉じる
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen) { this.close(); e.preventDefault(); } });
   }
 
@@ -47,7 +47,7 @@ export class TrickDetail {
         h('h3', { id: 'td-name' }, d.name, d.sub ? h('small', {}, d.sub) : null),
         h('div', { class: 'td-chords', id: 'td-chords' }, d.chordsLine, d.symbolsLine ? h('small', {}, d.symbolsLine) : null)),
       h('div', { class: 'td-btns' },
-        !d.warn && this.onListen && this.current && this.current.chords && this.current.chords.length >= 2 ? h('button', { class: 'chip listen', id: 'td-listen', title: 'この技の和音の並びを、聴いてみる', onclick: () => this.onListen(this.current) }, h('b', {}, '▶'), ' 聴く') : null,
+        !d.warn && this.onListen && this.current && this.current.chords && this.current.chords.length >= 2 ? h('button', { class: 'chip listen', id: 'td-listen', title: 'この技の和音の並びを聴く', onclick: () => this.onListen(this.current) }, h('b', {}, '▶'), ' 聴く') : null,
         h('button', { class: 'chip', id: 'td-close', onclick: () => this.close() }, '閉じる')));
     const body = h('div', { class: 'td-body' });
     const seen = this.seen = seenSet();                                      // この窓で、もう青くした用語（同じ用語は、最初の1回だけ青くする）
@@ -81,7 +81,7 @@ export class TrickDetail {
       h('span', {}, 'コンボ'), h('b', {}, `×${p.comboMult}`),
       h('span', { class: 'sum' }, 'この盤での点'), h('b', { class: 'sum' }, `${p.total}`))];
     return this.section('点数のしくみ', ...rows,
-      h('p', { class: 'td-note' }, `同じ種類の技は、2回目から点が下がります（${p.repeatRule.map((m) => `×${m}`).join('・')}…）。隣り合う技が駒をつないでいるとコンボの倍率がつきます。${d.seam ? 'ループのつなぎ目の技は、単独で、コンボには数えません。' : ''}`),
+      h('p', { class: 'td-note' }, `同じ種類の技は、2回目から点が下がります（${p.repeatRule.map((m) => `×${m}`).join('・')}…）。隣り合う技が駒をつないでいるとコンボの倍率がつきます。${d.seam ? 'ループのつなぎ目の技は、コンボには数えません。' : ''}`),
       d.pointsNote ? h('p', { class: 'td-note' }, ...richNodes(d.pointsNote, this.seen)) : null);
   }
 
@@ -89,20 +89,20 @@ export class TrickDetail {
   songsSection(d) {
     const s = d.songs;
     if (!s) {
-      if (d.group === 'named' && !d.custom) return this.section('この進行が使われている曲', h('p', { class: 'td-note' }, '曲の例は、まだ調べていません。'));
+      if (d.group === 'named' && !d.custom) return this.section('この進行が使われている曲', h('p', { class: 'td-note' }, '曲の例はまだ調べていません。'));
       return null;
     }
     const intro = [];
-    if (s.viaMaruSa) intro.push(h('p', { class: 'td-note' }, 'ⅣM7 → Ⅲ7 → Ⅵm7 の形は「丸サ進行」と呼ばれます。次の曲が、この形を使っています。'));
+    if (s.viaMaruSa) intro.push(h('p', { class: 'td-note' }, 'ⅣM7 → Ⅲ7 → Ⅵm7 の形は「丸サ進行」と呼ばれます。次の曲がこの形を使っています。'));
     intro.push(h('p', { class: 'td-note' }, '資料に載っていた例です。曲の一部分（サビ・Aメロなど）で使われていて、調やコードの細かい形は曲ごとに違います。'));
-    if (s.noJapanese) intro.push(h('p', { class: 'td-note warn' }, '日本の曲の例は、確認できていません。'));
+    if (s.noJapanese) intro.push(h('p', { class: 'td-note warn' }, '日本の曲の例は確認できていません。'));
     const withVideo = s.list.filter((x) => x.yt).length;
     if (withVideo) intro.push(h('p', { class: 'td-note' }, `「▶ 動画」を押すと、YouTube の公式の動画をここで再生します（${withVideo}曲）。`));
     const list = h('ul', { class: 'td-songs', id: 'td-songs' }, ...s.list.map((x) => {
       const li = h('li', { class: `${x.en ? 'en' : 'jp'}${x.yt ? ' has-video' : ''}`, dataset: x.yt ? { yt: x.yt } : {} },
         h('span', { class: 'st' }, x.t), h('span', { class: 'sa' }, x.a),
         x.yt
-          ? h('button', { type: 'button', class: 'chip sv yt-play', title: `${x.t}（${x.a}）の動画を、ここで再生する`, onclick: () => this.toggleVideo(li, x) }, h('b', {}, '▶'), ' 動画')
+          ? h('button', { type: 'button', class: 'chip sv yt-play', title: `${x.t}（${x.a}）の動画をここで再生する`, onclick: () => this.toggleVideo(li, x) }, h('b', {}, '▶'), ' 動画')
           : h('a', { class: 'sv yt-find', href: ytSearchUrl(x), target: '_blank', rel: 'noopener noreferrer', title: `YouTube で「${x.t} ${x.a}」を探す（別のタブで開きます）` }, 'YouTube で探す ↗'),
         x.part ? h('span', { class: 'sp' }, x.part) : null, x.note ? h('span', { class: 'sn' }, x.note) : null, x.ytnote ? h('span', { class: 'sn yn' }, `動画: ${x.ytnote}`) : null);
       return li;

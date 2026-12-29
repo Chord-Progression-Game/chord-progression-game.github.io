@@ -125,7 +125,7 @@
 /* あそびかた */
 .ht-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
 .ht-modes .m { display: flex; gap: 0.7rem; align-items: center; padding: 0.55rem 0.8rem; background: var(--key); border-radius: 3px; }
-.ht-modes .m b { font-size: 0.95rem; min-width: 3.2rem; }
+.ht-modes .m b { font-size: 0.95rem; flex: none; width: 4em; }                  /* 4字の「合わせる」に合わせて、となりの列の頭をそろえる */
 .ht-modes .m span { font-size: 0.82rem; font-weight: 700; line-height: 1.35; }
 .ht-modes .m em { display: block; font-style: normal; color: var(--dim); font-size: 0.74rem; font-weight: 500; }
 
@@ -201,3 +201,13 @@
   .ht-card:not([data-page="poses"]) .ht-lead { grid-column: 2; grid-row: 1; padding-top: 0.7rem; font-size: 1rem; line-height: 1.6; }
   .ht-card:not([data-page="poses"]) .ht-notes { grid-column: 2; grid-row: 2; }
 }
+
+/* 使い方の「遊び方」: タイトルから開いたときは、押すと、そのまま始められる（2026-12-30） */
+.ht-modes button.m { border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ht-modes button.m::after { content: "▶"; margin-left: auto; font-size: 0.7rem; color: var(--dim); }
+@media (hover: hover) { .ht-modes button.m:hover { background: var(--key-2, #37332b); } .ht-modes button.m:hover::after { color: var(--text); } }
+/* 名前の読み方（駒の下に、上の名前・下の名前の順で） */
+.ht-reads { gap: 1.1rem; align-items: flex-start; }
+.ht-read { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; }
+.ht-read small { font-size: 0.78rem; line-height: 1.45; color: var(--dim); white-space: nowrap; }
+.ht-read small:first-of-type { color: var(--text); margin-top: 0.2rem; }

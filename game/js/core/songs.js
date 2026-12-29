@@ -77,7 +77,7 @@ export const SONGS = {
     { t: 'Never Be the Same', a: 'Christopher Cross', note: '1980年', src: 'wiki', en: true },
   ],
   andalusian: [
-    { t: 'Hit the Road Jack', a: 'Ray Charles', note: '主な構造が Ⅰ→♭Ⅶ→♭Ⅵ→Ⅴ（短調で Ⅵm→Ⅴ→Ⅳ→Ⅲ と同じ並びを下がる）', ytnote: '音源は、リマスター版（静止画）', yt: 'sy6kbm_cEhA', src: 'wiki', en: true },
+    { t: 'Hit the Road Jack', a: 'Ray Charles', note: '主な構造が Ⅰ→♭Ⅶ→♭Ⅵ→Ⅴ（短調で Ⅵm→Ⅴ→Ⅳ→Ⅲ と同じ並びを下がる）', ytnote: '音源はリマスター版（静止画）', yt: 'sy6kbm_cEhA', src: 'wiki', en: true },
     { t: 'Sultans of Swing', a: 'Dire Straits', src: 'wiki', en: true },
     { t: 'Smooth Criminal', a: 'Michael Jackson', part: 'サビ', src: 'wiki', en: true },
     { t: 'California Dreamin\'', a: 'The Mamas and the Papas', src: 'wiki', en: true },
@@ -97,7 +97,7 @@ export const SONGS = {
   ],
   mario: [
     { t: 'スーパーマリオブラザーズ', a: '近藤浩治', part: 'ステージクリアのファンファーレ', note: 'この進行の名前のもと。♭Ⅵ→♭Ⅶ→Ⅰ', src: 'gctbm' },
-    { t: 'ファイナルファンタジー', a: '植松伸夫', part: '勝利のファンファーレ（シリーズ）', note: '同じ形の例として紹介（曲名は、資料に書かれていない）', src: 'gctbm' },
+    { t: 'ファイナルファンタジー', a: '植松伸夫', part: '勝利のファンファーレ（シリーズ）', note: '同じ形の例として紹介（曲名は資料に書かれていない）', src: 'gctbm' },
   ],
   full_cadence: [
     { t: '平均律クラヴィーア曲集 第2巻 ハ長調のプレリュード', a: 'J.S.バッハ', note: 'Ⅰ→Ⅳ→Ⅴ→Ⅰ の例として紹介', src: 'wiki', en: true },
@@ -125,7 +125,7 @@ export const SONGS = {
     { t: 'マリーゴールド', a: 'あいみょん', part: 'Aメロ・サビ', src: 'utaten' },
     { t: '愛をこめて花束を', a: 'Superfly', part: 'Aメロ・サビ', src: 'utaten' },
     { t: '終わりなき旅', a: 'Mr.Children', part: 'Aメロ・サビ（アレンジあり）', yt: 'QCiERL2m3Ss', src: 'utaten' },
-    { t: 'Pretender', a: 'Official髭男dism', part: 'イントロ・Aメロ（少し変形）', ytnote: 'この動画は、アコースティック版', yt: '0sDmhAItwbI', src: 'utaten' },
+    { t: 'Pretender', a: 'Official髭男dism', part: 'イントロ・Aメロ（少し変形）', ytnote: 'この動画はアコースティック版', yt: '0sDmhAItwbI', src: 'utaten' },
     { t: 'ハレ晴レユカイ', a: '平野綾・茅原実里・後藤邑子', part: 'Aメロ・サビ', src: 'utaten' },
     { t: 'いつも何度でも', a: '木村弓', part: '後半', src: 'utaten' },
     { t: 'カノン', a: 'パッヘルベル', note: '1680年ごろ。この進行の名前のもと', src: 'rag', en: true },

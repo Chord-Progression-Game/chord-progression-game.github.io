@@ -174,7 +174,7 @@ window.__solve = async () => {
     } else if (a.kind === 'lower') {
       w.querySelectorAll('button[data-d]').forEach((b) => { if (!b.classList.contains('on')) b.click(); });
     } else if (a.kind === 'compose') {
-      byText(w, '全部はずす').click();
+      byText(w, '全部外す').click();
       for (const n of ['Ⅰ', 'Ⅳ', 'Ⅴ', '→']) w.querySelector(`.tp-pick[data-chord="${n}"]`).click();
       w.querySelector('.th-btn.play').click();
     } else if (a.kind === 'third') {
@@ -271,7 +271,7 @@ def run_pc(port):
         # ---- ⑧ 章の並び ----
         check("⑧ 目次: 7つの章（第6章 = コードの働き・第7章 = コード進行とは）", jeval(ch, "[...document.querySelectorAll('#theory .th-ch')].map((c) => c.querySelector('.no').textContent + ' ' + c.querySelector('.ttl').textContent)"),
               ["第1章 音名と音程", "第2章 スケールとインターバル", "第3章 色々なスケール", "第4章 ダイアトニックコード（トライアド）", "第5章 ダイアトニックコード（4和音）", "第6章 コードの働き", "第7章 コード進行とは"])
-        check("⑧ 進み具合の表示: 0 / 7 章 完了", ch.eval("document.querySelector('#theory .th-prog').textContent"), "0 / 7 章 完了")
+        check("⑧ 進み具合の表示: 0 / 7章 完了", ch.eval("document.querySelector('#theory .th-prog').textContent"), "0 / 7章 完了")
         check("① 第1章の1枚ずつ（半音・黒鍵を、度の前に。長・短・完全 / 増・減を足した）", json.loads(ch.eval("import('./js/game/theory_course.js').then((m) => JSON.stringify(m.CHAPTERS[0].cards.map((c) => c.title)))")),
               ["この画面の使い方", "音には名前がある", "音名の3つの言い方", "音程 = 2つの音の距離", "全音と半音", "黒鍵の名前（♯ と ♭）", "音程は「度」で数える", "長・短・完全", "増・減", "まとめ"])
         # ---- ① 度の1枚: 黒鍵も押せる ----

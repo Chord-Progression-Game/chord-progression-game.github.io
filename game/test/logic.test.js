@@ -635,6 +635,14 @@ export async function run(t) {
     jm = MEL.judgeMelody(board('Ⅰ Ⅰ Ⅰ Ⅰ Ⅰ Ⅰ Ⅰ Ⅰ'), m1, table);
     t.ok(`全部 Ⅰ だと、「ファ」の強い拍で、ぶつかる（3番・4番・6番が、満点より低い。相性 ${Math.round(jm.match * 100)}%）`, jm.steps[2].points < 50 && jm.steps[3].points < 150 && jm.steps[5].points < 50 && jm.match < 0.75);
     t.eq('お手本の相性 > 全部 Ⅰ の相性', MEL.judgeMelody(ans1, m1, table).match > jm.match, true);
+    {                                                                                // 理由の文（1音1行・です/ます。2026-12-30）
+      const s2 = MEL.judgeMelody(board('Ⅰ Ⅴ7'), m1, table).steps[1];
+      t.ok('理由の文: 1音1行・同じ行はくり返さない', s2.text.split('\n').length === new Set(s2.text.split('\n')).size && s2.text.split('\n').length >= 2, s2.text);
+      t.ok('理由の文: アヴォイドノートは、どの音とぶつかるかを書く（空の「」がない）', /コードの音「シ」の半音上でぶつかります/.test(s2.text) && !/「」/.test(s2.text), s2.text);
+      const all = MELODY_STAGES.flatMap((st) => table.pieces().filter((c) => !c.isRepeat).flatMap((c) => MEL.judgeMelody(Array(8).fill(c.id), st.melody, table).steps.map((x) => x.text)));
+      t.eq('理由の文: 5つのメロディ × 全部の駒で、空の「」・undefined がない', all.filter((x) => /「」|undefined|null/.test(x)).length, 0);
+      t.ok('サスの和音の上の3度の音: 4度の音の半音下でぶつかる、と書く', all.some((x) => /半音下でぶつかります/.test(x)));
+    }
     // 空き・休み・「→」
     jm = MEL.judgeMelody(board('Ⅰ - Ⅳ'), m1, table);
     t.eq('和音のないステップ（メロディはある）: 0点・「和音が、まだない」（missing）。満点の分には、数える', [jm.steps[1].verdict, jm.steps[1].points, jm.steps[1].chord, jm.maxPoints, jm.scored], ['missing', 0, null, 1200, 2]);

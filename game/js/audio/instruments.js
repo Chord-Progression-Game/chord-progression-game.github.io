@@ -7,7 +7,7 @@ export const INSTRUMENTS = [
   { id: 'piano', name: 'ピアノ', desc: '録音のグランドピアノ' },
   { id: 'epiano', name: 'エレピ', desc: 'やわらかい電気ピアノ（FM 合成）' },
   { id: 'guitar', name: 'ギター', desc: 'ナイロン弦を上から下へかき鳴らす' },
-  { id: 'organ', name: 'オルガン', desc: 'ゆれる、のびやかな響き' },
+  { id: 'organ', name: 'オルガン', desc: '揺れるのびやかな響き' },
   { id: 'strings', name: 'ストリングス', desc: 'ゆっくり立ち上がる、弦の重なり' },
   { id: 'drive', name: 'ドライブシンセ', desc: '歪ませたシンセ。拍の頭で一瞬だけ引っ込み、すぐ戻る（サイドチェイン）。拍の頭はツンと明るい' },
   { id: 'bell', name: 'ベル', desc: '金属的できらきらした響き' },

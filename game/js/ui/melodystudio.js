@@ -7,7 +7,7 @@
 //   ・上の道具: 自動でメロディをつける（作風・9th を使うか）/ 音の長さ / 元に戻す・やり直す / 聴く
 //   ・下: 相性・選んだ音の説明 / プリセットに保存（コードと、このメロディを、いっしょに）
 //   画面の部品だけ。音の編集は game/usermelody.js（MelodyDoc）・自動作曲は core/automelody.js・採点は core/melody.js。
-import { h, clear } from './dom.js';
+import { h, clear, onBackdrop } from './dom.js';
 import { judgeMelody, secondChordAt, VERDICT, KIND_TEXT, SLOTS_PER_STEP, NUM_STEPS, LOOP_SLOTS, midiName } from '../core/melody.js';
 import { generateMelody, STYLES, STYLE_IDS, spellNotes } from '../core/automelody.js';
 import { NOTE_LO, NOTE_HI } from '../game/usermelody.js';
@@ -40,7 +40,7 @@ export class MelodyStudio {
     this.judged = null;
     this.cw = 14; this.rh = 12;
     this._unsub = null;
-    root.addEventListener('click', (e) => { if (e.target === root) this.close(); });
+    onBackdrop(root, () => this.close());
     window.addEventListener('keydown', (e) => this.onKey(e));
     window.addEventListener('resize', () => { if (this.isOpen) this.layout(); });
   }
@@ -93,12 +93,12 @@ export class MelodyStudio {
     e.styleHint = h('small', { class: 'ms-stylehint' });
     // 道具: 音の長さ・編集
     e.lens = LENGTHS.map((l) => h('button', { class: 'chip seg', dataset: { slots: String(l.slots) }, title: `${lengthName(l.slots)}（${l.slots}マス）単位で置く・動かす`, onclick: () => { this.snap = l.slots; this.renderTools(); } }, l.label));
-    e.undo = h('button', { class: 'chip', id: 'ms-undo', title: '元に戻す（Ctrl/⌘ + Z）', onclick: () => this.doc.undo() }, '↶ 戻す');
-    e.redo = h('button', { class: 'chip', id: 'ms-redo', title: 'やり直す（Ctrl/⌘ + Shift + Z）', onclick: () => this.doc.redo() }, '↷ やり直す');
+    e.undo = h('button', { class: 'chip', id: 'ms-undo', title: '元に戻す（Ctrl/⌘ + Z）', onclick: () => this.doc.undo() }, '元に戻す');
+    e.redo = h('button', { class: 'chip', id: 'ms-redo', title: 'やり直す（Ctrl/⌘ + Shift + Z）', onclick: () => this.doc.redo() }, 'やり直す');
     e.del = h('button', { class: 'chip', id: 'ms-del', title: '選んだ音を消す（Delete）', onclick: () => this.removeSelected() }, '選んだ音を消す');
-    e.selmode = h('button', { class: 'chip toggle', id: 'ms-selmode', title: '入れると、タップ（クリック）で、音を選びたす・はずす。空いているところをドラッグすると、四角でかこんで、まとめて選べる（入れなくても、パソコンでは、ドラッグで選べる）', onclick: () => { this.selecting = !this.selecting; this.renderTools(); } }, h('span', { class: 'dot' }), '範囲選択 ', h('b', {}, 'OFF'));
+    e.selmode = h('button', { class: 'chip toggle', id: 'ms-selmode', title: '音をまとめて選ぶ: 押した音を選び足す・空いている所をドラッグして囲む', onclick: () => { this.selecting = !this.selecting; this.renderTools(); } }, h('span', { class: 'dot' }), '範囲選択 ', h('b', {}, 'OFF'));
     e.clear = h('button', { class: 'chip', id: 'ms-clear', onclick: () => this.clearAll() }, '全部消す');
-    e.play = h('button', { class: 'chip toggle', id: 'ms-play', title: '今の盤の演奏を、止める・再生する（Space）', onclick: () => { this.togglePlay(); this.renderTools(); } }, h('span', { class: 'dot' }), '演奏 ', h('b', {}, 'ON'));
+    e.play = h('button', { class: 'chip toggle', id: 'ms-play', title: '盤の演奏を止める・始める（Space）', onclick: () => { this.togglePlay(); this.renderTools(); } }, h('span', { class: 'dot' }), '演奏 ', h('b', {}, 'ON'));
     e.on = h('button', { class: 'chip toggle', id: 'ms-melody-on', title: 'メロディを鳴らす・鳴らさない', onclick: () => { this.setEnabled(!this.getEnabled()); this.renderTools(); } }, h('span', { class: 'dot' }), 'メロディの音 ', h('b', {}, 'ON'));
     // ピアノロール
     e.chords = h('div', { class: 'ms-chords' });
@@ -116,7 +116,7 @@ export class MelodyStudio {
     e.scroll = h('div', { class: 'ms-scroll' }, e.head, e.body);
     e.summary = h('div', { class: 'ms-summary' });
     e.detail = h('div', { class: 'ms-detail' });
-    e.name = h('input', { class: 'pm-name', id: 'ms-name', type: 'text', maxlength: '20', placeholder: 'プリセットの名前（省略すると「プリセット 1」のようにつきます）', 'aria-label': 'プリセットの名前' });
+    e.name = h('input', { class: 'pm-name', id: 'ms-name', type: 'text', maxlength: '20', placeholder: 'プリセットの名前（付けなくても保存できます）', 'aria-label': 'プリセットの名前' });
     e.name.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); this.savePreset(); } ev.stopPropagation(); });
     e.save = h('button', { class: 'chip primary', id: 'ms-save', onclick: () => this.savePreset() }, 'コードとメロディをプリセットに保存');
     e.msg = h('div', { class: 'pm-msg ms-msg' });
@@ -273,7 +273,7 @@ export class MelodyStudio {
       e.summary.className = 'ms-summary';
     } else {
       const c = res.counts;
-      e.summary.textContent = `和音との相性 ${Math.round(res.match * 100)}% ／ 音 ${j.items.length}つ（コードの音 ${c.chord}・テンション ${c.tension}・経過音 ${c.passing}・ぶつかる ${c.avoid}・不安定 ${c.unstable}）`;
+      e.summary.textContent = `和音との相性 ${Math.round(res.match * 100)}% ／ 音 ${j.items.length}個（コードの音\u00a0${c.chord}・テンション\u00a0${c.tension}・経過音\u00a0${c.passing}・ぶつかる\u00a0${c.avoid}・不安定\u00a0${c.unstable}）`;
       e.summary.className = `ms-summary${res.match >= 0.9 ? ' good' : ''}`;
     }
     const it = this.selected !== null ? this.doc.item(this.selected) : null;
@@ -297,6 +297,8 @@ export class MelodyStudio {
     const hasChord = this.boardChords().some((c) => c.chord);
     e.auto.disabled = !hasChord;
     e.auto.textContent = this.generated ? '別の案にする' : '自動でメロディをつける';
+    const some = this.doc.items.length > 0;                                          // 黄色（次に押すもの）は1つだけ: 音がないうちは「自動でメロディをつける」・音ができたら「保存」（2026-12-30）
+    e.auto.classList.toggle('primary', !some); e.save.classList.toggle('primary', some);
     e.styleHint.textContent = STYLES[this.style].hint;
     const playing = this.isPlaying();
     e.play.classList.toggle('on', playing); e.play.querySelector('b').textContent = playing ? 'ON' : 'OFF';
@@ -324,7 +326,7 @@ export class MelodyStudio {
     this.doc.replaceAll(r.notes.map((n) => [n[0], n[1], n[2]]));
     this.generated = true;
     this.selected = null; this.sel = new Set();
-    this.msg = { text: `${STYLES[this.style].name}で、${r.notes.length}つの音をつけました（相性 ${Math.round(r.report.match * 100)}%）。気に入らなければ「別の案にする」か「元に戻す」`, kind: 'ok' };
+    this.msg = { text: `${STYLES[this.style].name}で${r.notes.length}個の音をつけました（相性 ${Math.round(r.report.match * 100)}%）。気に入らなければ「別の案にする」か「元に戻す」`, kind: 'ok' };
     this.refresh(true);
     this.scrollToNotes();
   }
@@ -510,7 +512,7 @@ export class MelodyStudio {
   savePreset() {
     const r = this.onSavePreset(this.el.name.value);
     if (r && r.ok) { this.msg = { text: `「${r.preset.name}」を保存しました（コード ${r.preset.chords.filter((x) => x !== null).length}つ${r.preset.melody ? `・メロディ ${r.preset.melody.length}音` : ''}）`, kind: 'ok' }; this.el.name.value = ''; }
-    else if (r && r.reason === 'duplicate') this.msg = { text: `同じ内容が「${r.existing}」として保存ずみです`, kind: 'warn' };
+    else if (r && r.reason === 'duplicate') this.msg = { text: `同じ内容が「${r.existing}」として保存済みです`, kind: 'warn' };
     else if (r && r.reason === 'full') this.msg = { text: 'プリセットがいっぱいです。プリセットの画面で、いらないものを削除してください', kind: 'warn' };
     else this.msg = { text: '保存できませんでした（和音が2つ以上、並んでいる必要があります）', kind: 'warn' };
     this.renderInfo();

@@ -226,11 +226,11 @@ export function judge(segments, claimed, opts = {}) {
       if (edgeClaimed(i) && edgeClaimed(i + 1)) continue;
       const fnA = a.fn, fnB = b.fn, fnC = c.fn;
       if (fnA === 'SD' && fnB === 'D' && fnC === 'T') {
-        push({ id: `flow_sdt|${si}|${i}`, kind: 'good', name: '機能のながれ（おしまいへ向かう）', points: SENSE.flowSDT, positions: [seg[i], seg[i + 1], seg[i + 2]].flatMap((e) => e.positions), chords: [a.name, b.name, c.name],
+        push({ id: `flow_sdt|${si}|${i}`, kind: 'good', name: '機能の流れ（おしまいへ向かう）', points: SENSE.flowSDT, positions: [seg[i], seg[i + 1], seg[i + 2]].flatMap((e) => e.positions), chords: [a.name, b.name, c.name],
           reason: `${a.name}（広がり）→ ${b.name}（緊張）→ ${c.name}（安定）。広がって緊張して安定に戻る。コード進行の一番基本の流れで名前のついた技にならなくても、耳に馴染みます。` });
       } else if (fnA === 'T' && fnB === 'SD' && fnC === 'D') {
-        push({ id: `flow_tsd|${si}|${i}`, kind: 'good', name: '機能のながれ（盛り上がる）', points: SENSE.flowTSD, positions: [seg[i], seg[i + 1], seg[i + 2]].flatMap((e) => e.positions), chords: [a.name, b.name, c.name],
-          reason: `${a.name}（安定）→ ${b.name}（広がり）→ ${c.name}（緊張）。安定から、広がって緊張へ。次に安定へ戻りたくなる、盛り上がりの流れです。` });
+        push({ id: `flow_tsd|${si}|${i}`, kind: 'good', name: '機能の流れ（盛り上がる）', points: SENSE.flowTSD, positions: [seg[i], seg[i + 1], seg[i + 2]].flatMap((e) => e.positions), chords: [a.name, b.name, c.name],
+          reason: `${a.name}（安定）→ ${b.name}（広がり）→ ${c.name}（緊張）。安定から広がって緊張へ。次は安定へ戻りたくなる盛り上がりの流れです。` });
       }
     }
 
@@ -258,7 +258,7 @@ export function judge(segments, claimed, opts = {}) {
         if (n >= 3 && anyFree) {
           const names = seg.slice(i, j + 1).map((e) => e.chord.name);
           push({ id: `smooth|${si}|${i}`, kind: 'good', name: 'なめらかな声の動き', points: SENSE.smooth, positions: seg.slice(i, j + 1).flatMap((e) => e.positions), chords: names,
-            reason: `${names.join(' → ')}。となりの和音どうしで、動く声が1つだけ（ほかの声は、そのまま）です。音の動きが小さくて、なめらかにつながるので耳に馴染みます。` });
+            reason: `${names.join(' → ')}。となりの和音へ移るとき、動く声が1つだけです（ほかの声はそのまま）。音の動きが小さくなめらかにつながるので、耳に馴染みます。` });
         }
         i = j;
       }
@@ -311,8 +311,8 @@ export function judge(segments, claimed, opts = {}) {
       const moves = links.map((l) => `「${pcName(l.from)}」から「${pcName(l.to)}」`).join('・');
       push({ id: `link|${si}|${i}`, kind: 'good', name: guide ? 'ガイドトーンの半音進行' : '内声の半音の動き', points: pts, positions: [...seg[i].positions, ...seg[i + 1].positions], chords: [a.name, b.name],
         reason: guide
-          ? `${a.name} → ${b.name}。${a.name} の7度の音（${pcName(guide.from)}）が、半音動いて、${b.name} の3度の音（${pcName(guide.to)}）へ。ベースの動きとは別に、内側の声（内声）が半音でなめらかにつながります。和音の性格を決める3度・7度の音（ガイドトーン）が半音で動くのは、ジャズでとても大切にされる、きれいなつながりです。${links.length > 1 ? `ほかにも、${links.filter((l) => !l.guide).map((l) => `「${pcName(l.from)}」から「${pcName(l.to)}」`).join('・')}と、半音で動く声があります。` : ''}`
-          : `${a.name} → ${b.name}。ルートは動かないまま、内側の声が、${moves}と、半音で動きます。和音の色だけが変わるので、内声の動きがよく聞こえます。このまま同じ向きに半音で動き続けると、「クリシェ」になります。` });
+          ? `${a.name} → ${b.name}。${a.name} の7度の音（${pcName(guide.from)}）が半音動いて ${b.name} の3度の音（${pcName(guide.to)}）へ。ベースの動きとは別に、内側の声（内声）が半音でなめらかにつながります。和音の性格を決める3度・7度の音（ガイドトーン）が半音で動くのは、ジャズで大切にされるきれいなつながりです。${links.length > 1 ? `ほかにも${links.filter((l) => !l.guide).map((l) => `「${pcName(l.from)}」から「${pcName(l.to)}」`).join('・')}と半音で動く声があります。` : ''}`
+          : `${a.name} → ${b.name}。ルートは動かないまま、内側の声が${moves}と半音で動きます。和音の色だけが変わるので、内声の動きがよく聞こえます。このまま同じ向きに半音で動き続けると「クリシェ」になります。` });
     }
     {
       // 半音で動き続ける内声（ルートが動く線）。休み・「？」で切れない、続きの並び（切れ目をまたがない）
@@ -328,7 +328,7 @@ export function judge(segments, claimed, opts = {}) {
           lines++; inner += pts;
           const names = evs.map((e) => e.chord.name);
           push({ id: `chroma|${si}|${seg.indexOf(evs[0])}`, kind: 'good', name: '半音で動き続ける内声', points: pts, positions: evs.flatMap((e) => e.positions), chords: names,
-            reason: `${names.join(' → ')}。内側の声が「${ln.pcs.map((p) => pcName(p)).join(' → ')}」と、半音ずつ同じ向きに動き続けます。ルートが動いていても、内声がなめらかな線を描くので、耳に残る、表情のある進行になります（クロマチックな内声）。` });
+            reason: `${names.join(' → ')}。内側の声が「${ln.pcs.map((p) => pcName(p)).join(' → ')}」と半音ずつ同じ向きに動き続けます。ルートが動いていても内声がなめらかな線を描くので、耳に残る表情豊かな進行になります（クロマチックな内声）。` });
         }
         run = [];
       };
@@ -366,7 +366,7 @@ export function judge(segments, claimed, opts = {}) {
         if (!entryOk && !naturalAfterBorrowed(b, n)) {
           cnt++;
           push({ id: `abrupt|${si}|${i}`, kind: 'bad', name: '唐突な借用和音', points: -SENSE.abrupt, positions: seg[i].positions.slice(), chords: [p.name, b.name, n.name],
-            reason: `${p.name} → ${b.name} → ${n.name}。${b.name} は短調から借りてきた和音です。借りた和音は前の和音から自然につながるか、あとに自然な和音（Ⅰ・Ⅴなど）が続くと、効果的に聞こえます。ここはどちらともつながらず、唐突です。` });
+            reason: `${p.name} → ${b.name} → ${n.name}。${b.name} は短調から借りてきた和音です。借りた和音は、前の和音から自然につながるか後に自然な和音（Ⅰ・Ⅴなど）が続くと効果的に聞こえます。ここはどちらともつながっていないので唐突です。` });
         }
       }
     }
@@ -383,7 +383,7 @@ export function idleCritique(idle) {
   const names = idle.map((e) => e.chord.name);
   return { id: 'idle', kind: 'note', quiet: true, name: '役に立っていない駒', points: 0, positions, chords: names, color: SCORE_COLORS.note, sub: null, variant: null, title: '役に立っていない駒',
     startPos: positions[0], endPos: positions[positions.length - 1], endFirst: positions[positions.length - 1],
-    reason: `${names.join('・')}（${[...new Set(positions)].map((p) => `${p + 1}番`).join('・')}）は、技にも、耳に馴染むつながり（階段・機能のながれ・内声の半音の動きなど）にも、使われていません（減点はありません）。前後の駒と、ルートが4度・5度で動いたり、内側の声が半音で動いたりする、つながりのある駒に、かえてみよう（つながりがないと、点にはなりません）。` };
+    reason: `${names.join('・')}（${[...new Set(positions)].map((p) => `${p + 1}番`).join('・')}）は、技にも耳に馴染むつながりにも使われていません（減点はありません）。前後の駒からルートが4度か5度動く駒や、内側の声が半音で動く駒に替えると点になりやすくなります。` };
 }
 
 // 階段の向き: seg[i] → seg[i+1] のルートが、半音・全音で、上（+1）・下（-1）に動くか。そうでなければ 0
@@ -415,13 +415,13 @@ export function flowReason(prev, y, ctx = {}) {
   if (isDominantV(prev) && y.rootPc === 9 && (y.type === 'min' || y.type === 'min7')) return out(5, `${prev.name} → ${y.name}: Ⅰに行くと見せかけて、はぐらかす（偽終止）`);
   if (prev.rootPc === 9 && (prev.type === 'min' || prev.type === 'min7') && y.rootPc === 2 && (y.type === 'min' || y.type === 'min7')) return out(5, `${prev.name} → ${y.name}: Ⅵm → Ⅱm と、4度ずつ上がる『循環コード』（Ⅰ-Ⅵm-Ⅱm-Ⅴ）の流れ`);
   if (prev.rootPc === 2 && (prev.type === 'min' || prev.type === 'min7') && isDominantV(y)) return out(6, `${prev.name} → ${y.name}: Ⅱm → Ⅴ。ツーファイブの流れ（この後 Ⅰ へ）`);
-  if (isIvPlain(prev) && isMinorIv(y)) return out(4, `${prev.name} → ${y.name}: 同じ Ⅳ を短調の響きに変えて、せつなくする（サブドミナントマイナー）`);
+  if (isIvPlain(prev) && isMinorIv(y)) return out(4, `${prev.name} → ${y.name}: 同じ Ⅳ を短調の響きに変えて切なくする（サブドミナントマイナー）`);
   if (prev.rootPc === 11 && isTonic(y)) return out(5, `${prev.name} → ${y.name}: 導音（B）が C へ解決する`);
   if (isBorrowed(prev) && naturalAfterBorrowed(prev, y)) return out(4, `${prev.name} → ${y.name}: 借りてきた和音から、自然に着地する`);
   if (guideToneMove(prev, y)) return out(4, `${prev.name} → ${y.name}: 7度の音が半音動いて、3度の音へ（ガイドトーンの半音進行）。内声がなめらかにつながる`);
   if (prev.rootPc === y.rootPc && semitoneLinks(prev, y).length) return out(4, `${prev.name} → ${y.name}: ルートはそのまま、内側の声が半音で動く（クリシェの形）`);
   if (isTonic(prev) && y.rootPc === 9 && (y.type === 'min' || y.type === 'min7')) return out(3, `${prev.name} → ${y.name}: Ⅰ と Ⅵm は、よく似た響き（平行調）。ふんわり切り替わる`);
-  if (prev.rootPc === 9 && (prev.type === 'min' || prev.type === 'min7') && isTonic(y)) return out(3, `${prev.name} → ${y.name}: Ⅵm から Ⅰ へ。せつなさから、明るさへ`);
+  if (prev.rootPc === 9 && (prev.type === 'min' || prev.type === 'min7') && isTonic(y)) return out(3, `${prev.name} → ${y.name}: Ⅵm から Ⅰ へ。切なさから明るさへ`);
   if (ctx.prevPrev && stepDir([{ chord: ctx.prevPrev }, { chord: prev }], 0) !== 0 && stepDir([{ chord: prev }, { chord: y }], 0) === stepDir([{ chord: ctx.prevPrev }, { chord: prev }], 0)) return out(4, `${ctx.prevPrev.name} → ${prev.name} → ${y.name}: ベースが階段のように同じ向きに動き続ける`);
   if (e.m === 5) return out(4, `${prev.name} → ${y.name}: ルートが5度下がる（強進行）。引っぱる力がある`);
   if (e.m === 7) return out(3, `${prev.name} → ${y.name}: ルートが5度上がる（弱進行）。やさしくつながる`);

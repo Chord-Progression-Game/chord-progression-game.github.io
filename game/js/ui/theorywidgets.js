@@ -727,16 +727,16 @@ function grid7(spec, ctx) {
   const root = N(spec.root || 'C4');
   const r = midiOf(root);
   const kb = makeKeyboard({ from: r, to: r + 12, labels: 'letter', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
-  const body = h('div', { class: 'tc-body' });
+  const body = h('div', { class: 'tc-body' }), tall = h('div', { class: 'tc-body tc-ghost', 'aria-hidden': 'true' });
   const ph = h('p', { class: 'th-cap tc-ph' }, '');
-  const info = h('div', { class: 'tc-info stack' }, ph, body);
+  const info = h('div', { class: 'tc-info stack' }, ph, body, tall);
   const heard = new Set();
   let curNotes = null;
   // ルートから、音名を steps 個すすめた音で、半音 semis 上になるもの（♯・♭ は、ここで決まる）
   const above = (steps, semis) => { const L = root.l + steps, l = L % 7, o = root.o + Math.floor(L / 7); return note(l, r + semis - (12 * (o + 1) + LETTER_PC[l]), o); };
   const make = (t3, t7) => [root, above(2, t3), above(4, 7), above(6, t7)];
-  const fillInfo = (notes, d) => clear(body).append(chordLine(d.symbol, notes));
-  { const n0 = make(4, 11); fillInfo(n0, describeChord(n0)); }              // 場所だけとっておく（押すまで、見えない）
+  const fillInfo = (notes, d, into = body) => clear(into).append(chordLine(d.symbol, notes), h('span', { class: 'tc-say' }, `読み方: ${readingOf(d.symbol)}`));
+  { const n0 = make(4, 11), n1 = make(3, 11); fillInfo(n0, describeChord(n0)); fillInfo(n1, describeChord(n1), tall); }              // 場所だけとっておく（押すまで、見えない）。いちばん長い読み方 = CmM7
   const cells = [];
   const grid = h('div', { class: 'g7' },
     h('span', { class: 'g7-c' }), h('b', { class: 'g7-h' }, '7度: 半音11', h('small', {}, '長7度')), h('b', { class: 'g7-h' }, '7度: 半音10', h('small', {}, '短7度')),
@@ -768,20 +768,25 @@ const kindOf = (c) => (c.fifth !== 7 ? 'special' : c.quality);
 function chordlist(spec, ctx) {
   const names = spec.size === 4 ? DIATONIC_SEVENTHS : DIATONIC_TRIADS;
   const say = h('p', { class: 'cl-say', 'aria-live': 'polite' }), tall = h('p', { class: 'cl-say cl-room', 'aria-hidden': 'true' });
-  const show = (n, into = say) => { const c = diatonicByName(n); clear(into).append(h('b', {}, `${n}（${c.symbol}）`), h('span', {}, `読み方: ${readingOf(n)}（${readingOf(c.symbol)}）`), h('small', {}, { major: 'メジャーコード', minor: 'マイナーコード' }[kindOf(c)] || '特別な形')); };
+  const four = spec.size === 4;
+  const show = (n, into = say) => {
+    const c = diatonicByName(n);
+    clear(into).append(h('b', {}, `${n}（${c.symbol}）`), h('span', {}, `読み方: ${readingOf(n)}（${readingOf(c.symbol)}）`));
+    if (!four) into.append(h('small', {}, { major: 'メジャーコード', minor: 'マイナーコード' }[kindOf(c)] || '特別な形'));
+  };
   const chips = names.map((n) => {
     const c = diatonicByName(n);
     const el = h('button', { type: 'button', class: `tl-chip ${c.quality}`, dataset: { chord: n }, 'aria-label': `${n}（${c.symbol}）`, onclick: () => {
       hearChord(ctx, null, c.notes);
-      if (spec.size !== 4) { show(n); say.classList.add('live'); }
+      show(n); say.classList.add('live');
       el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 700);
       ctx.log('clist', { n });
     } }, coursePiece(ctx, n, 'tl-pz'), spec.size !== 4 ? h('em', { class: kindOf(c) }, { major: 'メジャー', minor: 'マイナー' }[kindOf(c)] || '特別') : null, h('span', {}, notesText(c.notes)));
     return el;
   });
   cue(chips);
-  if (spec.size !== 4) show('Ⅶm(♭5)', tall);                    // いちばん長い文の高さを、いつもとっておく（どの駒を押しても、枠が動かない）
-  return h('div', { class: 'tw tw-clistbox' }, pressLine('駒を押すと、コードが鳴って読み方が出ます'), h('div', { class: 'tw-clist' }, ...chips), spec.size !== 4 ? h('div', { class: 'cl-saybox' }, say, tall) : null);
+  show(four ? 'Ⅶm7(♭5)' : 'Ⅶm(♭5)', tall);                    // いちばん長い文の高さを、いつもとっておく（どの駒を押しても、枠が動かない）
+  return h('div', { class: 'tw tw-clistbox' }, pressLine('駒を押すと、コードが鳴って読み方が出ます'), h('div', { class: 'tw-clist' }, ...chips), h('div', { class: 'cl-saybox' }, say, tall));
 }
 
 // ---- majmin: 7つのうち、メジャーコードになる3つ → マイナーコードになる3つ、を押して覚える（2026-12-30 のご指摘: ダイアトニックコードを覚えるのに苦戦していた。「1・4・5 はメジャー」と率直に）----
@@ -989,14 +994,14 @@ function compose(spec, ctx) {
   const play = playBtn('聴く', () => {
     if (!cells.some((n) => n && n !== '→')) { setRead(msg, ctx, 'まず、下の駒を入れてみよう', 'ng'); return; }
     const full = !cells.includes(null);
-    if (full) { done(); doneMark(wrap); setRead(msg, ctx, '✓ できました。順番を入れかえて、もう一度聴いてみるのもおすすめです', 'ok'); }
+    if (full) { done(); doneMark(wrap); setRead(msg, ctx, '✓ できました。順番を入れ替えて、もう一度聴いてみるのもおすすめです', 'ok'); }
     ctx.seq(progSteps(cells, light), { onEnd: () => light(-1) });
     ctx.log('compose', { play: cells.join(',') });
   });
-  const clearBtn = btn('全部はずす', () => { ctx.stopSeq(); cells.fill(null); render(); ctx.log('compose', { clear: 1 }); setRead(msg, ctx, rest); }, 'subtle');
+  const clearBtn = btn('全部外す', () => { ctx.stopSeq(); cells.fill(null); render(); ctx.log('compose', { clear: 1 }); setRead(msg, ctx, rest); }, 'subtle');
   render();
   setRead(msg, ctx, rest);
-  const wrap = h('div', { class: 'tw tw-compose' }, slots, h('div', { class: 'th-row' }, play, clearBtn), palette, msg);
+  const wrap = h('div', { class: 'tw tw-compose' }, slots, msg, h('div', { class: 'th-row' }, play, clearBtn), palette);          // いまの様子の文は、マスのすぐ下（以前はいちばん下で、スマホでは見えなかった。2026-12-30）
   return wrap;
 }
 

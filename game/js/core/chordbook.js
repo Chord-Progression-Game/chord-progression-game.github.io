@@ -19,7 +19,7 @@ export const CUSTOM_ID_BASE = 200;         // 自作コードの ID は、200 �
 export const MAX_CUSTOM = 60;              // 自作コードの数の上限
 export const MAX_SYMBOL = 14;              // 名前（コード名）の長さの上限（文字）
 export const SHAPES = ['auto', 'sphere', 'cube', 'cone', 'octa', 'cylinder', 'star', 'ring'];
-export const SHAPE_NAMES = { auto: '働きにまかせる', sphere: '球', cube: '立方体', cone: '三角錐', octa: 'ひし形', cylinder: '円柱', star: '星', ring: 'わ' };
+export const SHAPE_NAMES = { auto: '働きにまかせる', sphere: '球', cube: '立方体', cone: '三角錐', octa: 'ひし形', cylinder: '円柱', star: '星', ring: '輪' };
 export const COLORS = ['#e9b93f', '#e2573c', '#4d88dc', '#9b72d4', '#52bd95', '#e25c97', '#e29756', '#76c2dc', '#c3cf60', '#d8d2c4'];
 
 const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];

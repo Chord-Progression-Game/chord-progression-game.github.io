@@ -272,7 +272,7 @@ def main():
             ch.eval("(() => { const i = document.querySelector('#ms-name'); i.focus(); i.value = 'テスト進行'; i.dispatchEvent(new Event('input')); })()")
             click(ch, *center(ch, '#ms-save')); time.sleep(0.3)
             check("プリセットに保存: メッセージ・保存先にコード8つとメロディが入る", ch.eval("JSON.stringify([document.querySelector('#studio .ms-msg').textContent.includes('保存しました'), __app.save.presets.length, __app.save.presets[0].name, __app.save.presets[0].chords.length, __app.save.presets[0].melody.length > 8])"), '[true,1,"テスト進行",8,true]')
-            check("プリセットに保存: 同じ内容をもう一度 → 「保存ずみ」", ch.eval("(() => { document.querySelector('#ms-save').click(); return document.querySelector('#studio .ms-msg').textContent.includes('保存ずみ'); })()"), True)
+            check("プリセットに保存: 同じ内容をもう一度 → 「保存済み」", ch.eval("(() => { document.querySelector('#ms-save').click(); return document.querySelector('#studio .ms-msg').textContent.includes('保存済み'); })()"), True)
             check("プリセットに保存: メロディだけ変えれば、同じコードでも保存できる（別のプリセット）", ch.eval("(() => { __app.melodyDoc.add(0, 2, 72); document.querySelector('#ms-save').click(); return [__app.save.presets.length, __app.save.presets.map(p => p.melody.length)]; })()"), [2, [len(full) + 1, len(full)]])
             ch.eval("__app.save.presets.shift()")                                       # 2つ目（音を足したもの）は、消す
             # Esc: 音の選び → 閉じる

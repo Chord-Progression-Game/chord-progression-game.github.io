@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>CHORD LINES（仮題）— コード進行をトリックにする</title>
+<title>CHORD LINES（仮題）</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#131210">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <link rel="icon" href="./icons/icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<meta name="description" content="物理的な駒でコード進行を組み立て、特徴的なつながりを「トリック」として判定するゲームの試作">
+<meta name="description" content="コードの駒を並べて、コード進行の仕組みを音で確かめながら学べるゲームの試作です。">
 <link rel="stylesheet" href="./css/game.css">
 <link rel="stylesheet" href="./css/howto.css">
 <link rel="stylesheet" href="./css/slides.css">
@@ -21,6 +21,11 @@
 <link rel="stylesheet" href="./css/piece.css">
 <link rel="stylesheet" href="./css/mobile.css">
 <link rel="stylesheet" href="./css/study.css">
+<script>
+  // 調査（?study=…）は、調査用に固定した版（s1230/ = プロトタイプ261230_01 の写し。.github/workflows/pages.yml が置く）で開く。2026-12-30
+  //   ふだんの画面を直しても、調査の画面・問題・点数は変わらない。公開ページだけ（自分の Mac では、いまの版のまま開く。?frozen=1 = 動作確認用）
+  if (/[?&]study=/.test(location.search) && !/\/s1230\//.test(location.pathname) && (/\.github\.io$/.test(location.hostname) || /[?&]frozen=1/.test(location.search))) location.replace("./s1230/" + location.search + location.hash);
+</script>
 <script>window.__errors = []; addEventListener("error", (e) => window.__errors.push(String(e.message || e.error))); addEventListener("unhandledrejection", (e) => window.__errors.push("promise: " + String(e.reason && e.reason.stack || e.reason)));</script>
 <script>
   // ダブルクリックで開く（file://）と、ブラウザが部品の読み込みを止めて、何も動かない。そのときは、やり方を画面に出す
@@ -55,11 +60,11 @@
     <div class="title-left">
       <div class="logo small"><div class="logo-main"><span>CHORD</span><span>LINES<i>.</i></span></div><div class="logo-sub"></div></div>
       <nav class="menu">
-        <button data-act="theory"><b>知る</b><span>音楽理論の基礎<em>音の名前から、コード進行まで</em></span></button>
+        <button data-act="theory"><b>知る</b><span>音楽理論の基礎<em>音の名前からコード進行まで</em></span></button>
         <button data-act="tutorial"><b>学ぶ</b><span>チュートリアル<em>技を1つずつ覚える</em></span></button>
         <button data-act="stages"><b>選ぶ</b><span>チュートリアルを選ぶ<em>好きな技から練習する</em></span></button>
         <button data-act="melody"><b>合わせる</b><span>メロディーにコードをつける<em>流れるメロディーに和音を合わせる</em></span></button>
-        <button data-act="trial"><b>挑む</b><span>チャレンジステージ<em>条件を守って、ノルマの得点をめざす</em></span></button>
+        <button data-act="trial"><b>挑む</b><span>チャレンジステージ<em>条件を守ってノルマの得点をめざす</em></span></button>
         <button data-act="free"><b>遊ぶ</b><span>フリープレイ<em>全部の駒で自由に</em></span></button>
         <button data-act="challenge"><b>競う</b><span>タイムアタック<em>90秒で高得点を狙う</em></span></button>
         <button data-act="versus" disabled><b>—</b><span>対戦<em>準備中</em></span></button>
@@ -67,8 +72,8 @@
       <div class="title-foot">
         <button id="btn-howto-title" class="chip" title="操作と機能の説明（絵で見る）。? キー">使い方</button>
         <button id="btn-device" class="chip" title="実機（駒を読み取る盤）につなぐ">実機: <span id="device-state">確認中…</span></button>
-        <button id="btn-import" class="chip subtle web-only-show" title="リズム・コード編集の画面で作った、ドラム・バッキング・進行を、取り込む">リズムを取り込む</button>
-        <button id="btn-unlock" class="chip subtle">全部開く（デモ用）</button>
+        <button id="btn-import" class="chip subtle web-only-show" title="リズム・コード編集の画面で作ったドラム・バッキング・進行を取り込む">リズムを取り込む</button>
+        <button id="btn-unlock" class="chip subtle" title="チュートリアルとチャレンジステージを、順番に関係なく全部選べるようにする">全ステージを開く</button>
         <button id="btn-reset" class="chip subtle">進み具合をリセット</button>
       </div>
     </div>
@@ -114,7 +119,7 @@
 
     <aside id="guide">
       <div class="panel-head"><b id="guide-label">ガイド</b><span id="guide-title">はじめに</span><button id="guide-toggle" class="mini" title="しまう">−</button></div>
-      <div class="help-row"><button id="btn-help" class="mini help" aria-pressed="true" title="理論の助け: 用語の説明（理由・オリジナルの欄・フリープレイのガイドの文）を、出す・かくす。はじめは ON">理論の助け ON</button><span>用語の説明を出す・かくす</span></div>
+      <div class="help-row"><button id="btn-help" class="mini help" aria-pressed="true" title="用語の説明（理由・オリジナルの欄・フリープレイのガイドの文）を出す・隠す">理論の助け ON</button><span>用語の説明を出す・隠す</span></div>
       <div id="guide-body"></div>
     </aside>
 
@@ -122,11 +127,11 @@
       <div class="score-card">
         <div class="score-label">今の得点</div>
         <div class="score-num"><b id="score-num">0</b><span id="score-delta" class="score-delta" aria-live="polite"></span></div>
-        <div class="score-meta"><span id="combo-chip" class="pill">コンボ ×1</span><span id="variety-chip" class="pill">種類 0</span><span id="sense-chip" class="pill hidden" title="ジャッジ（講評）: 名前のついた技にならなくても、耳に馴染む並びは加点、進行感のない並びは減点"></span><span id="melody-chip" class="pill hidden" title="メロディとの相性: メロディの音が、和音の構成音・テンションになっているか。アヴォイドノートとぶつかっていないか"></span></div>
+        <div class="score-meta"><span id="combo-chip" class="pill">コンボ ×1</span><span id="variety-chip" class="pill">種類 0</span><span id="sense-chip" class="pill hidden" title="ジャッジ（講評）: 名前のついた技にならなくても、耳に馴染む並びは加点、進行感のない並びは減点"></span><span id="melody-chip" class="pill hidden" title="メロディとの相性: メロディの音が和音の構成音・テンションになっているか。アヴォイドノートとぶつかっていないか"></span></div>
         <div class="score-best" id="score-best"></div>
         <button id="btn-side-toggle" class="chip phone-only" title="技の一覧・理由・図鑑を開く・閉じる">技 ▾</button>
       </div>
-      <div id="why" class="why-card hidden"><div class="why-head"><b>理由</b><span id="why-name"></span><button id="why-more" class="mini wm hidden" title="この技の詳しい説明と、使われている曲">くわしく ▸</button></div><p id="why-text"></p></div>
+      <div id="why" class="why-card hidden"><div class="why-head"><b>理由</b><span id="why-name"></span><button id="why-more" class="mini wm hidden" title="この技の詳しい説明と使われている曲">くわしく ▸</button></div><p id="why-text"></p></div>
       <div class="panel-head"><b>技</b><span>いま決まっているもの</span></div>
       <ul id="trick-list"></ul>
       <div id="orig" class="orig hidden"></div>
@@ -135,13 +140,13 @@
     </aside>
 
     <!-- クリアしたあと、結果の画面を閉じて、盤面を見る・さわっているときの、小さな操作の欄 -->
-    <div id="clear-bar" class="hidden"><b id="clear-bar-title">✓ ステージクリア</b><span id="clear-bar-note">盤面は自由にさわれます</span><button id="btn-clear-result" class="chip">結果を見る</button><button id="btn-clear-next" class="chip primary">次へ ▶</button></div>
+    <div id="clear-bar" class="hidden"><b id="clear-bar-title">ステージクリア</b><span id="clear-bar-note">盤面は自由にさわれます</span><button id="btn-clear-result" class="chip">結果を見る</button><button id="btn-clear-next" class="chip primary">次へ ▶</button></div>
 
     <div id="tray-wrap">
       <div id="tray-tools">
         <button id="btn-play" class="chip toggle on"><span class="dot"></span>演奏 <b id="play-state">ON</b></button>
         <button id="btn-clear" class="chip">全部消す</button>
-        <button id="btn-chord-edit" class="chip hidden" title="コードを編集（駒を右クリック・長押しでも。持ち上げた駒を、ここに投げ入れてもよい）">コードを編集</button>
+        <button id="btn-chord-edit" class="chip hidden" title="コードを編集（駒を右クリック・長押しでも。持ち上げた駒をここに投げ入れてもよい）">コードを編集</button>
         <button id="btn-chord-new" class="chip hidden" title="新しいコードを作る（下の一覧の右はしの「＋」と同じ）">＋ コードを作る</button>
         <div class="legend"><i class="lg T"></i>安定 <i class="lg SD"></i>広がり <i class="lg D"></i>緊張 <i class="lg X"></i>色づけ</div>
       </div>

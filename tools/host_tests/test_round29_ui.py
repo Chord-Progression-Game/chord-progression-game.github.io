@@ -168,7 +168,7 @@ def run_content(port):
         ok("③ 第4章 9枚目（c4-8）: 題の横に「発展」の印・下の点に破線の点が 1つ", ch.eval("!!document.querySelector('#theory .th-head h3 .th-adv')") and ch.eval("document.querySelectorAll('#theory .th-dot.adv').length") == 1,
            ch.eval("document.querySelector('#theory .th-head h3').textContent"))
         check("③ 題は「発展」+「dim と aug」", ch.eval("document.querySelector('#theory .th-head h3').textContent"), "発展dim と aug")
-        ok("③ 聴いていなくても、「次へ」は押せる（課題で止めない）・下の欄は「聴いてみよう（とばせます）」", not ch.eval("document.querySelector('#th-next').classList.contains('locked')") and "とばせます" in ch.eval("document.querySelector('#theory .th-task').textContent"),
+        ok("③ 聴いていなくても、「次へ」は押せる（課題で止めない）・下の欄は「聴いてみよう（飛ばせます）」", not ch.eval("document.querySelector('#th-next').classList.contains('locked')") and "飛ばせます" in ch.eval("document.querySelector('#theory .th-task').textContent"),
            ch.eval("document.querySelector('#theory .th-task').textContent"))
         ch.eval("document.querySelector('#th-next').click()"); time.sleep(0.4)
         check("③ 押すと、そのまま まとめ（c4-7）へ進む", ch.eval("document.querySelector('#theory .th-card').dataset.card"), "c4-7")
@@ -300,7 +300,7 @@ def run_overlays(port, w, h, label, insets):
         r = jraw(ch, CARDS)
         ok("⑥ %s: MENU（続ける・使い方…）の6つのボタンが、見える高さにおさまる" % label, not r, r)
         tops = jeval(ch, "[...document.querySelectorAll('#pause .card > button')].filter((b) => b.getBoundingClientRect().height > 0).map((b) => Math.round(b.getBoundingClientRect().top))")
-        ok("⑥ %s: MENU は、横画面で 2列（見えているボタン 5つが、3段に）" % label, len(tops) >= 5 and len(set(tops)) <= 3, tops)
+        ok("⑥ %s: MENU は、横画面で 2列（見えているボタンが、半分の段におさまる。フリープレイは「やり直す」がなくて4つ）" % label, len(tops) >= 4 and len(set(tops)) <= (len(tops) + 1) // 2, tops)
         ch.eval("document.querySelector('#pause [data-act=resume]').click()"); time.sleep(0.4)
         for name, js in [("プリセット", "__app.presetMenu.open()"), ("メロディの画面", "__app.studio.open()"), ("コードの編集", "__app.chordLab.openNew()")]:
             ch.eval(js); time.sleep(0.5)

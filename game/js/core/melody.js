@@ -163,13 +163,15 @@ export function fitSummary(melody, step, chord) {
   return parts.join('、');
 }
 
+// 1つの音の説明（1行。「理由」の欄は、この行を縦に並べる。和音の名前は、欄の1行目に出ているので、くり返さない。2026-12-30）。サスの和音の上の3度は、4度の音の半音下でぶつかる
 const kindText = {
-  chord: (n, ch, c) => `「${n}」は ${ch.name} の${c.label}（コードの音）。安定して聞こえます。`,
-  tension: (n, ch, c) => `「${n}」は ${ch.name} の${c.label}（テンション）。和音に色がついておしゃれに聞こえます。`,
-  avoid: (n, ch, c) => `「${n}」は ${ch.name} の アヴォイドノート。コードの音「${c.because || ''}」の半音上でぶつかって濁ります。`,
-  unstable: (n, ch) => `「${n}」は ${ch.name} のどの役でもない音。長く・強く鳴るので少し不安定です。`,
-  passing: (n, ch, c) => `「${n}」は短くて弱い拍の音。${c.cat === 'avoid' ? 'ぶつかる音ですが、通りすぎるだけなので' : '経過音として'}問題ありません。`,
+  chord: (n, ch, c) => `「${n}」は${c.label}（コードの音）`,
+  tension: (n, ch, c) => `「${n}」は ${c.label}（テンション）`,
+  avoid: (n, ch, c) => `「${n}」はアヴォイドノート。コードの音「${c.because || noteName((ch.rootPc + 5) % 12)}」の半音${c.because ? '上' : '下'}でぶつかります`,
+  unstable: (n) => `「${n}」はどの役でもない音。長く鳴るので不安定です`,
+  passing: (n, ch, c) => `「${n}」は${c.cat === 'avoid' ? 'ぶつかる音ですが、' : '経過音。'}短いので気になりません`,
 };
+const linesOf = (items) => [...new Set(items.map((s) => s.text))].join('\n');          // 同じ音が2回出るときは、1行に
 
 // 1ステップの結果を、1行にまとめる（結果の表）。例: 「ミ・ソ はコードの音 ／ レ(9th) はテンション」
 function briefOf(items) {
@@ -252,7 +254,7 @@ export function judgeMelody(board, melody, table, split = null) {
     const bonus = clean && score >= 0.8 && items.some((s) => s.kind === 'tension' && isStrong(s)) && bonusSteps < MELODY_SCORE.tensionBonusSteps ? MELODY_SCORE.tensionBonus : 0;
     if (bonus) bonusSteps++;
     const verdict = verdictOf(items, score);
-    const st = { step: k, chord: chord.name, symbol: chord.symbol, hasNotes: true, items, score, points, bonus, verdict, text: items.map((s) => s.text).join(' '), brief: briefOf(items) };
+    const st = { step: k, chord: chord.name, symbol: chord.symbol, hasNotes: true, items, score, points, bonus, verdict, text: linesOf(items), brief: briefOf(items) };
     if (chord2) {                                                                      // 分割したマス: 前半・後半それぞれの評価の記号も出す
       st.chord2 = chord2.name; st.symbol2 = chord2.symbol;
       st.halves = [0, 1].map((hf) => {
@@ -272,12 +274,12 @@ export function judgeMelody(board, melody, table, split = null) {
 
 // 評価の短い呼び名（星・画面の記号）
 export const VERDICT = {
-  color: { mark: '◎', text: 'コードの音・テンションできれいに合っている' },
-  perfect: { mark: '◎', text: 'コードの音でぴったり合っている' },
-  good: { mark: '○', text: '合っている' },
-  mixed: { mark: '△', text: '合っているところとぶつかるところがある' },
-  bad: { mark: '×', text: 'ぶつかっている' },
-  missing: { mark: '—', text: '和音がまだない' },
+  color: { mark: '◎', text: 'コードの音とテンションできれいに合っています' },
+  perfect: { mark: '◎', text: 'コードの音でぴったり合っています' },
+  good: { mark: '○', text: '合っています' },
+  mixed: { mark: '△', text: '合っている音と合わない音があります' },
+  bad: { mark: '×', text: '合わない音が目立ちます' },
+  missing: { mark: '—', text: '和音がまだありません' },
   rest: { mark: '', text: 'メロディのお休み' },
 };
 

@@ -122,8 +122,8 @@ export class CoachMarks {
       h('p', { class: 'cm-text' }, s.text || ''),                    // 青い下線の用語は、つけない（押すと、案内が進むので）
       h('div', { class: 'cm-btns' },
         h('button', { type: 'button', class: 'chip subtle', dataset: { cm: 'skip' } }, last ? '' : 'スキップ'),
-        k > 1 ? h('button', { type: 'button', class: 'chip', dataset: { cm: 'prev' }, 'aria-label': 'まえへ' }, '◀') : null,
-        h('button', { type: 'button', class: 'chip primary', dataset: { cm: 'next' } }, last ? '終わり ✓' : '次へ ▶')),
+        k > 1 ? h('button', { type: 'button', class: 'chip', dataset: { cm: 'prev' }, 'aria-label': '前へ' }, '◀') : null,
+        h('button', { type: 'button', class: 'chip primary', dataset: { cm: 'next' } }, last ? '終わり' : '次へ ▶')),
       k === 1 && !last ? h('small', { class: 'cm-hint' }, 'どこを押しても次へ進みます') : null);          // 進め方は、最初の1枚だけに書く（2026-12-29）
     if (last) { const sk = bubble.querySelector('[data-cm="skip"]'); if (sk) sk.remove(); }
     const spotEl = h('div', { class: 'cm-spot', style: { left: `${spot.left}px`, top: `${spot.top}px`, width: `${spot.width}px`, height: `${spot.height}px` } });

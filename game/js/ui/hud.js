@@ -7,6 +7,7 @@ import { VERDICT } from '../core/melody.js';
 import { legendEl } from './melodyview.js';
 import { isPhone } from './layout.js';
 import { poseForChord } from '../core/figuremap.js';
+import { readingOf } from '../core/theory.js';
 import { listExtras, shortTitle, shortSub } from '../core/scorediff.js';
 import { slidesFor } from '../game/tutorial_slides.js';
 import { richNodes, richInto, plainNodes, seenSet, nameParts } from './richtext.js';
@@ -38,7 +39,7 @@ const signed = (n) => (n < 0 ? `−${-n}` : `+${n}`);
 function melodyStepWhy(st) {
   const v = VERDICT[st.verdict] || VERDICT.rest;
   const color = st.verdict === 'bad' ? '#e0674d' : st.verdict === 'mixed' ? '#d9b24c' : st.verdict === 'missing' || st.verdict === 'rest' ? '#aaa393' : '#86c79a';
-  const head = st.chord ? `${st.step + 1}番の ${st.chord}: ${v.text}。` : '';
+  const head = st.chord ? `${st.step + 1}番の ${st.chord}: ${v.text}\n` : '';
   return { id: `melody|step|${st.step}`, kind: 'melody', variant: null, sub: null, startPos: st.step, endPos: st.step, endFirst: st.step,
     name: `メロディ ${st.step + 1}番`, title: `メロディ ${st.step + 1}番`, color, reason: `${head}${st.text}` };
 }
@@ -47,6 +48,13 @@ function melodyStepWhy(st) {
 let POSE_ICONS = false;
 export function enablePoseIcons(on) { POSE_ICONS = !!on; }
 
+// 駒にマウスを乗せたときの文: コードの名前と読み方・働き（・ヒントの理由）。読み方は、教えないと読めない（2026-12-30。1人目の観察）
+export function cardTitle(c, reason = '') {
+  if (c.isRepeat) return ['前と同じコードをもう一度鳴らします', reason].filter(Boolean).join('\n');
+  const say = readingOf(c.symbol);
+  return [`${c.symbol}${say ? `（${say}）` : ''}`, `${FN_NAMES[c.fn] || ''}${c.custom ? '・自作' : c.edited ? '・編集済み' : ''}`, reason].filter(Boolean).join('\n');
+}
+
 // 駒のカード1枚（トレイ・ドラッグ中の影・編集画面の見本）。自作コード・編集したコードは、選んだ色・形で出す
 export function cardEl(c) {
   const len = [...c.name].length;
@@ -54,7 +62,7 @@ export function cardEl(c) {
   const style = c.color ? { '--c': c.color } : null;
   const pose = POSE_ICONS && !c.shape && !c.isRepeat ? poseForChord(c) : null;
   return h('div', { class: `pc${c.custom ? ' custom' : ''}${c.edited ? ' edited' : ''}`, dataset: c.shape ? { id: String(c.id), fn: c.fn, shape: c.shape } : (pose ? { id: String(c.id), fn: c.fn, pose } : { id: String(c.id), fn: c.fn }), style,
-    title: `${c.symbol}（${FN_NAMES[c.fn] || ''}）${c.custom ? ' 自作' : c.edited ? ' 編集ずみ' : ''}` },
+    title: cardTitle(c) },
     h('div', { class: 'ic' }),
     h('div', { class: `nm${len >= 9 ? ' xxlong' : len >= 7 ? ' xlong' : len >= 4 ? ' long' : ''}` }, c.name),
     h('div', { class: `sy${[...sym].length >= 9 ? ' long' : ''}` }, sym),
@@ -85,6 +93,12 @@ export class HUD {
     this.stage = null; this.mode = 'free';
     this.cards = new Map();
     if (window.ResizeObserver) new ResizeObserver(() => this.syncTrayPan()).observe(this.el.tray);          // 画面の幅が変わったとき（向き・遊ぶ画面が出たとき）
+    // パソコン: マウスのホイール（縦）で、下の駒の列を横に動かす（2026-12-30。以前は、ホイールを回しても動かず、細い帯をつかむしかなかった）
+    this.el.tray.addEventListener('wheel', (e) => {
+      const t = this.el.tray;
+      if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || t.scrollWidth <= t.clientWidth + 1) return;          // 横の動き（トラックパッド）・拡大は、ブラウザにまかせる
+      t.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 32 : 1); e.preventDefault();
+    }, { passive: false });
   }
 
   // ---------- ステージの見出し・目標 ----------
@@ -102,8 +116,9 @@ export class HUD {
     this._buildGuideBody();
     this.setWhy(null);
     this.setScore(0, true);
-    this.el.best.textContent = mode === 'free' ? `ベスト ${this.save.best.free || 0}` : mode === 'challenge' ? `ベスト ${this.save.best.challenge || 0}` : mode === 'melody' ? `ベスト ${((this.save.melody || {})[stage.id] || {}).best || 0}` : mode === 'trial' ? `ベスト ${((this.save.trial || {})[stage.id] || {}).best || 0}` : '';
+    this.setBest(mode === 'free' ? this.save.best.free : mode === 'challenge' ? this.save.best.challenge : mode === 'melody' ? ((this.save.melody || {})[stage.id] || {}).best : mode === 'trial' ? ((this.save.trial || {})[stage.id] || {}).best : 0);
   }
+  setBest(n) { this.el.best.textContent = n > 0 ? `ベスト ${n}` : ''; }                 // まだ記録がないとき（0）は、出さない
 
   setGoalDone(done) { if (!this.stage || !this.stage.goalText) return; this.el.goalChip.classList.toggle('done', !!done); richInto(this.el.goalText, done ? `✓ ${this.stage.doneText || this.stage.goalText.replace('を決めよう', 'が決まった！').replace('を置いてみよう', '')}` : this.stage.goalText); }
 
@@ -127,33 +142,34 @@ export class HUD {
       this.trialBox = h('div', { class: 'steps trial-rules' });
       this.trialBtn = h('button', { class: 'chip primary', id: 'btn-trial-done', disabled: true, onclick: () => { if (this.onTrialDone) this.onTrialDone(); } }, 'できた！ 提出する');
       body.append(this.trialNorm, this.trialBox, this.trialBtn,
-        h('div', { class: 'note' }, ...R('得点が高いほど、星が増えます（ノルマの1.4倍で ★★、1.8倍で ★★★）。')));
+        h('div', { class: 'note' }, `★★ ${s.stars[1]}点 ／ ★★★ ${s.stars[2]}点`));
     } else if (this.mode === 'challenge') {
-      body.append(h('p', {}, ...R('制限時間の間に技を決めて、得点をのばそう。')), h('p', {}, ...R('得点は、いま盤の上で決まっている技の合計です。何度でも組み替えられます。')));
+      body.append(h('p', {}, ...R('最初の駒を置くと90秒が始まります。技を決めて得点をのばそう。')), h('p', {}, ...R('何度でも組み替えられます。90秒の間で一番高かった得点が記録になります。')),
+        h('div', { class: 'note' }, `★ ${s.stars[0]}点 ／ ★★ ${s.stars[1]}点 ／ ★★★ ${s.stars[2]}点`));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
     } else if (this.mode === 'melody') {
       for (const p of s.intro) body.append(h('p', {}, ...R(p)));
       body.append(legendEl(h));
       for (const t of s.tips || []) body.append(h('div', { class: 'note tip' }, ...R(`ポイント: ${t}`)));
-      body.append(h('div', { class: 'note' }, ...R('得点 = コード進行の点 + メロディとの相性の点。置き終わったら、帯の「できた！ 採点する」を押そう。')));
+      body.append(h('div', { class: 'note' }, ...R('置き終わったら、帯の「できた！ 採点する」を押そう。得点は、コード進行の点とメロディとの相性の点の合計です。')));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
     } else {
       const ht = (t) => h('p', { class: 'ht' }, ...R(t));                                  // ht: 理論の助けを OFF にすると、かくす文（操作・機能の説明）。細かい操作は「使い方」にある（ここに全部は並べない。2026-12-29）
-      body.append(ht('駒をドラッグして盤に置こう。1番から順に、ループして演奏されます。'), ht(`つながりが技になると、名前と点が出ます。技は${Object.keys(TRICKS).length}種類。`),
-        ht('置いた駒は、ドラッグで動かせます。ダブルクリックで外せます。'), ht('ほかの操作（マスを分ける・メロディ・保存など）は、上の「？」で見られます。'));
+      body.append(ht(`${isPhone() ? '下の駒を押してから、置きたい場所を押そう。' : '駒をドラッグして盤に置こう。'}1番から順に鳴って、8番の次は1番に戻ります（ループ）。`), ht(`つながりが技になると、名前と点が出ます。技は${Object.keys(TRICKS).length}種類。`),
+        ht(`置いた駒はドラッグで動かせます。${isPhone() ? '盤の外へ出すと' : 'ダブルクリックで'}外せます。`), ht('ほかの操作（マスを分ける・メロディ・保存など）は上の「？」で見られます。'));
       this.stepBox = h('div', { class: 'steps' }); body.append(this.stepBox);
     }
   }
 
   // 「▶ 説明のスライドを見る」: チュートリアルの説明（絵つき・1枚ずつ）を、開く。黄色は、見出しの「ガイド ▶」だけ（2026-12-28。黄色のボタンが2つ並んで、いまやる手順より目立っていた）
   _slidesButton() {
-    return h('button', { class: 'chip guide-slides-btn', id: 'btn-slides', title: 'このステージの説明を、絵つきのスライドで見る', onclick: () => { if (this.onSlides) this.onSlides(); } },
+    return h('button', { class: 'chip guide-slides-btn', id: 'btn-slides', title: 'このステージの説明を絵つきのスライドで見る', onclick: () => { if (this.onSlides) this.onSlides(); } },
       h('b', {}, '▶'), ' 説明のスライドを見る');
   }
 
   // 「▶ お手本を聴く」: 先に聴いてから、組み立てる（2026-12-01 夜。ご指定: 初学者に、感覚的で楽しい学習体験を。先に聴かせて、あとで名前をつける）
   _listenButton(names, bpm) {
-    return h('button', { class: 'chip listen', id: 'btn-listen', title: 'このステージのお手本（目標の和音の並び）を、先に聴いてみよう', onclick: () => { if (this.onListen) this.onListen(names, { bpm }); } },
+    return h('button', { class: 'chip listen', id: 'btn-listen', title: 'このステージのお手本（目標の和音の並び）を先に聴く', onclick: () => { if (this.onListen) this.onListen(names, { bpm }); } },
       h('b', {}, '▶'), ' お手本を聴く');
   }
 
@@ -192,7 +208,7 @@ export class HUD {
     if (this.trialBtn) this.trialBtn.disabled = !st.ready;
     const chip = this.el.goalChip;                                // 上のバー（PC）: 条件の数・得点
     chip.classList.remove('hidden'); chip.classList.toggle('done', st.ready);
-    this.el.goalText.textContent = st.ready ? '✓ 条件がそろいました。「提出する」を押せます' : `条件 ${st.okCount}/${st.rules.length} ・ 得点 ${st.score} / ノルマ ${st.norm}`;
+    this.el.goalText.textContent = st.ready ? '✓ 条件がそろいました' : `条件 ${st.okCount}/${st.rules.length} ・ 得点 ${st.score} / ノルマ ${st.norm}`;
     const bar = this.el.stepBar;                                  // スマホ: 上の細い帯
     if (bar) {
       bar.classList.add('show'); bar.classList.toggle('done', st.ready);
@@ -275,11 +291,10 @@ export class HUD {
       card.classList.remove('hint1', 'hint2', 'guide');
       card.removeAttribute('data-why');
       const tag = card.querySelector('.tag');
-      card.title = `${c.symbol}（${FN_NAMES[c.fn] || ''}）`;
+      card.title = cardTitle(c, reasons.get(id) || '');
       if (guide === id) { card.classList.add('guide'); tag.textContent = 'これを置こう'; }
       else if (primary.includes(id)) { card.classList.add('hint1'); tag.textContent = 'おすすめ'; }
       else if (advanced.includes(id)) { card.classList.add('hint2'); tag.textContent = '発展'; }
-      if (reasons.has(id)) card.title = `${c.symbol}\n${reasons.get(id)}`;
     }
     const key = `${guide}|${primary.join(',')}`;
     if (key !== this._markKey) { this._markKey = key; this._scrollToMarked(); }
@@ -354,13 +369,13 @@ export class HUD {
     }
     for (const ins of result.instances) {
       const sub = trickSub(ins);
-      list.append(h('li', { class: 'clickable', dataset: { key: instanceKey(ins) }, style: { '--c': ins.color }, title: 'クリックで、この技の詳しい説明（使われている曲など）', onclick: () => this.openDetail(ins) },
+      list.append(h('li', { class: 'clickable', dataset: { key: instanceKey(ins) }, style: { '--c': ins.color }, title: 'クリックでこの技の詳しい説明（使われている曲など）', onclick: () => this.openDetail(ins) },
         h('div', { class: 'nm' }, trickTitle(ins), sub ? h('small', {}, sub) : null, h('small', { style: { color: 'var(--faint)' } }, `${ins.seam ? 'ループ ' : ''}${ins.chords.join(' → ')}`)),
         h('div', { class: 'pt' }, `+${ins.total}`)));
     }
     // 「？」: 冒頭（1番）のドミナント系の駒（Ⅴ・Ⅲ7・Ⅰ7 など）。技にならず、100点の減点
     for (const o of oddities) {
-      list.append(h('li', { class: 'warn clickable', dataset: { key: instanceKey(o) }, style: { '--c': o.color }, title: 'クリックで、「？」の説明', onclick: () => this.openDetail(o) },
+      list.append(h('li', { class: 'warn clickable', dataset: { key: instanceKey(o) }, style: { '--c': o.color }, title: 'クリックで「？」の説明', onclick: () => this.openDetail(o) },
         h('div', { class: 'nm' }, trickTitle(o), h('small', { style: { color: 'var(--faint)' } }, `${o.chords[0]}（${o.startPos + 1}番）`)),
         h('div', { class: 'pt' }, signed(o.total))));
     }
@@ -371,7 +386,7 @@ export class HUD {
         h('div', { class: 'pt' }, c.points === 0 ? '—' : signed(c.points))));
     }
     // 足し算の、足りない行（2026-12-01 夜）: 種類ボーナス・高度なコード・ジャッジの上限。以前は、一覧の合計と、得点が合わなかった（例: 一覧 661・得点 742）
-    const EXTRA_TITLE = { variety: '技の種類が1つ増えるごとに、技の点が 5% 増えます（ドミナントモーション・弱進行・パッシング・ディミニッシュなどの局所的な技は 2%）', level: '技に使われた、難しい駒（Lv.2〜5）のボーナス', sensecap: 'ジャッジの加点は +320・減点は −160 までです' };
+    const EXTRA_TITLE = { variety: '技の種類が1つ増えるごとに、技の点が 5% 増えます（ドミナントモーション・弱進行・パッシング・ディミニッシュなどの局所的な技は 2%）', level: '技に使われた難しい駒（Lv.2〜5）のボーナス', sensecap: 'ジャッジの加点は +320・減点は −160 までです' };
     for (const x of listExtras(result)) {
       list.append(h('li', { class: 'extra', dataset: { key: x.key }, title: EXTRA_TITLE[x.key] || (x.key === 'variety' ? '' : '') },
         h('div', { class: 'nm' }, x.label),
@@ -380,7 +395,7 @@ export class HUD {
     // 技にならなかったつながり（オリジナルの動き）
     const un = result.unclaimed.slice(0, 3);
     if (un.length) {
-      clear(e.orig).append(h('b', {}, 'オリジナル'), ...plainNodes(' 技にならなかったつながり（描写だけ。加点・減点は上の「ジャッジ」の行）'), h('br'),
+      clear(e.orig).append(h('b', {}, 'オリジナル'), ...plainNodes(' 技にならなかったつながりです（点には入りません）'), h('br'),
         ...un.flatMap((u) => [`${u.from} → ${u.to}`, h('span', { style: { color: 'var(--faint)' } }, `（${u.tags.join('・')}）`), h('br')]));
       e.orig.classList.remove('hidden');
     } else e.orig.classList.add('hidden');
@@ -419,7 +434,7 @@ export class HUD {
     const layer = this.el.stamp;
     while (layer.children.length >= 1) layer.removeChild(layer.firstChild);
     const born = performance.now();
-    const el = h('div', { class: 'stamp warn', style: { '--c': o.color }, title: 'クリックで、「？」の説明', onclick: () => { if (performance.now() - born >= STAMP_CLICK_GUARD_MS) this.openDetail(o); } },
+    const el = h('div', { class: 'stamp warn', style: { '--c': o.color }, title: 'クリックで「？」の説明', onclick: () => { if (performance.now() - born >= STAMP_CLICK_GUARD_MS) this.openDetail(o); } },
       h('div', { class: 'name' }, '？'),
       h('div', { class: 'meta' }, h('span', { class: 'sub' }, `${o.startPos + 1}番の ${o.chords[0]}（冒頭のドミナント）`), h('span', { class: 'pts neg' }, signed(o.total))));
     layer.append(el); this._stampKey = instanceKey(o);
@@ -452,12 +467,14 @@ export class HUD {
   // 「理由」の欄が、右の列の、見えていないところにあるとき（技の一覧が長いとき）は、見えるところまで、スクロールする
   revealWhy() { requestAnimationFrame(() => { try { this.el.why.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* 何もしない */ } }); }
 
-  toast(text) {
-    const el = h('div', { class: 'toast' }, text);
+  // action: { label, onClick } = 知らせの中の、押せるボタン（「元に戻す」など）。ボタンつきは、読んで押せるように、長めに出す（ms）
+  toast(text, { action = null, ms = action ? 7000 : 3000 } = {}) {
+    const el = h('div', { class: `toast${action ? ' has-action' : ''}`, style: action ? { animationDuration: `${ms}ms` } : {} }, action ? h('span', {}, text) : text,
+      action ? h('button', { type: 'button', onclick: () => { el.remove(); action.onClick(); } }, action.label) : null);
     const box = this.el.toasts, max = isPhone() ? 2 : 4;            // 知らせが重なって、盤をおおわないように、スマホでは、2つまで（古いものから消す）
     while (box.children.length >= max) box.firstChild.remove();
     box.append(el);
-    setTimeout(() => el.remove(), 3100);
+    setTimeout(() => el.remove(), ms + 100);
     return el;                                                   // 用がすんだら、呼んだ側が、先に消せる
   }
 

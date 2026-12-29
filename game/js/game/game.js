@@ -13,7 +13,7 @@
 //     presetDone {name}                      プリセットの案内どおりに、駒が置かれた
 //     stageClear {stage, instances, score}   チュートリアルをクリアした
 //     timer    {left}                        タイムアタックの残り秒（1秒ごと）
-//     challengeEnd {score, stars, best}      タイムアタックが終わった
+//     challengeEnd {score, stars, best, isBest, tricks}      タイムアタックが終わった（score・tricks = 一番高かったときの得点と、そのときの技）
 //     melodyEnd {stage, score, stars, conds, par, best, isBest, result}   メロディのステージで、「採点する」を押した（conds = 星の条件の一覧）
 //     split    {slot, id, prev, source, firstChanged, slid}   分割したマスの、後半のコードが変わった（id = 後半のコードの ID。null = 分割をやめた）。前半（または、分けないマスの駒）は、'board'
 //     trial    {state}                       チャレンジステージ: 条件・ノルマの、いまの様子が変わった（state = evaluateTrial の結果）
@@ -23,7 +23,7 @@ import { suggest } from '../core/hints.js';
 import { writeSave } from './save.js';
 import { guideText } from './stages.js';
 import { applyMelody, melodyPar, melodyStars, meloNotes } from './melodies.js';
-import { evaluateTrial, trialStars } from './trials.js';
+import { evaluateTrial, trialStars, breaksRule } from './trials.js';
 
 export const NUM_SLOTS = 8;
 
@@ -49,6 +49,7 @@ export class Game {
     this.sessionTricks = new Map();       // 種類 → このステージで決まった回数
     this.timeLeft = 0; this.timerRunning = false; this._lastWhole = -1;
     this.peak = 0;                        // このステージでの、いちばん高い得点
+    this.peakResult = null;               // そのときの判定の結果（タイムアタックの結果の画面に、得点と同じ盤の技を出す。2026-12-30）
     this.placedTotal = 0;
     this.demoMode = false;                // タイトルの自動デモ中は、図鑑に数えない
     this.touched = false;                 // このステージが始まってから、駒が動かされたか（実機の盤の最初の読み込みは、数えない）。クリア判定は、動かされたあとだけ
@@ -80,7 +81,7 @@ export class Game {
       : this.table.list.map((c) => c.id);
     this.guideOn = mode === 'tutorial';
     this.timeLeft = stage.seconds || 0; this.timerRunning = false; this._lastWhole = -1;
-    this.sessionTricks.clear(); this.peak = 0; this.placedTotal = 0;
+    this.sessionTricks.clear(); this.peak = 0; this.peakResult = null; this.placedTotal = 0;
     this.touched = false;
     this.trialState = null; this._trialKey = '';
     this.analysis = this._analyzeBoard();
@@ -253,6 +254,9 @@ export class Game {
     if (changed) { if (source !== 'demo') this.touched = true; this._recompute(); }
   }
 
+  // 盤を、前の状態（board・split の写し）に戻す（「全部消す」の取り消し。2026-12-30）。変わったら true
+  restoreBoard({ board, split }, { source = 'preset' } = {}) { return this._commit({ board: board.slice(), split: split.slice() }, source); }
+
   // 実機の盤（駒の読み取り）から、まとめて入れる。ids: 長さ8の配列（null か ID）。使える駒の制限は、かけない。実機の駒が変わったマスは、分割をやめる（実機の盤には、分割がない）
   setBoard(ids, { source = 'device' } = {}) {
     let changed = false;
@@ -288,7 +292,7 @@ export class Game {
     const prevCrit = new Map((prev.critiques || []).map((c) => [c.id, c.points]));
     // ジャッジ（講評）: 新しく出たもの。同じ講評が、強くなったとき（階段が3つ → 4つに伸びて、+60 → +90）も、知らせ直す（通知の点を、いまの点にそろえる）
     const newCritiques = (res.critiques || []).filter((c) => !prevCrit.has(c.id) || Math.abs(c.points) > Math.abs(prevCrit.get(c.id)));
-    this.peak = Math.max(this.peak, res.score.total);
+    if (res.score.total >= this.peak) { this.peak = res.score.total; this.peakResult = res; }
     this.emit('analysis', { result: res, newInstances, removed, newOddities });
     for (const ins of [...newInstances.filter((i) => i.overlay), ...newInstances.filter((i) => !i.overlay)]) {          // 重ねた強進行・弱進行を先に、名前のついた技を最後に知らせる（最後の技が、スタンプ・「理由」の欄に残る。2026-12-02）
       this.sessionTricks.set(ins.kind, (this.sessionTricks.get(ins.kind) || 0) + 1);
@@ -348,6 +352,10 @@ export class Game {
   _updateHints() {
     if (!this.hintsOn || (this.stage && this.stage.noTricks)) { this.suggestions = null; this.emit('hints', null); return; }
     this.suggestions = suggest(this.board, this.table, this.allowed, { slotsPerBar: this.slotsPerBar, melody: this.melody, split: this.split });
+    if (this.mode === 'trial' && this.suggestions) {                                 // チャレンジステージ: 条件に合わなくなる駒は、勧めない
+      const s = this.suggestions, ok = (c) => !breaksRule(this.stage, this.board, s.cursor, c.id, this.table, this.split);
+      this.suggestions = { ...s, primary: s.primary.filter(ok), advanced: s.advanced.filter(ok) };
+    }
     this.emit('hints', this.suggestions);
   }
 
@@ -432,7 +440,7 @@ export class Game {
   }
 
   // ---------- タイムアタック（内部の名前は challenge） ----------
-  startTimer() { this.timerRunning = true; this.timeLeft = this.stage.seconds || 90; this._lastWhole = Math.ceil(this.timeLeft); this.peak = this.analysis.score.total; }
+  startTimer() { this.timerRunning = true; this.timeLeft = this.stage.seconds || 90; this._lastWhole = Math.ceil(this.timeLeft); this.peak = this.analysis.score.total; this.peakResult = this.analysis; }
 
   tick(dt) {
     if (!this.timerRunning) return;
@@ -443,8 +451,9 @@ export class Game {
       this.timerRunning = false;
       const score = this.peak;
       const stars = (this.stage.stars || []).filter((s) => score >= s).length;
-      if (score > this.save.best.challenge) { this.save.best.challenge = score; writeSave(this.save); }
-      this.emit('challengeEnd', { score, stars, best: this.save.best.challenge });
+      const isBest = score > (this.save.best.challenge || 0);                                  // 前の記録をこえたときだけ（以前は、0点でも、前と同じ点でも「自己ベスト更新」と出ていた。2026-12-30）
+      if (isBest) { this.save.best.challenge = score; writeSave(this.save); }
+      this.emit('challengeEnd', { score, stars, best: this.save.best.challenge, isBest, tricks: (this.peakResult || this.analysis).instances });
     }
   }
 

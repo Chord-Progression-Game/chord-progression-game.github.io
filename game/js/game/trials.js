@@ -3,7 +3,7 @@
 //   ・クリア = 条件が全部そろっていて、盤の得点がノルマ以上のとき、「できた！ 提出する」を押す。星 = ノルマ・ノルマの1.4倍・1.8倍
 //   ・使える駒（pieces）は、トレイを、その駒だけにする。実機の盤では、駒を制限できないので、「使える駒だけ」の条件としても調べる
 //   ・内部の名前は 'trial'（画面の名前は「チャレンジステージ」）。前の「チャレンジ」（90秒の得点競争）は、画面の名前が「タイムアタック」になった（内部の名前は 'challenge' のまま。保存ずみの記録を、そのまま使うため）
-import { TRICKS } from '../core/tricks.js';
+import { TRICKS, analyze } from '../core/tricks.js';
 
 export const TRIAL_PIECES_LV12 = ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm', 'ⅠM7', 'Ⅱm', 'Ⅲm', 'ⅣM7', 'Ⅴ7', 'Ⅵm7'];
 export const TRIAL_PIECES_LV123 = [...TRIAL_PIECES_LV12, 'Ⅰ7', 'Ⅱm7', 'Ⅲm7', 'Ⅲ7', 'Ⅶm7-5'];
@@ -49,20 +49,20 @@ const countKind = (ctx, kind, variant) => ctx.ins.filter((i) => i.kind === kind 
 function checkRule(rule, ctx) {
   const names = ctx.pieces.map((p) => p.chord.name);
   switch (rule.type) {
-    case 'kind': { const n = countKind(ctx, rule.kind, rule.variant); return { text: `「${nameOfKind(rule.kind, rule.variant)}」を ${rule.min}回以上決める`, ok: n >= rule.min, now: `今 ${n}回` }; }
-    case 'group': { const n = ctx.ins.filter((i) => i.group === rule.group).length; return { text: `${GROUP_NAMES[rule.group] || rule.group}を ${rule.min}回以上決める`, ok: n >= rule.min, now: `今 ${n}回` }; }
-    case 'kinds': { const n = ctx.analysis.score.kinds || 0; return { text: `違う種類の技を ${rule.min}種類以上`, ok: n >= rule.min, now: `今 ${n}種類` }; }
-    case 'combo': { const n = ctx.analysis.score.combo || 0; return { text: `技を ${rule.min}つ以上つなげる（コンボ）`, ok: n >= rule.min, now: `今 ${n}つ` }; }
-    case 'sense': { const n = ctx.analysis.score.senseGood || 0; return { text: `ジャッジの加点を ${rule.min}点以上（耳に馴染む並び・なめらかな声）`, ok: n >= rule.min, now: `今 +${n}` }; }
+    case 'kind': { const n = countKind(ctx, rule.kind, rule.variant); return { text: `「${nameOfKind(rule.kind, rule.variant)}」を${rule.min}回以上決める`, ok: n >= rule.min, now: `今 ${n}回` }; }
+    case 'group': { const n = ctx.ins.filter((i) => i.group === rule.group).length; return { text: `${GROUP_NAMES[rule.group] || rule.group}を${rule.min}回以上決める`, ok: n >= rule.min, now: `今 ${n}回` }; }
+    case 'kinds': { const n = ctx.analysis.score.kinds || 0; return { text: `違う種類の技を${rule.min}種類以上`, ok: n >= rule.min, now: `今 ${n}種類` }; }
+    case 'combo': { const n = ctx.analysis.score.combo || 0; return { text: `技を${rule.min}つ以上つなげる（コンボ）`, ok: n >= rule.min, now: `今 ${n}つ` }; }
+    case 'sense': { const n = ctx.analysis.score.senseGood || 0; return { text: `ジャッジの加点を${rule.min}点以上（耳に馴染む並び・なめらかな声）`, ok: n >= rule.min, now: `今 +${n}` }; }
     case 'only': { const bad = [...new Set(names.filter((n) => !rule.names.includes(n)))]; return { text: `使える駒は ${rule.names.join('・')} だけ`, ok: bad.length === 0, now: bad.length ? `${bad.join('・')} は使えません` : '' }; }
     case 'use': { const miss = rule.names.filter((n) => !names.includes(n)); return { text: `${rule.names.join('・')} を使う`, ok: miss.length === 0, now: miss.length ? `あと ${miss.join('・')}` : '' }; }
     case 'level': { const top = Math.max(0, ...ctx.pieces.map((p) => p.chord.level || 0)); return { text: `Lv.${rule.min} 以上の駒を1つ以上使う`, ok: top >= rule.min, now: top ? `一番高いのは Lv.${top}` : '' }; }
-    case 'max': return { text: `駒は ${rule.n}つまで`, ok: ctx.placed <= rule.n, now: `今 ${ctx.placed}つ` };
-    case 'min': return { text: `駒を ${rule.n}つ以上置く`, ok: ctx.placed >= rule.n, now: `今 ${ctx.placed}つ` };
+    case 'max': return { text: `駒は${rule.n}つまで`, ok: ctx.placed <= rule.n, now: `今 ${ctx.placed}つ` };
+    case 'min': return { text: `駒を${rule.n}つ以上置く`, ok: ctx.placed >= rule.n, now: `今 ${ctx.placed}つ` };
     case 'fill': return { text: '8つの場所を全部使う', ok: ctx.slots >= ctx.board.length, now: `今 ${ctx.slots}か所` };
     case 'noDup': { const dup = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))]; return { text: '同じ駒は2回使わない', ok: dup.length === 0, now: dup.length ? `${dup.join('・')} が重なっています` : '' }; }
-    case 'maxSame': { const cnt = {}; names.forEach((n) => { cnt[n] = (cnt[n] || 0) + 1; }); const over = Object.keys(cnt).filter((n) => cnt[n] > rule.n); return { text: `同じ駒は ${rule.n}回まで`, ok: over.length === 0, now: over.length ? `${over.join('・')} が多すぎます` : '' }; }
-    case 'ban': { const n = countKind(ctx, rule.kind, rule.variant); return { text: `「${nameOfKind(rule.kind, rule.variant)}」は使わない`, ok: n === 0, now: n ? `今 ${n}回 決まっています` : '' }; }
+    case 'maxSame': { const cnt = {}; names.forEach((n) => { cnt[n] = (cnt[n] || 0) + 1; }); const over = Object.keys(cnt).filter((n) => cnt[n] > rule.n); return { text: `同じ駒は${rule.n}回まで`, ok: over.length === 0, now: over.length ? `${over.join('・')} が多すぎます` : '' }; }
+    case 'ban': { const n = countKind(ctx, rule.kind, rule.variant); return { text: `「${nameOfKind(rule.kind, rule.variant)}」は使わない`, ok: n === 0, now: n ? `今 ${n}回決まっています` : '' }; }
     case 'at': { const id = ctx.board[rule.slot]; const c = id === null || id === undefined ? null : ctx.table.byId(id); const ok = !!c && rule.names.includes(c.name); return { text: `${rule.slot + 1}番は ${rule.names.join(' か ')}`, ok, now: c ? c.name : '空き' }; }       // 分割したマスは、前半の駒
     case 'noOddity': { const n = (ctx.analysis.oddities || []).length; return { text: '冒頭にドミナント（？）を置かない', ok: n === 0, now: n ? '「？」が出ています' : '' }; }
     default: return { text: String(rule.type), ok: false, now: '' };
@@ -85,6 +85,16 @@ export function evaluateTrial(stage, board, analysis, table, split = null) {
   return { rules, allOk, score, norm: stage.norm, normOk, ready: allOk && normOk && ctx.placed > 0, okCount: rules.filter((r) => r.ok).length };
 }
 
+// ヒントの候補 id を slot 番目（0 から）に置くと、条件に合わなくなるか（駒の数の上限・使えない駒・同じ駒・使わない技・決まった場所の駒）。そういう駒は、勧めない（2026-12-30。「駒は6つまで」のステージで、7つ目の駒を勧めていた）
+const BREAKABLE = ['only', 'max', 'noDup', 'maxSame', 'ban', 'at', 'noOddity'];
+export function breaksRule(stage, board, slot, id, table, split = null) {
+  const rules = (stage.rules || []).filter((r) => BREAKABLE.includes(r.type) && (r.type !== 'at' || r.slot === slot));
+  if (!rules.length) return false;
+  const next = [...board]; next[slot] = id;
+  const now = context(board, analyze(board, table, { split }), table, split), then = context(next, analyze(next, table, { split }), table, split);
+  return rules.some((r) => !checkRule(r, then).ok && (r.type === 'at' || checkRule(r, now).ok));
+}
+
 // 星: ノルマ以上 = 1 / ノルマの 1.4倍 = 2 / 1.8倍 = 3
 export function trialStars(stage, score) { return (stage.stars || [stage.norm, Math.round(stage.norm * 1.4), Math.round(stage.norm * 1.8)]).filter((s) => score >= s).length; }
 
@@ -96,7 +106,7 @@ export const TRIAL_STAGES = [
   T({
     id: 'c01', no: 1, title: 'ドミナントを2回', sub: '強い引っぱりを2回決める', color: '#e2704a', norm: 350, pieces: TRIAL_PIECES_LV12,
     rules: [{ type: 'kind', kind: 'dominant_motion', min: 2 }, { type: 'max', n: 6 }],
-    intro: ['ステージごとの「条件」を全部守ったまま、ノルマの得点をめざそう。', '「ドミナントモーション」は、ルートが完全5度下がる動きです（例: Ⅱm → Ⅴ7 → ⅠM7）。'],
+    intro: ['ステージごとの「条件」を全部守ったまま、ノルマの得点をめざそう。', '「ドミナントモーション」はルートが完全5度下がる動きです（例: Ⅱm → Ⅴ7 → ⅠM7）。'],
     outro: ['強進行をつなげて2回決められました。', '次は少ない駒で高い点をねらう条件です。'],
   }),
   T({
@@ -138,7 +148,7 @@ export const TRIAL_STAGES = [
   T({
     id: 'c08', no: 8, title: 'なめらかに', sub: 'ジャッジの加点をしっかり集める', color: '#86c79a', norm: 650, pieces: null,
     rules: [{ type: 'sense', min: 120 }, { type: 'kinds', min: 3 }, { type: 'noOddity' }],
-    intro: ['名前のついた技だけでなく、耳に馴染む並び・なめらかな声の動き・ベースの階段なども、「ジャッジ」の加点になります。', 'ジャッジの加点を 120点以上。違う種類の技も3種類以上。冒頭にドミナントを置くと「？」になるので気をつけて。'],
+    intro: ['名前のついた技だけでなく、耳に馴染む並び・なめらかな声の動き・ベースの階段なども「ジャッジ」の加点になります。', 'ジャッジの加点を120点以上。違う種類の技も3種類以上。冒頭にドミナントを置くと「？」になるので気をつけて。'],
     outro: ['技の名前がつかなくても、よい響きの並びはちゃんと点になります。', '次は一番大きな挑戦です。'],
   }),
   T({

@@ -3,7 +3,7 @@
 //   ・1枚 = 絵（ui/slideart.js）+ 短い文。中身は、game/tutorial_slides.js
 //   ・◀ ▶・矢印キー・点で進む。Esc・「とじる」・暗いところを押すと、閉じる
 //   ・画面の部品だけ。開く・閉じるときの状態は、呼ぶ側（app.js）が決める（使い方の画面と同じやり方）
-import { h, clear } from './dom.js';
+import { h, clear, onBackdrop } from './dom.js';
 import { buildArt } from './slideart.js';
 import { richNodes, plainNodes, seenSet } from './richtext.js';
 import { slidesFor, SLIDES_LAST_NOTE, LAST_NOTE_STAGES } from '../game/tutorial_slides.js';
@@ -12,7 +12,7 @@ import { isPortraitPhone } from './layout.js';
 import { splitSentences } from './sentences.js';
 
 // 省いた説明があるとき、その手前の1枚に出す一文（理論コースの第4章を終えた人に、度数・コードの名前の説明を省いた）
-export const SLIDES_TRIM_NOTE = '度数（Ⅰ・Ⅳ）とコードの名前の説明は、「音楽理論の基礎」の第4章で習ったので、省きました。';
+export const SLIDES_TRIM_NOTE = '度数（Ⅰ・Ⅳ）とコードの名前の説明は、「音楽理論の基礎」の第4章で習ったので省きました。';
 
 // ※の1行: 用語集の id なら、その用語の、ひとこと説明。そうでなければ、その文のまま
 export const noteText = (n) => `※ ${GLOSSARY[n] ? noteOf(n) : n}`;
@@ -43,7 +43,7 @@ export class TutorialSlides {
     this.stage = null;
     this.index = 0;
     this.openedAuto = false;
-    root.addEventListener('click', (e) => { if (e.target === root) this.close(); });          // 外側（暗いところ）を押しても、閉じる
+    onBackdrop(root, () => this.close());          // 外側（暗いところ）を押しても、閉じる
     // 縦持ちのスマホでは、進み具合の点を、上の欄の下に置く（下の「つぎへ」の近くに点があると、「つぎへ」を押すつもりが、点に当たる。2026-12-17 のゼミのご指摘）。向きが変わったら、置きなおす
     try {
       const mq = window.matchMedia('(max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait)');
@@ -144,8 +144,8 @@ export class TutorialSlides {
       h('div', { class: 'sl-foot' },
         h('button', { class: 'chip', id: 'sl-prev', disabled: this.index === 0, onclick: () => this.go(this.index - 1), title: '前の説明' }, '◀ 戻る'),
         h('div', { class: 'sl-dots' }, ...deck.map((q, k) => h('button', { class: `sl-dot${k === this.index ? ' on' : ''}${k < this.index ? ' past' : ''}`, 'aria-label': `${k + 1}枚目`, onclick: () => this.go(k) }))),
-        hidden > 0 ? h('button', { class: 'chip', id: 'sl-full', title: '省いた説明（度数・コードの名前）も、見る', onclick: () => this.showFull() }, 'くわしい説明も見る') : null,
-        this.onListen && stage.solution && stage.solution.length ? h('button', { class: 'chip listen', id: 'sl-listen', title: 'このステージのお手本を、先に聴いてみよう', onclick: () => this.onListen(stage) }, h('b', {}, '▶'), ' お手本を聴く') : null,
+        hidden > 0 ? h('button', { class: 'chip', id: 'sl-full', title: '省いた説明（度数・コードの名前）も見る', onclick: () => this.showFull() }, 'くわしい説明も見る') : null,
+        this.onListen && stage.solution && stage.solution.length ? h('button', { class: 'chip listen', id: 'sl-listen', title: 'このステージのお手本を先に聴く', onclick: () => this.onListen(stage) }, h('b', {}, '▶'), ' お手本を聴く') : null,
         h('button', { class: 'chip primary', id: 'sl-next', onclick: () => this.next() }, last ? '▶ 始める' : '次へ ▶')));
     clear(this.root).append(card);
     this._placeDots();

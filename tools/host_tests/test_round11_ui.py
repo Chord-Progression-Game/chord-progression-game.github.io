@@ -136,7 +136,7 @@ def level_migration(ch, port):
     ch.eval("__app.startStage(__free(), 'free')"); time.sleep(1.0)
     a, b = tray_info(ch, "Ⅴ9"), tray_info(ch, "Ⅰ9")
     check("以前の保存（Ⅴ9 は Lv.2・Ⅰ9 は Lv.5）: 読み込むと、レベルは外れて、「自作」の段に並ぶ（Lv.5 のあと・「→」の前）%s" % a["seps"], [a["level"], b["level"], a["mySep"] > a["lv5Sep"] >= 0, a["mySep"] < a["i"] < a["repSep"], b["mySep"] < b["i"] < b["repSep"]], [None, None, True, True, True])
-    check("以前の保存: 移したことを、知らせる（トースト）", ch.eval("[...document.querySelectorAll('#toasts .toast')].some((e) => /2つを、「自作」の段に移しました/.test(e.textContent))"), True)
+    check("以前の保存: 移したことを、知らせる（トースト）", ch.eval("[...document.querySelectorAll('#toasts .toast')].some((e) => /2つを「自作」の段に移しました/.test(e.textContent))"), True)
     check("以前の保存: 決まりの版が保存される（次からは、移さない）", json.loads(ch.eval("JSON.stringify(JSON.parse(localStorage.getItem('chordlines.v1')).chordbook.lvRule)")), 2)
     # 自分で決めたレベル（Lv.3）は、読み込み直しても残る
     ch.eval("__app.chordStore.updateCustom(%d, { notes: __app.chordStore.notesOf(%d), level: 3 })" % (a_id(ch, "Ⅴ9"), a_id(ch, "Ⅴ9"))); time.sleep(0.3)

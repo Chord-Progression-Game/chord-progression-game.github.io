@@ -147,7 +147,7 @@ def scenario_title():
     with ChromeSession(width=1280, height=800) as ch:
         open_page(ch, "tour=0&slides=0&cloud=off")
         st = jeval(ch, "(() => { const b = document.querySelector('#title .menu button[data-act=theory]'), h = b.querySelector('.menu-hint'); const r = b.getBoundingClientRect(), vh = innerHeight; return { first: b.classList.contains('first'), hint: h ? h.textContent : null, others: [...document.querySelectorAll('#title .menu button')].filter((x) => x !== b && x.classList.contains('first')).length, inView: r.top >= 0 && r.bottom <= vh && r.left >= 0 && r.right <= innerWidth, border: getComputedStyle(b).boxShadow }; })()")
-        ok("② 初めての人: 「音楽理論の基礎」が強調される（黄色い枠）+「初めての人は、ここから」・ほかのボタンは、強調しない・画面の中", st["first"] and st["hint"] == "初めての人は、ここから" and st["others"] == 0 and st["inView"] and st["border"] != "none", str(st))
+        ok("② 初めての人: 「音楽理論の基礎」が強調される（黄色い枠）+「初めての人はここから」・ほかのボタンは、強調しない・画面の中", st["first"] and st["hint"] == "初めての人はここから" and st["others"] == 0 and st["inView"] and st["border"] != "none", str(st))
         ok("② 所要時間は、書かない（まだ測っていない。パイロットで測ってから）", not any(ch in (st["hint"] or "") for ch in "分時間"), st["hint"])
         # 目次だけ開いても、まだ消えない。基礎の1枚目を開くと、消える
         ch.eval("__app.theory.open()"); time.sleep(0.7)

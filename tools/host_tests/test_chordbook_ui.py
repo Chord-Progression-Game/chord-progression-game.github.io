@@ -246,7 +246,7 @@ def main():
             check("もとの駒の編集: レベルは「未設定」から始まる（もとの Ⅴ7 は Lv.2 だが、同じ段には入れない。編集画面にも、そう出る）", ch.eval("[__app.chordLab.s.level, /もとの駒は Lv\\.2/.test(document.querySelector('#cl-levels .cl-lvnote').textContent)]"), [None, True])
             check("もとの駒の編集: 保存のボタンは、「コードを追加する」", ch.eval("document.querySelector('#cl-save').textContent"), "コードを追加する")
             ch.eval("document.querySelector('#cl-save').click()"); time.sleep(0.3)
-            check("もとの駒の編集: 構成音をそのままで、保存しようとすると、ことわる（もとの駒と同じ。画面は開いたまま）", ch.eval("[__app.state, /もとのコード「Ⅴ7（G7）」と、同じ構成音/.test(document.querySelector('#cl-msg').textContent), __app.table.customChords().length]"), ["chordlab", True, n_custom0])
+            check("もとの駒の編集: 構成音をそのままで、保存しようとすると、ことわる（もとの駒と同じ。画面は開いたまま）", ch.eval("[__app.state, /もとのコード「Ⅴ7（G7）」と同じ構成音/.test(document.querySelector('#cl-msg').textContent), __app.table.customChords().length]"), ["chordlab", True, n_custom0])
             lab_click(ch, 69)                                       # A4 を足す（9th）
             check("もとの駒の編集: A を足すと G9", ch.eval("__app.chordLab.cands[0].symbol"), "G9")
             ch.eval("document.querySelector('#cl-save').click()"); time.sleep(0.5)
@@ -282,7 +282,7 @@ def main():
             place_board(ch, "Ⅰ Ⅵm")
             bx, by = ch.eval("(() => { const p = __app.scene.slotToScreen(1, 0.4); return [p.x, p.y]; })()")
             right_click(ch, bx, by); time.sleep(0.3)
-            check("盤の駒を右クリック: メニュー（編集）が出る", ch.eval("[!document.querySelector('#chordmenu').classList.contains('hidden'), document.querySelector('#chordmenu .cm-title').textContent]"), [True, "Ⅵm（Am）"])
+            check("盤の駒を右クリック: メニュー（編集）が出る。題の下に読み方（2026-12-30）", ch.eval("[!document.querySelector('#chordmenu').classList.contains('hidden'), document.querySelector('#chordmenu .cm-title').firstChild.textContent, document.querySelector('#chordmenu .cm-title small').textContent]"), [True, "Ⅵm（Am）", "読み方: ろく マイナー（エー マイナー）"])
             ch.key("Escape"); time.sleep(0.2)
             check("メニューは、Esc で閉じる（ゲームのメニューは開かない）", ch.eval("[document.querySelector('#chordmenu').classList.contains('hidden'), __app.state]"), [True, "play"])
 
