@@ -8,7 +8,7 @@
 import { hash32 } from './items.js';
 
 export const STORE_KEY = 'chordlines.study.flow';
-export const FLOW_VERSION = 7;                                // 7 = 2026-12-30（最初のパイロット P102 のあとの直し。課題に時間の上限・テストに音の鳴る鍵盤・学習の説明を書き直した）/ 6 = 2026-12-29 の 3回目（知識テストの選択肢を直した）/ 5 = 2026-12-29（知識テストの問題と、事後のメロディを替えた）。順番は同じ。前の版の保存は、使わない
+export const FLOW_VERSION = 7;                                // 7 = 2026-12-30（最初のパイロットのあとの直し。課題に時間の上限・テストに音の鳴る鍵盤・学習の説明を書き直した）/ 6 = 2026-12-29 の 3回目（知識テストの選択肢を直した）/ 5 = 2026-12-29（知識テストの問題と、事後のメロディを替えた）。順番は同じ。前の版の保存は、使わない
 
 export const PHASES = ['intro', 'bg', 'pre_ops', 'pre_prac', 'pre_test', 'learn_theory', 'mid', 'pre_build', 'learn_tutorial', 'free_compose', 'selfpost', 'post_prac', 'post_test', 'post_build', 'post_survey', 'result', 'free', 'end'];
 // 上の進み具合。いつも左から右へだけ進む（2026-12-29: 前は、基礎の後の「コード進行を作る」で「学習」から「事前テスト」へ戻っていて、いまどこにいるのか分からなかった）
@@ -29,11 +29,12 @@ export const PRACTICAL_MELODIES = ['m01', 'sm3'];
 // 自由につくる時間（学習の3つめ）: 4分。終わりのボタンは、残り3分（始めて1分）から押せる（2026-12-29 のご指定。前は 1分30秒から）
 export const COMPOSE_MS = 4 * 60 * 1000;
 export const COMPOSE_MIN_MS = 60 * 1000;
-// 2つの課題（メロディにコードをつける・コード進行を作る）の時間の上限。事前と事後で同じ（2026-12-30 のご指摘: 凝り性の人は、知識がない状態でも、何十分も使ってしまう。最初の参加者は、メロディの課題に 6分22秒と 9分40秒）
-export const TASK_MS = 5 * 60 * 1000;
+// 2つの課題（メロディにコードをつける・コード進行を作る）の時間の上限。事前と事後で同じ（2026-12-30 のご指摘: 凝り性の人は、知識がない状態でも、何十分も使ってしまう）。
+//   10分 = 同じ日の夕方のご決定（はじめは 5分。最初の参加者がかけた時間より短く、よく考える人ほど途中で切れて、伸びが小さく出るおそれがあった）。10分なら、上限がなかった最初の参加者の記録とも、同じ条件で並べられる
+export const TASK_MS = 10 * 60 * 1000;
 export const TASK_WARN_MS = 60 * 1000;                       // 残りがこれだけになったら、知らせる
-// この版の名前。記録（study_start）と、集計の表（rev）に残す。版がちがう人は、分けて報告する
-export const STUDY_REV = 'r2-2026-12-30';
+// この版の名前。記録（study_start）と、集計の表（rev）に残す。r1 = 最初の参加者の版（名前の記録なし）/ r2 = 上限 5分（参加者なし）/ r3 = 上限 10分
+export const STUDY_REV = 'r3-2026-12-30';
 
 export function modeOf(search) {
   const v = new URLSearchParams(search).get('study');
