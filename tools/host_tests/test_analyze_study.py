@@ -148,13 +148,15 @@ def main():
         col = {c: i for i, c in enumerate(rows[0])}
         check("CSV: P1000 の 事前・事後・ゲイン・級・合った場所・区分・MT", [rows[1][col[k]] for k in ("pre", "post", "gain", "level_pre", "level_post", "fit_pre", "fit_post", "group", "mt")], ["5", "10", "0.714", "4", "2", "3", "7", "2", "19"])
         check("CSV: 操作の練習の列（できた 1・95秒・置く 5・動かす 2・外す 1）・段階の時間の列 min_pre_ops", [rows[1][col[k]] for k in ("ops_complete", "ops_sec", "ops_place", "ops_move", "ops_remove")] + [rows[1][col["min_pre_ops"]] != ""], ["1", "95", "5", "2", "1", True])
-        check("CSV: 末尾に足した列（held・つけたコード進行の点と技・問題集の版）", [rows[0][-14:-7], [rows[1][col[k]] for k in ("held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank")]], [["held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank"], ["2", "6", "0", "900", "", "王道進行・ツーファイブワン", "k4-x"]])
+        check("CSV: 末尾に足した列（held・つけたコード進行の点と技・問題集の版）", [rows[0][col["held_pre"]:col["held_pre"] + 7], [rows[1][col[k]] for k in ("held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank")]], [["held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank"], ["2", "6", "0", "900", "", "王道進行・ツーファイブワン", "k4-x"]])
         ok("CSV: SUS の列は、ない・P2 の列も、ない", "sus" not in col and "P2" not in col and "fit_pre" in col and "pre_reached" in col)
         ans = list(csv.reader(open(os.path.join(out, "study_answers.csv"), encoding="utf-8-sig")))
         ok("答えの CSV: P1000 の 事前 12 + 途中 4 + 事後 12 = 28 行（+ P1001 の 事前 12 + 途中 4 = 16 行）+ 見出し", len(ans) == 1 + 28 + 16, str(len(ans)))
         html_text = open(os.path.join(out, "growth_P1000.html"), encoding="utf-8").read()
         ok("成長カード: メロディにつけた進行の得点（0点 → 900点）・「仮のしきい値」と書かない（1人目の前に決めた）", "0点 → 900点" in html_text and "仮の" not in html_text)
         ok("成長カード: 事前 5・事後 10・級・合った場所（3 → 7）・曲線", "成長カード" in html_text and "5</b>/12" in html_text and "10</b>/12" in html_text and "4級" in html_text and "3か所 → 7か所" in html_text and "<polyline" in html_text)
+        card = A.growth_html(dict(rs[0], pre=dict(rs[0]["pre"], byLv={1: [0, 2], 2: [0, 2]})))
+        ok("成長カード: 事前テストで出さなかったレベルは「出題なし」（0/0 と書かない）・学習の時間は整数の分", "出題なし → 2/2" in card and "0/2 → 2/2" in card and "0/0" not in card and "音楽理論の基礎 2分" in card, card[card.find("Lv.1"):][:300])
         ok("成長カード: 右の端の文字（学んだ後）が、図の幅に入る・差は符号つき", 'viewBox="0 0 340 140"' in html_text and 'x="290"' in html_text and "差 <b>+5</b>" in html_text)
         ok("成長カード: 長くのばす音がコードの音に入っている場所（2か所 → 6か所）・確認クイズ（「短いテスト」とは書かない）", "2か所 → 6か所" in html_text and "確認クイズ" in html_text and "短いテスト" not in html_text)
         md = open(os.path.join(out, "study_report.md"), encoding="utf-8").read()
@@ -227,13 +229,13 @@ def main():
         A.write_outputs(rs6, ppl6, os.path.join(d6, "out"), 7)
         r6 = list(csv.reader(open(os.path.join(d6, "out", "study_participants.csv"), encoding="utf-8-sig")))
         check("held のない記録: CSV の列は空", r6[2][r6[0].index("held_pre")], "")
-    # 進め方の版（2026-12-30: 課題の時間の上限・テストの鍵盤）。前の版（r1）の人がまざると、そのことを書く
+    # 進め方の版（2026-12-30: 課題の時間の上限・テストの鍵盤）。最初の版（r1）の人も、平均に入れる。何が違うかと、その人を除いた差も出す
     with tempfile.TemporaryDirectory() as d7:
         write(d7, "a.jsonl", full_session("P7001", "pilot", "2026-12-29T10:00:00.000Z"))
         new = full_session("P7002", "main", "2026-12-30T10:00:00.000Z")
         for x in new:
             if x["e"] == "study_start":
-                x["rev"] = "r2-2026-12-30"
+                x.update(rev="r3-2026-12-30", taskMs=600000)
             if x["e"] == "study_answer":
                 x["keys"] = 3
             if x["e"] == "study_practical":
@@ -243,9 +245,22 @@ def main():
         ppl7, rs7 = A.analyze_files(A.paths_from([d7]), min_minutes=5)
         A.write_outputs(rs7, ppl7, os.path.join(d7, "out"), 7)
         md7 = open(os.path.join(d7, "out", "study_report.md"), encoding="utf-8").read()
-        ok("報告: 進め方の版が違う人がまざると、別に書くように出る・時間の上限で終わった課題も出る", "進め方の版が、記録によって違います" in md7 and "P7001 は、課題に時間の上限がなく" in md7 and "P7002（メロディ（事前））" in md7)
+        ok("報告: 最初の版（r1）の人も平均に入ると書く・違いの3つが出る・「別に書く」「平均せず」とは書かない", "P7001 は、最初の版（r1）で受けた人です。**平均には、この人も入れています**（「全体」の表に、除いた差も並べました）" in md7 and all(x in md7 for x in ["①課題に時間の上限がなく", "②知識テストに、音だけの鍵盤がない", "③学習の説明が"]) and "平均せず" not in md7 and "別に書いて" not in md7)
+        ok("報告: 最初の版の人の課題の時間と、今の上限（記録から 10分）との比べ", "P7001 の課題の時間: メロディ（事前） 1.0分・メロディ（事後） 0.8分。どれも、今の上限（10分）より短い" in md7, md7[md7.find("の課題の時間") - 10:][:160])
+        ok("報告: 時間の上限で終わった課題（上限は、記録に残った 10分）", "P7002（メロディ（事前）。上限 10分）" in md7)
+        tot = {x.split("|")[1].strip(): [c.strip() for c in x.strip("|").split("|")] for x in md7[md7.index("## 全体"):].split("\n## ")[0].split("\n") if x.startswith("| ")}
+        check("報告: 全体の表に、2人とも入る（知識テスト: 前 5 → 後 10・差 +5・上がった人 2人）・除いた差（1人）も並ぶ", tot["知識テスト（12問）"], ["知識テスト（12問）", "2", "5.0（5〜5）", "10.0（10〜10）", "+5.0", "2人", "+5.0（1人）"])
+        check("報告: 全体の表の、ほかの数（合った場所・長い音・つけた進行・自信）", [tot[k][1:5] for k in ("メロディに合った場所（8か所）", "長い音が合った場所（8か所）", "つけた進行の得点", "自信: コード進行を考えて並べる（7段階）")], [["2", "3.0（3〜3）", "7.0（7〜7）", "+4.0"], ["2", "2.0（2〜2）", "6.0（6〜6）", "+4.0"], ["2", "0（0〜0）", "900（900〜900）", "+900"], ["2", "2.0（2〜2）", "5.0（5〜5）", "+3.0"]])
         r7 = list(csv.reader(open(os.path.join(d7, "out", "study_participants.csv"), encoding="utf-8-sig")))
-        check("CSV: 末尾の列（rev・timeup・keys）。前の版の人は、鍵盤の列が空", [r7[0][-7:], r7[1][-7:], r7[2][-7:-2], [int(x) > 0 for x in r7[2][-2:]]], [["rev", "timeup_prac_pre", "timeup_prac_post", "timeup_build_pre", "timeup_build_post", "keys_pre", "keys_post"], ["r1", "0", "0", "", "", "", ""], ["r2-2026-12-30", "1", "0", "", ""], [True, True]])
+        c7 = {c: i for i, c in enumerate(r7[0])}
+        check("CSV: 末尾の列（時間の上限・課題の時間）", r7[0][-5:], ["task_limit_min", "min_task_prac_pre", "min_task_prac_post", "min_task_build_pre", "min_task_build_post"])
+        check("CSV: 版・時間の上限で終わった・上限・課題の時間。最初の版の人は、鍵盤と上限の列が空", [[x[c7[k]] for k in ("rev", "timeup_prac_pre", "timeup_prac_post", "timeup_build_pre", "keys_pre", "task_limit_min", "min_task_prac_pre", "min_task_prac_post", "min_task_build_pre")] for x in r7[1:]], [["r1", "0", "0", "", "", "", "1.0", "0.83", ""], ["r3-2026-12-30", "1", "0", "", str(3 * 12), "10.0", "1.0", "0.83", ""]])
+        # 最初の版の人が、今の上限より長くかかった課題は、そう書く・最初の版の人だけのときは、除いた差の列は出ない
+        slow = [dict(x, ms=660000) if x["e"] == "study_practical" and x["kind"] == "post" else x for x in full_session("P7003", "pilot", "2026-12-29T10:00:00.000Z")]
+        write(d7, "a.jsonl", slow)
+        _, only = A.analyze_files([os.path.join(d7, "a.jsonl")], min_minutes=5)
+        md8 = A.md_report(only, 7)
+        ok("報告: 上限を超えた課題の名前が出る・1人だけのときも全体の表が出て、除いた差の列は出ない", "今の上限（10分）を超えたもの: メロディ（事後）" in md8 and "## 全体" in md8 and "最初の版の人を除く" not in md8 and "ほかの人が終わると" in md8)
     # 時刻の欄（t）に、音名・曲名が入った記録（2026-12-26 より前の「始める音」「動画」の出来事）でも、止まらない
     with tempfile.TemporaryDirectory() as d3:
         src = full_session("P3000", "main", "2026-12-22T10:00:00.000Z")

@@ -248,7 +248,7 @@ def scenario_pilot_full(mock):
         until(lambda: ch.eval("!!document.querySelector('#st-pidbig')"))
         check("参加者番号（&pid= で決めた）が、大きく出る", ch.eval("document.querySelector('#st-pidbig').textContent"), "T2000")
         check("同意のあと: 記録が始まる（session の行に study = pilot・参加者番号）", jeval(ch, "(() => { const s = __app.recorder.lines().find(l => l.e === 'session'); return [__app.recorder.ready, s && s.study, s && s.pid, s && s.cohort]; })()"), [True, "pilot", "T2000", "study"])
-        ok("study_start の行に、順番（A → B・メロディ）と、版（問題集・質問・同意）が残る", jeval(ch, "(() => { const s = __app.recorder.lines().find(l => l.e === 'study_start'); return !!s && s.forms.length === 2 && /^k4-/.test(s.bank) && /^s4-/.test(s.survey) && /^c7-/.test(s.consent); })()"))
+        ok("study_start の行に、順番（A → B・メロディ）と、版（問題集・質問・同意・進め方）と、課題の時間の上限（10分）が残る", jeval(ch, "(() => { const s = __app.recorder.lines().find(l => l.e === 'study_start'); return !!s && s.forms.length === 2 && /^k4-/.test(s.bank) && /^s4-/.test(s.survey) && /^c8-/.test(s.consent) && /^r3-/.test(s.rev) && s.taskMs === 600000; })()"))
         ok("音を確かめるボタンが、ある", ch.eval("!!document.querySelector('#st-sound')"))
         mclick(ch, "#st-sound")
         ok("音のボタンを押すと、結果の文が出る（鳴った / 鳴らせなかった）", len(ch.eval("document.querySelector('.st-soundok').textContent")) > 5)
@@ -416,7 +416,7 @@ def scenario_pilot_full(mock):
         mclick(ch, "#st-next")
         wait_phase(ch, "pre_build")
         # --- 事前テスト 3/3: コード進行を作る（基礎と途中のテストのあと。自由に並べて、得点を出す。置いている最中は、点・技・ヒント・説明を出さない）
-        check("事前の課題の案内: 「事前テスト 3/3 ・ 最大5分」・盤と駒の図・手順 2つ・条件の見本は、ない", jeval(ch, "[%s, %s, !!document.querySelector('.sl-board'), document.querySelectorAll('.st-points li').length, !!document.querySelector('.st-condmock')]" % (WHERE, TIME)), ["事前テスト 3/3", "最大5分", True, 2, False])
+        check("事前の課題の案内: 「事前テスト 3/3 ・ 最大10分」・盤と駒の図・手順 2つ・条件の見本は、ない", jeval(ch, "[%s, %s, !!document.querySelector('.sl-board'), document.querySelectorAll('.st-points li').length, !!document.querySelector('.st-condmock')]" % (WHERE, TIME)), ["事前テスト 3/3", "最大10分", True, 2, False])
         mclick(ch, "#st-go")
         until(lambda: ch.eval("__app.state") == "play")
         time.sleep(0.8)

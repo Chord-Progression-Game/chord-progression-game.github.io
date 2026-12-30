@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="./css/mobile.css">
 <link rel="stylesheet" href="./css/study.css">
 <script>
-  // 調査（?study=…）は、調査用に固定した版（s1230/ = プロトタイプ261230_01 の写し。.github/workflows/pages.yml が置く）で開く。2026-12-30
+  // 調査（?study=…）は、調査用に固定した版（s1230/ = 枝 study の写し。.github/workflows/pages.yml が置く）で開く。2026-12-30
   //   ふだんの画面を直しても、調査の画面・問題・点数は変わらない。公開ページだけ（自分の Mac では、いまの版のまま開く。?frozen=1 = 動作確認用）
   if (/[?&]study=/.test(location.search) && !/\/s1230\//.test(location.pathname) && (/\.github\.io$/.test(location.hostname) || /[?&]frozen=1/.test(location.search))) location.replace("./s1230/" + location.search + location.hash);
 </script>

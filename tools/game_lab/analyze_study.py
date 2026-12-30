@@ -9,7 +9,8 @@
 標準の Python だけで動く。読むだけ（記録は変えない）。記録の中身・読み方は docs/play_recording.md・docs/study_mode_spec.md
 ・同じ参加者番号の記録は、1人にまとめる（途中で、閉じて、続きから再開した人）。同じ番号で、最初から始めた記録が2回以上あるとき（試しに開いた・最初からやり直した）は、一番先まで進んだ回だけを使う（混ぜない。報告に「2回」と出る）
 ・「完了」= 最後の質問まで答えた人（結果の画面・その後の自由な時間で、ページを閉じた人も入れる）
-・有意差ではなく、1人ずつの「これだけ伸びた」を主に出す（ゼミ 12/16 の方針）。区分ごとは、平均と範囲だけ
+・有意差ではなく、1人ずつの「これだけ伸びた」を主に出す（ゼミ 12/16 の方針）。全体と区分ごとは、平均と範囲だけ
+・進め方の版（rev）が違う人も、平均に入れる（2026-12-30 のご決定: 1人目の記録も全部使う）。最初の版（r1）の人がいるときは、何が違うかを報告に書き、その人を除いた平均も並べて出す（結果が、その人だけに引っぱられていないかを確かめるため）
 ※ 点の出しかたは、ゲームの game/js/game/study/{scoring,survey}.js と同じ（正答の数・規格化ゲイン・音楽的訓練の点・合った場所）。2026-12-22: 使いやすさ（SUS）は、聞かなくなった。問題は、やさしい → むずかしいの階段（6レベル）・つづけて 4問、正解できなかったら終わり。級のしきい値は、パイロットの点を見て決めるまでの、仮の値
 """
 import argparse
@@ -212,8 +213,10 @@ def summarize(p, threshold=7, min_minutes=15):
         "metricPre": (prac.get("pre") or {}).get("metric", "judge-v1"), "metricPost": (prac.get("post") or {}).get("metric", "judge-v1"), "compose": compose, "ops": ops, "theory": thy, "group": group,
         "P": {k: post_s.get(k) for k in ("P1", "P3", "P4", "P5")}, "selfPre": sp, "selfPost": so, "free": {k: post_s.get(k, "") for k in ("F1", "F2", "O1")},
         "minutes": {k: round(v, 2) for k, v in dur.items()}, "total": round(total, 2), "core": round(core, 2), "stages": stages, "skips": skips, "w": h.get("w"), "h": h.get("h"), "touch": h.get("touch"), "ua": (h.get("ua") or "")[:60],
-        "bank": st.get("bank"), "survey": st.get("survey"), "consent": st.get("consent"), "rev": st.get("rev") or "r1",          # 進め方の版。r1 = 2026-12-30 より前（課題に時間の上限なし・テストに鍵盤なし）
-        "timeup": {"%s_%s" % (n, k): (src[k].get("timeup") or 0) if k in src else None for n, src in (("prac", prac), ("build", build)) for k in ("pre", "post")},          # 課題が、時間の上限（5分）で終わったか
+        "bank": st.get("bank"), "survey": st.get("survey"), "consent": st.get("consent"), "rev": st.get("rev") or "r1",          # 進め方の版。r1 = 2026-12-30 より前（課題に時間の上限なし・テストに鍵盤なし）・r2 = 上限 5分（この版で受けた参加者はいない）・r3 = 上限 10分
+        "limit": st["taskMs"] / 60000.0 if isinstance(st.get("taskMs"), (int, float)) else None,          # 課題の時間の上限（分）。r1 は、なし
+        "taskMin": {"%s_%s" % (n, k): src[k]["ms"] / 60000.0 if k in src and isinstance(src[k].get("ms"), (int, float)) else None for n, src in (("prac", prac), ("build", build)) for k in ("pre", "post")},          # 課題にかかった時間（分）
+        "timeup": {"%s_%s" % (n, k): (src[k].get("timeup") or 0) if k in src else None for n, src in (("prac", prac), ("build", build)) for k in ("pre", "post")},          # 課題が、時間の上限で終わったか
     }
 
 
@@ -229,7 +232,7 @@ def csv_rows(rs):
     cols = ["pid", "mode", "status", "at", "sessions", "resumed", "forms_pre", "forms_post", "mel_pre", "mel_post", "pre", "mid", "post", "diff", "gain", "level_pre", "level_post", "fit_pre", "fit_post", "clash_pre", "clash_post", "unfit_pre", "unfit_post", "pre_reached", "post_reached",
             "mt", "exp_axis", "theory_axis", "group", "P1", "P3", "P4", "P5", "S1_pre", "S2_pre", "S1_post", "S2_post", "min_theory", "min_tutorial", "min_total", "skips", "w", "h", "touch",
             "natural_pre", "natural_post", "metric_pre", "build_pre", "build_post", "build_kinds_pre", "build_kinds_post", "compose_peak", "compose_tricks", "compose_min", "survey", *["min_" + ph for ph in PHASE_COLS], "ops_complete", "ops_sec", "ops_place", "ops_move", "ops_remove", "min_core", "runs",
-            "held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank", "rev", "timeup_prac_pre", "timeup_prac_post", "timeup_build_pre", "timeup_build_post", "keys_pre", "keys_post"]          # 列は、いつも末尾に足す（前の集計の並びを変えない）。held = 長くのばす音が、コードの音に入っている場所の数（学習で習う見方。合った場所より厳しい。運まかせで平均 3.4）・prac_score / prac_techs = つけたコードを、コード進行として見た点と技（2026-12-29）。rev = 進め方の版・timeup = 時間の上限で終わった（1）・keys = 知識テストの鍵盤を押した回数（2026-12-30）
+            "held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank", "rev", "timeup_prac_pre", "timeup_prac_post", "timeup_build_pre", "timeup_build_post", "keys_pre", "keys_post", "task_limit_min", "min_task_prac_pre", "min_task_prac_post", "min_task_build_pre", "min_task_build_post"]          # 列は、いつも末尾に足す（前の集計の並びを変えない）。held = 長くのばす音が、コードの音に入っている場所の数（学習で習う見方。合った場所より厳しい。運まかせで平均 3.4）・prac_score / prac_techs = つけたコードを、コード進行として見た点と技（2026-12-29）。rev = 進め方の版・timeup = 時間の上限で終わった（1）・keys = 知識テストの鍵盤を押した回数・task_limit_min = 課題の時間の上限（分。空 = なし）・min_task = 課題にかかった時間（分）（2026-12-30）
     rows = [cols]
     for r in rs:
         m = r["minutes"]
@@ -240,7 +243,7 @@ def csv_rows(rs):
                      fmt(r["naturalPre"]), fmt(r["naturalPost"]), r["metricPre"], fmt(r["buildPre"]), fmt(r["buildPost"]), fmt(r["buildKindsPre"]), fmt(r["buildKindsPost"]),
                      (r["compose"] or {}).get("peak", ""), (r["compose"] or {}).get("tricks", ""), round((r["compose"] or {}).get("ms", 0) / 60000.0, 2) if r["compose"] else "", r["survey"] or "", *[m.get(ph, "") for ph in PHASE_COLS],
                      *([(r["ops"] or {}).get("complete", ""), round((r["ops"] or {}).get("ms", 0) / 1000.0), (r["ops"] or {}).get("place", ""), (r["ops"] or {}).get("move", ""), (r["ops"] or {}).get("remove", "")] if r["ops"] else [""] * 5), r["core"], r["flags"]["runs"],
-                     *[fmt(r[k]) if r[k] is not None else "" for k in ("heldPre", "heldPost")], *[(r["prac"].get(k) or {}).get("score", "") for k in ("pre", "post")], *["・".join((r["prac"].get(k) or {}).get("techs") or []) for k in ("pre", "post")], r["bank"] or "", r["rev"], *["" if r["timeup"][k] is None else r["timeup"][k] for k in ("prac_pre", "prac_post", "build_pre", "build_post")], *[r[k]["keys"] if r[k]["answered"] and r["rev"] != "r1" else "" for k in ("pre", "post")]])
+                     *[fmt(r[k]) if r[k] is not None else "" for k in ("heldPre", "heldPost")], *[(r["prac"].get(k) or {}).get("score", "") for k in ("pre", "post")], *["・".join((r["prac"].get(k) or {}).get("techs") or []) for k in ("pre", "post")], r["bank"] or "", r["rev"], *["" if r["timeup"][k] is None else r["timeup"][k] for k in ("prac_pre", "prac_post", "build_pre", "build_post")], *[r[k]["keys"] if r[k]["answered"] and r["rev"] != "r1" else "" for k in ("pre", "post")], "" if r["limit"] is None else round(r["limit"], 2), *["" if r["taskMin"][k] is None else round(r["taskMin"][k], 2) for k, _ in TASKS]])
     return rows
 
 
@@ -255,6 +258,49 @@ def answer_rows(people):
         for (k, i), d in sorted(seen.items()):
             rows.append([p["pid"], k, i, d.get("tpl", ""), d.get("ch", ""), d.get("lv", d.get("level", "")), d.get("correct", ""), "" if d.get("choice") is None else d["choice"], d.get("pos", ""), d.get("ms", "")])
     return rows
+
+
+TASKS = (("prac_pre", "メロディ（事前）"), ("prac_post", "メロディ（事後）"), ("build_pre", "コード進行（事前）"), ("build_post", "コード進行（事後）"))
+CORRECT = lambda s: s["correct"] if s["answered"] else None  # noqa: E731
+MEASURES = (          # 前と後の両方で測ったもの: (名前, 前, 後, 小数の桁)
+    ("知識テスト（12問）", lambda r: CORRECT(r["pre"]), lambda r: CORRECT(r["post"]), 1),
+    ("メロディに合った場所（8か所）", lambda r: r["fitPre"], lambda r: r["fitPost"], 1),
+    ("長い音が合った場所（8か所）", lambda r: r["heldPre"], lambda r: r["heldPost"], 1),
+    ("つけた進行の得点", lambda r: r["progPre"], lambda r: r["progPost"], 0),
+    ("コード進行を作る課題の得点", lambda r: r["buildPre"], lambda r: r["buildPost"], 0),
+    ("自信: コード進行を考えて並べる（7段階）", lambda r: r["selfPre"].get("S1"), lambda r: r["selfPost"].get("S1"), 1),
+    ("自信: 名前や仕組みを説明する（7段階）", lambda r: r["selfPre"].get("S2"), lambda r: r["selfPost"].get("S2"), 1),
+)
+
+
+def first_rev(r):
+    """最初の版（r1）で受けた人か"""
+    return r["rev"] == "r1"
+
+
+def pairs_of(rs, m):
+    """完了した人のうち、前と後の両方がそろった人の (前, 後)"""
+    return [(a, b) for a, b in ((m[1](r), m[2](r)) for r in rs if r["status"] == "完了") if isinstance(a, (int, float)) and isinstance(b, (int, float))]
+
+
+def total_table(rs):
+    """全体の「学ぶ前 → 学んだ後」。最初の版（r1）の人とほかの人の両方がいるときは、r1 の人を除いた差も並べる"""
+    done = [r for r in rs if r["status"] == "完了"]
+    side = any(first_rev(r) for r in done) and any(not first_rev(r) for r in done)
+    o = ["## 全体（完了した人の全員。学ぶ前 → 学んだ後）", "", "| 測ったもの | 人数 | 前 平均（範囲） | 後 平均（範囲） | 差 平均 | 上がった人 |" + (" 差 平均（最初の版の人を除く） |" if side else ""), "|---|---|---|---|---|---|" + ("---|" if side else "")]
+    rows = 0
+    for m in MEASURES:
+        ps = pairs_of(rs, m)
+        if not ps:
+            continue
+        rows += 1
+        n, a, b = "%." + str(m[3]) + "f", [p[0] for p in ps], [p[1] for p in ps]
+        line = ("| %s | %d | " + n + "（%g〜%g） | " + n + "（%g〜%g） | %+." + str(m[3]) + "f | %d人 |") % (m[0], len(ps), mean(a), min(a), max(a), mean(b), min(b), max(b), mean([y - x for x, y in ps]), sum(1 for x, y in ps if y > x))
+        if side:
+            qs = pairs_of([r for r in rs if not first_rev(r)], m)
+            line += " —（0人） |" if not qs else (" %+." + str(m[3]) + "f（%d人） |") % (mean([y - x for x, y in qs]), len(qs))
+        o.append(line)
+    return o if rows else []
 
 
 def md_report(rs, threshold):
@@ -280,15 +326,26 @@ def md_report(rs, threshold):
     if len(banks) > 1:
         o += ["", "※ 知識テストの問題集の版が、記録によって違います（%s）。k2-… の最後の2問（Lv.6）は、学習で扱っていない内容（セカンダリードミナント・裏コード）でした。k3-… までは、選択肢の書き方で答えを絞れる問題がありました（k4-… で直した）。点は、そのまま比べられません。" % "・".join(banks)]
     revs = sorted({r["rev"] for r in rs})
-    if len(revs) > 1:
-        old = "・".join(r["pid"] for r in rs if r["rev"] == "r1")
-        o += ["", "※ 進め方の版が、記録によって違います（%s）。%s は、課題に時間の上限がなく、知識テストに鍵盤もない版で受けた人です（r1）。学習の説明も、今より分かりにくい版でした。この人の点や時間は、ほかの人と平均せず、1人の記録として別に書いてください。" % ("・".join(revs), old)] if old else ["", "※ 進め方の版が、記録によって違います（%s）。平均する前に、何が違うかを docs/study_mode_spec.md で確かめる。" % "・".join(revs)]
-    ups = [(r["pid"], [n for n, k in (("メロディ（事前）", "prac_pre"), ("メロディ（事後）", "prac_post"), ("コード進行（事前）", "build_pre"), ("コード進行（事後）", "build_post")) if r["timeup"][k]]) for r in rs]
-    if any(x for _, x in ups):
-        o += ["", "※ 課題が、時間の上限（5分）で終わった人: " + "・".join("%s（%s）" % (p, "、".join(x)) for p, x in ups if x) + "。置いてあった駒だけで数えています。"]
+    first = [r for r in done if first_rev(r)]          # 途中でやめた人は、平均に入らないので、書かない
+    if first:          # 1人目の記録も、全部使う（2026-12-30 のご決定）。何が違うかを、いっしょに書く
+        o += ["", "※ %s は、最初の版（r1）で受けた人です。**平均には、この人も入れています**（%s）。問題・メロディ・使える駒・数え方・順番は、今の版と同じです。違うのは3つ: ①課題に時間の上限がなく、メロディを途中から聴き直すこともできない ②知識テストに、音だけの鍵盤がない ③学習の説明が、今より分かりにくい（そばで説明を足したときは、そのことも書く）。発表では、この3つを書き添えます。" % ("・".join(r["pid"] for r in first), "「全体」の表に、除いた差も並べました" if len(done) > len(first) else "ほかの人が終わると、「全体」の表に、除いた差も並びます")]
+        lim = next((r["limit"] for r in reversed(rs) if r["limit"]), 10.0)
+        for r in first:
+            ts = [(n, r["taskMin"][k]) for k, n in TASKS if r["taskMin"][k] is not None]
+            over = [n for n, v in ts if v > lim]
+            if ts:
+                o += ["", "※ %s の課題の時間: %s。%s" % (r["pid"], "・".join("%s %.1f分" % (n, v) for n, v in ts), "どれも、今の上限（%g分）より短い。上限があっても、途中で切られることはなかった。" % lim if not over else "今の上限（%g分）を超えたもの: %s。この課題の点は、時間が長かったことも書き添える。" % (lim, "・".join(over)))]
+    if len([v for v in revs if v != "r1"]) > 1:
+        o += ["", "※ 進め方の版が、記録によって違います（%s）。何が違うかは docs/study_mode_spec.md に書いてあります。" % "・".join(revs)]
+    ups = [(r["pid"], r["limit"], [n for k, n in TASKS if r["timeup"][k]]) for r in rs]
+    if any(x for _, _, x in ups):
+        o += ["", "※ 課題が、時間の上限で終わった人: " + "・".join("%s（%s。上限 %s）" % (p, "、".join(x), "%g分" % m if m else "不明") for p, m, x in ups if x) + "。置いてあった駒だけで数えています。"]
     surveys_v = sorted({str(r["survey"]) for r in rs if r["survey"]})
     if len(surveys_v) > 1:
         o += ["", "※ 質問の版が、記録によって違います（%s）。音楽的訓練の点（M1・M2）の文は、s3 から肯定の文です（点は、版に合わせて数えています）。" % "・".join(surveys_v)]
+    tt = total_table(rs)
+    if tt:
+        o += ["", *tt]
     cps = [r["compose"] for r in rs if r["compose"]]
     if cps:
         o += ["", "## 自由に作る時間（学習の3つめ。伸びの測定には使わない。%d人）" % len(cps), "", "- 最高得点 平均 %.0f（%d〜%d）・見つけた技の種類 平均 %.1f・置いた回数 平均 %.0f・時間 平均 %.1f分" % (mean([c.get("peak", 0) for c in cps]), min(c.get("peak", 0) for c in cps), max(c.get("peak", 0) for c in cps), mean([c.get("tricks", 0) for c in cps]), mean([c.get("placed", 0) for c in cps]), mean([c.get("ms", 0) for c in cps]) / 60000.0)]
@@ -301,7 +358,7 @@ def md_report(rs, threshold):
               "- 回数（平均）: 置く %.1f・動かす %.1f・外す %.1f（必要な回数より多いほど、迷って試した）" % (mean([x.get("place", 0) for x in ops]), mean([x.get("move", 0) for x in ops]), mean([x.get("remove", 0) for x in ops]))]
     tm = {ph: [r["minutes"].get(ph) for r in done if r["minutes"].get(ph)] for ph in PHASE_COLS}
     if any(tm.values()):
-        o += ["", "## 段階ごとの時間（分。完了した人の平均。見積りと比べる）", "", "| 段階 | 平均 | 範囲 | 人数 |", "|---|---|---|---|"]
+        o += ["", "## 段階ごとの時間（分。完了した人の平均。見積りと比べる。学習の時間には、そばで説明した時間も入る）", "", "| 段階 | 平均 | 範囲 | 人数 |", "|---|---|---|---|"]
         for ph in PHASE_COLS:
             xs = tm[ph]
             if xs:
@@ -345,20 +402,20 @@ def growth_html(r):
     dots = "".join('<circle cx="%d" cy="%d" r="5"/><text x="%d" y="%d" class="v">%d%%</text>' % (x(i), y(v), x(i), y(v) - 10, v) for i, (_, v) in enumerate(pts) if v is not None)
     labels = "".join('<text x="%d" y="128" class="l">%s</text>' % (x(i), n) for i, (n, _) in enumerate(pts))
     chs = sorted(set(pre["byLv"]) | set(post["byLv"]))
-    bars = "".join('<div class="ch"><span>%s</span><b><i class="a" style="width:%d%%"></i><i class="b" style="width:%d%%"></i></b><em>%d/%d → %d/%d</em></div>' % (
+    bars = "".join('<div class="ch"><span>%s</span><b><i class="a" style="width:%d%%"></i><i class="b" style="width:%d%%"></i></b><em>%s → %s</em></div>' % (
         html.escape("Lv.%s %s" % (c, LEVEL_NAMES.get(c, ""))), (pre["byLv"].get(c, [0, 1])[0] / max(1, pre["byLv"].get(c, [0, 1])[1])) * 100, (post["byLv"].get(c, [0, 1])[0] / max(1, post["byLv"].get(c, [0, 1])[1])) * 100,
-        *pre["byLv"].get(c, [0, 0]), *post["byLv"].get(c, [0, 0])) for c in chs)
+        *("%d/%d" % tuple(s["byLv"][c]) if c in s["byLv"] else "出題なし" for s in (pre, post))) for c in chs)
     lv = '<p class="lv">コード力 <b>%s級</b> → <b>%s級</b></p>' % (r["levelPre"], r["levelPost"]) if r["levelPre"] and r["levelPost"] else ""
     css = ("body{font-family:'Hiragino Sans',sans-serif;background:#131210;color:#f1ebdd;max-width:44rem;margin:2rem auto;padding:0 1rem;line-height:1.7;word-break:auto-phrase;text-wrap:pretty}h1{font-size:1.5rem}h2{font-size:1.1rem;margin-top:2rem}.big{display:flex;gap:1.5rem;align-items:baseline}.big b{font-size:3rem}.big .post{color:#f2c14e}"
-           ".ch{display:grid;grid-template-columns:14.5rem 1fr auto;gap:.8rem;align-items:center;font-size:.85rem;padding:.15rem 0}.ch em{font-style:normal;color:#aaa393}.ch b{position:relative;height:.9rem;background:#262320;display:block}.ch i{position:absolute;left:0;height:50%}.ch .a{top:0;background:#7d7769}.ch .b{top:50%;background:#f2c14e}"
-           "svg{width:100%;max-width:29rem}svg polyline{fill:none;stroke:#f2c14e;stroke-width:2.5}svg circle{fill:#131210;stroke:#f2c14e;stroke-width:2.5}svg .v{fill:#f1ebdd;font-size:11px;text-anchor:middle}svg .l{fill:#aaa393;font-size:10.5px;text-anchor:middle}.lv b{color:#f2c14e}.note{color:#aaa393;font-size:.85rem}")
+           ".ch{display:grid;grid-template-columns:14.5rem 1fr auto;gap:.8rem;align-items:center;font-size:.85rem;padding:.15rem 0}.ch em{font-style:normal;color:#aaa393;min-width:7rem;text-align:right}.ch b{position:relative;height:.9rem;background:#262320;display:block}.ch i{position:absolute;left:0;height:50%}.ch .a{top:0;background:#7d7769}.ch .b{top:50%;background:#f2c14e}"
+           "svg{width:100%;max-width:29rem}svg polyline{fill:none;stroke:#f2c14e;stroke-width:2.5}svg circle{fill:#131210;stroke:#f2c14e;stroke-width:2.5}svg .v{fill:#f1ebdd;font-size:11px;text-anchor:middle}svg .l{fill:#aaa393;font-size:10.5px;text-anchor:middle}.lv b{color:#f2c14e}p b,p span{white-space:nowrap}.note{color:#aaa393;font-size:.85rem}")
     prac = ""
     if r["fitPre"] is not None and r["fitPost"] is not None:
-        prac = "<p>メロディにコードをつける: 合った場所 <b>%dか所 → %dか所</b>（8か所中。ぶつかる場所は %sか所 → %sか所）</p>" % (r["fitPre"], r["fitPost"], r["clashPre"], r["clashPost"])
+        prac = "<p>メロディにコードをつける: 合った場所 <b>%dか所 → %dか所</b>（<span>8か所中</span>。<span>ぶつかる場所は</span> <span>%sか所 → %sか所</span>）</p>" % (r["fitPre"], r["fitPost"], r["clashPre"], r["clashPost"])
     if r["progPre"] is not None and r["progPost"] is not None:
         prac += "<p>メロディにつけたコードの、コード進行の得点: <b>%d点 → %d点</b></p>" % (r["progPre"], r["progPost"])
     if r["heldPre"] is not None and r["heldPost"] is not None:
-        prac += "<p>長くのばす音がコードの音に入っている場所: <b>%dか所 → %dか所</b>（8か所中。運まかせだと平均 3か所くらい）</p>" % (r["heldPre"], r["heldPost"])
+        prac += "<p>長くのばす音がコードの音に入っている場所: <b>%dか所 → %dか所</b>（<span>8か所中</span>。<span>運まかせだと</span><span>平均3か所くらい</span>）</p>" % (r["heldPre"], r["heldPost"])
     if r["buildPre"] is not None and r["buildPost"] is not None:
         prac += "<p>コード進行を作る: 得点 <b>%d点 → %d点</b></p>" % (r["buildPre"], r["buildPost"])
     if r["naturalPre"] is not None and r["naturalPost"] is not None:
@@ -369,7 +426,7 @@ def growth_html(r):
             '<svg viewBox="0 0 340 140"><line x1="20" y1="110" x2="320" y2="110" stroke="#5c5648"/><polyline points="%s"/>%s%s</svg><p class="note">途中の確認クイズは4問なので目安です。</p><h2>レベルごと（灰色 = 学ぶ前・黄色 = 学んだ後）</h2>%s%s'
             '<p class="note">学習にかかった時間: 音楽理論の基礎 %s分 ／ チュートリアル %s分。素点を主に見ます（問題の形 %s → %s）。</p>') % (
         html.escape(r["pid"]), css, html.escape(r["pid"]), fmt(pre["correct"] if pre["answered"] else None), fmt(post["correct"] if post["answered"] else None), "—" if r["diff"] is None else "%+d" % r["diff"], lv, path, dots, labels, bars, prac,
-        r["minutes"].get("learn_theory", "—"), r["minutes"].get("learn_tutorial", "—"), r["forms"][0], r["forms"][1])
+        *("%.0f" % r["minutes"][k] if k in r["minutes"] else "—" for k in ("learn_theory", "learn_tutorial")), r["forms"][0], r["forms"][1])
 
 
 def write_outputs(rs, people, out, threshold):
