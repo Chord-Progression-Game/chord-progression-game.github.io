@@ -9,6 +9,7 @@
 //   2026-12-09 のご指定: ①まだ説明していないこと（コード・aug・度数・借用和音・働き）を、先の章の話として、前の章で出さない。dim・aug は、第4章（トライアド）の「発展」の1枚で、はじめて出す
 //     ②『異名同音』（第1章の黒鍵の名前）と『主音』『キー（調）』（第2章）を、足す ③1章あたりの情報量を見直す（重なる※を減らす・1枚の文を短く）
 //   「発展」の1枚（advanced: true）: 読まなくても、先へ進める（課題で止めない）。題の横に「発展」の印が出る
+//   studySkip（2026-12-31）: 調査の流れでは通さない1枚（この後のテストにもチュートリアルにも出てこない内容）。値 = まとめの中の、この1枚のことを書いた文（調査のまとめからは外す）。ふだんの「音楽理論の基礎」では、これまでどおり出る。forStudy が使う
 // 1枚: { id, title, text, notice: ことわり書き（目立つ枠）, art: 図（1つか配列。ui/theorywidgets.js の kind）, notes: ※の行（用語集の id か、短い文）, summary: まとめの箇条書き（まとめの1枚だけ）}
 //   文の中の『…』は、用語の印（用語集にあれば、青い下線。ない言葉は、そのまま『』で見える）
 //   音は、'C4'（= MIDI 60）のように書く。♯ は '#'、♭ は 'b'（例: 'F#4'・'Bb4'）
@@ -96,7 +97,7 @@ export const CHAPTERS = [
         ],
       },
       {
-        id: 'c1-9', title: '増・減',
+        id: 'c1-9', title: '増・減', studySkip: '完全より半音1つ狭いと『減』、1つ広いと『増』。',
         text: '完全5度（半音7つ）を半音1つ狭くすると『減5度』、半音1つ広くすると『増5度』です。「減」は1つ狭い、「増」は1つ広い、という意味です。減5度と『増4度』は、同じ高さの別の呼び方です。',
         // 詳しく扱うのは 減5度（増4度）と 増5度だけ。ほかの度数（2・3・6・7度）の増・減と、減4度は、「ある」ことだけを、うすく見せる（2026-12-07 の2回目のご指定: 複雑になりすぎるため。
         //   2026-12-08 のご指定: 増5度も、説明と表のマスに足す。減4度は、そのまま（うすい名前だけ））
@@ -156,7 +157,7 @@ export const CHAPTERS = [
         art: { kind: 'startnote', tonics: ['C4', 'G4', 'D4', 'A4', 'F4', 'Bb4'], need: 3 },
       },
       {
-        id: 'c2-6', title: '移動ドと固定ド',
+        id: 'c2-6', title: '移動ドと固定ド', studySkip: '『固定ド』は C がいつも「ド」。『移動ド』は主音が「ド」。',
         text: 'ドレミの呼び方には2つあります。『固定ド』は、いつも C が「ド」。『移動ド』は、スケールの始まりの音（主音）が「ド」です。',
         art: [
           { kind: 'movable', tonic: 'G4' },
@@ -502,6 +503,12 @@ export const CHAPTERS = [
 
 export const CARD_COUNT = CHAPTERS.reduce((s, c) => s + c.cards.length, 0);
 export const chapterById = (id) => CHAPTERS.find((c) => c.id === id) || null;
+// 調査で通す章（ui/theorycourse.js の openGuided）: 「発展」と studySkip の1枚を抜いて、まとめからも、抜いた1枚のことを外す
+export function forStudy(c) {
+  const drops = c.cards.map((k) => k.studySkip).filter(Boolean);
+  const cut = (s) => drops.reduce((a, d) => a.replace(d, ''), s);
+  return { ...c, cards: c.cards.filter((k) => !k.advanced && !k.studySkip).map((k) => (k.summary ? { ...k, summary: k.summary.map(cut).filter((s) => s && !s.startsWith('（発展）')) } : k)) };
+}
 
 // 課題の数え方（ui/theorywidgets.js の ctx.task(種類) と同じ決まり）
 //   'do' = やってみる課題（クイズ・組み立て・始める音・3つ下げる・自分で並べる・「○○ を押してみよう」）

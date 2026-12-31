@@ -80,7 +80,7 @@ def begin(ch, q):
 
 
 def agree(ch, touch):
-    for s in ("#st-consent-0", "#st-consent-1", "#st-agree"):
+    for s in ("#st-consent-0", "#st-consent-1", "#st-consent-2", "#st-agree"):
         press(ch, s, touch)
     until(ch, "document.querySelector('#st-pidbig')")
 
@@ -145,6 +145,7 @@ def scenario_switch(size):
     with ChromeSession(**kw) as ch:
         begin(ch, "pid=T4601&skipms=1000&composemin=600")
         agree(ch, touch)
+        press(ch, "#st-sound", touch); time.sleep(0.2)
         filmed(ch, " %s・番号のページ → アンケート" % size, "#st-next", touch, "bg")
         # 操作の練習（とちゅうでやめる = 2回押し）→ 事前テスト
         jump(ch, "pre_ops"); press(ch, "#st-go", touch); until(ch, "__app.state === 'play'"); time.sleep(0.8)

@@ -132,6 +132,24 @@ def load_participants(files):
 
 
 # ---------------------------------------------------------------- 1人ぶんのまとめ
+def hidden_minutes(lines):
+    """1つの記録の中で、同意を押してから最後の質問に答えるまでに、画面が隠れていた時間（分）。記録の行 vis（hidden = 1 / 0）の間を足す"""
+    t0 = next((d["t"] for d in lines if d["e"] in ("study_start", "study_resume", "study_phase")), None)
+    if t0 is None:
+        return 0.0
+    t1 = next((d["t"] for d in lines if d["e"] == "study_phase" and d.get("phase") in ("result", "free", "end")), lines[-1].get("t", t0))
+    ms, since = 0, None
+    for d in lines + [{"e": "vis", "hidden": 0, "t": t1}]:
+        if d["e"] != "vis":
+            continue
+        if d.get("hidden"):
+            since = d["t"] if since is None else since
+        elif since is not None:
+            ms += max(0, min(d["t"], t1) - max(since, t0))
+            since = None
+    return ms / 60000.0
+
+
 def summarize(p, threshold=7, min_minutes=15):
     ev = [(i, d) for i, s in enumerate(p["sessions"]) for d in s["lines"]]
     st = p["start"]
@@ -188,6 +206,7 @@ def summarize(p, threshold=7, min_minutes=15):
     t_first = next((d["t"] for d in p["sessions"][0]["lines"] if d["e"] == "study_phase"), None) if p["sessions"] else None
     intro = max(0, t_first - t_start) / 60000.0 if t_start is not None and t_first is not None else 0.0
     core = intro + sum(v for k, v in dur.items() if k not in ("result", "free", "end"))          # 調査にかかった時間: 同意を押してから、最後の質問に答えるまで（結果を見る時間・自由に遊ぶ時間は、入れない）
+    hidden = sum(hidden_minutes(s["lines"]) for s in p["sessions"])          # そのうち、画面を見ていなかった時間（ほかのアプリを開いた・画面を消した。かかった時間の見積りには、これを引いた数を使う）
     bg, post_s = surveys.get("bg", {}), surveys.get("post", {})
     exp, thy, group = axes(bg, pre_c, threshold)
     sp = {k: bg.get(k) for k in ("S1", "S2") if k in bg} or surveys.get("selfpre", {})          # 学ぶ前の自信: 背景の 2ページ目（前の版は、別のページ selfpre）
@@ -212,7 +231,7 @@ def summarize(p, threshold=7, min_minutes=15):
         "build": build, "buildPre": bscore("pre"), "buildPost": bscore("post"), "buildKindsPre": bkinds("pre"), "buildKindsPost": bkinds("post"), "naturalPre": nat("pre"), "naturalPost": nat("post"), "progPre": prog("pre"), "progPost": prog("post"), "heldPre": held("pre"), "heldPost": held("post"),
         "metricPre": (prac.get("pre") or {}).get("metric", "judge-v1"), "metricPost": (prac.get("post") or {}).get("metric", "judge-v1"), "compose": compose, "ops": ops, "theory": thy, "group": group,
         "P": {k: post_s.get(k) for k in ("P1", "P3", "P4", "P5")}, "selfPre": sp, "selfPost": so, "free": {k: post_s.get(k, "") for k in ("F1", "F2", "O1")},
-        "minutes": {k: round(v, 2) for k, v in dur.items()}, "total": round(total, 2), "core": round(core, 2), "stages": stages, "skips": skips, "w": h.get("w"), "h": h.get("h"), "touch": h.get("touch"), "ua": (h.get("ua") or "")[:60],
+        "minutes": {k: round(v, 2) for k, v in dur.items()}, "total": round(total, 2), "core": round(core, 2), "hidden": round(min(hidden, core), 2), "stages": stages, "skips": skips, "w": h.get("w"), "h": h.get("h"), "touch": h.get("touch"), "ua": (h.get("ua") or "")[:60],
         "bank": st.get("bank"), "survey": st.get("survey"), "consent": st.get("consent"), "rev": st.get("rev") or "r1",          # 進め方の版。r1 = 2026-12-30 より前（課題に時間の上限なし・テストに鍵盤なし）・r2 = 上限 5分（この版で受けた参加者はいない）・r3 = 上限 10分
         "limit": st["taskMs"] / 60000.0 if isinstance(st.get("taskMs"), (int, float)) else None,          # 課題の時間の上限（分）。r1 は、なし
         "taskMin": {"%s_%s" % (n, k): src[k]["ms"] / 60000.0 if k in src and isinstance(src[k].get("ms"), (int, float)) else None for n, src in (("prac", prac), ("build", build)) for k in ("pre", "post")},          # 課題にかかった時間（分）
@@ -232,7 +251,7 @@ def csv_rows(rs):
     cols = ["pid", "mode", "status", "at", "sessions", "resumed", "forms_pre", "forms_post", "mel_pre", "mel_post", "pre", "mid", "post", "diff", "gain", "level_pre", "level_post", "fit_pre", "fit_post", "clash_pre", "clash_post", "unfit_pre", "unfit_post", "pre_reached", "post_reached",
             "mt", "exp_axis", "theory_axis", "group", "P1", "P3", "P4", "P5", "S1_pre", "S2_pre", "S1_post", "S2_post", "min_theory", "min_tutorial", "min_total", "skips", "w", "h", "touch",
             "natural_pre", "natural_post", "metric_pre", "build_pre", "build_post", "build_kinds_pre", "build_kinds_post", "compose_peak", "compose_tricks", "compose_min", "survey", *["min_" + ph for ph in PHASE_COLS], "ops_complete", "ops_sec", "ops_place", "ops_move", "ops_remove", "min_core", "runs",
-            "held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank", "rev", "timeup_prac_pre", "timeup_prac_post", "timeup_build_pre", "timeup_build_post", "keys_pre", "keys_post", "task_limit_min", "min_task_prac_pre", "min_task_prac_post", "min_task_build_pre", "min_task_build_post"]          # 列は、いつも末尾に足す（前の集計の並びを変えない）。held = 長くのばす音が、コードの音に入っている場所の数（学習で習う見方。合った場所より厳しい。運まかせで平均 3.4）・prac_score / prac_techs = つけたコードを、コード進行として見た点と技（2026-12-29）。rev = 進め方の版・timeup = 時間の上限で終わった（1）・keys = 知識テストの鍵盤を押した回数・task_limit_min = 課題の時間の上限（分。空 = なし）・min_task = 課題にかかった時間（分）（2026-12-30）
+            "held_pre", "held_post", "prac_score_pre", "prac_score_post", "prac_techs_pre", "prac_techs_post", "bank", "rev", "timeup_prac_pre", "timeup_prac_post", "timeup_build_pre", "timeup_build_post", "keys_pre", "keys_post", "task_limit_min", "min_task_prac_pre", "min_task_prac_post", "min_task_build_pre", "min_task_build_post", "min_hidden"]          # 列は、いつも末尾に足す（前の集計の並びを変えない）。held = 長くのばす音が、コードの音に入っている場所の数（学習で習う見方。合った場所より厳しい。運まかせで平均 3.4）・prac_score / prac_techs = つけたコードを、コード進行として見た点と技（2026-12-29）。rev = 進め方の版・timeup = 時間の上限で終わった（1）・keys = 知識テストの鍵盤を押した回数・task_limit_min = 課題の時間の上限（分。空 = なし）・min_task = 課題にかかった時間（分）（2026-12-30）
     rows = [cols]
     for r in rs:
         m = r["minutes"]
@@ -243,7 +262,7 @@ def csv_rows(rs):
                      fmt(r["naturalPre"]), fmt(r["naturalPost"]), r["metricPre"], fmt(r["buildPre"]), fmt(r["buildPost"]), fmt(r["buildKindsPre"]), fmt(r["buildKindsPost"]),
                      (r["compose"] or {}).get("peak", ""), (r["compose"] or {}).get("tricks", ""), round((r["compose"] or {}).get("ms", 0) / 60000.0, 2) if r["compose"] else "", r["survey"] or "", *[m.get(ph, "") for ph in PHASE_COLS],
                      *([(r["ops"] or {}).get("complete", ""), round((r["ops"] or {}).get("ms", 0) / 1000.0), (r["ops"] or {}).get("place", ""), (r["ops"] or {}).get("move", ""), (r["ops"] or {}).get("remove", "")] if r["ops"] else [""] * 5), r["core"], r["flags"]["runs"],
-                     *[fmt(r[k]) if r[k] is not None else "" for k in ("heldPre", "heldPost")], *[(r["prac"].get(k) or {}).get("score", "") for k in ("pre", "post")], *["・".join((r["prac"].get(k) or {}).get("techs") or []) for k in ("pre", "post")], r["bank"] or "", r["rev"], *["" if r["timeup"][k] is None else r["timeup"][k] for k in ("prac_pre", "prac_post", "build_pre", "build_post")], *[r[k]["keys"] if r[k]["answered"] and r["rev"] != "r1" else "" for k in ("pre", "post")], "" if r["limit"] is None else round(r["limit"], 2), *["" if r["taskMin"][k] is None else round(r["taskMin"][k], 2) for k, _ in TASKS]])
+                     *[fmt(r[k]) if r[k] is not None else "" for k in ("heldPre", "heldPost")], *[(r["prac"].get(k) or {}).get("score", "") for k in ("pre", "post")], *["・".join((r["prac"].get(k) or {}).get("techs") or []) for k in ("pre", "post")], r["bank"] or "", r["rev"], *["" if r["timeup"][k] is None else r["timeup"][k] for k in ("prac_pre", "prac_post", "build_pre", "build_post")], *[r[k]["keys"] if r[k]["answered"] and r["rev"] != "r1" else "" for k in ("pre", "post")], "" if r["limit"] is None else round(r["limit"], 2), *["" if r["taskMin"][k] is None else round(r["taskMin"][k], 2) for k, _ in TASKS], r["hidden"]])
     return rows
 
 
@@ -271,6 +290,12 @@ MEASURES = (          # 前と後の両方で測ったもの: (名前, 前, 後,
     ("自信: コード進行を考えて並べる（7段階）", lambda r: r["selfPre"].get("S1"), lambda r: r["selfPost"].get("S1"), 1),
     ("自信: 名前や仕組みを説明する（7段階）", lambda r: r["selfPre"].get("S2"), lambda r: r["selfPost"].get("S2"), 1),
 )
+
+
+# 進め方の版ごとに、変えたこと（参加者の間で版が違うときに、報告に書く）。測るもの（知識テスト・2つの課題・質問・順番・数え方）は、どの版でも同じ
+REV_NOTES = {
+    "r4": "r4 で変えたのは学習と案内だけ: ①学習の1枚ごとに「まだ終わっていないこと」を出す ②静かで音を出せる場所で始めることを、同意の確認と番号のページで求める ③テストにもチュートリアルにも出てこない2枚（増・減、移動ドと固定ド）を通さない ④操作の練習の案内から見本の絵を外した。テスト・2つの課題・質問・順番・数え方は同じ",
+}
 
 
 def first_rev(r):
@@ -336,7 +361,10 @@ def md_report(rs, threshold):
             if ts:
                 o += ["", "※ %s の課題の時間: %s。%s" % (r["pid"], "・".join("%s %.1f分" % (n, v) for n, v in ts), "どれも、今の上限（%g分）より短い。上限があっても、途中で切られることはなかった。" % lim if not over else "今の上限（%g分）を超えたもの: %s。この課題の点は、時間が長かったことも書き添える。" % (lim, "・".join(over)))]
     if len([v for v in revs if v != "r1"]) > 1:
-        o += ["", "※ 進め方の版が、記録によって違います（%s）。何が違うかは docs/study_mode_spec.md に書いてあります。" % "・".join(revs)]
+        o += ["", "※ 進め方の版が、記録によって違います（%s）。%s。くわしくは docs/study_mode_spec.md。" % ("・".join("%s: %s" % (v, "・".join(r["pid"] for r in rs if r["rev"] == v)) for v in revs), "。".join(t for k, t in REV_NOTES.items() if any(v.startswith(k + "-") for v in revs)) or "変えたことの説明は、まだ、この道具に入っていません")]
+    away = [r for r in done if r["hidden"] >= 1]
+    if away:          # 長い中断（同意の後に、ほかのアプリを見ていた など）は、かかった時間の平均を長く見せる
+        o += ["", "※ 画面を見ていなかった時間（ほかのアプリを開いた・画面を消した）が1分以上あった人: %s。上の時間には、これも入っている。" % "・".join("%s（%.0f分のうち %.0f分）" % (r["pid"], r["core"], r["hidden"]) for r in away)]
     ups = [(r["pid"], r["limit"], [n for k, n in TASKS if r["timeup"][k]]) for r in rs]
     if any(x for _, _, x in ups):
         o += ["", "※ 課題が、時間の上限で終わった人: " + "・".join("%s（%s。上限 %s）" % (p, "、".join(x), "%g分" % m if m else "不明") for p, m, x in ups if x) + "。置いてあった駒だけで数えています。"]

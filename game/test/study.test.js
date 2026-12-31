@@ -14,7 +14,7 @@ import { scoreResponses, skillMap, normalizedGain, levelOf, LEVEL_TABLE, GRADE_T
 import { PHASES, assign, newPid, cleanPid, modeOf, newState, nextPhase, enterPhase, closePhase, StudyStore, stepOf, STEP_LABELS, TUTORIAL_IDS, THEORY_CHAPTERS, PRACTICAL_MELODIES, COMPOSE_MS, COMPOSE_MIN_MS, TASK_MS, TASK_WARN_MS, STUDY_REV, FLOW_VERSION, kindOf, SEAT_FROM, SEAT_TO, seatPid } from '../js/game/study/flow.js';
 import * as TEXTS from '../js/game/study/texts.js';
 import { STAGES } from '../js/game/stages.js';
-import { CHAPTERS } from '../js/game/theory_course.js';
+import { CHAPTERS, CARD_COUNT, forStudy } from '../js/game/theory_course.js';
 import { TUTORIAL_SLIDES } from '../js/game/tutorial_slides.js';
 import { splitRich, noteOf, GLOSSARY } from '../js/game/glossary.js';
 
@@ -101,10 +101,21 @@ export async function run(t) {
   t.ok('T20: 選択肢は、4つとも違う名前・B（4つのコードの進行）の選択肢に「ツーファイブワン」を入れない（名前から、3つのコードだと分かって、消せる）', [itemById('T20-A'), itemById('T20-B')].every((i) => new Set(i.options).size === 4) && !itemById('T20-B').options.includes('ツーファイブワン'));
   t.ok('どの問題の組も、答えの文字が、A・B・C で重ならない（全 12テーマ + C 形）', ITEM_BANK.ladder.every((tpl) => { const forms = ['A', 'B', 'C'].map((f) => itemById(`${tpl}-${f}`)).filter(Boolean).map(ans); return new Set(forms).size === forms.length; }));
   t.ok('理論コースのクイズ（ソ → G など）と、同じ問いを出さない（音名の問題は、ミ・レ）', /「ミ」/.test(itemById('T22-A').stem) && /「レ」/.test(itemById('T22-B').stem) && !/「ソ」/.test(itemById('T22-A').stem + itemById('T22-B').stem));
+  // ============ 調査の流れで通す1枚（2026-12-31: 2人目のあとに1回だけ短くした。テストで聞く内容は、抜かない）============
+  {
+    const four = CHAPTERS.filter((c) => THEORY_CHAPTERS.includes(c.id)), st = four.map(forStudy);
+    const ids = (l) => l.flatMap((c) => c.cards.map((x) => x.id)), out = ids(four).filter((id) => !ids(st).includes(id));
+    t.eq('調査で通さないのは、発展（dim と aug）・増/減・移動ドと固定ドの3枚だけ。ほかは、順番もそのまま', [out, ids(st).join() === ids(four).filter((id) => !out.includes(id)).join()], [['c1-9', 'c2-6', 'c4-8'], true]);
+    t.eq('通さない1枚は、知識テストのどの問題の「習う場所」でもない', ITEM_BANK.ladder.filter((tpl) => ITEM_BANK.learned[tpl].some((id) => out.includes(id))), []);
+    const sums = (l) => l.flatMap((c) => c.cards.filter((x) => x.summary).flatMap((x) => x.summary)).join('\n');
+    t.ok('調査のまとめに、通さなかった1枚のことが残らない（増・減・固定ド・移動ド・発展）', !/『減』|『増』|固定ド|移動ド|（発展）/.test(sums(st)) && st.every((c) => c.cards.filter((x) => x.summary).every((x) => x.summary.length >= 3 && x.summary.every((s) => s.endsWith('。') || s.endsWith('）')))), sums(st));
+    t.ok('ふだんの「音楽理論の基礎」では、これまでどおり全部出る（51枚・まとめの文も）', CARD_COUNT === 51 && four.flatMap((c) => c.cards).filter((x) => x.studySkip).length === 2 && four.every((c) => c.cards.filter((x) => x.studySkip).every((x) => c.cards.some((y) => y.summary && y.summary.some((s) => s.includes(x.studySkip))))));
+    t.ok('残りの1枚の文・図・クイズに、通さなかった1枚で習う言葉（減4度・増5度・移動ド など）が、説明なしで出てこない（減5度は、c4-5 で説明する）', (() => { const texts = (v, o = []) => { if (typeof v === 'string') o.push(v); else if (Array.isArray(v)) v.forEach((x) => texts(x, o)); else if (v && typeof v === 'object') Object.values(v).forEach((x) => texts(x, o)); return o; }; return st.every((c) => c.cards.every((x) => { const s = texts(x).join('\n'); return !/移動ド|固定ド|増\d度|減4度/.test(s) && (x.id === 'c4-5' || x.summary || !/減5度/.test(s)); })); })());
+  }
   // ============ どの問題も、学習の範囲の中か（2026-12-29 のご指摘「裏コードは学習の範囲内でしたか？ 学習で扱っていないのにテストに出されているなら、それは大問題」）============
   //   範囲 = 調査で通す理論の章（発展の1枚は、とばすので数えない）と、チュートリアルの 8ステージ（説明のスライド・目標・決まったときの文）。ここに出てこない用語・コードの書き方・キーの使い方は、問題文・選択肢・答えの理由に使わない
   {
-    const cards = new Map(CHAPTERS.filter((c) => THEORY_CHAPTERS.includes(c.id)).flatMap((c) => c.cards.filter((x) => !x.advanced).map((x) => [x.id, x])));
+    const cards = new Map(CHAPTERS.filter((c) => THEORY_CHAPTERS.includes(c.id)).map(forStudy).flatMap((c) => c.cards.map((x) => [x.id, x])));
     const stages = new Map(STAGES.filter((s) => TUTORIAL_IDS.includes(s.id)).map((s) => [s.id, s]));
     const texts = (v, out = []) => { if (typeof v === 'string') out.push(GLOSSARY[v] ? noteOf(v) : v); else if (Array.isArray(v)) v.forEach((x) => texts(x, out)); else if (v && typeof v === 'object') Object.values(v).forEach((x) => texts(x, out)); return out; };
     const place = (id) => (cards.has(id) ? texts(cards.get(id)) : stages.has(id) ? texts([stages.get(id).title, stages.get(id).sub, stages.get(id).goalText, stages.get(id).doneText, stages.get(id).outro, stages.get(id).solution, TUTORIAL_SLIDES[id]]) : null);
@@ -597,7 +608,8 @@ export async function run(t) {
     }
 
     // ---- 参加者に見せる文
-    t.eq('案内の文: 操作の練習・「練習」・約2分・図は ops・ボタンは「練習を始める」', ((x) => [x.big, x.title, x.time, x.art, x.button, TEXTS.PHASE_WHERE.pre_ops, TEXTS.PHASE_LABEL.pre_ops])(TEXTS.PHASE_TEXT.pre_ops), ['練習', '操作の練習', '約2分', 'ops', '練習を始める ▶', '練習', '操作の練習']);
+    t.eq('案内の文: 操作の練習・「練習」・約2分・図なし（2026-12-31: 見本の駒を、練習だと思って何度も押していた）・ボタンは「練習を始める」', ((x) => [x.big, x.title, x.time, x.art === undefined, x.button, TEXTS.PHASE_WHERE.pre_ops, TEXTS.PHASE_LABEL.pre_ops])(TEXTS.PHASE_TEXT.pre_ops), ['練習', '操作の練習', '約2分', true, '練習を始める ▶', '練習', '操作の練習']);
+    t.eq('残っているのに「できた！ 次へ」を押したときの文: 残っている手順の名前', [TEXTS.OPS_TEXT.rest(['動かす', '外す']), TEXTS.OPS_TEXT.rest(['外す'])], ['まだ「動かす」「外す」が残っています。', 'まだ「外す」が残っています。']);
     t.ok('案内の文: 点や正解は出ません（練習なのでどの駒でもよい）・技・ヒント・得点を、約束しない', (() => { const s = TEXTS.PHASE_TEXT.pre_ops.paras.join(''); return /点や正解は出ません/.test(s) && /どの駒でも/.test(s) && !/技|ヒント|得点|コード進行を作る/.test(s); })());
     t.eq('練習の帯の手順の文は、「置く」「動かす」「外す」の 3つ（OPS_ORDER と同じ）', [Object.keys(TEXTS.OPS_TEXT.steps), OPS_ORDER.every((k) => TEXTS.OPS_TEXT.steps[k] && TEXTS.OPS_TEXT.steps[k].label && TEXTS.OPS_TEXT.steps[k].how)], [OPS_ORDER, true]);
     t.ok('練習の文: 「どう押すか」が書いてある（置く = 押して選ぶ・ドラッグ / 動かす = ドラッグ / 外す = マスの外へ）', /押/.test(TEXTS.OPS_TEXT.steps.place.how) && /ドラッグ/.test(TEXTS.OPS_TEXT.steps.move.how) && /外/.test(TEXTS.OPS_TEXT.steps.remove.how) && /マスの外/.test(TEXTS.OPS_TEXT.steps.remove.how));
@@ -621,12 +633,13 @@ export async function run(t) {
     t.log(`参加者に見せる文: 読点が 2つの文 ${two.length} 個（1つの文に 2つまで）。1つの文 ${sentences.filter((x) => (x.match(/、/g) || []).length === 1).length} 個・読点なし ${sentences.filter((x) => !/、/.test(x)).length} 個`);
     t.ok('参加者に見せる文: 読点が 2つの文は、全体の 1割以下', two.length / sentences.length <= 0.1, `${two.length}/${sentences.length}`);
     t.eq('参加者に見せる文: 短い文（22文字より短い）に、読点を付けた文は、ない', sentences.filter((x) => /、/.test(x) && x.length < 22), []);
-    t.ok('同意の文の版が、c8- で始まる（2026-12-30: 時間の目安を、最初の参加者の実測から直した）', /^c8-\d{4}-\d{2}-\d{2}$/.test(TEXTS.CONSENT_VERSION));
-    t.ok('同意の文: 18歳以上と同意の 2つのチェック・「協力する」「協力しない」（やめる、ではなく、何が起きるか分かる言い方）', TEXTS.CONSENT.checks.length === 2 && /18歳/.test(TEXTS.CONSENT.checks[0]) && TEXTS.CONSENT.agree === '協力する' && TEXTS.CONSENT.decline === '協力しない');
+    t.ok('同意の文の版が、c9- で始まる（2026-12-31: 静かで音を出せる場所の確認を足した・時間の目安を2人の実測から直した）', /^c9-\d{4}-\d{2}-\d{2}$/.test(TEXTS.CONSENT_VERSION));
+    t.ok('同意の文: 18歳以上・静かで音を出せる場所・同意の 3つのチェック・「協力する」「協力しない」（やめる、ではなく、何が起きるか分かる言い方）', TEXTS.CONSENT.checks.length === 3 && /18歳/.test(TEXTS.CONSENT.checks[0]) && /静かな場所で音を出せます/.test(TEXTS.CONSENT.checks[1]) && /同意します/.test(TEXTS.CONSENT.checks[2]) && TEXTS.CONSENT.agree === '協力する' && TEXTS.CONSENT.decline === '協力しない');
+    t.ok('静かな場所で・音を出して、を、始める前（同意の確認・番号のページ）・学習の案内・続きの画面で言う（2026-12-31 のご指摘）', /静かな場所/.test(TEXTS.NUMBER_PAGE.place) && /テレビや音楽を消して/.test(TEXTS.NUMBER_PAGE.place) && /イヤホン/.test(TEXTS.NUMBER_PAGE.paras.join('')) && /試しに音を鳴らす/.test(TEXTS.NUMBER_PAGE.soundFirst) && /静かな場所/.test(TEXTS.PHASE_TEXT.learn_theory.paras.join('')) && /静かで音を出せる場所/.test(TEXTS.RESUME.para('x')));
     t.ok('同意の文: 記録しないもの（名前・顔・声・映像）・やめられること・参加者番号', TEXTS.CONSENT.notRecorded.join('').includes('名前・顔・声・映像') && /いつでもやめられて/.test(TEXTS.CONSENT.summary.join('')) && /不利なことはありません/.test(TEXTS.CONSENT.summary.join('')) && /参加者番号/.test(TEXTS.CONSENT.summary.join('')) && /個人が分からない形/.test(TEXTS.CONSENT.summary.join('')) && TEXTS.CONSENT.free === undefined);
     t.ok('同意の文: 「記録するもの」に、記録の先頭の行に入るもの（日時・端末とブラウザの種類・画面の大きさ）と、操作・答えが書いてある', ['日時', '端末', 'ブラウザの種類', '画面の大きさ', '画面の操作', '答え'].every((w) => TEXTS.CONSENT.recorded.join('').includes(w)));
     t.eq('同意の文: 流れの表は 7段で、上の進み具合（STEP_LABELS）と同じ名前・同じ順番・それぞれ、時間の目安', [TEXTS.CONSENT.flow.map((s) => s.t), TEXTS.CONSENT.flow.every((s) => s.t && s.d && /^約\d+分$/.test(s.m))], [STEP_LABELS, true]);
-    t.ok('流れの帯の時間の合計は、約2時間（115〜130分。最初の参加者の実測から、課題の時間の上限と、テストの鍵盤のぶんを引いた見積り）・文の見出しも「全部で約2時間」', (() => { const m = TEXTS.CONSENT.flow.reduce((a, s) => a + Number(s.m.match(/\d+/)[0]), 0); return m >= 115 && m <= 130 && /約2時間/.test(TEXTS.CONSENT.flowTitle); })());
+    t.ok('流れの帯の時間の合計は、1時間半〜2時間のあいだ（2人の実測から直した見積り）・文の見出しも「全部で1時間半〜2時間」', (() => { const m = TEXTS.CONSENT.flow.reduce((a, s) => a + Number(s.m.match(/\d+/)[0]), 0); return m >= 90 && m <= 120 && /1時間半〜2時間/.test(TEXTS.CONSENT.flowTitle); })());
     // 扉と案内（2026-12-29 のご指摘「新しい段階に進んだとき、それを分かりやすく伝える工夫を強めて」）
     const PT = TEXTS.PHASE_TEXT, withPage = Object.keys(PT).filter((k) => PT[k].button);
     t.eq('扉は、説明・結果・自由に遊ぶ・終わり のほかの、全部の段階（14）・案内のページは 11（アンケートの 3つは、扉だけ）', [Object.keys(PT).sort().join(), withPage.length], [PHASES.filter((p) => !['intro', 'result', 'free', 'end'].includes(p)).sort().join(), 11]);
@@ -648,7 +661,7 @@ export async function run(t) {
     t.ok('テストの案内: 結果と答え合わせが出ること・続けて4問のきまり（事前・事後とも、文に1回だけ）・「分からない」を選んでよいこと（見本の図）', ['pre_test', 'post_test'].every((k) => { const x = TEXTS.PHASE_TEXT[k].paras.join(''); return /結果と答え合わせ/.test(x) && (x.match(/続けて4問/g) || []).length === 1; }) && /分からないとき/.test(TEXTS.TEST_TEXT.sample.dkNote) && TEXTS.TEST_TEXT.points === undefined);
     t.ok('「ここで終わる」だけの言い方は、もう使わない（押すと何が起きるか分かる言い方: 「難しいので ここでテストを終わる」「難しいので この課題を終わる」「ここで調査を終わる」）', TEXTS.TEST_TEXT.stopBtn === '難しいので ここでテストを終わる' && TEXTS.RESULT_TEXT.endBtn === 'ここで調査を終わる' && !JSON.stringify(TEXTS).match(/"ここで終わる"/));
     t.ok('テストの画面に、終わり方の説明の文がある（「難しくて分からなくなったら…その後の問題は出ません」）', /難しくて分からなくなったら/.test(TEXTS.TEST_TEXT.stopNote) && /出ません/.test(TEXTS.TEST_TEXT.stopNote));
-    t.ok('案内のページに、図の名前（art）と、時間の目安がある（文だけにしない）', withPage.every((k) => typeof PT[k].art === 'string' && PT[k].art && /(約|最大)\d+分/.test(PT[k].time)));
+    t.ok('案内のページに、図の名前（art）と、時間の目安がある（操作の練習だけは、文だけ）', withPage.every((k) => (k === 'pre_ops' ? PT[k].art === undefined : typeof PT[k].art === 'string' && PT[k].art) && /(約|最大)\d+分/.test(PT[k].time)));
     t.ok('チュートリアルの案内は、8ステージ', /8ステージ/.test(PT.learn_tutorial.time));
     t.ok('自由に作る: 約 4分・習った技を試す・好きなように・この後に最後のテスト（事後テスト）があること・終われる時刻の文', /4分/.test(PT.free_compose.time) && /習った技/.test(PT.free_compose.line) && /好きなように/.test(PT.free_compose.paras.join('')) && /事後テスト/.test(PT.free_compose.paras.join('')) && TEXTS.COMPOSE_TEXT.wait('3:00').includes('3:00'));
     t.ok('途中でやめる仕方: 3つの手順（閉じる・同じリンクを開く・自分の番号の続きから始める）・同じ端末で', TEXTS.PAUSE_NOTICE.steps.length === 3 && /続きから始める/.test(TEXTS.PAUSE_NOTICE.steps[2]) && /番号/.test(TEXTS.PAUSE_NOTICE.steps[2]) && /同じ端末/.test(TEXTS.PAUSE_NOTICE.notes[0]));

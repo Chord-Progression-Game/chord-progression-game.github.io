@@ -211,6 +211,7 @@ python3 tools/host_tests/test_round43_ui.py          # 第43弾: 総点検で直
 python3 tools/host_tests/test_round45_ui.py [doors|labels|stages|seats|resume|theory|melody|options]   # 第45弾: 調査の「いま何の時間か」（扉・札・白い紙と黒い画面）・1枚の QR コードで番号は自動・再開・足した2枚・事後のメロディ・選択肢
 python3 tools/host_tests/test_round46_ui.py [switch|ask|compose|axes|head|tap]   # 第46弾: 調査の段階の切り替わり（扉が画面をおおってから後ろを替える。1コマずつ）・アンケートの扉・自由な時間は残り3分から・メロディの課題の2つの数・理論の基礎の章の名前
 python3 tools/host_tests/test_round47_ui.py          # 第47弾: 押せる所の案内・テストの鍵盤・課題の時間の上限・メロディの帯で聴き直し・コードの読み方
+python3 tools/host_tests/test_round50_ui.py [rest|skip|quiet|ops]   # 第50弾: まだ終わっていないことを出す・調査で通さない2枚・静かな場所で音を出して・操作の練習の残り
 python3 tools/host_tests/test_round48_ui.py [board|hold|read|modes|menu|best|frozen|result|melody|score|leave|keys|fields]   # 第48弾: ふだんの遊び（前回の盤・元に戻す・長押し・読み方・MENU・自己ベスト・調査用に固定した版へ移る・結果・メロディ・点の理由・作りかけのコード・キーとホイール・入力欄の案内の文）
 python3 tools/host_tests/test_round44_ui.py          # 第44弾: 改行（iPhone の Safari と同じ文節の改行）・青い下線は最初の1回・駒の列をなぞる・技の札が候補の札に重ならない・調査の画面が1画面に収まる・記録用の印・QR コード
 python3 tools/host_tests/test_safari_ui.py           # 第44弾: Safari と同じエンジン（WebKit）で全画面。言葉の途中で折れない・横にずれない・文字が切れない（iPhone の縦2通り・横・Mac。約1分。swiftc がない Mac では省略）

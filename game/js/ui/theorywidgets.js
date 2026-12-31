@@ -4,6 +4,8 @@
 //   ・音名は、英語（C D E …）で書く（第1章の「音名の3つの言い方」から先。2026-12-04 のご指定）。ドレミを使うのは、第1章のはじめと、移動ド・固定ドだけ
 //   ・課題: ctx.task(種類) で done() を受けとり、やりとげたら呼ぶ（カードの ✓）。種類 'do' = やってみる課題（クイズ・組み立て など）/
 //     'listen' = 聴いてみる（▶ を押したら、できた）。同じ1枚に 'do' があるときは、'listen' は数えない（theory_course.js の taskCount と同じ決まり）
+//   残り（2026-12-31 のご指摘: 次へ進めないとき、何がまだ終わっていないのかを示す）: ctx.task(種類, left) の left() = まだ終わっていないことの列 [{ s: 下の欄の短い文, l: 「次へ」を押したときの一覧の文, els: 押すボタン }]。
+//     答えが分かってしまうもの（マイナーになる3つ・クイズの選択肢 など）は、els に入れない（図ぜんたいが光る）。押すたびに数え直す（ctx.sync）
 //   ctx: { play(MIDI の列, { duration }) → 鳴らせたか / seq(手順の列) → 全体の秒数（手順 = { notes, dur, next, onStart }）/ stopSeq() /
 //          task(種類) → done 関数 / rich(文) → 用語に青い下線をつけた部品の列 / log(種類, 中身)（遊びの記録）/ table（駒の表。駒の絵）}
 import { h, clear } from './dom.js';
@@ -48,6 +50,10 @@ function cue(els, mode = 'first') {
   marked.forEach((e) => e.classList.add('th-cue'));
   list.forEach((e) => e.addEventListener('click', () => { (mode === 'each' ? [e] : marked).forEach((x) => x.classList.remove('th-cue')); }));
 }
+// 残っていること（ctx.task の left）。s = 下の欄の短い文 / l = 一覧の文（なければ s と同じ）/ els = 押すボタン（黄色い枠をつける）
+const todo = (s, l = null, els = []) => [{ s, l: l || s, els }];
+// 「▶」や駒などのボタンを、あと n 個押す図の残り（まだ押していないものに枠）
+const restPress = (what, els) => { const n = els.length; return n ? todo(n > 1 ? `${what}を${n}つ押す` : `${what}を押す`, null, els) : []; };
 const readout = () => h('div', { class: 'tk-read', 'aria-live': 'polite' });
 const setRead = (el, ctx, text, cls = '') => { el.className = `tk-read${cls ? ` ${cls}` : ''}`; clear(el).append(...ctx.rich(text)); };
 const btn = (label, onclick, cls = '') => h('button', { type: 'button', class: `chip th-btn ${cls}`, onclick }, label);
@@ -118,7 +124,7 @@ function coursePiece(ctx, name, cls = '') {
 function keys(spec, ctx) {
   const read = readout();
   const targets = (spec.targets || []).map((t) => ({ m: M(t.key), prompt: t.prompt }));
-  const done = targets.length ? ctx.task('do') : null;
+  const done = targets.length ? ctx.task('do', () => (ti < targets.length ? todo(`${targets.slice(ti).map((t) => t.prompt.split(' の鍵盤')[0]).join('・')} の鍵盤を押す`) : [])) : null;
   const nameOfKey = spec.readNames === 'all' ? keyNamesAll : keyName;
   let ti = 0;
   const prompt = h('p', { class: 'th-prompt' });
@@ -256,8 +262,8 @@ function intervalWidget(spec, ctx) {
 //   いちばん大きいぶんの高さが、いつもとれるので、問題を進めても・答えても、枠が動かない。ghost は、文字だけ（押せない・読み上げない）
 //   kb があると、鍵盤つきの問題（メロディに合うコードを選ぶ。2026-12-29）: 問題のメロディの音（it.mel）を鍵盤に「♪」で出し、選んだコード（it.chords）の音も出して、いっしょに鳴らす。it.short = 短く通りすぎる音（小さい ♪・短く鳴らす・コードと同時には鳴らさない）
 function quiz(spec, ctx) {
-  const done = ctx.task('do');
   const items = spec.items || [];
+  const done = ctx.task('do', () => { const n = items.length - i - (opts.dataset.lock ? 1 : 0); return n > 0 ? todo(`クイズ${n}問`, `クイズに答える（あと${n}問）`) : []; });
   let i = 0;
   const root = h('div', { class: 'tw tq' });
   const ngs = (it) => (Array.isArray(it.ng) ? it.ng.filter(Boolean) : [it.ng || 'もう一度、考えてみよう']);          // まちがえたときの文。選んだ答えごとに変えるときは、並び（正しい答えの場所は null）
@@ -312,7 +318,7 @@ function quiz(spec, ctx) {
     }
     seeBelow(fb);
   };
-  root.append(h('div', { class: 'tq-head' }, h('b', {}, 'やってみよう'), count, kb ? playBtn('メロディを聴く', () => { ctx.log('fitmel', { i }); playMel(items[i]); }, 'tq-mel') : null), ...(kb ? [kb.el] : []), stack(qLive, gQ), stack(opts, gO), stack(fb, gF));
+  root.append(h('div', { class: 'tq-head' }, h('b', {}, 'クイズ'), count, kb ? playBtn('メロディを聴く', () => { ctx.log('fitmel', { i }); playMel(items[i]); }, 'tq-mel') : null), ...(kb ? [kb.el] : []), stack(qLive, gQ), stack(opts, gO), stack(fb, gF));
   render();
   return root;
 }
@@ -320,8 +326,8 @@ function quiz(spec, ctx) {
 // ---- scale: スケールを鍵盤に出して、聴く（scales が2つなら、聴きくらべ）。listen: ▶ を全部押したら ✓ ----
 function scaleWidget(spec, ctx) {
   const list = spec.scales.map((s) => ({ ...s, notes: buildScale(N(s.tonic), PATTERNS[s.pattern] || s.pattern) }));
-  const done = spec.listen ? ctx.task('listen') : null;
   const heard = new Set();
+  const done = spec.listen ? ctx.task('listen', () => restPress('▶ のボタン', [...bar.querySelectorAll('button')].filter((b, k) => !heard.has(k)))) : null;
   let cur = 0;
   const kb = makeKeyboard({ from: spec.from, to: spec.to, labels: 'letter', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
   const info = h('div', { class: 'tw-scaleinfo' });
@@ -345,7 +351,7 @@ function scaleWidget(spec, ctx) {
 
 // ---- stairs: スケールを、階段の絵で（段の高さ = 半音の数）----
 function stairs(spec, ctx) {
-  const done = ctx.task('listen');
+  const done = ctx.task('listen', () => restPress('▶ のボタン', [play]));
   const notes = buildScale(N(spec.tonic), PATTERNS[spec.pattern] || spec.pattern);
   const base = midiOf(notes[0]);
   const steps = notes.map((x, i) => {
@@ -369,7 +375,7 @@ function stairs(spec, ctx) {
 // ---- build: スケールを、1音ずつ組み立てる。始まりの音から押して、全音・半音の順に、次の鍵盤を押す ----
 //   2026-12-04 のご指摘: 始まりの音（C メジャーなら C）から押す・最後に押した音も、そのまま鳴らす（完成の音で上書きしない）
 function build(spec, ctx) {
-  const done = ctx.task('do');
+  const done = ctx.task('do', () => (k < notes.length ? todo(`鍵盤を順に押す（あと${notes.length - k}つ）`) : []));
   const pat = PATTERNS[spec.pattern] || spec.pattern;
   const notes = buildScale(N(spec.tonic), pat);
   const kind = spec.pattern === 'minor' ? 'ナチュラルマイナースケール' : 'メジャースケール';
@@ -414,9 +420,9 @@ function build(spec, ctx) {
 // ---- startnote: 始める音を変えて、メジャースケールを作る（♯・♭ が入る）----
 //   結果の欄は、はじめから同じ高さをとる（最初に選んだとき、枠が大きく伸びない。2026-12-07 のご指摘）
 function startnote(spec, ctx) {
-  const done = ctx.task('do');
   const tried = new Set();
   const need = spec.need || 3;
+  const done = ctx.task('do', () => (tried.size < need ? todo(`始める音をあと${need - tried.size}つ押す`, null, [...pickers.querySelectorAll('button')].filter((b) => !tried.has(b.dataset.t))) : []));
   const count = h('span', { class: 'th-count' }, `0 / ${need}`);
   const pickers = h('div', { class: 'th-row wrap' });
   // 始まりの音 t から、鍵盤と説明を作る（音は鳴らさない）
@@ -452,7 +458,7 @@ function startnote(spec, ctx) {
 
 // ---- movable: 移動ドと固定ド（同じ G メジャースケールを、2通りに呼ぶ）。ここは、ドレミで呼ぶことそのものが中身 ----
 function movable(spec, ctx) {
-  const done = ctx.task('listen');
+  const done = ctx.task('listen', () => restPress('▶ のボタン', [play]));
   const notes = buildScale(N(spec.tonic), PATTERNS.major);
   const lo = midiOf(notes[0]) - 2, hi = midiOf(notes[7]) + 2;
   const kb = makeKeyboard({ from: isBlack(lo) ? lo - 1 : lo, to: isBlack(hi) ? hi + 1 : hi, labels: 'none', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
@@ -474,7 +480,7 @@ function movable(spec, ctx) {
 
 // ---- lower: メジャースケールの 3・6・7番目を半音下げる → ナチュラルマイナー（同主調）----
 function lower(spec, ctx) {
-  const done = ctx.task('do');
+  const done = ctx.task('do', () => (down.size < 3 ? todo(`「半音下げる」をあと${3 - down.size}つ押す`, null, [...toggles.querySelectorAll('button')].filter((b) => !down.has(Number(b.dataset.d)))) : []));
   const major = buildScale(N(spec.tonic), PATTERNS.major);
   const down = new Set();
   const kb = makeKeyboard({ from: midiOf(major[0]), to: midiOf(major[7]), labels: 'letter', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
@@ -506,7 +512,7 @@ function lower(spec, ctx) {
 
 // ---- relative: メジャースケールを 6番目から始める → 平行調のマイナー ----
 function relative(spec, ctx) {
-  const done = ctx.task('listen');
+  const done = ctx.task('listen', () => restPress('▶ のボタン', [...bar.querySelectorAll('button')].filter((b, k) => !heard.has(k))));
   const major = buildScale(N(spec.tonic), PATTERNS.major);
   const minor = rotate(major, 6);
   const heard = new Set();
@@ -555,7 +561,7 @@ const chordLine = (name, notes) => h('div', { class: 'tc-line' }, h('b', { class
 // ---- chord: 1つ・いくつかのコードを、聴きくらべる（ルート・3度・5度・7度の印と、半音の数）----
 function chordWidget(spec, ctx) {
   const list = spec.chords.map((c) => ({ ...c, notes: c.notes.map(N) }));
-  const done = spec.listen ? ctx.task('listen') : null;
+  const done = spec.listen ? ctx.task('listen', () => restPress('▶ のボタン', btns.filter((b, k) => !heard.has(k)))) : null;
   const heard = new Set();
   let cur = 0;
   const show = spec.count ? (Array.isArray(spec.show) ? spec.show : [spec.count]) : null;          // 半音の数の行（count の行だけ。show で、ほかの行も）
@@ -591,7 +597,11 @@ function skipRow(scale, deg, size) {
 // ---- chords: ダイアトニックコード（Ⅰ〜Ⅶ のボタン）。size = 3 か 4。押すと、その駒も出る。全部押すと ✓ ----
 //   説明の欄は、押す前から同じ高さをとる（押すと、駒・名前・音・半音の数が出る）。中央にそろえる（2026-12-07 のご指摘: 左寄り・押すたびにガタガタ・枠が伸びる）
 function chords(spec, ctx) {
-  const done = ctx.task('listen');
+  const done = ctx.task('listen', () => {
+    const els = [...pads.querySelectorAll('button')].filter((b) => !seen.has(Number(b.dataset.deg)));
+    const names = els.map((b) => ROMAN[Number(b.dataset.deg) - 1]).join('・');          // 残りが少ないときは、どれが残っているかを名前で
+    return !els.length ? [] : todo(els.length > 3 ? `Ⅰ〜Ⅶ を全部押す（あと${els.length}つ）` : `${names} を押す`, `まだ押していない ${names} を押す`, els);
+  });
   const size = spec.size || 3;
   const tonic = N(spec.tonic || 'C4');
   const scale = buildScale(tonic);
@@ -634,9 +644,12 @@ function chords(spec, ctx) {
 //   度数（ローマ数字）と、メジャー・マイナーの並びは同じで、コードの名前だけが変わる。キーを選ぶと、Ⅰ → Ⅳ → Ⅴ → Ⅰ が鳴る・コードを押すと、その音が鳴る
 //   keys: 選べるキー / need: 選ぶキーの数（これで「できた」）
 function keychords(spec, ctx) {
-  const done = ctx.task('do');
   const need = spec.need || 2;
   const tried = new Set();
+  const done = ctx.task('do', () => {
+    const els = [...pickers.querySelectorAll('button')].filter((b) => !tried.has(b.dataset.t)), n = need - tried.size;
+    return n <= 0 ? [] : todo(`キーをあと${n}つ押す`, `${els.map((b) => b.textContent).join('・')} のうち${n}つを押す`, els);
+  });
   const chordsIn = (t) => ROMAN.map((_, i) => {
     let notes = diatonicChord(N(t), i + 1, 3);
     if (midiOf(notes[0]) > 71) notes = notes.map((x) => note(x.l, x.a, x.o - 1));          // 鍵盤（C4〜G5）に収まる高さに
@@ -691,7 +704,7 @@ function keychords(spec, ctx) {
 
 // ---- third: 3度を半音下げる（メジャー ↔ マイナー）----
 function third(spec, ctx) {
-  const done = ctx.task('listen');
+  const done = ctx.task('listen', () => (heard.has('m') ? [] : todo('「3度を半音下げる」を押す', null, [tg])));
   const root = N(spec.root || 'C4');
   const major = diatonicChord(root, 1, 3);
   const minor = [major[0], note(major[1].l, major[1].a - 1, major[1].o), major[2]];
@@ -723,7 +736,7 @@ function third(spec, ctx) {
 
 // ---- grid7: 3度（長・短）と 7度（長・短）の組み合わせ 4つ ----
 function grid7(spec, ctx) {
-  const done = ctx.task('listen');
+  const done = ctx.task('listen', () => restPress('マス', cells.filter((c) => !heard.has(c.dataset.name))));
   const root = N(spec.root || 'C4');
   const r = midiOf(root);
   const kb = makeKeyboard({ from: r, to: r + 12, labels: 'letter', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
@@ -791,7 +804,8 @@ function chordlist(spec, ctx) {
 
 // ---- majmin: 7つのうち、メジャーコードになる3つ → マイナーコードになる3つ、を押して覚える（2026-12-30 のご指摘: ダイアトニックコードを覚えるのに苦戦していた。「1・4・5 はメジャー」と率直に）----
 function majmin(spec, ctx) {
-  const done = ctx.task('do');
+  // 3つのメジャーを押したあとに、マイナーの3つが残っていることに気づかず、「次へ」が押せないまま止まった（2人目の観察。2026-12-31）。まだの組を、両方とも一覧に出す。どれが答えかは、示さない
+  const done = ctx.task('do', () => groups.slice(step).map((g, k) => { const n = k === 0 ? left() : 3; return { s: `${g.name}を${n}つ押す`, l: `${g.name}になるものを押す（あと${n}つ）`, els: [] }; }));
   const list = DIATONIC_TRIADS.map((n) => { const c = diatonicByName(n); return { ...c, quality: kindOf(c) }; });
   const groups = [{ q: 'major', name: 'メジャーコード', say: 'メジャー' }, { q: 'minor', name: 'マイナーコード', say: 'マイナー' }];
   const found = new Set();
@@ -832,7 +846,9 @@ function majmin(spec, ctx) {
 
 // ---- tryui: この画面の使い方（第1章の最初の1枚）。青い下線の言葉・鍵盤やマス・「◀ 戻る」を、実際に押してみる（2026-12-30 のご指摘: どれも、説明されるまで気づかなかった）----
 function tryui(spec, ctx) {
-  const done = ctx.task('do');
+  const done = ctx.task('do', () => [
+    { s: '青い下線の「音名」を押す', els: [term.querySelector('.gl-term')] }, { s: 'ド・ミ・ソ のどれかを押す', els: [cells[0]] }, { s: '左下の「◀ 戻る」を押す', els: [document.getElementById('th-prev')] },
+  ].filter((x, i) => !state[i]).map((x) => ({ ...x, l: x.s, els: x.els.filter(Boolean) })));
   const state = [false, false, false];
   const read = readout();
   const cells = ['C4', 'E4', 'G4'].map((k) => h('button', { type: 'button', class: 'iv-cell', dataset: { key: k }, onclick: () => { ctx.play([M(k)], { duration: 0.9 }); mark(1); } }, h('b', {}, solfa(N(k)))));
@@ -853,6 +869,7 @@ function tryui(spec, ctx) {
   const mark = (i) => {
     if (state[i]) return;
     state[i] = true; ctx.log('tryui', { i }); sync();
+    if (ctx.sync) ctx.sync();                                  // 用語の説明が開いた印（body の class）で進むので、クリックを待たずに、残りを数え直す
     if (cur() < 0) { setRead(read, ctx, '✓ 準備ができました。「次へ」で始めましょう', 'ok'); root.classList.add('is-done'); done(); }
   };
   const root = h('div', { class: 'tw tw-tryui' }, h('ol', { class: 'tu-list' }, ...rows), read);
@@ -880,7 +897,7 @@ export function progSteps(cells, light = () => {}) {
 
 // ---- prog: コード進行を聴く（いくつかを、聴きくらべ）----
 function prog(spec, ctx) {
-  const done = ctx.task('listen');
+  const done = ctx.task('listen', () => restPress('▶ のボタン', rows.filter((r, k) => !heard.has(k)).map((r) => r.querySelector('button'))));
   const heard = new Set();
   const cnt = counter(spec.items.length, done);
   const rows = spec.items.map((it, k) => {
@@ -908,7 +925,7 @@ function prog(spec, ctx) {
 //     ・マスの駒を ドラッグして、別のマスへ動かす（先に駒があれば、入れかえ）/ マスの外へ ドラッグして、はずす / 押しても、はずせる
 //   指でもマウスでも同じ（ポインターイベント）。ドラッグの途中は、駒の絵がついてくる（指のときは、指より少し上）
 function compose(spec, ctx) {
-  const done = ctx.task('do');
+  const done = ctx.task('do', () => { const n = cells.filter((x) => !x).length; return n ? todo(`駒をあと${n}つ置いて「▶ 聴く」を押す`) : todo('「▶ 聴く」を押す', null, [play]); });
   const size = spec.size || 4;
   const cells = Array(size).fill(null);
   const msg = readout();
@@ -981,6 +998,7 @@ function compose(spec, ctx) {
     clear(slots).append(...cells.map((n, i) => (n ? h('button', { type: 'button', class: 'tp-slot has', dataset: { i: String(i) }, title: 'ドラッグで動かせます・押すと外せます',
       onpointerdown: (e) => begin(e, n, i), onclick: () => { if (performance.now() < quiet) return; removeAt(i, 'tap'); } }, coursePiece(ctx, n, 'tp-chip'))
       : h('div', { class: 'tp-slot empty', dataset: { i: String(i) } }, h('i', {}, String(i + 1))))));
+    if (ctx.sync) ctx.sync();                                      // ドラッグで置いたときは、クリックが来ない。ここで、残りを数え直す
   };
   const light = (ci) => slots.querySelectorAll('.tp-slot').forEach((c, j) => c.classList.toggle('hit', j === ci));
   const palette = h('div', { class: 'tp-palette' }, ...(spec.palette || []).map((n) => h('button', { type: 'button', class: 'tp-pick', dataset: { chord: n }, 'aria-label': `${n} を入れる`,
@@ -1013,7 +1031,7 @@ function compose(spec, ctx) {
 //   alias: 表にない、同じ高さの別の名前（増5度 = 短6度。表は 4度・5度だけなので、6度の行がない）を、文で出す（2026-12-08 のご指定: 増5度も、くわしく）。増・減のマスだけ。「長・短・完全」になる名前だけ
 const IV_COLS = { basic: ['min', 'perf', 'maj'], all: ['dim', 'min', 'perf', 'maj', 'aug'] };
 function ivtableWidget(spec, ctx) {
-  const done = ctx.task('listen');
+  const done = ctx.task('listen', () => (tried.size < need ? todo(`マスをあと${need - tried.size}つ押す`, null, cells.filter((x) => !tried.has(x.c.name)).map((x) => x.el)) : []));
   const root = N(spec.root || 'C4'), r = midiOf(root);
   const qs = Array.isArray(spec.cols) ? spec.cols : IV_COLS[spec.cols] || IV_COLS.basic;
   const all = qs.includes('dim') || qs.includes('aug');
@@ -1084,7 +1102,7 @@ export const FN_INFO = Object.freeze({
 });
 // fnintro: 3つの働きを、駒（色つき）で見て、聴く（Ⅰ・Ⅳ・Ⅴ）
 function fnintro(spec, ctx) {
-  const done = ctx.task('listen');
+  const done = ctx.task('listen', () => restPress('駒', cols.filter((c) => !heard.has(c.dataset.chord))));
   const names = spec.items;
   const heard = new Set();
   const cnt = counter(names.length, done);
@@ -1105,7 +1123,7 @@ function fnintro(spec, ctx) {
 
 // resolve: ドミナント（G7）は、トニック（C）へ「解決」したがる。三全音（B と F）が、半音ずつ動いて、おさまる
 function resolveWidget(spec, ctx) {
-  const done = ctx.task('listen');
+  const done = ctx.task('listen', () => restPress('▶ のボタン', [heard.has('g7') ? null : only, heard.has('c') ? null : both].filter(Boolean)));
   const G7 = ['G4', 'B4', 'D5', 'F5'].map((x) => midiOf(N(x))), C = [60, 67, 72, 76];          // G7 と、C（C4・G4・C5・E5: G はそのまま・B → C・F → E）
   const heard = new Set();
   const kb = makeKeyboard({ from: 'C4', to: 'F5', labels: 'letter', onKey: (m) => { ctx.play([m], { duration: 0.8 }); kb.flash(m); } });
@@ -1132,7 +1150,7 @@ function resolveWidget(spec, ctx) {
 
 // fnmap: 7つのコードを、働きごとに分けて、並べる（駒を押すと、聴ける）
 function fnmap(spec, ctx) {
-  const done = ctx.task('listen');
+  const done = ctx.task('listen', () => restPress('駒', picks.filter((p) => !heard.has(p.dataset.chord))));
   const groups = spec.groups || [['T', ['Ⅰ', 'Ⅲm', 'Ⅵm']], ['SD', ['Ⅳ', 'Ⅱm']], ['D', ['Ⅴ', 'Ⅶm(♭5)']]];
   const total = groups.reduce((s, g) => s + g[1].length, 0);
   const heard = new Set();

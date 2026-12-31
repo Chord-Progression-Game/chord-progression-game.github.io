@@ -46,13 +46,15 @@ NAME = "33_play_data_qr"
 TITLE = "プレイデータ記録用URL"
 NOTE = "※このQRコード及びURLはSNSなど不特定多数が閲覧できるような環境にアップロードしないでください。"
 NOTE_LINES = ["※このQRコード及びURLは", "SNSなど不特定多数が", "閲覧できるような環境に", "アップロードしないでください。"]      # 画面・紙では、ここで改行する（つなぐと NOTE と同じ文）
+PLACE_LINES = []                                 # 学習調査の紙（--study）だけ: 始める場所のお願い（2026-12-31。テレビや部屋の音が大きい所では、学習に影響が出そうだった）。縦 = 題の下に1行・横 = 左の段に3行
+STUDY_PLACE = ["静かで音を出せる", "場所で始めて", "ください。"]
 QUIET = 4                                        # QR コードのまわりの余白（点 4つぶん。規格どおり）
 DPI = 300                                        # 紙の画像は、300 dpi（A4 = 2480×3508 点）。下の大きさは、すべて、この点（px）で決める
 # 画像の大きさ・ものの場所（300 dpi の点。w × h = 紙の大きさ / mod = QR の点1つの大きさ（整数 → 縁がにじまない）/ qr_top = 黒い点の上の端（None = 紙のまん中）
 #   title_* = 題の上の位置・文字の大きさ / note_* = 注意書きの右・下の余白・文字の大きさ。紙のふちから 10 mm（118 点）以上あけて、プリンターのふちに、かからないようにした
 LAYOUTS = {
-    "a4p": dict(name="A4_portrait", w=2480, h=3508, mod=48, qr_top=None, title_top=260, title_fs=160, note_right=160, note_bottom=190, note_fs=52, paper="A4 縦（210×297 mm）", pdf=True),
-    "a4l": dict(name="A4_landscape", w=3508, h=2480, mod=37, qr_top=None, title_top=130, title_fs=130, note_right=150, note_bottom=120, note_fs=46, paper="A4 横（297×210 mm）", pdf=True),
+    "a4p": dict(name="A4_portrait", w=2480, h=3508, mod=48, qr_top=None, title_top=260, title_fs=160, note_right=160, note_bottom=190, note_fs=52, place=dict(top=458, fs=78), paper="A4 縦（210×297 mm）", pdf=True),
+    "a4l": dict(name="A4_landscape", w=3508, h=2480, mod=37, qr_top=None, title_top=130, title_fs=130, note_right=150, note_bottom=120, note_fs=46, place=dict(top=470, fs=78, left=150), paper="A4 横（297×210 mm）", pdf=True),
     "screen": dict(name="screen", w=2560, h=1440, mod=26, qr_top=256, title_top=56, title_fs=92, note_right=80, note_bottom=60, note_fs=36, paper="画面用 16:9（2560×1440）", pdf=False),
 }
 DEFAULT_LAYOUTS = ["a4p", "a4l"]
@@ -137,23 +139,33 @@ def make_book(sheets, lay, pdf=True):
   h1 { position: absolute; top: %(t_top)s; left: 0; right: 0; margin: 0; text-align: center; font-size: %(t_fs)s; font-weight: 800; letter-spacing: 0.06em; line-height: 1.2; }
   svg { position: absolute; left: %(left)s; top: %(top)s; width: %(side)s; height: %(side)s; shape-rendering: crispEdges; }
   .note { position: absolute; right: %(n_right)s; bottom: %(n_bottom)s; margin: 0; text-align: right; white-space: nowrap; font-size: %(n_fs)s; font-weight: 500; line-height: 1.65; }
-  .pid { position: absolute; left: %(n_right)s; bottom: %(n_bottom)s; margin: 0; font-size: %(n_fs)s; font-weight: 500; line-height: 1.3; }
+%(place)s  .pid { position: absolute; left: %(n_right)s; bottom: %(n_bottom)s; margin: 0; font-size: %(n_fs)s; font-weight: 500; line-height: 1.3; }
   .pid b { display: block; font-size: 2.6em; font-weight: 800; letter-spacing: 0.04em; line-height: 1.15; }
 </style>
-%(body)s""" % {"title": html.escape(TITLE), "px": px, "pw": pw, "ph": ph, "body": "".join(sheet_html(m, label) for m, label in sheets),
+%(body)s""" % {"title": html.escape(TITLE), "px": px, "pw": pw, "ph": ph, "body": "".join(sheet_html(m, label, lay) for m, label in sheets), "place": place_css(lay, u),
        "t_top": u(lay["title_top"]), "t_fs": u(lay["title_fs"]), "left": u(p["left"]), "top": u(p["top"]), "side": u(p["side"]),
        "n_right": u(lay["note_right"]), "n_bottom": u(lay["note_bottom"]), "n_fs": u(lay["note_fs"])}
 
 
-def sheet_html(modules, label=""):
+def place_css(lay, u):
+    q = lay.get("place") if PLACE_LINES else None
+    if not q:
+        return ""
+    side = "left: %s; text-align: left;" % u(q["left"]) if "left" in q else "left: 0; right: 0; text-align: center;"          # QR のまわりの余白（点4つぶん）には、かからない場所
+    return "  .place { position: absolute; top: %s; %s margin: 0; white-space: nowrap; font-size: %s; font-weight: 700; line-height: 1.45; }\n" % (u(q["top"]), side, u(q["fs"]))
+
+
+def sheet_html(modules, label="", lay=None):
     vb = len(modules) + 2 * QUIET
+    q = (lay or {}).get("place") if PLACE_LINES else None
+    place = '<p class="place">%s</p>\n' % ("<br>" if "left" in q else "").join(html.escape(x) for x in PLACE_LINES) if q else ""
     pid = '<p class="pid">参加者番号<b>%s</b></p>\n' % html.escape(label) if label else ""
     return """<section>
 <h1>%s</h1>
 <svg viewBox="0 0 %d %d" role="img" aria-label="QR code"><path d="%s" fill="#fff"/></svg>
-%s<p class="note">%s</p>
+%s%s<p class="note">%s</p>
 </section>
-""" % (html.escape(TITLE), vb, vb, qr_path(modules), pid, "<br>".join(html.escape(x) for x in NOTE_LINES))
+""" % (html.escape(TITLE), vb, vb, qr_path(modules), place, pid, "<br>".join(html.escape(x) for x in NOTE_LINES))
 
 
 def add_png_dpi(path, dpi=DPI):
@@ -327,8 +339,8 @@ def main(argv=None):
         print("--pid は、--cohort（novice か expert）か --study（pilot か main）と一緒に付けてください。")
         return 1
     if a.study:
-        global TITLE
-        TITLE = "学習調査用URL"
+        global TITLE, PLACE_LINES
+        TITLE, PLACE_LINES = "学習調査用URL", STUDY_PLACE
     pids = [re.sub(r"[^A-Za-z0-9_-]", "", x)[:12] for x in a.pid]
     base = a.name + ("" if not a.study else "_" + a.study if a.name != NAME else "_study_" + a.study)
     if len(pids) > 1:

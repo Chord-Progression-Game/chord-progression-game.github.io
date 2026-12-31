@@ -253,7 +253,7 @@ def main():
         check("報告: 全体の表の、ほかの数（合った場所・長い音・つけた進行・自信）", [tot[k][1:5] for k in ("メロディに合った場所（8か所）", "長い音が合った場所（8か所）", "つけた進行の得点", "自信: コード進行を考えて並べる（7段階）")], [["2", "3.0（3〜3）", "7.0（7〜7）", "+4.0"], ["2", "2.0（2〜2）", "6.0（6〜6）", "+4.0"], ["2", "0（0〜0）", "900（900〜900）", "+900"], ["2", "2.0（2〜2）", "5.0（5〜5）", "+3.0"]])
         r7 = list(csv.reader(open(os.path.join(d7, "out", "study_participants.csv"), encoding="utf-8-sig")))
         c7 = {c: i for i, c in enumerate(r7[0])}
-        check("CSV: 末尾の列（時間の上限・課題の時間）", r7[0][-5:], ["task_limit_min", "min_task_prac_pre", "min_task_prac_post", "min_task_build_pre", "min_task_build_post"])
+        check("CSV: 末尾の列（時間の上限・課題の時間）", r7[0][-6:], ["task_limit_min", "min_task_prac_pre", "min_task_prac_post", "min_task_build_pre", "min_task_build_post", "min_hidden"])
         check("CSV: 版・時間の上限で終わった・上限・課題の時間。最初の版の人は、鍵盤と上限の列が空", [[x[c7[k]] for k in ("rev", "timeup_prac_pre", "timeup_prac_post", "timeup_build_pre", "keys_pre", "task_limit_min", "min_task_prac_pre", "min_task_prac_post", "min_task_build_pre")] for x in r7[1:]], [["r1", "0", "0", "", "", "", "1.0", "0.83", ""], ["r3-2026-12-30", "1", "0", "", str(3 * 12), "10.0", "1.0", "0.83", ""]])
         # 最初の版の人が、今の上限より長くかかった課題は、そう書く・最初の版の人だけのときは、除いた差の列は出ない
         slow = [dict(x, ms=660000) if x["e"] == "study_practical" and x["kind"] == "post" else x for x in full_session("P7003", "pilot", "2026-12-29T10:00:00.000Z")]
@@ -261,6 +261,28 @@ def main():
         _, only = A.analyze_files([os.path.join(d7, "a.jsonl")], min_minutes=5)
         md8 = A.md_report(only, 7)
         ok("報告: 上限を超えた課題の名前が出る・1人だけのときも全体の表が出て、除いた差の列は出ない", "今の上限（10分）を超えたもの: メロディ（事後）" in md8 and "## 全体" in md8 and "最初の版の人を除く" not in md8 and "ほかの人が終わると" in md8)
+    # 学習を見直した版（r4。2026-12-31）が混ざったとき・画面を見ていなかった時間（ほかのアプリ・画面を消した）
+    with tempfile.TemporaryDirectory() as d8:
+        for name, pid, rev, at in (("a", "P8001", "r3-2026-12-30", "2026-12-31T10:00:00.000Z"), ("b", "P8002", "r4-2026-12-31", "2027-01-03T10:00:00.000Z")):
+            x = full_session(pid, "main", at)
+            next(d for d in x if d["e"] == "study_start").update(rev=rev, taskMs=600000)
+            if pid == "P8001":          # 同意のすぐ後に 3分（0:10〜3:10）・結果の画面が出た後に 1分（これは、数えない）
+                k = next(i for i, d in enumerate(x) if d["e"] == "study_phase")
+                for d in x[k:]:
+                    d["t"] += 300000
+                x[k:k] = [L(10000, "vis", hidden=1), L(190000, "vis", hidden=0)]
+                e = next(i for i, d in enumerate(x) if d["e"] == "study_end")
+                x[e:e] = [L(x[e]["t"] - 60000, "vis", hidden=1), L(x[e]["t"] - 1, "vis", hidden=0)]
+            write(d8, name + ".jsonl", x)
+        _, rs8 = A.analyze_files(A.paths_from([d8]), min_minutes=5)
+        check("画面を見ていなかった時間: 同意から最後の質問までの間だけ数える（3分・0分）", [r["hidden"] for r in rs8], [3.0, 0.0])
+        md9 = A.md_report(rs8, 7)
+        ok("報告: 画面を見ていなかった時間が1分以上あった人と、その長さ", "画面を見ていなかった時間" in md9 and "P8001（%.0f分のうち 3分）" % rs8[0]["core"] in md9 and "P8002（" not in md9[md9.index("画面を見ていなかった時間"):][:200], md9[md9.find("画面を見ていなかった"):][:200])
+        ok("報告: 版が2つあるとき、誰がどちらか・r4 で変えたこと（4つ）・測るものは同じ、と書く", "r3-2026-12-30: P8001・r4-2026-12-31: P8002" in md9 and all(w in md9 for w in ("r4 で変えたのは学習と案内だけ", "①学習の1枚ごとに", "②静かで音を出せる場所", "③テストにもチュートリアルにも出てこない2枚", "④操作の練習の案内")) and "テスト・2つの課題・質問・順番・数え方は同じ" in md9)
+        check("CSV: 画面を見ていなかった時間（末尾の列）", [x[-1] for x in A.csv_rows(rs8)], ["min_hidden", 3.0, 0.0])
+        # 途中で画面を閉じたまま終わった記録（最後の行が vis hidden=1）でも、止まらない
+        check("画面を閉じたまま終わった記録", A.hidden_minutes([L(0, "study_start"), L(60000, "vis", hidden=1), L(180000, "vis", hidden=1)]), 2.0)
+        check("同意の行がない記録", A.hidden_minutes([L(0, "vis", hidden=1)]), 0.0)
     # 時刻の欄（t）に、音名・曲名が入った記録（2026-12-26 より前の「始める音」「動画」の出来事）でも、止まらない
     with tempfile.TemporaryDirectory() as d3:
         src = full_session("P3000", "main", "2026-12-22T10:00:00.000Z")
