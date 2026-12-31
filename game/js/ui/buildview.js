@@ -2,6 +2,7 @@
 //   ・点・正解・条件を満たしたかは、出さない（調査の課題。結果の画面で見せる）。置いた駒の数（n / 8）と、「できた！ つぎへ」・「むずかしいので この課題を終わる」だけ
 //   ・「むずかしいので この課題を終わる」は、2回押すと、そこまでの盤で終わる（押しまちがえ防止。3.5秒で、もとにもどる）
 //   画面の部品だけ。条件の判定は game/study/build.js
+//   2026-12-31: 操作の練習の「できた！ 次へ」は、手順が残っているあいだも押せる。押すと、何が残っているかが出て、その手順の札が光る（8つ全部に置いてから押して、何が足りないのか分からずに止まっていた）
 //   2026-12-23 の 5回目: 調査の「操作の練習」（stage.ops）も、同じ帯に出す。置いた駒の数のかわりに、3つの手順の札（置く 0 / 3・動かす・外す）と、いまの手順の説明（数えるのは game/study/ops.js。ここは、見せるだけ）
 import { h, clear } from './dom.js';
 import { setTimeText } from './melodyview.js';
@@ -15,7 +16,7 @@ export class BuildView {
   constructor({ root, onDone = () => {}, onGiveUp = () => {} }) {
     this.root = root; this.onDone = onDone; this.onGiveUp = onGiveUp;
     this.stage = null; this.count = null; this.doneBtn = null; this.giveBtn = null; this._timer = null;
-    this.stepEls = null; this.note = null; this._give_ = BUILD_GIVE; this.timeEl = null;
+    this.stepEls = null; this.note = null; this._give_ = BUILD_GIVE; this.timeEl = null; this._snap = null;
   }
 
   show(stage) {
@@ -45,7 +46,8 @@ export class BuildView {
       this.stepEls[id] = { li, num };
       return li;
     });
-    this.doneBtn = h('button', { class: 'chip primary', id: 'btn-build-done', type: 'button', disabled: true, onclick: () => this.onDone() }, stage.doneLabel || 'できた！ 次へ');
+    this._snap = null;
+    this.doneBtn = h('button', { class: 'chip primary locked', id: 'btn-build-done', type: 'button', 'aria-disabled': 'true', onclick: () => (this._snap && this._snap.done ? this.onDone() : this._opsRest()) }, stage.doneLabel || 'できた！ 次へ');
     this.giveBtn = h('button', { class: 'chip quiet', id: 'btn-build-stop', type: 'button', onclick: () => this._give() }, OPS_GIVE.label);
     this.note = h('p', { class: 'bv-note', id: 'bv-note', 'aria-live': 'polite' }, '');
     const head = h('div', { class: 'mr-head bv-head' }, h('b', { class: 'mr-label' }, OPS_TEXT.label), h('span', { class: 'mr-title' }, stage.title), this.giveBtn, this.doneBtn);
@@ -57,6 +59,7 @@ export class BuildView {
   // 練習の進み具合（ops.js の OpsTracker の snapshot）。手順の札・いまの手順の説明・「できた！ つぎへ」が押せるか
   setOps(snap) {
     if (!this.stepEls || !snap) return;
+    this._snap = snap;
     for (const s of snap.steps) {
       const el = this.stepEls[s.id];
       if (!el) continue;
@@ -66,7 +69,15 @@ export class BuildView {
       el.num.textContent = s.need > 1 ? `${s.have} / ${s.need}` : '';
     }
     if (this.note) { this.note.textContent = snap.done ? OPS_TEXT.allDone : OPS_TEXT.steps[snap.current].how; this.note.classList.toggle('ok', !!snap.done); }
-    if (this.doneBtn) this.doneBtn.disabled = !snap.done;
+    if (this.doneBtn) { this.doneBtn.classList.toggle('locked', !snap.done); this.doneBtn.setAttribute('aria-disabled', snap.done ? 'false' : 'true'); }
+  }
+  // 手順が残っているのに「できた！ 次へ」を押した: 残っている手順を文で出して、その札を光らせる
+  _opsRest() {
+    const s = this._snap; if (!s || !this.note) return;
+    const left = s.steps.filter((x) => !x.done);
+    this.note.textContent = `${OPS_TEXT.rest(left.map((x) => OPS_TEXT.steps[x.id].label))}${OPS_TEXT.steps[s.current].how}`;
+    for (const id of Object.keys(this.stepEls)) this.stepEls[id].li.classList.remove('nudge');
+    left.forEach((x) => { const li = this.stepEls[x.id].li; void li.offsetWidth; li.classList.add('nudge'); });
   }
 
   // 残り時間（調査の課題の時間制限）
@@ -77,7 +88,7 @@ export class BuildView {
     clearTimeout(this._timer);
     this.root.classList.remove('bv', 'bv-ops');
     if (this.stage) { this.root.classList.add('hidden'); clear(this.root); }
-    this.stage = null; this.count = null; this.doneBtn = null; this.giveBtn = null; this.stepEls = null; this.note = null;
+    this.stage = null; this.count = null; this.doneBtn = null; this.giveBtn = null; this.stepEls = null; this.note = null; this._snap = null;
   }
   get visible() { return !!this.stage && !this.root.classList.contains('hidden'); }
 

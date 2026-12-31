@@ -130,7 +130,7 @@ def run_pc(port):
         check("② 次へ → 2枚目", card(ch), "c1-2")
         mclick(ch, '#theory .th-seg button[data-sys="iroha"]')
         check("② 言い方を「ハニホ」にすると、鍵盤の文字がかわる", ch.eval("document.querySelector('#theory .tk-key[data-midi=\"60\"] .lb').textContent"), "ハ")
-        ok("② 課題のある1枚: 下の欄に「やってみよう」", task_text(ch) == "やってみよう", task_text(ch))
+        ok("② 課題のある1枚: 下の欄に、残っていること（「残り …」。2026-12-31）", task_text(ch).startswith("残り") and "クイズ" in task_text(ch), task_text(ch))
         answer_quiz(ch, [1, 1, 1], "② クイズ（音名）")
         check("② 全問できると、下の欄が「✓ できました」", task_text(ch), "✓ できました")
         ok("② できたことは、保存される", ch.eval("JSON.parse(localStorage.getItem('chordlines.v1')).theory.tasks['c1-2'] === true") is True)

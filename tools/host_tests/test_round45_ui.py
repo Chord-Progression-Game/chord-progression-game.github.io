@@ -101,7 +101,7 @@ def jump(ch, p):
 
 
 def agree(ch, touch=False):
-    for s in ("#st-consent-0", "#st-consent-1", "#st-agree"):
+    for s in ("#st-consent-0", "#st-consent-1", "#st-consent-2", "#st-agree"):
         press(ch, s, touch)
     until(lambda: ch.eval("!!document.querySelector('#st-pidbig')"), 20)
     return ch.eval("(document.querySelector('#st-pidbig') || {}).textContent")
@@ -282,7 +282,7 @@ def scenario_seats():
         with ChromeSession(width=1280, height=760) as ch:          # 番号の札だけが取れないとき（途中で切れた・つながりが悪い）: ばらばらの 4けたの番号で、すぐ始められる
             open_study(ch, q)
             ch.eval("(() => { const f = window.fetch; window.fetch = (u, o) => (/\\/seat\\d+\\//.test(String(u)) ? new Promise((_, no) => { if (o && o.signal) o.signal.addEventListener('abort', () => no(new Error('abort'))); }) : f(u, o)); })(); true")
-            for s in ("#st-consent-0", "#st-consent-1", "#st-agree"):
+            for s in ("#st-consent-0", "#st-consent-1", "#st-consent-2", "#st-agree"):
                 press(ch, s)
             time.sleep(0.3)
             check("④ つながりが悪いとき: 待っているあいだ、ボタンの文が「番号を取っています…」・もう一度は押せない", jeval(ch, "[document.querySelector('#st-agree').textContent, document.querySelector('#st-agree').disabled, document.querySelector('#st-decline').disabled]"), ["番号を取っています…", True, True])
@@ -308,7 +308,7 @@ def scenario_resume():
             touch = bool(kw.get("touch"))
             with ChromeSession(**kw) as ch:
                 open_study(ch, q); pid = agree(ch, touch)
-                press(ch, "#st-next", touch); until(lambda: ch.eval("__app.study.phase") == "bg")
+                press(ch, "#st-sound", touch); press(ch, "#st-next", touch); until(lambda: ch.eval("__app.study.phase") == "bg")
                 open_study(ch, q)
                 r = jeval(ch, "[document.querySelector('.st-h').textContent, document.querySelector('.st-tag').textContent, document.querySelector('#st-continue').textContent, document.querySelector('#st-fresh').textContent, [...document.querySelectorAll('#study .st-btn.primary')].map((b) => b.id)]")
                 check("⑤ %s: 途中で閉じて、同じ QR コードを開くと、番号が大きく出て「（番号）の続きから」か「新しく始める（別の人）」を選べる" % size, r, ["前回の続きがあります", "参加者番号 " + pid, pid + " の続きから始める", "新しく始める（別の人）", ["st-continue"]])

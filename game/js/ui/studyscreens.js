@@ -247,10 +247,6 @@ export class StudyScreens {
       return h('div', { class: 'st-ill practical' }, h('div', { class: 'st-illart' }, this.melodyBand(), board),
         h('ol', { class: 'st-points' }, ...steps.map((x) => h('li', {}, h('span', {}, ...nb(x))))));
     }
-    if (name === 'ops') {          // 操作の練習: 空きの盤と、下の駒。やり方は、次の画面で1つずつ出るので、ここには並べない。技・点の話は、しない
-      const board = art([{ kind: 'board', cells: {}, numbers: true }, { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm', 'Ⅱm7'], label: '下の駒（ほかにもあります）' }]);
-      return h('div', { class: 'st-ill ops' }, h('div', { class: 'st-illart' }, board));
-    }
     if (name === 'build') {
       const board = art([{ kind: 'board', cells: {}, numbers: true }, { kind: 'tray', names: ['Ⅰ', 'Ⅳ', 'Ⅴ', 'Ⅵm', 'Ⅱm7'], label: '下の駒（ほかにもあります）' }]);
       return h('div', { class: 'st-ill build' }, h('div', { class: 'st-illart' }, board),
@@ -332,19 +328,35 @@ export class StudyScreens {
     return box;
   }
 
-  // 参加者番号のページ（同意のあと。音が出ることを確かめる。途中でやめるしかたの図）
+  // 参加者番号のページ（同意のあと。静かな場所で・音が出ることを確かめる）
+  //   「次へ」は、「試しに音を鳴らす」を1回押すまで先へ進まない（押すと、理由が出る）。鳴らせなかったときも、1回押せば進める（ここで行き止まりにしない）
   numberPage({ pid, onSound, onNext }) {
     const N = NUMBER_PAGE;
     const status = h('p', { class: 'st-note st-soundok', role: 'status' }, '');
-    return this.frame({
+    const sound = h('button', { type: 'button', class: 'st-btn primary', id: 'st-sound', onclick: () => {
+      const ok = onSound();
+      status.textContent = ok ? N.soundOk : N.soundNg; status.classList.remove('first');
+      if (sound.dataset.pressed) return;
+      sound.dataset.pressed = '1'; sound.classList.remove('primary');                              // 黄色のボタンは、いつも1つ: 音を確かめる → 次へ
+      const nx = this.root.querySelector('#st-next'); if (nx) { nx.classList.add('primary'); nx.removeAttribute('aria-disabled'); }
+    } }, N.soundBtn);
+    const next = () => {
+      if (sound.dataset.pressed) { onNext(); return; }
+      status.textContent = N.soundFirst; status.classList.add('first');
+      sound.classList.remove('st-nudge'); void sound.offsetWidth; sound.classList.add('st-nudge');
+      if (sound.scrollIntoView) sound.scrollIntoView({ block: 'center' });
+    };
+    const f = this.frame({
       cls: 'number',
       side: [h('h2', { class: 'st-h' }, N.title), h('p', { class: 'st-p' }, ...nb(N.lead)), h('div', { class: 'st-pidbig', id: 'st-pidbig' }, pid)],
-      body: [...paras(N.paras),
-        h('div', { class: 'st-soundrow' }, h('button', { type: 'button', class: 'st-btn', id: 'st-sound', onclick: () => { const ok = onSound(); status.textContent = ok ? N.soundOk : N.soundNg; } }, N.soundBtn), status),
+      body: [h('div', { class: 'st-place' }, h('p', { class: 'st-lead' }, ...nb(N.place)), ...paras(N.paras)),
+        h('div', { class: 'st-soundrow' }, sound, status),
         h('div', { class: 'st-kinds' }, h('p', { class: 'st-p' }, ...nb(N.kindsHead)), h('div', { class: 'row' }, ...N.kinds.map(([k, t, c]) => h('b', { dataset: { kind: k } }, t, h('i', {}, c))))),          // 白 = 知識・実技テスト / 黒 = 学習・練習・アンケートなど（色を、言葉でも書く）
         h('div', { class: 'st-pausenote' }, ...paras(N.notes, 'st-note'))],                          // くわしい手順は「中断の仕方」（右上）で、いつでも見られる
-      actions: [{ label: N.next, primary: true, id: 'st-next', onClick: () => onNext() }],
+      actions: [{ label: N.next, id: 'st-next', onClick: next }],
     });
+    f.foot.querySelector('#st-next').setAttribute('aria-disabled', 'true');
+    return f;
   }
 
   // 前回の続き

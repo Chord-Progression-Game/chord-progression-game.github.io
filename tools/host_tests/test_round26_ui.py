@@ -361,7 +361,7 @@ def run_pc(port):
         check("⑦ 課題のある1枚: 「次へ」は、薄い色で押せない（aria-disabled）", jeval(ch, "(() => { const b = document.querySelector('#th-next'); return [b.classList.contains('locked'), b.getAttribute('aria-disabled')]; })()"), [True, "true"])
         mclick(ch, "#th-next", 0.4)
         check("⑦ 押しても、進まない", card(ch), "c1-2")
-        ok("⑦ 押すと、理由が出る（上の「やってみよう」を終えると、次へ進めます）・課題の図が光る", ch.eval("document.querySelector('#theory .th-lockmsg').classList.contains('show')") is True and ch.eval("document.querySelectorAll('#theory .tw.nudge').length") >= 1)
+        ok("⑦ 押すと、まだ終わっていないことの一覧が出る・課題の図が光る", ch.eval("document.querySelector('#theory .th-lockmsg').classList.contains('show')") is True and ch.eval("document.querySelectorAll('#theory .tw.nudge').length") >= 1)
         ch.eval("__app.theory.next()"); time.sleep(0.2)
         ch.eval("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))"); time.sleep(0.2)
         ch.eval("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))"); time.sleep(0.2)

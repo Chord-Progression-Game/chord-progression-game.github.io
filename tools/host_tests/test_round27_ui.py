@@ -160,7 +160,7 @@ def run_pc(port):
         ok("③ 止まった点は、薄い色（aria-disabled）", jeval(ch, "(() => { const d = document.querySelectorAll('#theory .th-dot'); return [d[3].getAttribute('aria-disabled'), d[0].getAttribute('aria-disabled'), Number(getComputedStyle(d[3]).opacity) < 0.6]; })()") == ["true", "false", True])
         mclick(ch, '#theory .th-dot:nth-child(6)', 0.4)
         check("③ 先の点（6枚目）を押しても、進まない", card(ch), "c1-2")
-        ok("③ 押すと、理由が出る（今の課題 → 上の「やってみよう」を終えると、次へ進めます）", ch.eval("document.querySelector('#theory .th-lockmsg').classList.contains('show')") is True and "やってみよう" in ch.eval("document.querySelector('#theory .th-lockmsg').textContent"))
+        ok("③ 押すと、まだ終わっていないことが出る（今の1枚の課題の一覧。2026-12-31）", ch.eval("document.querySelector('#theory .th-lockmsg').classList.contains('show')") is True and "まだ終わっていないこと" in ch.eval("document.querySelector('#theory .th-lockmsg').textContent"))
         mclick(ch, '#theory .th-dot:nth-child(2)', 0.4)
         check("③ 戻る点（2枚目）は、動ける", card(ch), "c1-1")
         go(ch, "c1", 2)

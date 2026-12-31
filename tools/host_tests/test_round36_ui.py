@@ -167,7 +167,7 @@ def scenario_study_phone():
             ch.eval("__app.begin(false).then(() => true)")
             ch.wait_for("__app.state === 'study'", timeout=60)
             time.sleep(0.5)
-            ch.eval("(() => { document.querySelector('#st-consent-0').click(); document.querySelector('#st-consent-1').click(); document.querySelector('#st-agree').click(); })()")
+            ch.eval("(() => { document.querySelector('#st-consent-0').click(); document.querySelector('#st-consent-1').click(); document.querySelector('#st-consent-2').click(); document.querySelector('#st-agree').click(); })()")
             time.sleep(0.6)
             # ② 数の範囲
             ch.eval("__app.study.devJump('learn_theory')")

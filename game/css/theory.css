@@ -29,6 +29,11 @@
 .th-lockmsg { position: absolute; left: 50%; bottom: 4.6rem; transform: translate(-50%, 8px); max-width: calc(100% - 1.6rem); padding: 0.55rem 0.9rem; border: 1px solid var(--accent); border-radius: 6px; background: var(--panel); color: var(--text); font-size: 0.9rem; font-weight: 800; line-height: 1.5; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.18s, transform 0.18s; z-index: 4; box-shadow: 0 0.6rem 1.4rem rgba(0, 0, 0, 0.5); }
 .th-lockmsg.show { opacity: 1; transform: translate(-50%, 0); }
 .tw.nudge { animation: th-nudge 1s; }
+/* 押せない「次へ」を押したとき: まだ終わっていないことの一覧（2026-12-31）*/
+.th-lockmsg.list { width: max-content; padding: 0.6rem 1.1rem 0.7rem; text-align: left; font-size: max(1rem, 13.5px); font-weight: 700; }
+.th-lockmsg.list b { display: block; margin-bottom: 0.15rem; color: var(--accent); font-size: 0.86em; }
+.th-lockmsg.list ul { margin: 0; padding-left: 1.1em; }
+.th-lockmsg.list li { text-wrap: pretty; }
 @keyframes th-nudge { 0%, 100% { box-shadow: 0 0 0 0 rgba(233, 185, 63, 0); } 25%, 65% { box-shadow: 0 0 0 3px var(--accent); } }
 .th-task.nudge { animation: th-nudge-t 1s; }
 @keyframes th-nudge-t { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
@@ -37,10 +42,13 @@
 .th-dot.ok { background: #857339; }
 .th-dot.on { background: var(--accent); }
 .th-dot.locked { opacity: 0.55; cursor: not-allowed; }                      /* 先の点（課題が終わるまで、進めない。2026-12-07）*/
-.th-task { margin: 0; padding: 0.4rem 0; border: 0; background: none; font: inherit; font-size: max(0.85rem, 11px); font-weight: 700; color: var(--dim); white-space: nowrap; text-align: left; cursor: default; }
-.th-task.more { color: var(--accent); cursor: pointer; }                 /* 「▼ 下に続きます」: 課題が、見えている所より下にある（押すと、そこまで動く）*/
+/* まだ終わっていないこと（「残り: クイズ2問」。2026-12-31）。押すと、その場所が光る。min-height = 指で押せる高さ。パソコンでは、文の長さが変わっても点の場所が動かないように、幅を決めておく */
+.th-task { flex: 0 0 max(19rem, 265px); min-height: 28px; margin: 0; padding: 0.3rem 0; border: 0; background: none; font: inherit; font-size: max(0.92rem, 11.5px); font-weight: 700; line-height: 1.35; color: var(--text); text-align: right; text-wrap: balance; cursor: default; }
+.th-task.rest { cursor: pointer; }
+.th-task b { margin-right: 0.55em; color: var(--accent); font-weight: 800; }          /* 頭の「残り」。課題が見えている所より下にあるときは「▼ この下」（押すと、そこまで動く）*/
+.th-task.was, .th-task.adv { color: var(--dim); }
 .th-task.ok { color: var(--ok); }
-.th-task.none { display: none; }
+.th-task.none { visibility: hidden; }
 .th-prog { margin-right: auto; color: var(--dim); font-size: 0.85rem; font-weight: 700; }
 
 /* 目次 */
@@ -784,4 +792,19 @@ body.tp-dragging, body.tp-dragging * { cursor: grabbing !important; }
 @media (max-height: 520px) and (min-width: 780px) and (max-width: 1000px) and (orientation: landscape) {
   .tw-clist { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.25rem; }
   .tl-chip .pz { --pz-w: min(3.4rem, 100%); }
+}
+
+/* ================================================================ 2026-12-31: 下の欄の「残り」（第50弾）
+   スマホの縦持ち: ボタンの上の1行（画面の幅いっぱい）。横持ち: 1行の下の欄に、2行まで */
+@media (max-width: 900px) and (min-height: 521px), (max-width: 900px) and (orientation: portrait) {
+  .th-task { order: -1; flex: 1 1 100%; padding: 0 0 0.5rem; font-size: max(0.95rem, 13px); text-align: left; white-space: nowrap; }
+  .th-task.none { display: none; }
+  .th-lockmsg { bottom: 6.4rem; }
+}
+@media (max-width: 340px) { .th-task { font-size: 12px; letter-spacing: -0.02em; } }
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
+  .th-task { flex: 0 1 12.5rem; padding: 0; line-height: 1.25; }
+  .th-lockmsg { left: calc(0.8rem + var(--sa-l)); max-width: calc(45% - 1rem); transform: translate(0, 8px); }          /* 左の段（文）の下に出す。右の段のクイズ・ボタンを隠さない */
+  .th-lockmsg.show { transform: none; }
+  .th-lockmsg.list { padding: 0.4rem 0.9rem 0.45rem; }
 }

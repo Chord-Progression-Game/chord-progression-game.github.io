@@ -124,7 +124,7 @@ export class StudyController {
   _create({ fake = false, seat = null } = {}) {
     const pid = this.urlPid || (seat ? seatPid(seat) : newPid());
     const st = newState({ mode: this.mode, pid, dev: this.dev });
-    st.consent = { at: Date.now(), ver: CONSENT_VERSION, adult: true, fake: fake ? 1 : 0 };
+    st.consent = { at: Date.now(), ver: CONSENT_VERSION, adult: true, quiet: true, fake: fake ? 1 : 0 };          // quiet: 「静かな場所にいて、音を出せます」に印を付けた（2026-12-31 から）
     this.state = st;
     this.host.resetSave();                                       // 前の人の進み具合（クリア・理論の基礎・案内の表示）を、引きつがない
     const r = this.app.recorder;
@@ -189,7 +189,7 @@ export class StudyController {
   next(opts = {}) { const p = nextPhase(this.state.phase); if (p) this.enter(p, opts); }
 
   // 段階 intro（同意のあと・参加者番号と、音の確認のページ。同意した直後に閉じて、続きから再開したときも、ここ）
-  _intro() { this.ui.numberPage({ pid: this.state.pid, onSound: () => this.host.soundCheck(), onNext: () => this.next() }); }
+  _intro() { this.ui.numberPage({ pid: this.state.pid, onSound: () => { const ok = this.host.soundCheck(); this.log('study_sound', { ok: ok ? 1 : 0 }); return ok; }, onNext: () => this.next() }); }
 
   // 段階のはじめの案内のページ（所要時間の目安・何をするか・見本の図）。段階の名前の関数（_pre_test など）と、名前がぶつからないように _phaseIntro
   _phaseIntro(key, go) {

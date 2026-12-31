@@ -212,7 +212,7 @@ def part_intro(w):
     w.shot("splash_loading", 0.05)
     w.until("__app.state === 'study'", 60)
     w.scroll_shots("consent", wait=0.5)
-    w.press("#st-consent-0"); w.press("#st-consent-1")
+    w.press("#st-consent-0"); w.press("#st-consent-1"); w.press("#st-consent-2")
     w.shot("consent_checked")
     w.press("#st-agree")
     w.until("!!document.querySelector('#st-pidbig')")

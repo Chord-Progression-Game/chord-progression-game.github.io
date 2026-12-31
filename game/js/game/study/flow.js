@@ -33,8 +33,8 @@ export const COMPOSE_MIN_MS = 60 * 1000;
 //   10分 = 同じ日の夕方のご決定（はじめは 5分。最初の参加者がかけた時間より短く、よく考える人ほど途中で切れて、伸びが小さく出るおそれがあった）。10分なら、上限がなかった最初の参加者の記録とも、同じ条件で並べられる
 export const TASK_MS = 10 * 60 * 1000;
 export const TASK_WARN_MS = 60 * 1000;                       // 残りがこれだけになったら、知らせる
-// この版の名前。記録（study_start）と、集計の表（rev）に残す。r1 = 最初の参加者の版（名前の記録なし）/ r2 = 上限 5分（参加者なし）/ r3 = 上限 10分
-export const STUDY_REV = 'r3-2026-12-30';
+// この版の名前。記録（study_start）と、集計の表（rev）に残す。r1 = 最初の参加者の版（名前の記録なし）/ r2 = 上限 5分（参加者なし）/ r3 = 上限 10分 / r4 = 2人目のあとの直し（理論の基礎の2枚を通さない・静かな場所の確認・まだ終わっていないことの表示）
+export const STUDY_REV = 'r4-2026-12-31';
 
 export function modeOf(search) {
   const v = new URLSearchParams(search).get('study');

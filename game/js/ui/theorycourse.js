@@ -1,5 +1,6 @@
 // 「音楽理論の基礎」の画面（タイトルの「知る」）。2026-12-04 のご指定: 基礎を学んでから、チュートリアルに入る（2026-12-07 から 7つの章）。
 //   ・「つぎへ」と、先の点は、課題が終わるまで押せない（2026-12-07 のご指定。canAdvance / blocker / nudge。◀・前の点・目次は、動ける）
+//   ・まだ終わっていないことは、いつも下の欄に「残り: …」で出す。押せない「次へ」を押すと、一覧が出て、その場所が光る（2026-12-31 のご指摘: 何がまだ完了していないのかを示す。rest / _syncFoot / nudge / _point。文は、図ごとに ui/theorywidgets.js の left）
 //   ・目次（7つの章と、進み具合）→ 章の1枚ずつ（文 + さわって学ぶ図）→ まとめ → 次の章 → 最後に「チュートリアルへ」
 //   ・中身は game/theory_course.js・図は ui/theorywidgets.js・音の計算は core/theory.js
 //   ・進み具合は、保存（save.theory = { done: { 章の id: true }, last: { 章の id: 何枚目 }, tasks: { 1枚の id: true } }）
@@ -9,7 +10,7 @@ import { installTouchTaps } from './touchtap.js';
 import { h, clear } from './dom.js';
 import { richNodes, seenSet } from './richtext.js';
 import { buildWidgets } from './theorywidgets.js';
-import { CHAPTERS, COURSE_TITLE, chapterById, taskCount, hasDoTask } from '../game/theory_course.js';
+import { CHAPTERS, COURSE_TITLE, chapterById, forStudy, taskCount, hasDoTask } from '../game/theory_course.js';
 import { GLOSSARY, noteOf, glossaryIds, splitRich } from '../game/glossary.js';
 import { isPortraitPhone } from './layout.js';
 import { splitSentences } from './sentences.js';
@@ -30,8 +31,6 @@ function introduced(c) {
   return introMemo.get(c.id);
 }
 const NOOP = Object.assign(() => {}, { counted: false });          // 数えない課題（クイズのある1枚の「聴く」）。図は、「聴いた: 1 / 3」の数を出さない
-// 「発展」の1枚と、まとめの「（発展）」の行を抜いた章（調査用の流れ）
-const withoutAdvanced = (c) => (c.cards.some((k) => k.advanced) ? { ...c, cards: c.cards.filter((k) => !k.advanced).map((k) => (k.summary ? { ...k, summary: k.summary.filter((s) => !s.startsWith('（発展）')) } : k)) } : c);
 // 課題の残っている図（光らせる目印）: やってみる課題の図を先に。なければ、終わっていない図の先頭
 const DO_WIDGETS = '.th-art > .tq:not(.is-done), .th-art > .tw-tryui:not(.is-done), .th-art > .tw-majmin:not(.is-done), .th-art > .tw-build:not(.is-done), .th-art > .tw-startnote:not(.is-done), .th-art > .tw-keychords:not(.is-done), .th-art > .tw-lower:not(.is-done), .th-art > .tw-compose:not(.is-done), .th-art > .tw-keys:not(.is-done)';
 
@@ -45,6 +44,8 @@ export class TheoryCourse {
     this.seqToken = 0;
     this.cardToken = 0;               // 1枚を描きなおすたびに、ふえる（前の1枚の課題の知らせを、受けつけない）
     this.pending = 0;                 // いまの1枚の、まだ終わっていない課題の数
+    this.tasks = [];                  // いまの1枚の、数える課題: { left: まだ終わっていないことを返す関数, done }
+    this._ready = false;              // いまの1枚が、画面に出ているか（描いている途中は、下の欄を書きかえない）
     this.lockTimer = null;
     this.guided = null;               // 調査モード用: { list: 通す章の並び, onFinish }。目次・閉じるを出さず、最後の章を終えたら onFinish（openGuided）
     root.addEventListener('click', (e) => { if (e.target === root && !this.guided) this.close(); });          // 外側（暗いところ）を押すと、閉じる（調査用の流れでは、閉じない）
@@ -98,7 +99,7 @@ export class TheoryCourse {
   // 調査モード用: 決められた章（ids）だけを、順に通す。目次・閉じるはなし。最後の章のまとめを終えたら、onFinish を呼ぶ。続きから（終えていない最初の章の、つづきの1枚）
   //   label = いま何の時間かの札（「学習 1/3」。上の欄の先頭に出す）
   openGuided({ chapters, label = '', onFinish = () => {}, onPause = null, onDev = null }) {
-    const list = chapters.map((id) => chapterById(id)).filter(Boolean).map(withoutAdvanced);          // 「発展」（dim・aug）は、この後のテストにもチュートリアルにも出てこないので、通さない（2026-12-29）
+    const list = chapters.map((id) => chapterById(id)).filter(Boolean).map(forStudy);          // この後のテストにもチュートリアルにも出てこない1枚は、通さない: 「発展」（dim・aug。2026-12-29）・増/減・移動ド（合わせて数分。2026-12-31）
     if (!list.length) return false;
     this.guided = { list, label, onFinish, onPause, onDev };
     if (!this.isOpen) {
@@ -142,7 +143,7 @@ export class TheoryCourse {
       h('div', { class: 'th-head' }, h('h3', {}, COURSE_TITLE), this._soundBtn(), h('button', { class: 'chip', id: 'th-close', onclick: () => this.close() }, '✕ 閉じる')),
       h('div', { class: 'th-body' },
         h('p', { class: 'th-lead' }, ...richNodes(`音の名前からコード進行のしくみまでを、${CHAPTERS.length}つの章で学びます。鍵盤をさわって音を聴きながら、1枚ずつ進みましょう。`)),
-        h('p', { class: 'th-soundhint' }, '音が出ないときは、端末の音量と消音（マナー）モードを確かめてください。'),          // 音を聴いて学ぶので、いちばん最初に（2026-12-08 の点検: 消音スイッチ・音量で音が出ないとき、気づけない）
+        h('p', { class: 'th-soundhint' }, '音を聴きながら学ぶので、静かで音を出せる場所がおすすめです。音が出ないときは、端末の音量と消音（マナー）モードを確かめてください。'),          // 音を聴いて学ぶので、いちばん最初に（2026-12-08 の点検: 消音スイッチ・音量で音が出ないとき、気づけない）
         chapters),
       h('div', { class: 'th-foot' },
         h('span', { class: 'th-prog' }, `${this.progress().done} / ${CHAPTERS.length} 章 完了`),
@@ -192,7 +193,7 @@ export class TheoryCourse {
     const b = j > this.index ? this.blocker(j) : -1;
     this.onEvent('th_dot', { from: this.index, to: j, ok: b < 0 ? 1 : 0 });          // 下の点を押した（分析: 「つぎへ」を押すつもりが、点に当たった、を数える。2026-12-17 のゼミのご指摘）
     if (b < 0) { this.go(j); return; }
-    if (b === this.index) this.nudge(); else this.nudge(`まだ終わっていない課題が、あります。${b + 1}枚目を、先にやってみましょう`);
+    if (b === this.index) this.nudge(); else this.nudge(`${b + 1}枚目の課題がまだ終わっていません。先にそちらをやってみましょう`);
   }
   _syncDots() {
     this.root.querySelectorAll('.th-dot').forEach((d, j) => {
@@ -201,22 +202,42 @@ export class TheoryCourse {
       d.setAttribute('aria-disabled', lock ? 'true' : 'false');
     });
   }
-  // 押せないときに「つぎへ」（や、先の点）を押した: 理由を、ひとこと出して、課題の図を、ひかえめに光らせる（どこをやるのかが、分かるように）
+  // まだ終わっていないこと（いまの1枚の、数える課題の分だけ）。[{ s: 短い文, l: 一覧の文, els: まだ押していないボタン }]
+  rest() { return this.tasks.filter((t) => !t.done && t.left).flatMap((t) => t.left()); }
+  // 押せないときに「つぎへ」（や、先の点）を押した: まだ終わっていないことを一覧で出して、その場所を示す（message があれば、そのひとことだけ）
   nudge(message = null) {
     const card = this.root.querySelector('.th-card');
     if (!card) return;
-    this.onEvent('th_locked', { card: card.dataset.card });
+    const left = this.rest();
+    this.onEvent('th_locked', { card: card.dataset.card, left: left.map((x) => x.s).join(' / ') });
     let m = card.querySelector('.th-lockmsg');
-    if (!m) { m = h('div', { class: 'th-lockmsg', role: 'status' }, ''); card.append(m); }
-    const cur = this.chapter ? this.chapter.cards[this.index] : null;
-    m.textContent = message || (cur && !hasDoTask(cur) ? '上の図を押して聴くと、次へ進めます' : '上の「やってみよう」を終えると、次へ進めます');          // 聴くだけの1枚は、「やってみよう」の枠がない。言い方を、合わせる（2026-12-08 の点検）
+    if (!m) { m = h('div', { class: 'th-lockmsg', role: 'status' }); card.append(m); }
+    clear(m).append(...(message ? [message] : [h('b', {}, 'まだ終わっていないこと'), h('ul', {}, ...left.map((x) => h('li', {}, x.l)))]));
+    m.classList.toggle('list', !message);
     m.classList.remove('show'); void m.offsetWidth; m.classList.add('show');
-    clearTimeout(this.lockTimer); this.lockTimer = setTimeout(() => m.classList.remove('show'), 2800);
+    clearTimeout(this.lockTimer);
+    const hide = () => { clearTimeout(this.lockTimer); m.classList.remove('show'); card.removeEventListener('pointerdown', hide, true); };          // 次に画面を押すまで（長くても 7秒）出しておく
+    card.addEventListener('pointerdown', hide, true);
+    this.lockTimer = setTimeout(hide, message ? 3500 : 7000);
+    this._point();
+  }
+  // 残っている課題の場所を示す: 図を、ひかえめに光らせる・まだ押していないボタンに黄色い枠・見える所まで動かす。答えが分かる枠は付けない（left の els に入っていない）
+  _point() {
+    const card = this.root.querySelector('.th-card'), body = card && card.querySelector('.th-body');
+    if (!body) return;
     const targets = [...card.querySelectorAll(DO_WIDGETS)];
     const list = targets.length ? targets : [...card.querySelectorAll('.th-art > .tw:not(.is-done)')].slice(0, 1);
     list.forEach((w) => { w.classList.remove('nudge'); void w.offsetWidth; w.classList.add('nudge'); });
-    const first = list[0]; if (first && first.scrollIntoView) { try { first.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* 何もしない */ } }
+    const els = this.pending > 0 ? this.rest().flatMap((x) => x.els || []) : [];
+    els.forEach((e) => { e.classList.add('th-cue'); e.addEventListener('click', () => e.classList.remove('th-cue'), { once: true }); });
     const t = card.querySelector('.th-task'); if (t) { t.classList.remove('nudge'); void t.offsetWidth; t.classList.add('nudge'); }
+    const first = els.find((e) => list[0] && list[0].contains(e)) || list[0];
+    if (!first) return;
+    // 見えている所（上に留めた鍵盤の下〜一覧の上）に入っていなければ、動かす
+    const v = body.getBoundingClientRect(), r = first.getBoundingClientRect(), dock = body.querySelector(':scope > .th-dock'), m = card.querySelector('.th-lockmsg.show');
+    const top = v.top + (dock && getComputedStyle(dock).position === 'sticky' ? dock.getBoundingClientRect().height : 0), bottom = m ? Math.min(v.bottom, m.getBoundingClientRect().top) : v.bottom;
+    if (r.top >= top - 1 && r.bottom <= bottom + 1) return;
+    body.scrollBy({ top: r.height > bottom - top ? r.top - top - 6 : r.top - top - (bottom - top - r.height) / 2, behavior: 'smooth' });          // 大きい図は頭から・小さいものは真ん中に
   }
   next() {
     if (!this.chapter) return;
@@ -241,6 +262,8 @@ export class TheoryCourse {
     const wasDone = !!t.tasks[card.id];
     const hasDo = hasDoTask(card);                         // やってみる課題（クイズ・組み立てなど）がある1枚では、「聴いてみる」は課題に数えない（theory_course.js の taskCount と同じ決まり）
     this.pending = 0;
+    this.tasks = [];
+    this._ready = false;
     this._onBack = null;                                   // 「この画面の使い方」の1枚（ui/theorywidgets.js の tryui）だけ: 「◀ 戻る」を押すと、練習として受けとる
     const token = ++this.cardToken;
     const seen = seenSet();                                // この1枚で、もう青くした用語（同じ用語は、最初の1回だけ青くする）
@@ -255,13 +278,14 @@ export class TheoryCourse {
       seqActive: () => this.seqActive(),
       onBack: (fn) => { this._onBack = fn; },
       cueBack: (on) => { this._cueBack = on; const b = this.root.querySelector('#th-prev'); if (b) b.classList.toggle('th-cue', on); },
-      task: (kind = 'do') => {
+      sync: () => { if (token === this.cardToken && this._ready) this._syncFoot(); },          // 残りを数え直す（クリックのたびにも数え直す。下の body の click）
+      task: (kind = 'do', left = null) => {
         if (kind === 'listen' && hasDo) return NOOP;
-        this.pending++;
-        let fired = false;
+        const me = { left, done: false };
+        this.tasks.push(me); this.pending++;
         return () => {
-          if (fired || token !== this.cardToken) return;
-          fired = true; this.pending = Math.max(0, this.pending - 1);
+          if (me.done || token !== this.cardToken) return;
+          me.done = true; this.pending = Math.max(0, this.pending - 1);
           if (this.pending === 0) { t.tasks[card.id] = true; this._persist(); this.onEvent('th_done', { card: card.id }); }
           this._syncFoot();
         };
@@ -269,7 +293,7 @@ export class TheoryCourse {
     };
     const k = this.chapters.indexOf(c);
     const nextLabel = last ? (k + 1 < this.chapters.length ? `第${this.chapters[k + 1].no}章へ ▶` : this.guided ? '確認クイズへ ▶' : 'チュートリアルへ ▶') : '次へ ▶';
-    const body = h('div', { class: 'th-body' });
+    const body = h('div', { class: 'th-body', onclick: () => { if (token === this.cardToken && this._ready) this._syncFoot(); } });          // 図を押すたびに、下の欄の「残り」を数え直す
     const left = h('div', { class: 'th-left' });                // 文・ことわり・※をまとめる入れ物。ふだんは、ないのと同じ（display: contents）。横持ちのスマホでは、左の段になる（右の段 = 図）
     if (card.summary) left.append(h('div', { class: 'th-summary' }, h('b', { class: 'th-sumhead' }, `第${c.no}章のまとめ`), h('ul', {}, ...card.summary.map((s) => h('li', {}, ...splitSentences(s).map((sn, n) => h('span', { class: n === 0 ? 's lead' : 's' }, ...richNodes(sn, seen))))))));
     // 本文は、1文ずつ行を分ける。先頭の1文は太く（要点）・あとは、ふつうの太さ（2026-12-17 のゼミのご指摘: 字の塊は、重く見える）。つなげると、もとの文と同じ
@@ -303,10 +327,11 @@ export class TheoryCourse {
       h('div', { class: 'th-foot' },
         h('button', { class: `chip${this._onBack && this._cueBack ? ' th-cue' : ''}`, id: 'th-prev', disabled: this.index === 0 && !this._onBack, onclick: () => { if (this._onBack) this._onBack(); else this.go(this.index - 1); } }, '◀ 戻る'),          // 2026-12-30: 「◀」だけでは、戻れることに気づかなかった（最初のパイロットのご指摘）
         h('div', { class: 'th-dots' }, ...c.cards.map((q, j) => h('button', { class: `th-dot${j === this.index ? ' on' : ''}${t.tasks[q.id] ? ' ok' : ''}${q.advanced ? ' adv' : ''}`, 'aria-label': `${j + 1}枚目: ${q.advanced ? '発展 ' : ''}${q.title}`, onclick: () => this.dotGo(j) }))),          // 縦持ちのスマホでは、_placeDots() が、上の欄の下へ移す
-        h('button', { type: 'button', class: 'th-task', 'aria-live': 'polite', onclick: () => this._toTask() }),
+        h('button', { type: 'button', class: 'th-task', 'aria-live': 'polite', title: '', onclick: () => { if (this.pending > 0) { this.onEvent('th_rest', { card: card.id }); this._point(); } } }),          // 「残り: …」を押すと、その場所が光る
         h('button', { class: 'chip primary', id: 'th-next', onclick: () => this.next(), title: '', 'aria-disabled': 'false' }, nextLabel)));
     this.wasDone = wasDone;
     clear(this.root).append(el);
+    this._ready = true;
     this._placeDots();
     this._watchDock();
     this._syncFoot();
@@ -344,29 +369,31 @@ export class TheoryCourse {
     }
   }
 
-  // 下の欄: 課題が残っていれば「やってみよう」・終われば「✓」。課題の残るあいだは、「つぎへ」を押せない（うすい色。押すと、理由が出る）
+  // 下の欄: 課題が残っていれば「残り: マイナーコードを3つ押す・クイズ2問」のように、まだ終わっていないこと・終われば「✓」。課題の残るあいだは、「つぎへ」を押せない（うすい色。押すと、一覧が出る）
   _syncFoot() {
     const card = this.chapter ? this.chapter.cards[this.index] : null;
     const box = this.root.querySelector('.th-task'), nx = this.root.querySelector('#th-next');
     if (!card || !box) return;
     const total = taskCount(card);
     const ok = this.canAdvance();
-    box.className = `th-task${total ? (this.pending === 0 ? ' ok' : '') : ' none'}`;
-    this.taskText = !total ? '' : this.pending === 0 ? '✓ できました' : this.wasDone ? '✓ 前にできました' : card.advanced ? '聴いてみよう（とばせます）' : hasDoTask(card) ? 'やってみよう' : '聴いてみよう';          // 聴くだけの1枚（▶ を押す）は、「聴いてみよう」
-    box.textContent = this.taskText;
+    const state = !total ? 'none' : this.pending === 0 ? 'ok' : this.wasDone ? 'was' : card.advanced ? 'adv' : 'rest';
+    const more = box.classList.contains('more');
+    box.className = `th-task ${state}${more && state === 'rest' ? ' more' : ''}`;
+    if (state === 'rest') clear(box).append(h('b', {}, more ? '▼ この下' : '残り'), h('span', {}, this.tasks.filter((t) => !t.done && t.left).map((t) => (t.left()[0] || {}).s).filter(Boolean).join('・')));          // 課題ごとに、まだの1つ目
+    else box.textContent = { none: '', ok: '✓ できました', was: '✓ 前にできました', adv: '聴いてみよう（飛ばせます）' }[state];
     this._syncMore();
     if (nx) {
       const was = nx.classList.contains('locked');
       nx.classList.toggle('locked', !ok);
       nx.setAttribute('aria-disabled', ok ? 'false' : 'true');
-      nx.title = ok ? '' : 'この1枚の課題を終えると、進めます';
+      nx.title = ok ? '' : '押すと、まだ終わっていないことが出ます';
       if (was && ok) { nx.classList.remove('ready'); void nx.offsetWidth; nx.classList.add('ready'); }          // 押せるようになった合図（1回だけ光る）
     }
     const dot = this.root.querySelector(`.th-dot:nth-child(${this.index + 1})`); if (dot && this.pending === 0 && total) dot.classList.add('ok');
     this._syncDots();
   }
 
-  // 課題（クイズ・押してみよう など）が、見えている所より下にあるとき: 下の欄の言葉を「▼ 下に続きます」に。押すと、そこまで動く
+  // 残っている課題が、見えている所より下にあるとき: 下の欄の頭を「▼ この下」に。押すと、そこまで動く
   //   （図の途中で画面が切れると、続きがあることに気づきにくい。2026-12-29）
   _taskBox() {
     const card = this.root.querySelector('.th-card');
@@ -375,13 +402,12 @@ export class TheoryCourse {
   _syncMore() {
     const box = this.root.querySelector('.th-task'), body = this.root.querySelector('.th-body');
     if (!box || !body) return;
-    const w = !box.classList.contains('none') && !box.classList.contains('ok') && this.pending > 0 ? this._taskBox() : null;
+    const w = box.classList.contains('rest') && this.pending > 0 ? this._taskBox() : null;
     const more = !!w && w.getBoundingClientRect().top > body.getBoundingClientRect().bottom - 56;
     if (more === box.classList.contains('more')) return;
     box.classList.toggle('more', more);
-    box.textContent = more ? '▼ 下に続きます' : this.taskText;
+    const b = box.querySelector('b'); if (b) b.textContent = more ? '▼ この下' : '残り';
   }
-  _toTask() { const w = this._taskBox(); if (w && this.pending > 0) { try { w.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { /* 何もしない */ } } }
 
   _soundBtn() {
     const muted = this.audio.muted();

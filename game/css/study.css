@@ -740,3 +740,18 @@ body.task-seek #seekbar { z-index: 6; }
   .st-card.quiz .st-keys .st-note { display: none; }
   .st-card.quiz .st-opt { min-height: 2.65rem; padding-top: 0.3rem; padding-bottom: 0.3rem; }
 }
+
+/* ================================================================ 2026-12-31（2人目の観察から） */
+/* 同意のページ: 確認が3つになったぶん、ふつうの MacBook の窓（高さ 757）で全部見えるように、右の段を少し詰める */
+@media (min-width: 901px) and (min-height: 521px) { .st-wrap.is-consent .st-body { gap: 0.85rem; } .st-wrap.is-consent .st-check { padding: 0.34rem 0; } }
+/* 番号のページ: 静かな場所で・音を確かめる、を一番目立つ所に。「次へ」は、音を1回鳴らすまで灰色（押すと、理由が出る）*/
+.st-place { display: grid; gap: 0.5rem; }
+.st-soundok.first { color: var(--text); font-weight: 700; }
+.st-btn#st-next[aria-disabled="true"] { background: var(--panel-2); color: var(--faint); }
+.st-btn.st-nudge { animation: st-nudge 1s; }
+@keyframes st-nudge { 0%, 100% { box-shadow: 0 0 0 0 rgba(233, 185, 63, 0); } 25%, 65% { box-shadow: 0 0 0 4px var(--accent); } }
+@media (max-width: 900px) { .st-foot .st-btn#st-next { flex: 1 1 auto; } }
+/* 操作の練習: 手順が残っているあいだの「できた！ 次へ」は灰色（押すと、残っている手順が光って、文が出る）*/
+#btn-build-done.locked { background: var(--panel-2); color: var(--faint); border-color: transparent; }
+.bv-step.nudge { animation: bv-nudge 1.1s; }
+@keyframes bv-nudge { 0%, 100% { color: inherit; } 20%, 70% { color: var(--accent); } }
